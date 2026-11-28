@@ -752,17 +752,18 @@
         let c; try { c = FR.noVer ? await frRpc('kapli_ping') : await frRpc('kapli_ping', { p_ver: ver }); }
         catch (e) { if (!FR.noVer && /PGRST202|Could not find the function/i.test(String((e && (e.message || e.code)) || e))) { FR.noVer = true; c = await frRpc('kapli_ping'); } else throw e; }
         const before = FR.counts, oldSystem = FR.threads.find(x => x.system), oldSystemUnread = oldSystem?.unread || 0, oldSystemLastId = oldSystem?.last_id || 0;
-        let systemUnread = oldSystemUnread;
+        let systemUnread = oldSystemUnread, systemLastId = oldSystemLastId;
         try {
           const sys = await frRpc('kapli_mod_my_system_thread');
           if (Array.isArray(sys) && sys[0]?.last_id) {
+            systemLastId = sys[0].last_id;
             systemUnread = sys[0].unread || 0;
             const item = { nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
             const at = FR.threads.findIndex(x => x.system); if (at >= 0) FR.threads[at] = item; else FR.threads.unshift(item);
           }
         } catch (_) {}
         FR.counts = { ...(c || FR.counts), unread: ((c && c.unread) || 0) + systemUnread }; frBadge();
-        if (sys[0]?.last_id > oldSystemLastId && oldSystemLastId && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
+        if (systemLastId > oldSystemLastId && oldSystemLastId && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
         if (c.requests > before.requests && $('friendsCard').hidden) toast('👥 Новая заявка в друзья');
         if (c.gifts) await frClaim();
       } catch (e) {

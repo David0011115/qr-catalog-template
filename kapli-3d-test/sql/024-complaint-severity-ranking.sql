@@ -158,20 +158,17 @@ for each row execute function public.kapli_mod_queue_set_severity();
 
 -- Backfill existing cases through the same transparent scoring function.
 update public.kapli_moderation_queue q
-   set severity_score = (s.result->>'score')::integer,
-       severity_level = s.result->>'level',
-       severity_label = s.result->>'label',
-       severity_reason = s.result->>'reason',
+   set severity_score = (public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id)->>'score')::integer,
+       severity_level = public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id)->>'level',
+       severity_label = public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id)->>'label',
+       severity_reason = public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id)->>'reason',
        severity_updated_at = now(),
-       priority = case s.result->>'level'
+       priority = case public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id)->>'level'
          when 'critical' then 'urgent'
          when 'high' then 'high'
          when 'medium' then 'normal'
          else 'low'
-       end
-  from lateral (
-    select public.kapli_mod_case_severity(q.category, q.evidence, q.reported_user_id, q.id) as result
-  ) s;
+       end;
 
 drop function if exists public.kapli_mod_admin_queue(text);
 create function public.kapli_mod_admin_queue(p_status text default 'pending')

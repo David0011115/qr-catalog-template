@@ -9,10 +9,11 @@
   const client = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
   let currentUser = null, isAdmin = false, isModerator = false;
   let queuePollTimer = null, queueKnownIds = null, queuePollBusy = false;
+  let appealPollTimer = null, appealKnownIds = null, appealPollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
   function note(message,kind=''){const el=$('notice');el.textContent=message;el.className='status'+(kind?' '+kind:'');}
   function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
-  function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;queueKnownIds=null;queuePollBusy=false;}
+  function stopQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=null;appealPollTimer=null;queueKnownIds=null;queuePollBusy=false;appealKnownIds=null;appealPollBusy=false;}
   function updateQueueState(rows,notifyNew=false){
     const list=Array.isArray(rows)?rows:[];
     const ids=new Set(list.map(x=>String(x.id)));
@@ -31,7 +32,7 @@
     catch(e){$('queueList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
     finally{queuePollBusy=false;}
   }
-  function startQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=setInterval(refreshQueue,10000);}
+  function startQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=setInterval(refreshQueue,10000);appealPollTimer=setInterval(refreshAppeals,10000);}
   function showLoggedOut(){stopQueuePolling();currentUser=null;isAdmin=false;isModerator=false;$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');$('logoutBtn').classList.add('hidden');}
   async function boot(session){
     stopQueuePolling();
@@ -68,6 +69,22 @@
     }
   }
   function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
+  function updateAppealState(rows,notifyNew=false){
+    const list=Array.isArray(rows)?rows:[];
+    const ids=new Set(list.map(x=>String(x.id)));
+    if(notifyNew&&appealKnownIds){
+      const added=list.filter(x=>!appealKnownIds.has(String(x.id)));
+      if(added.length){const box=$('appealNewNotice');if(box){$('appealNewNoticeText').textContent='Поступили новые апелляции: '+added.length+'.';box.hidden=false;}}
+    }
+    appealKnownIds=ids;
+  }
+  async function refreshAppeals(){
+    if(!isModerator||appealPollBusy)return;
+    appealPollBusy=true;
+    try{const rows=await rpc('kapli_mod_staff_appeals',{p_status:'pending'});$('appealsList').innerHTML=renderAppeals(rows);updateAppealState(rows,true);}
+    catch(e){$('appealsList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
+    finally{appealPollBusy=false;}
+  }
   async function loadAll(){
     if(!isModerator)return;
     const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_staff_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions')]);
@@ -75,6 +92,7 @@
     $('queueList').innerHTML=q.status==='fulfilled'?renderQueue(q.value):'<p class="small">'+esc(errorText(q.reason))+'</p>';
     if(q.status==='fulfilled')updateQueueState(q.value,true);
     $('appealsList').innerHTML=a.status==='fulfilled'?renderAppeals(a.value):'<p class="small">'+esc(errorText(a.reason))+'</p>';
+    if(a.status==='fulfilled')updateAppealState(a.value,false);
     $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
     if(d.status==='fulfilled')renderStats(d.value||{});
@@ -189,6 +207,7 @@
   $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();showLoggedOut();});
   $('refreshBtn').addEventListener('click',async()=>{try{const d=await rpc('kapli_mod_admin_dashboard');renderStats(d);await loadAll();note('Данные обновлены.','ok');}catch(e){note(errorText(e),'error');}});
   $('queueOpenBtn').addEventListener('click',()=>{ $('queueNewNotice').hidden=true; $('queueTabButton').click(); });
+  $('appealOpenBtn').addEventListener('click',()=>{ $('appealNewNotice').hidden=true; document.querySelector('[data-tab="appeals"]').click(); });
   $('searchBtn').addEventListener('click',searchPlayers);
   $('playerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlayers();}});
   $('applySanction').addEventListener('click',applySanction);

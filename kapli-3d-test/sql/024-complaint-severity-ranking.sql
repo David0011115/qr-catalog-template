@@ -75,8 +75,8 @@ begin
     reasons := array_append(reasons, 'Сохранён исходный текст');
   end if;
 
-  if (jsonb_typeof(p_evidence->'attachments') = 'array'
-      and jsonb_array_length(p_evidence->'attachments') > 0)
+  if (case when jsonb_typeof(p_evidence->'attachments') = 'array'
+           then jsonb_array_length(p_evidence->'attachments') > 0 else false end)
      or nullif(p_evidence->>'screenshot_url','') is not null
      or nullif(p_evidence->>'clip_url','') is not null
      or nullif(p_evidence->>'log_ref','') is not null then

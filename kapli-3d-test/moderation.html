@@ -123,7 +123,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
       <p class="small">Администратор может менять параметры. Модератор видит текущие значения без права редактирования. Игрокам этот раздел и серверные функции недоступны.</p>
       <div id="settingsNotice" class="status">Загрузка настроек…</div>
       <div class="grid2">
-        <div><label for="settingMuteStep">Шаг автоматического мута, минут</label><input id="settingMuteStep" type="number" min="1" max="60" value="5"><p class="small">Длительность считается как номер нарушения за UTC-сутки × этот шаг. Сейчас: 5, 10, 15 минут и далее.</p></div>
+        <div><label for="settingMuteStep">Шаг автоматического мута, минут</label><input id="settingMuteStep" type="number" min="1" max="60" value="5"><p class="small">Длительность считается отдельно для каждого типа нарушения: номер нарушения этого типа за UTC-сутки × шаг. Сейчас: 5, 10, 15 минут и далее.</p></div>
         <div><label for="settingSeverityMedium">Порог «Средняя», баллы</label><input id="settingSeverityMedium" type="number" min="1" max="99" value="35"></div>
         <div><label for="settingSeverityHigh">Порог «Высокая», баллы</label><input id="settingSeverityHigh" type="number" min="2" max="99" value="60"></div>
         <div><label for="settingSeverityCritical">Порог «Критическая», баллы</label><input id="settingSeverityCritical" type="number" min="3" max="100" value="80"></div>

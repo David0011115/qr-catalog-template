@@ -41,6 +41,8 @@
     try{
       const role=await rpc('kapli_mod_my_role');
       isAdmin=role==='admin';isModerator=role==='moderator'||isAdmin;
+      $('currentModeratorMark').classList.toggle('hidden',role!=='moderator');
+      $('currentAdminMark').classList.toggle('hidden',role!=='admin');
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');

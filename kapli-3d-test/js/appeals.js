@@ -1,0 +1,60 @@
+(() => {
+  'use strict';
+  const SB_URL='https://kccwtpveezsrgwfnflhf.supabase.co';
+  const SB_KEY='sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf';
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const dt=v=>v?new Date(v).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'—';
+  const niceKind=k=>({mute:'Мут — запрет общения',temp_ban:'Временный бан аккаунта',ban:'Постоянный бан аккаунта'})[k]||k;
+  const niceStatus=s=>({pending:'Ожидает рассмотрения',accepted:'Апелляция удовлетворена',rejected:'Апелляция отклонена'})[s]||s;
+  const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
+  let session=null,busy=false;
+  function message(t,kind=''){const el=$('message');el.hidden=!t;el.textContent=t;el.className='status'+(kind?' '+kind:'');}
+  function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('appeal_already_sent'))return 'Апелляция по этой санкции уже отправлена.';if(m.includes('sanction_not_active_or_not_owned'))return 'Санкция уже не действует или не относится к этому аккаунту.';if(m.includes('appeal_length'))return 'Текст должен содержать от 10 до 2000 символов.';if(m.includes('not_authenticated'))return 'Сначала войди в аккаунт.';return m;}
+  async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
+  function active(s){return !s.revoked_at&&(s.kind==='ban'||(s.ends_at&&new Date(s.ends_at)>new Date()));}
+  function render(rows){
+    if(!rows?.length){$('sanctions').innerHTML='<section class="panel"><p class="small">У этого аккаунта пока нет санкций.</p></section>';return;}
+    $('sanctions').innerHTML=rows.map(s=>{
+      const on=active(s),status=s.revoked_at?'Снята':on?'Действует':'Истекла';
+      let appeal='';
+      if(s.appeal_id){
+        appeal='<div class="appeal-form"><b>'+esc(niceStatus(s.appeal_status))+'</b><p class="small">Отправлена: '+dt(s.appeal_created_at)+'</p>'+(s.review_note?'<p class="small">Ответ модерации: '+esc(s.review_note)+'</p>':'')+'</div>';
+      }else if(on){
+        appeal='<form class="appeal-form" data-appeal-form="'+s.sanction_id+'"><label for="appeal-'+s.sanction_id+'">Почему ты считаешь решение ошибочным?</label><textarea id="appeal-'+s.sanction_id+'" name="body" minlength="10" maxlength="2000" required placeholder="Опиши обстоятельства и укажи, что просишь пересмотреть…"></textarea><div class="small">От 10 до 2000 символов. Повторная отправка по этой санкции не предусмотрена.</div><div class="actions"><button class="primary" type="submit">Отправить апелляцию</button></div></form>';
+      }else{
+        appeal='<p class="small">Подать апелляцию можно только пока санкция действует.</p>';
+      }
+      return '<article class="item"><div class="item-head"><b>#'+s.sanction_id+' · '+esc(niceKind(s.kind))+'</b><span class="tag">'+status+'</span></div><p class="small">Причина: '+esc(s.reason||'Не указана')+'<br>Источник: '+esc(s.source||'—')+'<br>Выдана: '+dt(s.sanction_created_at)+(s.kind==='ban'?'':'<br>До: '+dt(s.ends_at))+'</p>'+appeal+'</article>';
+    }).join('');
+  }
+  async function load(){
+    if(!session){$('sanctions').innerHTML='';return;}
+    $('sanctions').innerHTML='<section class="panel small">Загрузка истории…</section>';
+    try{render(await rpc('kapli_mod_my_appeals'));}
+    catch(e){$('sanctions').innerHTML='<section class="panel status error">'+esc(errorText(e))+'</section>';}
+  }
+  async function setSession(s){
+    session=s;
+    if(!s){$('authPanel').textContent='Войди в тот же аккаунт, который получил мут или бан.';$('loginForm').hidden=false;$('sanctions').innerHTML='';return;}
+    $('authPanel').textContent='Вход выполнен: '+(s.user.email||s.user.id);$('loginForm').hidden=true;
+    await load();
+  }
+  $('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();const b=e.submitter;b.disabled=true;
+    try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await setSession(data.session);}
+    catch(err){message(errorText(err),'error');}finally{b.disabled=false;}
+  });
+  $('sanctions').addEventListener('submit',async e=>{
+    const form=e.target.closest('[data-appeal-form]');if(!form||busy)return;e.preventDefault();
+    const body=new FormData(form).get('body').trim();
+    if(body.length<10||body.length>2000){message('Текст должен содержать от 10 до 2000 символов.','error');return;}
+    if(!confirm('Отправить апелляцию по санкции #'+form.dataset.appealForm+'?'))return;
+    busy=true;const b=form.querySelector('button');b.disabled=true;
+    try{await rpc('kapli_mod_submit_appeal',{p_sanction_id:Number(form.dataset.appealForm),p_body:body});message('Апелляция отправлена. Ответ появится здесь после рассмотрения.','ok');await load();}
+    catch(err){message(errorText(err),'error');b.disabled=false;}
+    finally{busy=false;}
+  });
+  client.auth.getSession().then(({data})=>setSession(data.session)).catch(()=>setSession(null));
+  client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT')setSession(null);else if(s)setSession(s);});
+})();

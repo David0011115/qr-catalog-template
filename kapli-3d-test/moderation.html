@@ -55,6 +55,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
       <button data-tab="queue" id="queueTabButton"><span class="tab-icon" aria-hidden="true">🔔</span><span>Очередь проверки</span><span id="queueCount" class="tab-count" hidden>0</span></button>
       <button data-tab="appeals"><span class="tab-icon" aria-hidden="true">📝</span><span>Апелляции</span></button>
       <button data-tab="events"><span class="tab-icon" aria-hidden="true">🛡️</span><span>Античит · события</span></button>
+      <button data-tab="settings"><span class="tab-icon" aria-hidden="true">⚙️</span><span>Настройки модерации</span></button>
       <button data-tab="roles" id="rolesTab" class="hidden"><span class="tab-icon" aria-hidden="true">👑</span><span>Управление ролями</span></button>
     </nav>
 
@@ -117,9 +118,24 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
       <div class="row" style="margin-top:10px"><button id="grantModerator" class="good">Назначить модератором</button><button id="revokeModerator" class="warn">Снять роль модератора</button></div>
       <h2 style="margin-top:20px">Текущие модераторы</h2><div id="moderatorsList">Загрузка…</div>
     </section>
+    <section id="tab-settings" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Настройки модерации</h2><span class="tag">Доступ: сотрудникам</span></div>
+      <p class="small">Администратор может менять параметры. Модератор видит текущие значения без права редактирования. Игрокам этот раздел и серверные функции недоступны.</p>
+      <div id="settingsNotice" class="status">Загрузка настроек…</div>
+      <div class="grid2">
+        <div><label for="settingMuteStep">Шаг автоматического мута, минут</label><input id="settingMuteStep" type="number" min="1" max="60" value="5"><p class="small">Длительность считается как номер нарушения за UTC-сутки × этот шаг. Сейчас: 5, 10, 15 минут и далее.</p></div>
+        <div><label for="settingSeverityMedium">Порог «Средняя», баллы</label><input id="settingSeverityMedium" type="number" min="1" max="99" value="35"></div>
+        <div><label for="settingSeverityHigh">Порог «Высокая», баллы</label><input id="settingSeverityHigh" type="number" min="2" max="99" value="60"></div>
+        <div><label for="settingSeverityCritical">Порог «Критическая», баллы</label><input id="settingSeverityCritical" type="number" min="3" max="100" value="80"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button id="saveSettings" class="primary">Сохранить настройки</button><span id="settingsRoleHint" class="small"></span></div>
+      <div class="divider"></div>
+      <h3>История изменений</h3><div id="settingsAudit" class="small">История доступна администратору.</div>
+      <p class="small">Изменение порогов пересчитывает только уровень и приоритет дел в очереди. Уже выданные санкции не меняются. Уровень серьёзности не является доказательством вины и не выдаёт наказание автоматически.</p>
+    </section>
   </section>
 </div>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=severity-024"></script>
+<script src="./js/moderation.js?v=025-settings"></script>
 </body>
 </html>

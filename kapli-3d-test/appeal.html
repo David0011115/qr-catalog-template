@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080613">
+<title>Капли 3D — апелляция</title>
+<style>
+:root{color-scheme:dark;--bg:#080613;--panel:#15102a;--line:#3b2b66;--fg:#f4f0ff;--muted:#aaa0cc;--pink:#ff4fd8;--cyan:#22e6ff;--red:#ff5577;--green:#50e6a8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1c1240 0,#080613 58%);color:var(--fg);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:auto;padding:22px 14px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.brand{font-weight:900;letter-spacing:.04em}.brand span{color:var(--pink)}a{color:var(--cyan);text-decoration:none}
+.panel,.item{background:rgba(21,16,42,.94);border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0}.muted,.small{color:var(--muted)}.small{font-size:.83rem;line-height:1.45}h1{font-size:1.3rem;margin:0}h2{font-size:1.02rem;margin:0 0 8px}.item-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.tag{font-size:.74rem;border:1px solid #594582;border-radius:30px;padding:3px 8px;color:#d9ccff}
+label{display:block;color:var(--muted);font-size:.84rem;margin:10px 0 5px}input,textarea{width:100%;background:#0d0a1b;color:var(--fg);border:1px solid #514078;border-radius:10px;padding:11px;font:inherit}textarea{min-height:110px;resize:vertical}
+button{border:1px solid #594582;background:#251a46;color:var(--fg);border-radius:10px;padding:10px 13px;font:600 .9rem system-ui;cursor:pointer}button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#a55cae}button:disabled{opacity:.5;cursor:wait}
+.status{padding:10px 12px;border-radius:10px;background:#17112b;color:var(--muted);margin:10px 0}.status.error{color:#ff9eae;border:1px solid #7c3549}.status.ok{color:#8ff0c5;border:1px solid #267d62}.appeal-form{margin-top:12px;padding-top:10px;border-top:1px solid #30234f}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top"><div><div class="brand">КАПЛИ <span>3D</span> · АПЕЛЛЯЦИЯ</div><div class="small">Оспаривание ограничений аккаунта и общения</div></div><a href="./index.html">← Вернуться в игру</a></header>
+  <section class="panel">
+    <h1>Мои санкции и апелляции</h1>
+    <p class="small">Здесь можно оспорить активный мут, временный или постоянный бан. Опиши ситуацию спокойно и по существу. На одну санкцию принимается одна апелляция.</p>
+    <div id="authPanel" class="status">Проверяем вход в аккаунт…</div>
+    <form id="loginForm" hidden>
+      <label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required>
+      <label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required>
+      <div class="actions"><button class="primary" type="submit">Войти</button></div>
+    </form>
+    <div id="message" class="status" hidden aria-live="polite"></div>
+  </section>
+  <section id="sanctions" aria-live="polite"></section>
+</main>
+<script src="./supabase.js"></script>
+<script src="./js/appeals.js"></script>
+</body>
+</html>

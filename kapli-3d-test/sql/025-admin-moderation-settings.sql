@@ -186,7 +186,14 @@ begin
     ) s
    where q.id = s.id;
 
-  return public.kapli_mod_admin_get_settings();
+  return jsonb_build_object(
+    'mute_step_minutes', new_row.mute_step_minutes,
+    'severity_medium_min', new_row.severity_medium_min,
+    'severity_high_min', new_row.severity_high_min,
+    'severity_critical_min', new_row.severity_critical_min,
+    'updated_at', new_row.updated_at,
+    'editable', true
+  );
 end;
 $$;
 

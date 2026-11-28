@@ -1015,7 +1015,7 @@
         : await frRpc('kapli_dm_history', { p_nick: nick, p_after: newer ? FR.dmLast : null, p_limit: 60 });
       if (FR.dm !== nick) return;
       (rows || []).reverse().forEach(m => dmAdd(system ? { ...m, system: true } : m));
-      if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) t.unread = 0; frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
+      if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
       else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
       if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
     }

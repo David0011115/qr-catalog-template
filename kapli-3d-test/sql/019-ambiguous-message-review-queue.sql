@@ -60,7 +60,8 @@ create or replace function public.kapli_review_queue_capture(
   p_body text,
   p_matched_phrase text,
   p_recipient uuid default null,
-  p_recipient_nickname text default null
+  p_recipient_nickname text default null,
+  p_source_id bigint default null
 )
 returns boolean
 language plpgsql
@@ -122,7 +123,7 @@ begin
   )
   values (
     'other', 'normal', 'pending', me, null,
-    p_source, null,
+    p_source, p_source_id,
     jsonb_build_object(
       'case_type', 'ambiguous_message_review',
       'review_reason', 'Совпадение с фразой, требующей контекстной проверки',
@@ -143,7 +144,7 @@ $$;
 
 revoke all on function public.kapli_review_phrase_match(text)
   from public, anon, authenticated;
-revoke all on function public.kapli_review_queue_capture(text,text,text,uuid,text)
+revoke all on function public.kapli_review_queue_capture(text,text,text,uuid,text,bigint)
   from public, anon, authenticated;
 
 -- Public chat: preserve all existing sanction, dictionary, daily-cap and flood
@@ -200,7 +201,7 @@ begin
 
   review_phrase := public.kapli_review_phrase_match(clean_body);
   if review_phrase is not null then
-    perform public.kapli_review_queue_capture('chat', clean_body, review_phrase);
+    perform public.kapli_review_queue_capture('chat', clean_body, review_phrase, null, null, new.id);
     return null;
   end if;
 
@@ -283,7 +284,7 @@ begin
     select p.nickname into other_nick
       from public.player_profiles p where p.user_id = other;
     perform public.kapli_review_queue_capture(
-      'dm', t, review_phrase, other, other_nick
+      'dm', t, review_phrase, other, other_nick, null
     );
     return;
   end if;

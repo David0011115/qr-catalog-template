@@ -57,8 +57,12 @@
     if(isAdmin)await loadModerators();
   }
   function renderQueue(rows){
-    if(!rows?.length)return '<p class="small">Очередь пока пустая. Когда появятся жалобы, они будут отображаться здесь.</p>';
-    return rows.map(x=>'<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(nice(x.category))+'</b><span class="tag">'+esc(nice(x.priority))+' · '+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(x.source)+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p><div class="evidence">'+esc(JSON.stringify(x.evidence||{},null,2))+'</div><div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div></article>').join('');
+    if(!rows?.length)return '<p class="small">Очередь пока пуста. Сообщения, требующие проверки, будут автоматически появляться здесь.</p>';
+    return rows.map(x=>{
+      const reviewCase=x.evidence?.case_type==='ambiguous_message_review';
+      const title=reviewCase?'Спорное сообщение · проверка контекста':nice(x.category);
+      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="tag">'+esc(nice(x.priority))+' · '+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(nice(x.source))+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p><div class="evidence">'+esc(JSON.stringify(x.evidence||{},null,2))+'</div><div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div></article>';
+    }).join('');
   }
   function renderAppeals(rows){
     if(!rows?.length)return '<p class="small">Новых апелляций нет.</p>';

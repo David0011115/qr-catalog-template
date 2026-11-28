@@ -15,21 +15,42 @@
     $('infoOdds').innerHTML = dl(Object.values(RARITY).map(r => [`<i class="dot" style="background:${r.color}"></i>${r.name}`, `${Math.round(r.w / tot * 100)}% в обычном сундуке · повтор (кроме скинов) = ${r.dup} ◆`]));
     $('infoPets').innerHTML = dl(Object.values(PET_BONUS).map(b => [b.name, b.text(1) + ' (сильнее у редких)']));
   }
-  // The moderation entry is shown only after the server confirms administrator rights.
+  // The moderation entry and its notification badge are shown only after server-side access is confirmed.
+  let adminModClient = null;
+  function updateAdminModBadge(count) {
+    const badge = $('infoModBadge'), info = $('infoBtn');
+    const n = Math.max(0, Number(count) || 0);
+    badge.hidden = !n;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    info.setAttribute('aria-label', n ? 'Информация: ' + n + ' дел на проверке' : 'Информация');
+  }
+  async function refreshAdminQueueBadge(client = adminModClient) {
+    if (!client) return;
+    try {
+      const { data, error } = await client.rpc('kapli_mod_admin_queue', { p_status: 'pending' });
+      if (error) return;
+      updateAdminModBadge(Array.isArray(data) ? data.length : 0);
+    } catch (_) {}
+  }
   async function refreshAdminModerationButton() {
     const button = $('adminModBtn');
-    button.hidden = true;
     try {
       if (typeof Net === 'undefined' || typeof Net.client !== 'function') return false;
       const client = await Net.client();
       const { data: { session } = {} } = await client.auth.getSession();
-      if (!session || !session.user) return false;
+      if (!session || !session.user) {
+        adminModClient = null; button.hidden = true; updateAdminModBadge(0); return false;
+      }
       const { error } = await client.rpc('kapli_mod_admin_dashboard');
-      if (error) return false;
+      if (error) {
+        adminModClient = null; button.hidden = true; updateAdminModBadge(0); return false;
+      }
+      adminModClient = client;
       button.hidden = false;
+      await refreshAdminQueueBadge(client);
       return true;
     } catch (_) {
-      button.hidden = true;
+      adminModClient = null; button.hidden = true; updateAdminModBadge(0);
       return false;
     }
   }
@@ -48,6 +69,14 @@
     refreshAdminModerationButton();
   });
   $('infoBack').addEventListener('click', () => { showCard('menuCard'); $('infoBtn').focus(); });
+  // Keep the badge current while the game is open; pause polling in background tabs.
+  refreshAdminModerationButton();
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && adminModClient) refreshAdminQueueBadge();
+  }, 15000);
+  setInterval(() => {
+    if (document.visibilityState === 'visible') refreshAdminModerationButton();
+  }, 60000);
   $('achBtn').addEventListener('click', () => openView('goals', 'ach'));
 
   // the weekly line in the menu opens the «Неделя» tab

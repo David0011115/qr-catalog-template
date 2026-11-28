@@ -618,7 +618,7 @@
   let toastTimer;
   function toast(text) {
     const t = $('toast'); t.textContent = text; t.classList.toggle('show', !!text);
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
   }
   let hudT = 0, leadersLast = '';
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;

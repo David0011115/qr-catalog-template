@@ -7,12 +7,12 @@
   const dt = value => value ? new Date(value).toLocaleString('ru-RU', {dateStyle:'short',timeStyle:'short'}) : '—';
   const nice = value => ({pending:'Ожидает',in_review:'На проверке',resolved:'Решено',dismissed:'Отклонено',accepted:'Удовлетворена',rejected:'Отклонена',new:'Новое',reviewing:'Проверяется',cleared:'Не подтвердилось',confirmed:'Подтверждено',mute:'Мут',temp_ban:'Временный бан аккаунта',ban:'Перманентный бан',insult:'Оскорбления',spam:'Спам / флуд',impossible_move:'Невозможное перемещение',cooldown_abuse:'Нарушение перезарядки',resource_anomaly:'Аномалия ресурсов',result_anomaly:'Подозрительный результат',request_tampering:'Подмена запроса',repeated_anomaly:'Повторяющиеся аномалии',other:'Другое',low:'Низкая',medium:'Средняя',high:'Высокая',critical:'Критическая',chat:'Публичный чат',dm:'Личные сообщения',automatic:'Автоматическая модерация',admin:'Ручное решение сотрудника',system:'Система'})[value] || value || '—';
   const client = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
-  let currentUser = null, isAdmin = false, isModerator = false;
+  let currentUser = null, isAdmin = false, isModerator = false;\n  let moderationSettings = null;
   let queuePollTimer = null, queueKnownIds = null, queuePollBusy = false;
   let appealPollTimer = null, appealKnownIds = null, appealPollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
   function note(message,kind=''){const el=$('notice');el.textContent=message;el.className='status'+(kind?' '+kind:'');}
-  function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
+  function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('invalid_moderation_settings'))return 'Проверь диапазоны: шаг мута 1–60; пороги должны возрастать от средней к критической.';if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
   function stopQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=null;appealPollTimer=null;queueKnownIds=null;queuePollBusy=false;appealKnownIds=null;appealPollBusy=false;}
   function updateQueueState(rows,notifyNew=false){
     const list=Array.isArray(rows)?rows:[];
@@ -47,7 +47,7 @@
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');
-      ['overview','permissions','players','queue','appeals','events','roles'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
       $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
       $('tab-events').classList.toggle('hidden',!isAdmin);
       $('tab-roles').classList.add('hidden');
@@ -65,7 +65,7 @@
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
-      ['overview','permissions','players','queue','appeals','events','roles'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
     }
   }
   function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
@@ -98,6 +98,47 @@
     if(d.status==='fulfilled')renderStats(d.value||{});
     $('actionsList').innerHTML=h.status==='fulfilled'?renderActions(h.value):'<p class="small">'+esc(errorText(h.reason))+'</p>';
     if(isAdmin)await loadModerators();
+    await loadSettings();
+  }
+  async function loadSettings(){
+    if(!isModerator)return;
+    const box=$('settingsNotice');
+    try{
+      const data=await rpc('kapli_mod_admin_get_settings');
+      moderationSettings=data||{};
+      $('settingMuteStep').value=String(data.mute_step_minutes??5);
+      $('settingSeverityMedium').value=String(data.severity_medium_min??35);
+      $('settingSeverityHigh').value=String(data.severity_high_min??60);
+      $('settingSeverityCritical').value=String(data.severity_critical_min??80);
+      const editable=!!isAdmin&&data.editable===true;
+      ['settingMuteStep','settingSeverityMedium','settingSeverityHigh','settingSeverityCritical'].forEach(id=>$(id).disabled=!editable);
+      $('saveSettings').hidden=!editable;
+      $('settingsRoleHint').textContent=editable?'Вы вошли как администратор — редактирование доступно.':'Режим просмотра: изменять настройки может только администратор.';
+      $('settingsAudit').innerHTML=editable&&Array.isArray(data.audit)&&data.audit.length?data.audit.map(a=>'<article class="item"><b>Изменение #'+esc(a.id)+'</b><p class="small">'+dt(a.created_at)+'</p><div class="evidence">До: '+esc(JSON.stringify(a.settings_before||{},null,2))+'\nПосле: '+esc(JSON.stringify(a.settings_after||{},null,2))+'</div></article>').join(''):(editable?'Записей об изменениях пока нет.':'Журнал изменений виден только администратору.');
+      box.textContent='Настройки загружены. Последнее изменение: '+dt(data.updated_at)+'.';box.className='status ok';
+    }catch(e){
+      moderationSettings=null;
+      box.textContent='Не удалось загрузить настройки. Проверь, что миграция 025 применена в Supabase TEST. '+errorText(e);box.className='status error';
+      $('saveSettings').hidden=true;
+      $('settingsAudit').textContent='История пока недоступна.';
+    }
+  }
+  async function saveSettings(){
+    if(!isAdmin){note('Изменять настройки может только администратор.','error');return;}
+    const values={
+      p_mute_step_minutes:Number($('settingMuteStep').value),
+      p_severity_medium_min:Number($('settingSeverityMedium').value),
+      p_severity_high_min:Number($('settingSeverityHigh').value),
+      p_severity_critical_min:Number($('settingSeverityCritical').value)
+    };
+    if(Object.values(values).some(v=>!Number.isInteger(v))||values.p_mute_step_minutes<1||values.p_mute_step_minutes>60||values.p_severity_medium_min<1||values.p_severity_medium_min>=values.p_severity_high_min||values.p_severity_high_min>=values.p_severity_critical_min||values.p_severity_critical_min>100){
+      $('settingsNotice').textContent='Проверь значения: шаг 1–60 минут, пороги должны возрастать и не превышать 100.';$('settingsNotice').className='status error';return;
+    }
+    if(!confirm('Сохранить новые настройки модерации? Очередь дел будет пересчитана, действующие санкции не изменятся.'))return;
+    $('saveSettings').disabled=true;
+    try{await rpc('kapli_mod_admin_update_settings',values);note('Настройки сохранены, очередь пересчитана.','ok');await loadSettings();await refreshQueue();}
+    catch(e){$('settingsNotice').textContent=errorText(e);$('settingsNotice').className='status error';note(errorText(e),'error');}
+    finally{$('saveSettings').disabled=false;}
   }
   function renderQueue(rows){
     if(!rows?.length)return '<p class="small">Очередь пока пуста. Сообщения, требующие проверки, будут автоматически появляться здесь.</p>';
@@ -217,10 +258,10 @@
   $('applySanction').addEventListener('click',applySanction);
   $('roleSearchBtn').addEventListener('click',searchRolePlayers);
   $('roleSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchRolePlayers();}});
-  $('grantModerator').addEventListener('click',()=>setModerator(true));
+  $('saveSettings').addEventListener('click',saveSettings);\n  $('grantModerator').addEventListener('click',()=>setModerator(true));
   $('revokeModerator').addEventListener('click',()=>setModerator(false));
   $('sanctionKind').addEventListener('change',()=>{const k=$('sanctionKind').value;$('minutesWrap').classList.toggle('hidden',k!=='mute');$('tempDaysWrap').classList.toggle('hidden',k!=='temp_ban');});
-  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','roles'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b);});
   client.auth.getSession().then(({data})=>boot(data.session)).catch(()=>showLoggedOut());
   client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLoggedOut();else if(session)boot(session);});

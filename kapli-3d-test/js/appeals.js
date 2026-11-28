@@ -7,6 +7,7 @@
   const dt=v=>v?new Date(v).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'—';
   const niceKind=k=>({mute:'Мут — запрет общения',temp_ban:'Временный бан аккаунта',ban:'Постоянный бан аккаунта'})[k]||k;
   const niceStatus=s=>({pending:'Ожидает рассмотрения',accepted:'Апелляция удовлетворена',rejected:'Апелляция отклонена'})[s]||s;
+  const niceSource=s=>({chat:'Публичный чат',dm:'Личные сообщения',automatic:'Автоматическая модерация',admin:'Ручное решение сотрудника',system:'Система'})[s]||s||'Не указан';
   const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
   let session=null,busy=false;
   function message(t,kind=''){const el=$('message');el.hidden=!t;el.textContent=t;el.className='status'+(kind?' '+kind:'');}
@@ -25,7 +26,9 @@
       }else{
         appeal='<p class="small">Подать апелляцию можно только пока санкция действует.</p>';
       }
-      return '<article class="item"><div class="item-head"><b>#'+s.sanction_id+' · '+esc(niceKind(s.kind))+'</b><span class="tag">'+status+'</span></div><p class="small">Причина: '+esc(s.reason||'Не указана')+'<br>Источник: '+esc(s.source||'—')+'<br>Выдана: '+dt(s.sanction_created_at)+(s.kind==='ban'?'':'<br>До: '+dt(s.ends_at))+'</p>'+appeal+'</article>';
+      const evidence=Array.isArray(s.evidence)?s.evidence:[];
+      const evidenceHtml=evidence.length?'<div class="appeal-form"><b>Сообщение, ставшее основанием:</b>'+evidence.map(ev=>'<blockquote class="small" style="margin:8px 0;padding:9px 12px;border-left:3px solid var(--pink);background:#0d0a1b;border-radius:6px;white-space:pre-wrap">'+esc(ev.body_snapshot||'Текст не сохранён')+'</blockquote><p class="small">'+esc(niceSource(ev.source))+' · '+esc(({insult:'Оскорбление',spam:'Спам / флуд',other:'Другое'})[ev.violation_type]||ev.violation_type||'Нарушение')+' · '+dt(ev.created_at)+'</p>').join('')+'</div>':'<p class="small">Исходный текст сообщения не сохранён для этой санкции.</p>';
+      return '<article class="item"><div class="item-head"><b>#'+s.sanction_id+' · '+esc(niceKind(s.kind))+'</b><span class="tag">'+status+'</span></div><p class="small">Игрок: '+esc(s.nickname||'Ник не найден')+'<br>Причина наказания: '+esc(s.reason||'Не указана')+'<br>Источник наказания: '+esc(niceSource(s.source))+'<br>Выдана: '+dt(s.sanction_created_at)+(s.kind==='ban'?'':'<br>До: '+dt(s.ends_at))+'</p>'+evidenceHtml+appeal+'</article>';
     }).join('');
   }
   async function load(){
@@ -37,7 +40,9 @@
   async function setSession(s){
     session=s;
     if(!s){$('authPanel').textContent='Войди в тот же аккаунт, который получил мут или бан.';$('loginForm').hidden=false;$('sanctions').innerHTML='';return;}
-    $('authPanel').textContent='Вход выполнен: '+(s.user.email||s.user.id);$('loginForm').hidden=true;
+    $('authPanel').textContent='Вход выполнен. Загружаем профиль игрока…';$('loginForm').hidden=true;
+    try{const nickname=await rpc('kapli_mod_my_nickname');$('authPanel').textContent='Игрок: '+(nickname||'ник не указан');}
+    catch(_){$('authPanel').textContent='Вход выполнен. Профиль игрока не удалось загрузить.';}
     await load();
   }
   $('loginForm').addEventListener('submit',async e=>{

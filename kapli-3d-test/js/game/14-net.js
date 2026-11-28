@@ -751,18 +751,18 @@
         const ver = typeof APP_LABEL !== 'undefined' ? APP_LABEL : '';
         let c; try { c = FR.noVer ? await frRpc('kapli_ping') : await frRpc('kapli_ping', { p_ver: ver }); }
         catch (e) { if (!FR.noVer && /PGRST202|Could not find the function/i.test(String((e && (e.message || e.code)) || e))) { FR.noVer = true; c = await frRpc('kapli_ping'); } else throw e; }
-        const before = FR.counts, oldSystemUnread = FR.threads.find(x => x.system)?.unread || 0;
+        const before = FR.counts, oldSystem = FR.threads.find(x => x.system), oldSystemUnread = oldSystem?.unread || 0, oldSystemLastId = oldSystem?.last_id || 0;
         let systemUnread = oldSystemUnread;
         try {
           const sys = await frRpc('kapli_mod_my_system_thread');
           if (Array.isArray(sys) && sys[0]?.last_id) {
             systemUnread = sys[0].unread || 0;
-            const item = { nickname: '__kapli_arbiter__', system: true, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
+            const item = { nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
             const at = FR.threads.findIndex(x => x.system); if (at >= 0) FR.threads[at] = item; else FR.threads.unshift(item);
           }
         } catch (_) {}
         FR.counts = { ...(c || FR.counts), unread: ((c && c.unread) || 0) + systemUnread }; frBadge();
-        if (systemUnread > oldSystemUnread && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
+        if (sys[0]?.last_id > oldSystemLastId && oldSystemLastId && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
         if (c.requests > before.requests && $('friendsCard').hidden) toast('👥 Новая заявка в друзья');
         if (c.gifts) await frClaim();
       } catch (e) {
@@ -804,7 +804,7 @@
       try { const [l, b, t, sys] = await Promise.all([frRpc('kapli_friends'), frRpc('kapli_blocks'), frRpc('kapli_dm_threads').catch(e => { FR.thrErr = e; return null; }), frRpc('kapli_mod_my_system_thread').catch(() => [])]);
         FR.list = l || []; FR.blocks = b || []; if (t) { FR.threads = t; FR.thrErr = null; }
         FR.threads = (FR.threads || []).filter(x => !x.system);
-        if (Array.isArray(sys) && sys[0] && sys[0].last_id) FR.threads.unshift({ nickname: '__kapli_arbiter__', system: true, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: sys[0].unread || 0 });
+        if (Array.isArray(sys) && sys[0] && sys[0].last_id) FR.threads.unshift({ nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: sys[0].unread || 0 });
         FR.counts.requests = FR.list.filter(f => f.status === 'incoming').length; FR.counts.unread = FR.list.reduce((a, f) => a + (f.unread || 0), 0) + (FR.threads.find(x => x.system)?.unread || 0); frBadge();
         if (!$('friendsCard').hidden) frRender(); }
       catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; throw e; }

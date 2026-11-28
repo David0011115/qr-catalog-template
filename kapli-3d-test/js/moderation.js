@@ -70,7 +70,7 @@
   function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
   async function loadAll(){
     if(!isModerator)return;
-    const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_admin_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions')]);
+    const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_staff_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions')]);
     const [q,a,e,s,d,h]=jobs;
     $('queueList').innerHTML=q.status==='fulfilled'?renderQueue(q.value):'<p class="small">'+esc(errorText(q.reason))+'</p>';
     if(q.status==='fulfilled')updateQueueState(q.value,true);
@@ -91,7 +91,11 @@
   }
   function renderAppeals(rows){
     if(!rows?.length)return '<p class="small">Новых апелляций нет.</p>';
-    return rows.map(x=>'<article class="item"><div class="item-head"><b>Апелляция #'+x.id+' · санкция #'+x.sanction_id+'</b><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+' · '+dt(x.created_at)+'</p><p>'+esc(x.body)+'</p><label>Комментарий администратора</label><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Причина решения (необязательно)"><div class="row" style="margin-top:8px"><button class="good" data-action="appeal-accept" data-id="'+x.id+'">Удовлетворить</button><button class="warn" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div></article>').join('');
+    return rows.map(x=>{
+      const banAppeal=x.sanction_kind==='temp_ban'||x.sanction_kind==='ban';
+      const accept=(!banAppeal||isAdmin)?'<button class="good" data-action="appeal-accept" data-id="'+x.id+'">Удовлетворить</button>':'<p class="small">Отменить временный или постоянный бан может только администратор.</p>';
+      return '<article class="item"><div class="item-head"><b>Апелляция #'+x.id+' · санкция #'+x.sanction_id+' · '+esc(nice(x.sanction_kind))+'</b><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+' · '+dt(x.created_at)+'<br>Причина санкции: '+esc(x.sanction_reason||'—')+(x.ends_at?'<br>До: '+dt(x.ends_at):'<br>Срок: бессрочно')+'</p><p>'+esc(x.body)+'</p><label>Комментарий к решению</label><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Причина решения (необязательно)"><div class="row" style="margin-top:8px">'+accept+'<button class="warn" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div></article>';
+    }).join('');
   }
   function renderEvents(rows){
     if(!rows?.length)return '<p class="small">Новых подозрительных событий нет.</p>';

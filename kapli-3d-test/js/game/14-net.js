@@ -139,6 +139,7 @@
             '</div><div>Доступ к игре закрыт до окончания санкции.</div>' +
             (permanent ? '<div class="mod-game-lock-clock">Бессрочно</div>' :
               '<div class="mod-game-lock-clock">Осталось ' + modClock(remain) + '</div>') +
+            '<a href="./appeal.html" style="display:inline-block;margin-top:16px;padding:11px 16px;border:1px solid #a55cae;border-radius:10px;color:#fff;background:#49245e;font-weight:700">📝 Подать апелляцию</a>' +
             '</div>';
         }
       }
@@ -154,7 +155,8 @@
             '<div class="mod-status-reason">Причина: ' + modEscape(st.reason || 'Нарушение правил') + '</div>' +
             '<div class="mod-status-reason">Кем выдано: ' + modEscape(st.issuer_role === 'arbiter' ? '⚖️ Арбитр чата' : (st.issuer_role === 'admin' ? '👑 Администратор' : st.issuer_role === 'moderator' ? '🛡️ Модератор' : 'Сотрудник') + (st.issuer_nickname ? ' · ' + st.issuer_nickname : '')) + '</div>' +
             (permanent ? '<div class="mod-status-time">Блокировка бессрочная</div>' :
-              '<div class="mod-status-time">До окончания <b class="mod-status-clock">' + modClock(remain) + '</b></div>');
+              '<div class="mod-status-time">До окончания <b class="mod-status-clock">' + modClock(remain) + '</b></div>') +
+            '<a href="./appeal.html" style="display:inline-block;margin-top:5px;color:#9fefff;font-weight:700">📝 Подать апелляцию</a>';
         }
       });
       const locked = active;

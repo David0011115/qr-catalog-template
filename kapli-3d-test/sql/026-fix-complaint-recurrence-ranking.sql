@@ -162,7 +162,7 @@ end;
 $$;
 
 -- One-time backfill: bring existing cases into line with the corrected recurrence count.
-do $
+do $$
 declare
   target record;
 begin
@@ -174,7 +174,7 @@ begin
     perform public.kapli_mod_queue_recalculate_repeat_severity(target.reported_user_id);
   end loop;
 end;
-$;
+$$;
 
 -- When a new case appears, or a case is dismissed/reopened/reassigned,
 -- refresh both the old and new target's recurrence scores.

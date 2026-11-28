@@ -8,11 +8,33 @@
   const nice = value => ({pending:'Ожидает',in_review:'На проверке',resolved:'Решено',dismissed:'Отклонено',accepted:'Удовлетворена',rejected:'Отклонена',new:'Новое',reviewing:'Проверяется',cleared:'Не подтвердилось',confirmed:'Подтверждено',mute:'Мут',temp_ban:'Временный бан аккаунта',ban:'Перманентный бан',insult:'Оскорбления',spam:'Спам / флуд',impossible_move:'Невозможное перемещение',cooldown_abuse:'Нарушение перезарядки',resource_anomaly:'Аномалия ресурсов',result_anomaly:'Подозрительный результат',request_tampering:'Подмена запроса',repeated_anomaly:'Повторяющиеся аномалии',other:'Другое',chat:'Публичный чат',dm:'Личные сообщения'})[value] || value || '—';
   const client = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
   let currentUser = null, isAdmin = false, isModerator = false;
+  let queuePollTimer = null, queueKnownIds = null, queuePollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
   function note(message,kind=''){const el=$('notice');el.textContent=message;el.className='status'+(kind?' '+kind:'');}
   function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
-  function showLoggedOut(){currentUser=null;isAdmin=false;isModerator=false;$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');$('logoutBtn').classList.add('hidden');}
+  function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;queueKnownIds=null;queuePollBusy=false;}
+  function updateQueueState(rows,notifyNew=false){
+    const list=Array.isArray(rows)?rows:[];
+    const ids=new Set(list.map(x=>String(x.id)));
+    if(notifyNew&&queueKnownIds){
+      const added=list.filter(x=>!queueKnownIds.has(String(x.id)));
+      if(added.length){const notice=$('queueNewNotice');if(notice){$('queueNewNoticeText').textContent='Поступило новых дел на проверку: '+added.length+'.';notice.hidden=false;}}
+    }
+    queueKnownIds=ids;
+    const count=$('queueCount');if(count){count.textContent=String(list.length);count.hidden=list.length===0;}
+    const tab=$('queueTabButton');if(tab)tab.setAttribute('aria-label','Очередь проверки, ожидают: '+list.length);
+  }
+  async function refreshQueue(){
+    if(!isModerator||queuePollBusy)return;
+    queuePollBusy=true;
+    try{const rows=await rpc('kapli_mod_admin_queue',{p_status:'pending'});$('queueList').innerHTML=renderQueue(rows);updateQueueState(rows,true);}
+    catch(e){$('queueList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
+    finally{queuePollBusy=false;}
+  }
+  function startQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=setInterval(refreshQueue,10000);}
+  function showLoggedOut(){stopQueuePolling();currentUser=null;isAdmin=false;isModerator=false;$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');$('logoutBtn').classList.add('hidden');}
   async function boot(session){
+    stopQueuePolling();
     if(!session?.user){showLoggedOut();return;}
     currentUser=session.user;$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');
     $('who').textContent='Вход: '+(currentUser.email||currentUser.id);note('Проверяем роль аккаунта…');
@@ -36,7 +58,7 @@
       document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='overview'));
       $('who').textContent=(currentUser.email||currentUser.id)+' · '+(isAdmin?'👑 Администратор':'🛡️ Модератор');
       note(isAdmin?'Доступ администратора подтверждён.':'Доступ модератора подтверждён.','ok');
-      renderStats(data||{});await loadAll();
+      renderStats(data||{});await loadAll();startQueuePolling();
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
@@ -49,6 +71,7 @@
     const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_admin_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions')]);
     const [q,a,e,s,d,h]=jobs;
     $('queueList').innerHTML=q.status==='fulfilled'?renderQueue(q.value):'<p class="small">'+esc(errorText(q.reason))+'</p>';
+    if(q.status==='fulfilled')updateQueueState(q.value,true);
     $('appealsList').innerHTML=a.status==='fulfilled'?renderAppeals(a.value):'<p class="small">'+esc(errorText(a.reason))+'</p>';
     $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
@@ -156,6 +179,7 @@
   $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;note('Входим…');try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await boot(data.session);}catch(err){note(errorText(err),'error');}finally{b.disabled=false;}});
   $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();showLoggedOut();});
   $('refreshBtn').addEventListener('click',async()=>{try{const d=await rpc('kapli_mod_admin_dashboard');renderStats(d);await loadAll();note('Данные обновлены.','ok');}catch(e){note(errorText(e),'error');}});
+  $('queueOpenBtn').addEventListener('click',()=>{ $('queueNewNotice').hidden=true; $('queueTabButton').click(); });
   $('searchBtn').addEventListener('click',searchPlayers);
   $('playerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlayers();}});
   $('applySanction').addEventListener('click',applySanction);
@@ -164,7 +188,7 @@
   $('grantModerator').addEventListener('click',()=>setModerator(true));
   $('revokeModerator').addEventListener('click',()=>setModerator(false));
   $('sanctionKind').addEventListener('change',()=>{const k=$('sanctionKind').value;$('minutesWrap').classList.toggle('hidden',k!=='mute');$('tempDaysWrap').classList.toggle('hidden',k!=='temp_ban');});
-  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','roles'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));});
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','roles'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b);});
   client.auth.getSession().then(({data})=>boot(data.session)).catch(()=>showLoggedOut());
   client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLoggedOut();else if(session)boot(session);});

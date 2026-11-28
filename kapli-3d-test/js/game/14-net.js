@@ -560,6 +560,9 @@
         case 'kapli_friends': return TN.list.map(x => ({ ...x }));
         case 'kapli_blocks': return TN.blocks.map(x => ({ ...x }));
         case 'kapli_dm_threads': return TN.list.filter(x => x.status === 'friend').map(x => ({ nickname: x.nickname, public_id: x.public_id, is_friend: true, online: x.online, last_seen: x.last_seen, last_body: last.body, last_mine: last.mine, last_at: last.created_at, unread: x.unread }));
+        case 'kapli_mod_my_system_thread': return [];
+        case 'kapli_mod_my_system_messages': return [];
+        case 'kapli_mod_my_system_read': return null;
         case 'kapli_dm_history': return TN.dms.filter(m => !a.p_after || m.id > a.p_after).slice().reverse();
         case 'kapli_dm_read': f.unread = 0; return null;
         case 'kapli_dm_send': TN.dms.push({ id: TN.dms.length + 1, mine: true, body: a.p_body, created_at: new Date().toISOString(), read_at: null }); return 'sent';
@@ -787,8 +790,10 @@
       return FR.blocks.some(x => x.nickname.toLowerCase() === n) ? 'blocked' : 'none'; };
     async function frLoad() {
       if (!sess && !tnOn()) return;
-      try { const [l, b, t] = await Promise.all([frRpc('kapli_friends'), frRpc('kapli_blocks'), frRpc('kapli_dm_threads').catch(e => { FR.thrErr = e; return null; })]);
+      try { const [l, b, t, sys] = await Promise.all([frRpc('kapli_friends'), frRpc('kapli_blocks'), frRpc('kapli_dm_threads').catch(e => { FR.thrErr = e; return null; }), frRpc('kapli_mod_my_system_thread').catch(() => [])]);
         FR.list = l || []; FR.blocks = b || []; if (t) { FR.threads = t; FR.thrErr = null; }
+        FR.threads = (FR.threads || []).filter(x => !x.system);
+        if (Array.isArray(sys) && sys[0] && sys[0].last_id) FR.threads.unshift({ nickname: '__kapli_arbiter__', system: true, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: sys[0].unread || 0 });
         FR.counts.requests = FR.list.filter(f => f.status === 'incoming').length; FR.counts.unread = FR.list.reduce((a, f) => a + (f.unread || 0), 0); frBadge();
         if (!$('friendsCard').hidden) frRender(); }
       catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; throw e; }
@@ -808,8 +813,10 @@
           `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}">🎁</button></span></li>`).join('')
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
-        : FR.threads.length ? FR.threads.map(t => `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
-            `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(t.last_body)}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
+        : FR.threads.length ? FR.threads.map(t => t.system
+            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${escHtml(t.last_body)}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
+            : `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
+              `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(t.last_body)}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
           : emptyHTML('Переписок пока нет. Напиши другу — кнопка 💬 во вкладке «Друзья».', 'sleep');
       else if (FR.tab === 'req') html = rq.length ? rq.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           (f.status === 'incoming' ? `<small class="fr-st">хочет дружить</small><span class="fr-acts"><button class="btn fr-sm" data-fa="accept" data-nick="${nk(f)}">Принять</button><button class="btn ghost fr-sm" data-fa="decline" data-nick="${nk(f)}">Нет</button></span>`
@@ -986,30 +993,35 @@
       FR.dmLast = Math.max(FR.dmLast, m.id);
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
       li.dataset.dm = m.id; if (m.mine) li.className = 'me';
-      li.innerHTML = `<b>${m.mine ? 'Ты' : escHtml(FR.dm)}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
-        (!m.mine ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
+      li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(FR.dm)}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
+        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
       if (near || m.mine) list.scrollTop = list.scrollHeight;
     }
     async function dmFetch(newer) {
-      const nick = FR.dm; const rows = await frRpc('kapli_dm_history', { p_nick: nick, p_after: newer ? FR.dmLast : null, p_limit: 60 });
+      const nick = FR.dm, system = nick === '__kapli_arbiter__';
+      const rows = system ? await frRpc('kapli_mod_my_system_messages', { p_after: newer ? FR.dmLast : null, p_limit: 60 })
+        : await frRpc('kapli_dm_history', { p_nick: nick, p_after: newer ? FR.dmLast : null, p_limit: 60 });
       if (FR.dm !== nick) return;
-      (rows || []).reverse().forEach(dmAdd);
-      if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
+      (rows || []).reverse().forEach(m => dmAdd(system ? { ...m, system: true } : m));
+      if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) t.unread = 0; frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
+      else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
       if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
     }
     async function openDm(nick) {
       FR.dm = nick; FR.dmLast = 0; showCard('dmCard');
       applySavedChatTheme('dmCard', 'kapli3d-dm-theme:' + encodeURIComponent(nick.toLowerCase()));
-      const f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), st = f || FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());   // not a friend: the conversation list knows when they were in the game
-      $('dmHead').innerHTML = `<button type="button" class="ch-who" data-pc="${escHtml(nick)}" data-who="${escHtml(nick)}" aria-label="Профиль игрока ${escHtml(nick)}">${whoHTML(nick, null)}</button>` +
+      const system = nick === '__kapli_arbiter__';
+      const f = system ? null : FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), st = system ? null : (f || FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase()));
+      $('dmHead').innerHTML = system ? '<b>⚖️ Арбитр Суда</b><small class="fr-st">Официальные системные сообщения</small>' :
+        `<button type="button" class="ch-who" data-pc="${escHtml(nick)}" data-who="${escHtml(nick)}" aria-label="Профиль игрока ${escHtml(nick)}">${whoHTML(nick, null)}</button>` +
         (st ? `<small class="fr-st ${st.online ? 'on' : ''}">${st.online ? '● в игре' : agoTxt(st.last_seen)}</small>` : '');
-      decorateWho($('dmHead'));
-      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = 'Личные сообщения видите только вы двое. ⚑ — пожаловаться.';
-      const th = FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());
-      const canWrite = !!(f && f.status === 'friend') || !!(th && th.can_write) || !!(save.badges || {}).creator;
+      if (!system) decorateWho($('dmHead'));
+      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Это официальные сообщения администрации. Их нельзя заблокировать или отправить на них ответ.' : 'Личные сообщения видите только вы двое. ⚑ — пожаловаться.';
+      const th = system ? null : FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());
+      const canWrite = !system && (!!(f && f.status === 'friend') || !!(th && th.can_write) || !!(save.badges || {}).creator);
       $('dmCard').dataset.canWrite = canWrite ? '1' : '0';
-      $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
+      $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
       if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
       try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep'); }

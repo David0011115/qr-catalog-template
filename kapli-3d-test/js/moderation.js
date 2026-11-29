@@ -172,8 +172,22 @@
     }).join('');
   }
   function renderEvents(rows){
-    if(!rows?.length)return '<p class="small">Новых подозрительных событий нет.</p>';
-    return rows.map(x=>'<article class="item"><div class="item-head"><b>Событие #'+x.id+' · '+esc(nice(x.event_type))+'</b><span class="tag">'+esc(nice(x.review_status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+'<br>Матч: '+esc(x.match_id||'—')+' · '+dt(x.created_at)+'</p><div class="evidence">'+esc(JSON.stringify(x.evidence||{},null,2))+'</div><label>Заметка проверки</label><input id="event-note-'+x.id+'" maxlength="1000" placeholder="Что проверено и к какому выводу пришли"><div class="row" style="margin-top:8px"><button data-action="event-review" data-id="'+x.id+'">Проверяю</button><button class="good" data-action="event-clear" data-id="'+x.id+'">Не подтвердилось</button><button class="warn" data-action="event-confirm" data-id="'+x.id+'">Подтвердилось</button></div><p class="small">Подтверждение события само по себе не выдаёт мут или бан.</p></article>').join('');
+    if(!rows?.length)return '<p class="small">Новых дел по подозрительным игровым событиям нет.</p>';
+    const eventLabels={impossible_move:'Подозрение на невозможное перемещение',cooldown_abuse:'Подозрение на обход перезарядки',resource_anomaly:'Аномалия игровых ресурсов',result_anomaly:'Аномалия результата матча',request_tampering:'Аномалия игровых запросов',repeated_anomaly:'Повторяющиеся аномалии',other:'Другое подозрение'};
+    const sourceLabel=x=>x.server_verified===true&&x.evidence_source==='server_verified'?'Подтверждённый источник: сервер матча':'Сигнал клиента · не является серверным доказательством';
+    return rows.map(x=>{
+      const ev=x.evidence&&typeof x.evidence==='object'?x.evidence:{};
+      const samples=Array.isArray(ev.samples)?ev.samples:[];
+      const signals=ev.signals&&typeof ev.signals==='object'?ev.signals:{};
+      const sampleHtml=samples.slice(-12).map(s=>'<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.18))"><b>Такт '+esc(s.tick??'—')+'</b> · '+esc(s.elapsed_ms??'—')+' мс · масса '+esc(s.mass??'—')+' · клеток '+esc(s.cell_count??'—')+' · скорость '+esc(s.max_cell_speed??'—')+'</div>').join('');
+      const signalHtml=Object.keys(signals).length?'<div class="evidence"><b>Сигналы сервера</b><br>'+Object.entries(signals).map(([k,v])=>'<span>'+esc(k.replaceAll('_',' '))+': <b>'+esc(v)+'</b></span>').join('<br>')+'</div>':'';
+      const metaHtml='<div class="evidence"><b>Суть подозрения</b><br>'+esc(ev.summary||ev.description||'Сервер сохранил событие для ручной проверки.')+(ev.trigger?.reason?'<br>Причина формирования: '+esc(ev.trigger.reason):'')+'</div>';
+      const sampleBlock=samples.length?'<div class="evidence"><b>Серверная хронология ('+samples.length+' точек)</b>'+sampleHtml+(samples.length>12?'<p class="small">Показаны последние 12 точек. Полная последовательность сохранена в доказательствах.</p>':'')+'</div>':'';
+      const clientBlock=x.server_verified===true?'':'<div class="evidence">Данные поступили от клиента. Их можно использовать только как повод для проверки; координаты, скорость и описание не подтверждены сервером.</div>';
+      const tech='<details class="evidence"><summary>Технические данные записи</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(ev,null,2))+'</pre></details>';
+      const sourceClass=x.server_verified===true?'tag good':'tag';
+      return '<article class="item"><div class="item-head"><b>Дело #'+esc(x.id)+' · '+esc(eventLabels[x.event_type]||nice(x.event_type))+'</b><span class="tag">'+esc(nice(x.review_status))+'</span></div><p class="small"><b>'+esc(x.nickname||'Игрок')+'</b> · UUID: '+esc(x.user_id)+'<br>Матч: '+esc(x.match_id||'—')+' · режим: '+esc(nice(x.match_mode)||'—')+' · '+dt(x.created_at)+'</p><p class="'+sourceClass+'">'+esc(sourceLabel(x))+'</p>'+metaHtml+signalHtml+sampleBlock+clientBlock+tech+'<label>Заметка проверки</label><input id="event-note-'+x.id+'" maxlength="1000" placeholder="Что проверено и к какому выводу пришли"><div class="row" style="margin-top:8px"><button data-action="event-review" data-id="'+x.id+'">Взять на проверку</button><button class="good" data-action="event-clear" data-id="'+x.id+'">Не подтвердилось</button><button class="warn" data-action="event-confirm" data-id="'+x.id+'">Подтвердилось</button></div><p class="small">Подтверждение дела не выдаёт мут или бан автоматически. Санкцию администратор назначает отдельно.</p></article>';
+    }).join('');
   }
   function renderSanctions(rows){
     if(!rows?.length)return '<p class="small">Санкций пока нет.</p>';

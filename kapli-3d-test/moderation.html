@@ -58,6 +58,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
       <button data-tab="appeals"><span class="tab-icon" aria-hidden="true">📝</span><span>Апелляции</span></button>
       <button data-tab="events"><span class="tab-icon" aria-hidden="true">🛡️</span><span>Античит · события</span></button>
       <button data-tab="matches" id="matchesTab" class="hidden"><span class="tab-icon" aria-hidden="true">🎮</span><span>Сводки матчей</span></button>
+      <button data-tab="bans" id="bansTab" class="hidden"><span class="tab-icon" aria-hidden="true">⛔</span><span>Заблокированные игроки</span></button>
       <button data-tab="settings"><span class="tab-icon" aria-hidden="true">⚙️</span><span>Настройки модерации</span></button>
       <button data-tab="roles" id="rolesTab" class="hidden"><span class="tab-icon" aria-hidden="true">👑</span><span>Управление ролями</span></button>
     </nav>
@@ -115,6 +116,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
     <section id="tab-appeals" class="panel tab-pane hidden"><h2>Апелляции игроков</h2><p class="small">Сначала примите апелляцию в работу. Заявитель получит уведомление Арбитра Суда с именем сотрудника и временем принятия.</p><div id="appealsList">Загрузка…</div></section>
     <section id="tab-events" class="panel tab-pane hidden"><h2>Подозрительные игровые события</h2><p class="small">Здесь отображаются серверные доказательства и отдельные сигналы клиента. Клиентские данные не считаются подтверждением читерства. Автоматических банов или мутов нет.</p><div id="eventsList">Загрузка…</div></section>
     <section id="tab-matches" class="panel tab-pane hidden"><h2>Сводки матчей</h2><p class="small">Краткий ход боя и серверные снимки состояния. Сводка помогает восстановить контекст, но сама по себе не доказывает использование читов.</p><div id="matchEvidenceList"><p class="small">Загрузка…</p></div></section>
+    <section id="tab-bans" class="panel tab-pane hidden"><h2>Заблокированные игроки</h2><p class="small">Здесь отображаются только временные и пожизненные баны аккаунтов, включая истёкшие и снятые. Муты в этом списке не показываются. Снятие бана доступно только администратору и обязательно сохраняется с причиной.</p><div class="row" style="margin:10px 0"><button id="refreshBansBtn" class="ghost">Обновить список</button></div><div id="bannedPlayersList"><p class="small">Загрузка…</p></div></section>
     <section id="tab-roles" class="panel tab-pane hidden">
       <h2>Управление модераторами</h2>
       <p class="small">Найди игрока по игровому нику. Перед назначением проверь ник и публичный ID. Изменение роли подтверждается сервером.</p>
@@ -143,6 +145,6 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
   </section>
 </div>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=login-feedback-fix-20261129"></script>
+<script src="./js/moderation.js?v=banned-players-20261129"></script>
 </body>
 </html>

@@ -20,8 +20,8 @@ begin
   if to_regclass('public.player_profiles') is null then
     raise exception 'missing_required_table: public.player_profiles';
   end if;
-end
-$$;
+end;
+$;
 
 -- Keep the same official decision handler used by public chat reports (031),
 -- and add the match-player-report route.

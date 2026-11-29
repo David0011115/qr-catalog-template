@@ -83,3 +83,41 @@ export async function persistMatchResult(env, runtime, room) {
     },
   });
 }
+
+
+// Persist a compact, server-authoritative match history for moderation review.
+// The timeline is sampled by the Durable Object, never supplied by the browser.
+export async function persistMatchEvidence(env, runtime, room, timeline = []) {
+  if (!runtime || !room) return { ok: false, reason: 'missing-match-runtime' };
+  const players = runtime.lifecycle.players.map(player => {
+    const roomPlayer = room.players?.find(item => item.id === player.id);
+    const owner = runtime.world.owners.find(item => item.id === player.id);
+    return {
+      user_id: player.id,
+      nickname: roomPlayer?.nickname || owner?.name || 'Игрок',
+      role: player.role,
+    };
+  });
+  const startedAt = Number(runtime.lifecycle.startedAt);
+  const endedAt = Number(runtime.lifecycle.endedAt || Date.now());
+  const durationSeconds = Math.max(0, Math.round(runtime.elapsedMs() / 1000));
+  const result = runtime.lifecycle.result || {};
+  const finalState = timeline.length ? timeline[timeline.length - 1] : null;
+  return callRpc(env, 'kapli_mod_submit_match_evidence', {
+    p_match_id: runtime.lifecycle.matchId,
+    p_match_mode: runtime.mode,
+    p_started_at: new Date(startedAt).toISOString(),
+    p_ended_at: new Date(endedAt).toISOString(),
+    p_duration_seconds: durationSeconds,
+    p_players: players,
+    p_result: result,
+    p_summary: {
+      room_close_reason: room.closeReason || runtime.lifecycle.endReason || null,
+      final_clock_seconds: Math.max(0, Number(runtime.world.clock || 0)),
+      final_tick: Number(runtime.simulation.tick || 0),
+      final_mode_state: finalState?.modeState || runtime.world.modeState || {},
+      result_persistence: room.resultPersistence?.status || null,
+    },
+    p_timeline: timeline.slice(-100),
+  });
+}

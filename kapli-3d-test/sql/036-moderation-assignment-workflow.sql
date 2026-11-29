@@ -335,6 +335,7 @@ begin
         into reporter_ids
         from public.kapli_chat_reports cr
        where cr.queue_id = q.id;
+      if reporter_ids is null then reporter_ids := array[q.reporter_user_id]::uuid[]; end if;
     else
       reporter_ids := array[q.reporter_user_id]::uuid[];
     end if;
@@ -383,6 +384,7 @@ begin
       into reporter_ids
       from public.kapli_chat_reports cr
      where cr.queue_id = q.id;
+    if reporter_ids is null then reporter_ids := array[q.reporter_user_id]::uuid[]; end if;
   else
     reporter_ids := array[q.reporter_user_id]::uuid[];
   end if;

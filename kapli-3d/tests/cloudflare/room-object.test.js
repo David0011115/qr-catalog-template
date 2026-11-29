@@ -291,14 +291,14 @@ test('room WebSocket handler accepts movement in memory without persisting or ac
   };
 
   const now = Date.now();
-  for (let seq = 1; seq <= 36; seq++) {
+  for (let seq = 1; seq <= 61; seq++) {
     await roomObject.webSocketMessage(socket, JSON.stringify({ type: 'input', seq, x: 1, z: 0 }));
   }
 
   assert.equal(events.length, 0);
   assert.equal(messages.length, 0);
   assert.deepEqual(socket.closed, { code: 1008, reason: 'input-rate-limit' });
-  assert.equal(roomObject.messageRates.get('player-1').inputs, 36);
+  assert.equal(roomObject.messageRates.get('player-1').inputs, 61);
   assert.ok(now <= Date.now());
 });
 

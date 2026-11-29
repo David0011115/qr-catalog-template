@@ -1,6 +1,6 @@
 -- KAPLI-3D TEST ONLY · migration 030 · reasons for public chat reports
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
--- Requires 028-public-chat-reports.sql and 029-court-arbiter-chat-report-decisions.sql.
+-- Requires 028-public-chat-reports.sql (and its moderation core prerequisites).
 -- Adds per-reporter reason details; keeps one queue case per reported message.
 -- No sanctions are issued. Does not touch production or player_saves.
 

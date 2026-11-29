@@ -705,16 +705,74 @@
       const pos = start + token.length; input.focus(); input.setSelectionRange(pos, pos);
       emoUsed(token); $('chatEmojiPicker').hidden = true;
     });
-    $('chatList').addEventListener('click', async e => {
-      const emo = e.target.closest('.chat-inline-emoji'); if (emo) { emoReplay(emo); return; }
-      const who = e.target.closest('[data-pc]'); if (who) { openPlayerCard(who.dataset.pc); return; }
-      const b = e.target.closest('[data-rep]'); if (!b || !sess) return;
-      b.disabled = true; const { data, error } = await sb.rpc('kapli_chat_report', { p_message: +b.dataset.rep }).then(r => r, er => ({ error: er }));
-      if (error) { b.disabled = false; toast('Жалоба не отправлена'); return; }
+    const CHAT_REPORT_REASONS = [
+      ['insult', 'Оскорбление или унижение'],
+      ['threats', 'Угрозы или травля'],
+      ['spam', 'Спам или флуд'],
+      ['inappropriate', 'Неприемлемый контент'],
+      ['advertising', 'Реклама или мошенничество'],
+      ['other', 'Другая причина']
+    ];
+    let chatReportDialog = null, chatReportButton = null, chatReportBusy = false;
+    function ensureChatReportDialog() {
+      if (chatReportDialog) return chatReportDialog;
+      if (!document.getElementById('chatReportDialogStyle')) {
+        const style = document.createElement('style');
+        style.id = 'chatReportDialogStyle';
+        style.textContent = '#chatReportDialog{width:min(460px,calc(100% - 28px));max-width:460px;border:1px solid rgba(120,220,255,.35);border-radius:18px;padding:0;background:#111326;color:#f5f4ff;box-shadow:0 24px 80px #000b}#chatReportDialog::backdrop{background:rgba(4,5,15,.78);backdrop-filter:blur(4px)}#chatReportDialog .crd{padding:20px;display:grid;gap:12px}#chatReportDialog h3{margin:0;font-size:1.12rem}#chatReportDialog p{margin:0;color:#b9bad0;font-size:.86rem;line-height:1.4}#chatReportDialog label{display:grid;gap:6px;font-size:.88rem;font-weight:700}#chatReportDialog select,#chatReportDialog textarea{width:100%;box-sizing:border-box;border:1px solid #454663;border-radius:10px;background:#1a1c35;color:#fff;padding:11px;font:inherit}#chatReportDialog textarea{min-height:92px;resize:vertical}#chatReportDialog .crd-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}#chatReportDialog button{border:1px solid #555878;border-radius:10px;padding:10px 14px;background:#282b4a;color:#fff;font:inherit;font-weight:700}#chatReportDialog button[type=submit]{background:#245b78;border-color:#3d9ac0}#chatReportDialog button:disabled{opacity:.55}';
+        document.head.appendChild(style);
+      }
+      const dialog = document.createElement('dialog');
+      dialog.id = 'chatReportDialog';
+      dialog.innerHTML = '<form class="crd" id="chatReportForm"><h3>Пожаловаться на сообщение</h3><p>Выбери причину. Пояснение необязательно, но поможет модератору разобраться.</p><label>Причина<select id="chatReportReason" required>' +
+        CHAT_REPORT_REASONS.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join('') +
+        '</select></label><label>Пояснение (необязательно)<textarea id="chatReportDetails" maxlength="500" placeholder="Что именно нарушает правила? До 500 символов"></textarea></label><div class="crd-actions"><button type="button" id="chatReportCancel">Отмена</button><button type="submit" id="chatReportSubmit">Отправить жалобу</button></div></form>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('#chatReportCancel').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+      dialog.querySelector('#chatReportForm').addEventListener('submit', submitChatReport);
+      chatReportDialog = dialog;
+      return dialog;
+    }
+    function openChatReport(button) {
+      if (!sess) { toast('Войди в аккаунт, чтобы пожаловаться'); return; }
+      chatReportButton = button;
+      const dialog = ensureChatReportDialog();
+      dialog.querySelector('#chatReportReason').value = 'other';
+      dialog.querySelector('#chatReportDetails').value = '';
+      dialog.querySelector('#chatReportSubmit').disabled = false;
+      if (!dialog.open) dialog.showModal();
+    }
+    async function submitChatReport(event) {
+      event.preventDefault();
+      if (chatReportBusy || !chatReportButton || !sess) return;
+      const dialog = ensureChatReportDialog();
+      const submit = dialog.querySelector('#chatReportSubmit');
+      const category = dialog.querySelector('#chatReportReason').value;
+      const details = dialog.querySelector('#chatReportDetails').value.trim();
+      chatReportBusy = true; submit.disabled = true;
+      const { data, error } = await sb.rpc('kapli_chat_report', {
+        p_message: Number(chatReportButton.dataset.rep),
+        p_reason_category: category,
+        p_reason_details: details || null
+      }).then(r => r, er => ({ error: er }));
+      chatReportBusy = false; submit.disabled = false;
+      if (error) { toast('Жалоба не отправлена'); return; }
       if (data === 'already') toast('Ты уже пожаловался на это сообщение');
       else if (data === 'none') toast('Это сообщение больше нельзя отправить на проверку');
       else toast('Жалоба отправлена, спасибо');
-      b.remove();
+      if (data === 'reported' || data === 'already' || data === 'none') {
+        if (data !== 'reported') chatReportButton.remove();
+        else chatReportButton.remove();
+        chatReportButton = null;
+        dialog.close();
+      }
+    }
+    $('chatList').addEventListener('click', e => {
+      const emo = e.target.closest('.chat-inline-emoji'); if (emo) { emoReplay(emo); return; }
+      const who = e.target.closest('[data-pc]'); if (who) { openPlayerCard(who.dataset.pc); return; }
+      const b = e.target.closest('[data-rep]'); if (!b || b.disabled) return;
+      openChatReport(b);
     });
     $('chatBtn').addEventListener('click', openChat);
     $('chatBack').addEventListener('click', closeChat);

@@ -755,7 +755,7 @@
         const ver = typeof APP_LABEL !== 'undefined' ? APP_LABEL : '';
         let c; try { c = FR.noVer ? await frRpc('kapli_ping') : await frRpc('kapli_ping', { p_ver: ver }); }
         catch (e) { if (!FR.noVer && /PGRST202|Could not find the function/i.test(String((e && (e.message || e.code)) || e))) { FR.noVer = true; c = await frRpc('kapli_ping'); } else throw e; }
-        const before = FR.counts, oldSystem = FR.threads.find(x => x.system), oldSystemUnread = oldSystem?.unread || 0, oldSystemLastId = oldSystem?.last_id || 0;
+        const before = FR.counts, oldSystem = FR.threads.find(x => x.system), oldSystemUnread = oldSystem?.unread || 0, oldSystemLastId = Math.max(oldSystem?.last_id || 0, FR.systemLastId || 0);
         let systemUnread = oldSystemUnread, systemLastId = oldSystemLastId;
         try {
           const sys = await frRpc('kapli_mod_my_system_thread');
@@ -764,7 +764,11 @@
             systemUnread = sys[0].unread || 0;
             const item = { nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
             const at = FR.threads.findIndex(x => x.system); if (at >= 0) FR.threads[at] = item; else FR.threads.unshift(item);
+          } else {
+            FR.threads = (FR.threads || []).filter(x => !x.system);
+            systemUnread = 0;
           }
+          FR.systemLastId = systemLastId;
         } catch (_) {}
         FR.counts = { ...(c || FR.counts), unread: ((c && c.unread) || 0) + systemUnread }; frBadge();
         if (systemLastId > oldSystemLastId && oldSystemLastId && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
@@ -1008,7 +1012,7 @@
       list.querySelectorAll('.empty-box, .empty-note, .skel, .sr-only').forEach(x => x.remove());
       FR.dmLast = Math.max(FR.dmLast, m.id);
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
-      li.dataset.dm = m.id; if (m.mine) li.className = 'me';
+      li.dataset.dm = m.id; if (m.system && m.expires_at) li.dataset.expires = String(new Date(m.expires_at).getTime()); if (m.mine) li.className = 'me';
       li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(FR.dm)}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
         (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
@@ -1020,6 +1024,11 @@
         : await frRpc('kapli_dm_history', { p_nick: nick, p_after: newer ? FR.dmLast : null, p_limit: 60 });
       if (FR.dm !== nick) return;
       (rows || []).reverse().forEach(m => dmAdd(system ? { ...m, system: true } : m));
+      if (system) {
+        const now = Date.now();
+        $('dmList').querySelectorAll('li[data-expires]').forEach(li => { const until = Number(li.dataset.expires); if (until && until <= now) li.remove(); });
+        if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.', 'sleep');
+      }
       if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
       else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
       if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
@@ -1040,7 +1049,7 @@
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
       if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
-      try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep'); }
+      try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
       catch (e) { $('dmList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }

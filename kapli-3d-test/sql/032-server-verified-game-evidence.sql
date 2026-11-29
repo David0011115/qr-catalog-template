@@ -100,7 +100,7 @@ begin
   if p_user_id is null or p_match_id is null then
     raise exception 'user_and_match_required' using errcode = 'P0001';
   end if;
-  if p_event_type not in ('impossible_move','cooldown_abuse','resource_anomaly','result_anomaly','request_tampering','repeated_anomaly','other') then
+  if p_event_type is null or p_event_type not in ('impossible_move','cooldown_abuse','resource_anomaly','result_anomaly','request_tampering','repeated_anomaly','other') then
     raise exception 'invalid_event_type' using errcode = 'P0001';
   end if;
   if p_match_mode is not null and p_match_mode not in ('territory','duoback') then

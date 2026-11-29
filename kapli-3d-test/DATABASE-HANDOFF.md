@@ -565,3 +565,115 @@ select
 5. Применить 032 в Supabase TEST; после подтверждения подключить серверный Worker `kapli-3d-online-test` к RPC `kapli_mod_submit_server_evidence()` через уже существующий секрет; проверить тестовый матч и карточку дела. Клиентская телеметрия остаётся недоверенным сигналом.
 6. Завершить общий финальный прогон по `PLAN-MODERATION.md`.
 
+
+
+## 19. Публикация TEST → PROD: обязательный план переноса
+
+> Этот раздел — инструкция на будущее. На момент обновления документа production не изменялся: SQL в PROD не запускался, Worker не переключался, секреты не менялись.
+
+### 19.1. Что сейчас известно о production и Cloudflare
+
+- Production Supabase ref игровой версии: `kprkslsptcnxajdllwje`. Он прочитан из URL в `kapli-3d/js/game/14-net.js`; ключи из файла в документ не копируются.
+- Supabase TEST ref: `kccwtpveezsrgwfnflhf`.
+- В подключённом Cloudflare account сейчас обнаружены Worker scripts:
+  - `kapli-3d-online-test` — текущий игровой TEST Worker; у него есть bindings `ROOMS` (Durable Object class `GameRoom`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS`.
+  - `qr-catalog-template` — у найденного script нет bindings `ROOMS`/Supabase, поэтому он не подтверждён как production Worker игрового онлайна.
+- Отдельный production multiplayer Worker в подключённом Cloudflare account не обнаружен. Поэтому **не считать `kapli-3d-online-test` production Worker и не переключать его на production Supabase**. Для PROD нужно либо подтвердить точное имя другого существующего игрового Worker, либо создать отдельный `kapli-3d-online` с отдельным Durable Object namespace.
+- В production-копии `kapli-3d/js/game/14g-online-server.js` сейчас указан адрес TEST Worker: `https://kapli-3d-online-test.mistari501.workers.dev`. Перед публичным выпуском его обязательно заменить на фактический PROD Worker URL и обновить cache-busting/Service Worker.
+- Поле Cloudflare `usage_model` у TEST script возвращает `standard`; это не подтверждает тариф Free/paid. Тариф и лимиты проверить отдельно в Cloudflare Dashboard перед запуском.
+
+### 19.2. Что переносится в PROD, а что не переносится
+
+Переносить нужно **схему и серверную логику**, а не тестовые данные:
+- создать/проверить production-таблицы, индексы, RLS, grants и RPC функциями миграций;
+- добавить production Worker, который пишет только в production Supabase;
+- обновить production frontend, чтобы он обращался к production Worker.
+
+Не копировать из TEST в PROD:
+- строки Test01/Test02, тестовые жалобы, тестовые расследования и тестовые системные сообщения;
+- тестовые санкции, тестовые роли/UUID пользователей и тестовую историю матчей;
+- значения секретов TEST и настройки TEST Durable Object namespace.
+- Не изменять и не переносить содержимое `player_saves` этой системой. Игровые сохранения остаются отдельным контуром.
+
+### 19.3. Предварительный аудит production Supabase
+
+До первого SQL запуска:
+1. Сделать резервную копию production Supabase и зафиксировать дату/точку восстановления.
+2. В SQL Editor PROD проверить существование `auth.users`, `player_profiles`, `kapli_banned_words`, `kapli_duo_territory`, `kapli_duo_coop`, функции согласия `kapli_has_privacy_consent()` и текущие политики/RLS.
+3. Сверить фактическую схему с миграциями: если таблица/функция уже есть, не запускать миграцию вслепую — сначала сравнить определения, индексы и grants.
+4. Убедиться, что production-администратор уже зарегистрирован в PROD Auth. В `kapli_admins` добавлять UUID production-аккаунта, не UUID Test01/Test02.
+
+### 19.4. Порядок SQL для production
+
+Сначала закрыть все открытые проверки в TEST. После этого сформировать production migration checklist по этому порядку зависимостей:
+
+| Порядок | SQL-файлы | Условие |
+|---|---|---|
+| 1. Основа | `001`, `002`, `003`, `005`, `006`, `007` | После аудита зависимостей; не затрагивать `player_saves` |
+| 2. Фильтр и роли | `009`, `011`, `012`, `013`, `014` | 008 draft не запускать; smoke-test 010 — только тест с ROLLBACK |
+| 3. Санкции и журнал | `015-part-01.sql` … `015-part-08.sql`, затем `016`, `017` | Части 015 запускать строго по порядку; объединённый `015-temp-bans-evidence-and-action-log.sql` вместо частей, не поверх них |
+| 4. Апелляции | `020`, `021`, `022`, `023`, `024-formatted-appeal-messages.sql` | Использовать только после проверки production Auth и ролей |
+| 5. Серьёзность/настройки | `024-complaint-severity-ranking.sql`, `025`, затем исправление `026` | 026 сначала подтвердить и проверить в TEST; 027 — read-only диагностика, не миграция |
+| 6. Жалобы на чат | `028`, `029`, `030`, `031` | 030 пока не подтверждена в TEST; 031 применена в TEST, но её адресаты нужно поведенчески перепроверить до PROD |
+| 7. Античит и сводки | `032`, затем `033` | 032 подтверждена в TEST; 033 создана, но ещё не применена. Обе сначала проверить в TEST с TEST Worker |
+| 8. Контекстная очередь | `019` | Применение в TEST не подтверждено; включать в PROD только после отдельной проверки необходимости и поведения |
+
+Дополнительные правила:
+- Файла миграции 018 в зафиксированном наборе нет; не придумывать и не запускать его.
+- `004`, `008-insult-filter-diagnostics.sql`, `027` — диагностические запросы; не считать их миграциями схемы.
+- `008-russian-insult-dictionary-draft.sql` не запускать.
+- `010-insult-filter-smoke-test.sql` — тестовый сценарий с откатом; не является production-миграцией.
+- Если production уже содержит часть объектов, сначала сверить фактические определения и применить только отсутствующие/совместимые изменения.
+- `032` создаёт серверную границу доверия для античит-событий; `033` создаёт отдельную таблицу `kapli_match_evidence`. Тестовые строки в PROD не переносить.
+
+### 19.5. Отдельные SQL игрового онлайна
+
+Миграции модерации не заменяют миграции статистики сетевых матчей. Для production Worker дополнительно проверить:
+1. `kapli-3d/sql/07-DUO-RECORDS-MIGRATION.sql` — существующие таблицы статистики `kapli_duo_territory` и `kapli_duo_coop`.
+2. `kapli-3d/sql/05-PRIVACY-CONSENT-MIGRATION.sql` — RPC `kapli_has_privacy_consent()`, которую Worker вызывает перед загрузкой профиля/сохранения.
+3. `kapli-3d/sql/17-ONLINE-SERVER-RESULTS-MIGRATION.sql` — серверная запись результатов и идемпотентный журнал. Запускать после 07 и после проверки зависимостей 05.
+
+Проверить, что в PROD есть все требуемые игровые таблицы/RPC. Не создавать вторую рейтинговую систему и не дублировать `kapli_duo_territory` / `kapli_duo_coop`.
+
+### 19.6. Подготовка отдельного production Cloudflare Worker
+
+1. Не менять `kapli-3d-online-test`: он остаётся привязан к Supabase TEST.
+2. Создать/подтвердить отдельный production Worker, рекомендуемое имя — `kapli-3d-online`. Если владелец подтвердит другой существующий Worker, использовать его имя, но только после проверки, что он не обслуживает другой продукт.
+3. В production Cloudflare config установить одно и то же имя Worker в `worker.name` и в binding `ROOMS.worker`; экспорт Durable Object — `GameRoom`.
+4. Создать отдельный production Durable Object namespace/SQLite migration. Не использовать namespace TEST Worker.
+5. Настроить secrets только production-значениями:
+   - `SUPABASE_URL` — URL production проекта `kprkslsptcnxajdllwje`;
+   - `SUPABASE_ANON_KEY` — публичный anon/publishable key этого же проекта;
+   - `SUPABASE_SERVICE_ROLE_KEY` — service-role key только как secret binding Worker;
+   - `ALLOWED_ORIGINS` — точный production origin сайта, без пути и завершающего слеша.
+6. Не вставлять service-role key в `index.html`, `config.js`, `14-net.js`, `14g-online-server.js`, GitHub или SQL-файл.
+7. Собрать/развернуть из проверенного production commit, а не напрямую из незавершённой TEST-ветки. Команды проекта из `kapli-3d/server/cloudflare/`:
+   `npm install`, `npm run build`, затем `npm run deploy -- --secrets-file .env.production`. Файл `.env.production` должен оставаться локальным и исключённым из Git.
+8. Проверить `GET <PROD_WORKER_URL>/health`, CORS для production origin, привязку Durable Object и server logs без вывода секретов.
+
+### 19.7. Подключение production frontend
+
+1. В production `kapli-3d/js/game/14g-online-server.js` заменить текущий TEST URL на фактический PROD Worker URL.
+2. Убедиться, что `kapli-3d-test/js/game/14g-online-server.js` остаётся на TEST Worker URL.
+3. Проверить production Supabase URL в production `14-net.js`; TEST frontend должен продолжать использовать `kccwtpveezsrgwfnflhf`.
+4. Повысить версию production Service Worker и обновить URL JS, чтобы браузер не продолжал обращаться к старому Worker из кеша.
+5. Проверить production GitHub Pages/домен и `ALLOWED_ORIGINS` в Worker: origin должен совпадать точно.
+
+### 19.8. Приёмка и откат
+
+Перед открытием публичного онлайна провести:
+- вход двумя production-тестовыми аккаунтами с действующим privacy consent;
+- создание комнаты, вход второго игрока, готовность и старт;
+- тест `territory` и `duoback`, способности/действия/boost;
+- завершение матча и запись результата в существующие таблицы статистики;
+- появление строки в `kapli_match_evidence` и чтение её администратором через RPC;
+- отключение/переподключение и повторную запись после временной ошибки Supabase;
+- проверку, что клиентские данные остаются `client_reported`, серверная сводка имеет `server_verified`, а автоматического бана за подозрение нет;
+- проверку, что игроки не видят JSON, UUID, SQL или технические ошибки в пользовательских уведомлениях.
+
+Откат:
+- сначала вернуть production frontend на предыдущий проверенный Worker URL/commit;
+- затем вернуть предыдущую версию Worker, сохранив его Durable Object namespace;
+- SQL-таблицы не удалять при откате приложения: они могут содержать реальные production-данные. Удаление/откат схемы — только отдельной согласованной миграцией после резервной копии.
+
+**Не начинать PROD-перенос, пока 033 не применена и не проверена в TEST, Worker не задеплоен в TEST и реальный двухаккаунтный матч не появился в «Сводках матчей».**

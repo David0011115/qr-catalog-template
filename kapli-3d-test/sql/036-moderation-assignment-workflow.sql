@@ -162,7 +162,7 @@ begin
 
   if not found or a.status in ('accepted','rejected') then return false; end if;
   if a.status = 'in_review' then
-    return a.assigned_to = auth.uid();
+    return coalesce(a.assigned_to = auth.uid(),false);
   end if;
 
   update public.kapli_moderation_appeals
@@ -317,7 +317,7 @@ begin
 
   if p_status = 'in_review' then
     if q.status = 'in_review' then
-      return q.assigned_to = auth.uid();
+      return coalesce(q.assigned_to = auth.uid(),false);
     end if;
 
     update public.kapli_moderation_queue

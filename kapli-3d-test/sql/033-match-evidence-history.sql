@@ -24,7 +24,7 @@ create table if not exists public.kapli_match_evidence (
 
 -- Идемпотентное добавление именованных ограничений.
 -- Не удаляем и не пересоздаём уже существующие ограничения.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -56,7 +56,7 @@ begin
       check (jsonb_array_length(timeline) <= 100);
   end if;
 end
-$;
+$$;
 
 create index if not exists kapli_match_evidence_created_idx
   on public.kapli_match_evidence(created_at desc);

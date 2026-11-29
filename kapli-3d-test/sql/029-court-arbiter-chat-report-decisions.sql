@@ -149,7 +149,7 @@ begin
     raise exception 'staff_only' using errcode = 'P0001';
   end if;
 
-  if p_status not in ('in_review','resolved','dismissed') then
+  if p_status is null or p_status not in ('in_review','resolved','dismissed') then
     raise exception 'invalid_status' using errcode = 'P0001';
   end if;
 

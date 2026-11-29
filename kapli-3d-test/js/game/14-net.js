@@ -765,8 +765,10 @@
             const item = { nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
             const at = FR.threads.findIndex(x => x.system); if (at >= 0) FR.threads[at] = item; else FR.threads.unshift(item);
           } else {
+            const hadSystemThread = (FR.threads || []).some(x => x.system);
             FR.threads = (FR.threads || []).filter(x => !x.system);
             systemUnread = 0;
+            if (hadSystemThread && !$('friendsCard').hidden) frRender();
           }
           FR.systemLastId = systemLastId;
         } catch (_) {}

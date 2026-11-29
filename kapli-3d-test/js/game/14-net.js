@@ -814,24 +814,29 @@
         let c; try { c = FR.noVer ? await frRpc('kapli_ping') : await frRpc('kapli_ping', { p_ver: ver }); }
         catch (e) { if (!FR.noVer && /PGRST202|Could not find the function/i.test(String((e && (e.message || e.code)) || e))) { FR.noVer = true; c = await frRpc('kapli_ping'); } else throw e; }
         const before = FR.counts, oldSystem = FR.threads.find(x => x.system), oldSystemUnread = oldSystem?.unread || 0, oldSystemLastId = Math.max(oldSystem?.last_id || 0, FR.systemLastId || 0);
-        let systemUnread = oldSystemUnread, systemLastId = oldSystemLastId;
+        let systemUnread = oldSystemUnread, systemLastId = oldSystemLastId, systemChanged = false;
         try {
           const sys = await frRpc('kapli_mod_my_system_thread');
           if (Array.isArray(sys) && sys[0]?.last_id) {
             systemLastId = sys[0].last_id;
             systemUnread = sys[0].unread || 0;
+            systemChanged = systemLastId !== oldSystemLastId;
             const item = { nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: systemUnread };
             const at = FR.threads.findIndex(x => x.system); if (at >= 0) FR.threads[at] = item; else FR.threads.unshift(item);
           } else {
             const hadSystemThread = (FR.threads || []).some(x => x.system);
             FR.threads = (FR.threads || []).filter(x => !x.system);
             systemUnread = 0;
-            if (hadSystemThread && !$('friendsCard').hidden) frRender();
+            systemChanged = hadSystemThread;
           }
           FR.systemLastId = systemLastId;
         } catch (_) {}
         FR.counts = { ...(c || FR.counts), unread: ((c && c.unread) || 0) + systemUnread }; frBadge();
-        if (systemLastId > oldSystemLastId && oldSystemLastId && $('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
+        if (systemChanged && !$('friendsCard').hidden) frRender();
+        if (systemLastId > oldSystemLastId) {
+          if (FR.dm === '__kapli_arbiter__' && !$('dmCard').hidden) dmFetch(true).catch(() => {});
+          else if ($('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
+        }
         if (c.requests > before.requests && $('friendsCard').hidden) toast('👥 Новая заявка в друзья');
         if (c.gifts) await frClaim();
       } catch (e) {

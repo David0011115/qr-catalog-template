@@ -29,7 +29,7 @@
   async function refreshQueue(){
     if(!isModerator||queuePollBusy)return;
     queuePollBusy=true;
-    try{const rows=await rpc('kapli_mod_admin_queue',{p_status:'pending'});$('queueList').innerHTML=renderQueue(rows);updateQueueState(rows,true);}
+    try{const rows=await rpc('kapli_mod_admin_queue',{p_status:'pending'});$('queueList').innerHTML=renderQueue(rows);updateQueueState(rows,true);await refreshAssigned();}
     catch(e){$('queueList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
     finally{queuePollBusy=false;}
   }
@@ -48,7 +48,7 @@
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');
-      ['overview','permissions','players','queue','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','assigned','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
       $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
       $('tab-events').classList.toggle('hidden',!isAdmin);
       $('tab-matches').classList.toggle('hidden',!isAdmin);
@@ -157,19 +157,36 @@
   async function refreshAppeals(){
     if(!isModerator||appealPollBusy)return;
     appealPollBusy=true;
-    try{const rows=await rpc('kapli_mod_staff_appeals',{p_status:'pending'});$('appealsList').innerHTML=renderAppeals(rows);updateAppealState(rows,true);}
+    try{const rows=await rpc('kapli_mod_staff_appeals',{p_status:'pending'});$('appealsList').innerHTML=renderAppeals(rows,false);updateAppealState(rows,true);await refreshAssigned();}
     catch(e){$('appealsList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
     finally{appealPollBusy=false;}
   }
+  async function refreshAssigned(){
+    if(!isModerator)return;
+    try{
+      const [queueRows,appealRows]=await Promise.all([rpc('kapli_mod_admin_queue',{p_status:'in_review'}),rpc('kapli_mod_staff_appeals',{p_status:'in_review'})]);
+      const mineQueue=(queueRows||[]).filter(x=>x.assigned_to===currentUser.id);
+      const mineAppeals=(appealRows||[]).filter(x=>x.assigned_to===currentUser.id);
+      $('assignedQueueList').innerHTML=renderQueue(mineQueue,true);
+      $('assignedAppealsList').innerHTML=renderAppeals(mineAppeals,true);
+      const count=mineQueue.length+mineAppeals.length;$('assignedCount').textContent=String(count);$('assignedCount').hidden=count===0;
+      $('assignedTabButton').setAttribute('aria-label','В работе у меня: '+count);
+    }catch(e){$('assignedQueueList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';$('assignedAppealsList').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
+  }
   async function loadAll(){
     if(!isModerator)return;
-    const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_staff_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions')]);
-    const [q,a,e,s,d,h]=jobs;
+    const jobs=await Promise.allSettled([rpc('kapli_mod_admin_queue',{p_status:'pending'}),rpc('kapli_mod_staff_appeals',{p_status:'pending'}),isAdmin?rpc('kapli_mod_admin_events',{p_status:'new'}):Promise.resolve([]),rpc('kapli_mod_admin_sanctions',{p_user_id:null}),rpc('kapli_mod_admin_dashboard'),rpc('kapli_mod_admin_actions'),rpc('kapli_mod_admin_queue',{p_status:'in_review'}),rpc('kapli_mod_staff_appeals',{p_status:'in_review'})]);
+    const [q,a,e,s,d,h,qi,ai]=jobs;
     $('queueList').innerHTML=q.status==='fulfilled'?renderQueue(q.value):'<p class="small">'+esc(errorText(q.reason))+'</p>';
     if(q.status==='fulfilled')updateQueueState(q.value,true);
     $('appealsList').innerHTML=a.status==='fulfilled'?renderAppeals(a.value):'<p class="small">'+esc(errorText(a.reason))+'</p>';
     if(a.status==='fulfilled')updateAppealState(a.value,false);
-    $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
+    if(qi.status==='fulfilled'&&ai.status==='fulfilled'){
+      const mineQueue=(qi.value||[]).filter(x=>x.assigned_to===currentUser.id),mineAppeals=(ai.value||[]).filter(x=>x.assigned_to===currentUser.id);
+      $('assignedQueueList').innerHTML=renderQueue(mineQueue,true);$('assignedAppealsList').innerHTML=renderAppeals(mineAppeals,true);
+      const count=mineQueue.length+mineAppeals.length;$('assignedCount').textContent=String(count);$('assignedCount').hidden=count===0;
+    }else{await refreshAssigned();}
+    $('eventsList'.innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
     if(isAdmin)await loadMatchEvidence();
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
     if(d.status==='fulfilled')renderStats(d.value||{});
@@ -217,7 +234,7 @@
     catch(e){$('settingsNotice').textContent=errorText(e);$('settingsNotice').className='status error';note(errorText(e),'error');}
     finally{$('saveSettings').disabled=false;}
   }
-  function renderQueue(rows){
+  function renderQueue(rows,assignedMode=false){
     if(!rows?.length)return '<p class="small">Очередь пока пуста. Сообщения, требующие проверки, будут автоматически появляться здесь.</p>';
     return rows.map(x=>{
       const reviewCase=x.evidence?.case_type==='ambiguous_message_review';
@@ -235,18 +252,22 @@
       const chatMessageHtml=chatReport?'<div class="evidence"><b>Сообщение, на которое пожаловались:</b><blockquote style="margin:8px 0 0;padding:10px 12px;border-left:3px solid #6d8fc5;background:rgba(120,145,190,.09);border-radius:6px;white-space:pre-wrap">'+esc(ev.message_body||'Текст сообщения не сохранён')+'</blockquote><p class="small" style="margin:8px 0 0">Автор: '+esc(ev.message_nickname||x.reported_nickname||'—')+' · Сообщение #'+esc(ev.message_id||x.source_id||'—')+' · '+dt(ev.message_created_at)+'<br>Количество жалоб: '+Number(ev.report_count||reportReasons.length||1)+'</p></div>':'';
       const matchReportHtml=matchReport?'<div class="evidence"><b>Участники матча:</b> '+esc(ev.reporter_nickname||'Заявитель')+' → '+esc(ev.reported_nickname||x.reported_nickname||'Игрок')+'<br><b>Режим:</b> '+esc(ev.match_mode||'—')+'<br><b>Матч:</b> '+esc(ev.match_id||'—')+'<br><b>Дата матча:</b> '+dt(ev.match_created_at)+'<br><b>Причина:</b> '+esc(reasonLabels[ev.reason_category]||ev.reason_label||'Другая причина')+(ev.reason_details?'<br><b>Пояснение:</b> '+esc(ev.reason_details):'')+'<br><b>Результат сервера:</b> '+esc(ev.match_result?.winner||ev.match_result?.reason||'Запись результата матча')+'<p class="small" style="margin:8px 0 0">Участие обоих игроков проверено по серверному журналу матчей. Жалоба — заявление игрока, а не установленное нарушение.</p>'+(isAdmin?'<p style="margin:10px 0 0"><a href="./moderation.html?match_id='+encodeURIComponent(ev.match_id||'')+'#tab-matches" target="_blank" rel="noopener">🎮 Открыть полный серверный отчёт именно по этому бою ↗</a></p>':'<p class="small">Полный серверный отчёт доступен администратору.</p>')+'</div>':'';
       const technicalEvidenceHtml=!chatReport&&!matchReport?'<div class="evidence">'+esc(JSON.stringify(ev,null,2))+'</div>':'';
-      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="severity-badge severity-'+esc(level)+'">'+esc(label)+' · '+score+'/100</span><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(nice(x.source))+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p><p class="severity-reason">'+esc(reason)+'<br><b>Приоритет очереди:</b> '+esc(nice(x.priority))+' · Оценка не является выводом о виновности.</p>'+chatMessageHtml+matchReportHtml+reportReasonsHtml+technicalEvidenceHtml+'<div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div></article>';
+      const assignmentInfo=assignedMode?'<p class="small"><b>В работе у:</b> '+esc(x.assigned_nickname||'Сотрудник')+' · <b>Принято:</b> '+dt(x.assigned_at)+'</p>':'';
+      const actions=assignedMode?'<div class="row" style="margin-top:9px"><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div>':'<div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button></div>';
+      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="severity-badge severity-'+esc(level)+'">'+esc(label)+' · '+score+'/100</span><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(nice(x.source))+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p>'+assignmentInfo+'<p class="severity-reason">'+esc(reason)+'<br><b>Приоритет очереди:</b> '+esc(nice(x.priority))+' · Оценка не является выводом о виновности.</p>'+chatMessageHtml+matchReportHtml+reportReasonsHtml+technicalEvidenceHtml+actions+'</article>';
     }).join('');
   }
-  function renderAppeals(rows){
+  function renderAppeals(rows,assignedMode=false){
     if(!rows?.length)return '<p class="small">Новых апелляций нет.</p>';
     return rows.map(x=>{
       const banAppeal=x.sanction_kind==='temp_ban'||x.sanction_kind==='ban';
       const accept=(!banAppeal||isAdmin)?'<button class="good" data-action="appeal-accept" data-id="'+x.id+'">Удовлетворить</button>':'<p class="small">Отменить временный или постоянный бан может только администратор.</p>';
+      const assignmentInfo=assignedMode?'<p class="small"><b>В работе у:</b> '+esc(x.assigned_nickname||'Сотрудник')+' · <b>Принято:</b> '+dt(x.assigned_at)+'</p>':'';
+      const appealActions=assignedMode?'<div class="row" style="margin-top:8px">'+accept+'<button class="warn" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div>':'<div class="row" style="margin-top:8px"><button data-action="appeal-review" data-id="'+x.id+'">Взять в работу</button></div>';
       const evidence=Array.isArray(x.evidence)?x.evidence:[];
       const issuer=x.issuer_role==='arbiter'?'⚖️ Арбитр чата':x.issuer_nickname?((x.issuer_role==='admin'?'👑 Администратор':x.issuer_role==='moderator'?'🛡️ Модератор':'Сотрудник')+' · '+x.issuer_nickname):x.sanction_source==='automatic'?'⚖️ Арбитр чата':x.sanction_source==='system'?'Система':'Автор не указан в записи';
       const evidenceHtml=evidence.length?'<div class="evidence"><b>Текст нарушения:</b><br>'+evidence.map(ev=>'['+esc(nice(ev.violation_type))+'] '+dt(ev.created_at)+' · '+esc(nice(ev.source))+'<br>'+esc(ev.body_snapshot||'Текст сообщения пуст')).join('<br><br>')+'</div>':'<div class="evidence">Исходный текст сообщения не сохранён для этой санкции. Причина в записи: '+esc(x.sanction_reason||'—')+'</div>';
-      return '<article class="item"><div class="item-head"><b>Апелляция #'+x.id+' · санкция #'+x.sanction_id+' · '+esc(nice(x.sanction_kind))+'</b><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+' · '+dt(x.created_at)+'<br>Причина санкции: '+esc(x.sanction_reason||'—')+'<br>Кто выдал: '+esc(issuer)+'<br>Источник: '+esc(nice(x.sanction_source))+(x.ends_at?'<br>До: '+dt(x.ends_at):'<br>Срок: бессрочно')+'</p>'+evidenceHtml+'<p>'+esc(x.body)+'</p><label>Комментарий к решению</label><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Причина решения (необязательно)"><div class="row" style="margin-top:8px">'+accept+'<button class="warn" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div></article>';
+      return '<article class="item"><div class="item-head"><b>Апелляция #'+x.id+' · санкция #'+x.sanction_id+' · '+esc(nice(x.sanction_kind))+'</b><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+' · '+dt(x.created_at)+'<br>Причина санкции: '+esc(x.sanction_reason||'—')+'<br>Кто выдал: '+esc(issuer)+'<br>Источник: '+esc(nice(x.sanction_source))+(x.ends_at?'<br>До: '+dt(x.ends_at):'<br>Срок: бессрочно')+'</p>'+assignmentInfo+evidenceHtml+'<p>'+esc(x.body)+'</p>'+(assignedMode?'<label>Комментарий к решению</label><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Причина решения (необязательно)">':'')+appealActions+'</article>';
     }).join('');
   }
   function renderEvents(rows){
@@ -313,7 +334,9 @@
       if(act==='choose-role-player'){$('roleUserId').value=button.dataset.uid;$('roleSelected').textContent='Выбран: '+button.dataset.nick+' · UUID: '+button.dataset.uid;note('Игрок выбран для управления ролью.','ok');return;}
       if(act==='role-revoke'){const uid=button.dataset.uid;if(!confirm('Снять роль модератора у этого игрока?'))return;await rpc('kapli_mod_admin_set_moderator',{p_user_id:uid,p_on:false});note('Роль модератора снята.','ok');await loadModerators();return;}
       if(act==='sanction-revoke'){const reason=prompt('Причина снятия санкции (необязательно):','');if(reason===null)return;await rpc('kapli_mod_admin_revoke_sanction',{p_sanction_id:id,p_reason:reason});}
-      if(act==='queue-review'||act==='queue-resolve'||act==='queue-dismiss'){const status=act==='queue-review'?'in_review':act==='queue-resolve'?'resolved':'dismissed';const noteText=prompt('Комментарий к решению (необязательно):','');if(noteText===null)return;await rpc('kapli_mod_admin_resolve_queue',{p_queue_id:id,p_status:status,p_note:noteText});}
+      if(act==='queue-review'){const ok=await rpc('kapli_mod_admin_resolve_queue',{p_queue_id:id,p_status:'in_review',p_note:''});if(ok===false){note('Обращение уже принято другим сотрудником. Обнови список.','error');await loadAll();return;}note('Жалоба принята в работу. Заявителю отправлено уведомление Арбитра Суда.','ok');await loadAll();return;}
+      if(act==='queue-resolve'||act==='queue-dismiss'){const status=act==='queue-resolve'?'resolved':'dismissed';const noteText=prompt('Комментарий к решению (необязательно):','');if(noteText===null)return;await rpc('kapli_mod_admin_resolve_queue',{p_queue_id:id,p_status:status,p_note:noteText});}
+      if(act==='appeal-review'){const ok=await rpc('kapli_mod_admin_claim_appeal',{p_appeal_id:id});if(ok===false){note('Апелляция уже принята другим сотрудником. Обнови список.','error');await loadAll();return;}note('Апелляция принята в работу. Заявителю отправлено уведомление Арбитра Суда.','ok');await loadAll();return;}
       if(act==='appeal-accept'||act==='appeal-reject'){const noteText=$('appeal-note-'+id)?.value||'';await rpc('kapli_mod_admin_review_appeal',{p_appeal_id:id,p_decision:act==='appeal-accept'?'accepted':'rejected',p_note:noteText});}
       if(act==='event-review'||act==='event-clear'||act==='event-confirm'){const noteText=$('event-note-'+id)?.value||'';const status=act==='event-review'?'reviewing':act==='event-clear'?'cleared':'confirmed';await rpc('kapli_mod_admin_review_event',{p_event_id:id,p_status:status,p_note:noteText});}
       note('Изменения сохранены.','ok');await loadAll();

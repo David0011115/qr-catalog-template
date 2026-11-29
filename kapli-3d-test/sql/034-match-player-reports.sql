@@ -70,6 +70,7 @@ begin
     raise exception 'not_signed_in' using errcode = 'P0001';
   end if;
   if p_match_id is null or p_reported_user_id is null
+     or p_reason_category is null
      or p_reason_category not in ('cheating','insult','threats','harassment','spam','other') then
     raise exception 'invalid_match_report' using errcode = 'P0001';
   end if;

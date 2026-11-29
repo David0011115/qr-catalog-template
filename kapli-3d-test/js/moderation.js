@@ -65,6 +65,12 @@
       $('who').textContent=(currentUser.email||currentUser.id)+' · '+(isAdmin?'👑 Администратор':'🛡️ Модератор');
       note(isAdmin?'Доступ администратора подтверждён.':'Доступ модератора подтверждён.','ok');
       renderStats(data||{});await loadAll();startQueuePolling();
+      const focusMatchId=new URLSearchParams(location.search).get('match_id');
+      if(isAdmin&&focusMatchId){
+        document.querySelector('[data-tab="matches"]').click();
+        await loadMatchEvidence(focusMatchId);
+        $('matchEvidenceList').scrollIntoView({behavior:'smooth',block:'start'});
+      }
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
@@ -98,6 +104,7 @@
       '</div></details></article>';
   }
   function renderMatchEvidence(rows){
+    const focusMatchId=new URLSearchParams(location.search).get('match_id');
     const list=Array.isArray(rows)?rows:[];
     const real=list.map(match=>{
       const players=Array.isArray(match.players)?match.players:[];
@@ -123,14 +130,16 @@
         '<p class="small">'+esc(match.match_mode==='territory'?'Захват территории':'Спина к спине')+' · '+duration(match.duration_seconds)+'<br>'+
         esc(byRole('host'))+' против '+esc(byRole('guest'))+'<br>Начало: '+dt(match.started_at)+' · Окончание: '+dt(match.ended_at)+'<br>Исход: '+esc(winner)+'</p>'+
         '<p class="severity-reason">Источник: Cloudflare Durable Object · '+esc(match.evidence_source||'server_verified')+'. Снимки фиксируют состояние сервера примерно каждые 5 секунд; это контекст матча, а не автоматический вывод о читерстве.</p>'+
-        '<details class="compact-drawer"><summary>Хронология матча ('+timeline.length+' снимков)</summary><div class="drawer-content">'+(samples||'<p class="small">Снимки хронологии отсутствуют.</p>')+'</div></details></article>';
+        '<details class="compact-drawer"'+(focusMatchId===match.match_id?' open':'')+'><summary>Полный отчёт по этому бою · хронология ('+timeline.length+' снимков)</summary><div class="drawer-content">'+(samples||'<p class="small">Снимки хронологии отсутствуют.</p>')+'</div></details></article>';
     }).join('');
     return renderDemoInvestigation()+(real||'<p class="small">Реальных серверных сводок пока нет. Они появятся после завершения матча в сетевых режимах и успешной записи Worker в Supabase TEST.</p>');
   }
-  async function loadMatchEvidence(){
+  async function loadMatchEvidence(matchId=null){
     if(!isAdmin)return;
+    const section=$('matchEvidenceList')?.closest('#tab-matches');
+    if(section&&!section.querySelector('#match-evidence')){section.id='tab-matches';$('matchEvidenceList').id='match-evidence';}
     try{
-      const rows=await rpc('kapli_mod_admin_match_evidence',{p_match_id:null,p_limit:30});
+      const rows=await rpc('kapli_mod_admin_match_evidence',{p_match_id:matchId||null,p_limit:matchId?1:30});
       $('matchEvidenceList').innerHTML=renderMatchEvidence(rows);
     }catch(e){
       $('matchEvidenceList').innerHTML=renderDemoInvestigation()+
@@ -225,7 +234,7 @@
       const reasonLabels={insult:'Оскорбление или унижение',threats:'Угрозы или травля',spam:'Спам или флуд',inappropriate:'Неприемлемый контент',advertising:'Реклама или мошенничество',cheating:'Подозрение на читы или нечестную игру',harassment:'Преследование или токсичное поведение',other:'Другая причина'};
       const reportReasonsHtml=reportReasons.length?'<div class="evidence"><b>Причины жалоб ('+reportReasons.length+'):</b><br>'+reportReasons.map(r=>'<b>'+esc(reasonLabels[r.reason_category]||r.reason_category||'Другая причина')+'</b> · '+esc(r.reporter_nickname||'Игрок')+(r.reason_details?'<br><span>'+esc(r.reason_details)+'</span>':'')+'<br><span class="small">'+dt(r.reported_at)+'</span>').join('<br><br>')+'</div>':chatReport?'<div class="evidence"><b>Причина жалобы:</b> '+esc(ev.report_reason||'Не указана')+'<br><span class="small">Отправил: '+esc(ev.first_reporter_nickname||'Игрок')+'</span></div>':'';
       const chatMessageHtml=chatReport?'<div class="evidence"><b>Сообщение, на которое пожаловались:</b><blockquote style="margin:8px 0 0;padding:10px 12px;border-left:3px solid #6d8fc5;background:rgba(120,145,190,.09);border-radius:6px;white-space:pre-wrap">'+esc(ev.message_body||'Текст сообщения не сохранён')+'</blockquote><p class="small" style="margin:8px 0 0">Автор: '+esc(ev.message_nickname||x.reported_nickname||'—')+' · Сообщение #'+esc(ev.message_id||x.source_id||'—')+' · '+dt(ev.message_created_at)+'<br>Количество жалоб: '+Number(ev.report_count||reportReasons.length||1)+'</p></div>':'';
-      const matchReportHtml=matchReport?'<div class="evidence"><b>Участники матча:</b> '+esc(ev.reporter_nickname||'Заявитель')+' → '+esc(ev.reported_nickname||x.reported_nickname||'Игрок')+'<br><b>Режим:</b> '+esc(ev.match_mode||'—')+'<br><b>Матч:</b> '+esc(ev.match_id||'—')+'<br><b>Дата матча:</b> '+dt(ev.match_created_at)+'<br><b>Причина:</b> '+esc(reasonLabels[ev.reason_category]||ev.reason_label||'Другая причина')+(ev.reason_details?'<br><b>Пояснение:</b> '+esc(ev.reason_details):'')+'<br><b>Результат сервера:</b> '+esc(ev.match_result?.winner||ev.match_result?.reason||'Запись результата матча')+'<p class="small" style="margin:8px 0 0">Участие обоих игроков проверено по серверному журналу матчей. Жалоба — заявление игрока, а не установленное нарушение.</p></div>':'';
+      const matchReportHtml=matchReport?'<div class="evidence"><b>Участники матча:</b> '+esc(ev.reporter_nickname||'Заявитель')+' → '+esc(ev.reported_nickname||x.reported_nickname||'Игрок')+'<br><b>Режим:</b> '+esc(ev.match_mode||'—')+'<br><b>Матч:</b> '+esc(ev.match_id||'—')+'<br><b>Дата матча:</b> '+dt(ev.match_created_at)+'<br><b>Причина:</b> '+esc(reasonLabels[ev.reason_category]||ev.reason_label||'Другая причина')+(ev.reason_details?'<br><b>Пояснение:</b> '+esc(ev.reason_details):'')+'<br><b>Результат сервера:</b> '+esc(ev.match_result?.winner||ev.match_result?.reason||'Запись результата матча')+'<p class="small" style="margin:8px 0 0">Участие обоих игроков проверено по серверному журналу матчей. Жалоба — заявление игрока, а не установленное нарушение.</p><p style="margin:10px 0 0"><a href="./moderation.html?match_id='+encodeURIComponent(ev.match_id||'')+'#match-evidence" target="_blank" rel="noopener">🎮 Открыть полный серверный отчёт именно по этому бою ↗</a></p></div>':'';
       const technicalEvidenceHtml=!chatReport&&!matchReport?'<div class="evidence">'+esc(JSON.stringify(ev,null,2))+'</div>':'';
       return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="severity-badge severity-'+esc(level)+'">'+esc(label)+' · '+score+'/100</span><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(nice(x.source))+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p><p class="severity-reason">'+esc(reason)+'<br><b>Приоритет очереди:</b> '+esc(nice(x.priority))+' · Оценка не является выводом о виновности.</p>'+chatMessageHtml+matchReportHtml+reportReasonsHtml+technicalEvidenceHtml+'<div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div></article>';
     }).join('');

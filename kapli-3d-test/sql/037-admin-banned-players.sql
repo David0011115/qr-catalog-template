@@ -81,7 +81,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   s record;
   actor_role text;
@@ -127,7 +127,7 @@ begin
 
   return true;
 end;
-$;
+$$;
 
 create or replace function public.kapli_mod_admin_revoke_ban(
   p_sanction_id bigint,

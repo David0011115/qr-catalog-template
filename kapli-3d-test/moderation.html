@@ -33,6 +33,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
   <section id="loginPanel" class="panel">
     <h1>Вход администратора</h1>
     <p class="small">Используется тот же тестовый аккаунт, что и в игре. Доступ проверяется сервером по списку администраторов.</p>
+    <div id="loginNotice" class="status hidden" role="status" aria-live="polite"></div>
     <form id="loginForm">
       <label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required>
       <label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required>
@@ -142,6 +143,6 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
   </section>
 </div>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=personal-worklist-assignment-notices-20261129"></script>
+<script src="./js/moderation.js?v=login-feedback-fix-20261129"></script>
 </body>
 </html>

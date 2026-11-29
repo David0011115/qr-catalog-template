@@ -48,9 +48,10 @@
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');
-      ['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
       $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
       $('tab-events').classList.toggle('hidden',!isAdmin);
+      $('tab-matches').classList.toggle('hidden',!isAdmin);
       $('tab-roles').classList.add('hidden');
       $('rolesTab').classList.toggle('hidden',!isAdmin);
       if(isAdmin){$('tab-roles').classList.remove('hidden');}
@@ -66,10 +67,73 @@
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
-      ['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
     }
   }
   function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
+  const demoInvestigation = {
+    caseId:'TEST-DEMO-001', reporter:'Test01', reported:'Test02',
+    reason:'Подозрение на нечестное перемещение',
+    timeline:[
+      {elapsedSeconds:0,stage:'Начало матча',detail:'Оба тестовых аккаунта подключены к серверной комнате.'},
+      {elapsedSeconds:42,stage:'Первое столкновение',detail:'Игроки встретились на арене; сервер продолжил расчёт состояния.'},
+      {elapsedSeconds:96,stage:'Учебный подозрительный эпизод',detail:'Демо-сигнал для проверки оформления. Это не реальное обнаружение чита и не серверное доказательство.'},
+      {elapsedSeconds:163,stage:'Продолжение матча',detail:'После учебного сигнала матч продолжился; итог не менялся автоматически.'},
+      {elapsedSeconds:248,stage:'Завершение матча',detail:'Матч завершён по условию режима. Победитель в демонстрационном примере — Test01.'}
+    ]
+  };
+  const duration = seconds => {
+    const n=Math.max(0,Math.floor(Number(seconds)||0));
+    return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  };
+  function renderDemoInvestigation(){
+    return '<article class="item"><div class="item-head"><b>Учебное дело '+esc(demoInvestigation.caseId)+'</b><span class="tag">НЕ РЕАЛЬНЫЕ ДАННЫЕ</span></div>'+
+      '<p class="small">Заявитель: <b>Test01</b> · Проверяемый игрок: <b>Test02</b><br>Причина: '+esc(demoInvestigation.reason)+'<br>Матч: учебный · 04:08 · Захват территории</p>'+
+      '<p class="severity-reason">Этот макет не создаёт запись в очереди, не отправляет уведомление и не влияет на санкции. Он нужен только для согласования вида карточки.</p>'+
+      '<details class="compact-drawer" open><summary>Сводка и хронология учебного матча</summary><div class="drawer-content">'+
+      demoInvestigation.timeline.map((item,i)=>'<div class="item"><b>'+duration(item.elapsedSeconds)+' · '+esc(item.stage)+'</b><p class="small">'+esc(item.detail)+'</p>'+(i===2?'<span class="severity-badge severity-medium">Учебный сигнал · не доказательство</span>':'')+'</div>').join('')+
+      '<p class="small">Итог учебного матча: победитель Test01. Реальные итоги будут браться только из состояния Cloudflare Durable Object.</p></div></details></article>';
+  }
+  function renderMatchEvidence(rows){
+    const list=Array.isArray(rows)?rows:[];
+    const real=list.map(match=>{
+      const players=Array.isArray(match.players)?match.players:[];
+      const byRole=role=>players.find(p=>p.role===role)?.nickname||'Игрок';
+      const result=match.result||{};
+      const winner=match.match_mode==='territory'
+        ? (result.winner==='host'?byRole('host'):result.winner==='guest'?byRole('guest'):'Ничья')
+        : (result.won?'Команда победила':'Матч завершён без победы команды');
+      const timeline=Array.isArray(match.timeline)?match.timeline:[];
+      const samples=timeline.map((sample,index)=>{
+        const people=Array.isArray(sample.players)?sample.players:[];
+        const detail=people.map(person=>{
+          const pos=person.position?(' · позиция '+Number(person.position.x||0).toFixed(1)+', '+Number(person.position.z||0).toFixed(1)):'';
+          return '<li><b>'+esc(person.nickname||'Игрок')+'</b>: масса '+Number(person.mass||0).toLocaleString('ru-RU')+', клеток '+Number(person.cellCount||0)+pos+'</li>';
+        }).join('');
+        const mode=sample.modeState||{};
+        const modeText=match.match_mode==='territory'
+          ? 'Доля территории: '+(mode.share==null?'нет данных':(Number(mode.share)*100).toFixed(1)+'%')
+          : 'Волна: '+Number(mode.wave||0)+' · боссы: '+Number(mode.team?.bosses||0)+' · боты: '+Number(mode.team?.bots||0);
+        return '<div class="item"><b>'+duration(sample.elapsedSeconds)+' · Снимок '+(index+1)+'</b><p class="small">'+esc(modeText)+'</p><ul>'+detail+'</ul></div>';
+      }).join('');
+      return '<article class="item"><div class="item-head"><b>Матч '+esc(match.match_id)+'</b><span class="tag">СЕРВЕРНЫЕ ДАННЫЕ</span></div>'+
+        '<p class="small">'+esc(match.match_mode==='territory'?'Захват территории':'Спина к спине')+' · '+duration(match.duration_seconds)+'<br>'+
+        esc(byRole('host'))+' против '+esc(byRole('guest'))+'<br>Начало: '+dt(match.started_at)+' · Окончание: '+dt(match.ended_at)+'<br>Исход: '+esc(winner)+'</p>'+
+        '<p class="severity-reason">Источник: Cloudflare Durable Object · '+esc(match.evidence_source||'server_verified')+'. Снимки фиксируют состояние сервера примерно каждые 5 секунд; это контекст матча, а не автоматический вывод о читерстве.</p>'+
+        '<details class="compact-drawer"><summary>Хронология матча ('+timeline.length+' снимков)</summary><div class="drawer-content">'+(samples||'<p class="small">Снимки хронологии отсутствуют.</p>')+'</div></details></article>';
+    }).join('');
+    return renderDemoInvestigation()+(real||'<p class="small">Реальных серверных сводок пока нет. Они появятся после завершения матча в сетевых режимах и успешной записи Worker в Supabase TEST.</p>');
+  }
+  async function loadMatchEvidence(){
+    if(!isAdmin)return;
+    try{
+      const rows=await rpc('kapli_mod_admin_match_evidence',{p_match_id:null,p_limit:30});
+      $('matchEvidenceList').innerHTML=renderMatchEvidence(rows);
+    }catch(e){
+      $('matchEvidenceList').innerHTML=renderDemoInvestigation()+
+        '<p class="status error">Реальные сводки пока недоступны. Проверь применение миграции 033 в Supabase TEST. '+esc(errorText(e))+'</p>';
+    }
+  }
   function updateAppealState(rows,notifyNew=false){
     const list=Array.isArray(rows)?rows:[];
     const ids=new Set(list.map(x=>String(x.id)));
@@ -95,6 +159,7 @@
     $('appealsList').innerHTML=a.status==='fulfilled'?renderAppeals(a.value):'<p class="small">'+esc(errorText(a.reason))+'</p>';
     if(a.status==='fulfilled')updateAppealState(a.value,false);
     $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
+    if(isAdmin)await loadMatchEvidence();
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
     if(d.status==='fulfilled')renderStats(d.value||{});
     $('actionsList').innerHTML=h.status==='fulfilled'?renderActions(h.value):'<p class="small">'+esc(errorText(h.reason))+'</p>';
@@ -284,7 +349,7 @@
   $('grantModerator').addEventListener('click',()=>setModerator(true));
   $('revokeModerator').addEventListener('click',()=>setModerator(false));
   $('sanctionKind').addEventListener('change',()=>{const k=$('sanctionKind').value;$('minutesWrap').classList.toggle('hidden',k!=='mute');$('tempDaysWrap').classList.toggle('hidden',k!=='temp_ban');});
-  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b);});
   client.auth.getSession().then(({data})=>boot(data.session)).catch(()=>showLoggedOut());
   client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLoggedOut();else if(session)boot(session);});

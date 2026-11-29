@@ -12,7 +12,7 @@
   let queuePollTimer = null, queueKnownIds = null, queuePollBusy = false;
   let appealPollTimer = null, appealKnownIds = null, appealPollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
-  function note(message,kind=''){const el=$('notice');el.textContent=message;el.className='status'+(kind?' '+kind:'');}
+  function note(message,kind=''){const login=$('loginPanel'),loginNotice=$('loginNotice');const inLogin=login&&!login.classList.contains('hidden');const el=inLogin&&loginNotice?loginNotice:$('notice');if(!el)return;el.textContent=message;el.className='status'+(kind?' '+kind:'');if(el===loginNotice)el.classList.remove('hidden');}
   function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('invalid_moderation_settings'))return 'Проверь диапазоны: шаг мута 1–60; пороги должны возрастать от средней к критической.';if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
   function stopQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=null;appealPollTimer=null;queueKnownIds=null;queuePollBusy=false;appealKnownIds=null;appealPollBusy=false;}
   function updateQueueState(rows,notifyNew=false){
@@ -186,7 +186,7 @@
       $('assignedQueueList').innerHTML=renderQueue(mineQueue,true);$('assignedAppealsList').innerHTML=renderAppeals(mineAppeals,true);
       const count=mineQueue.length+mineAppeals.length;$('assignedCount').textContent=String(count);$('assignedCount').hidden=count===0;
     }else{await refreshAssigned();}
-    $('eventsList'.innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
+    $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
     if(isAdmin)await loadMatchEvidence();
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
     if(d.status==='fulfilled')renderStats(d.value||{});

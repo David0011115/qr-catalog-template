@@ -235,7 +235,7 @@
     finally{$('saveSettings').disabled=false;}
   }
   function renderQueue(rows,assignedMode=false){
-    if(!rows?.length)return '<p class="small">Очередь пока пуста. Сообщения, требующие проверки, будут автоматически появляться здесь.</p>';
+    if(!rows?.length)return '<p class="small">'+(assignedMode?'У вас пока нет обращений, принятых в работу.':'Очередь пока пуста. Новые обращения будут автоматически появляться здесь.')+'</p>';
     return rows.map(x=>{
       const reviewCase=x.evidence?.case_type==='ambiguous_message_review';
       const chatReport=x.category==='chat_report'||x.evidence?.case_type==='public_chat_report';
@@ -258,7 +258,7 @@
     }).join('');
   }
   function renderAppeals(rows,assignedMode=false){
-    if(!rows?.length)return '<p class="small">Новых апелляций нет.</p>';
+    if(!rows?.length)return '<p class="small">'+(assignedMode?'У вас пока нет апелляций в работе.':'Новых апелляций нет.')+'</p>';
     return rows.map(x=>{
       const banAppeal=x.sanction_kind==='temp_ban'||x.sanction_kind==='ban';
       const accept=(!banAppeal||isAdmin)?'<button class="good" data-action="appeal-accept" data-id="'+x.id+'">Удовлетворить</button>':'<p class="small">Отменить временный или постоянный бан может только администратор.</p>';

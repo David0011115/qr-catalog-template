@@ -52,6 +52,7 @@
       $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
       $('tab-events').classList.toggle('hidden',!isAdmin);
       $('tab-matches').classList.toggle('hidden',!isAdmin);
+      $('matchesTab').classList.toggle('hidden',!isAdmin);
       $('tab-roles').classList.add('hidden');
       $('rolesTab').classList.toggle('hidden',!isAdmin);
       if(isAdmin){$('tab-roles').classList.remove('hidden');}

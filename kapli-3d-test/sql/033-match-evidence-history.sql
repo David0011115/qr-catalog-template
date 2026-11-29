@@ -56,15 +56,19 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'service_role_only' using errcode = 'P0001';
   end if;
-  if p_match_id is null or p_match_mode not in ('territory','duoback')
+  if p_match_id is null or p_match_mode is null or p_match_mode not in ('territory','duoback')
      or p_started_at is null or p_ended_at is null or p_ended_at < p_started_at
      or p_duration_seconds is null or p_duration_seconds < 0 or p_duration_seconds > 36000 then
     raise exception 'invalid_match_metadata' using errcode = 'P0001';
   end if;
-  if jsonb_typeof(p_players) <> 'array' or jsonb_array_length(p_players) <> 2
+  if p_players is null or jsonb_typeof(p_players) <> 'array'
+     or coalesce(p_result, '{}'::jsonb) is null
      or jsonb_typeof(coalesce(p_result, '{}'::jsonb)) <> 'object'
      or jsonb_typeof(coalesce(p_summary, '{}'::jsonb)) <> 'object'
-     or jsonb_typeof(coalesce(p_timeline, '[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_timeline, '[]'::jsonb)) <> 'array' then
+    raise exception 'invalid_match_evidence_shape' using errcode = 'P0001';
+  end if;
+  if jsonb_array_length(p_players) <> 2
      or jsonb_array_length(coalesce(p_timeline, '[]'::jsonb)) > 100 then
     raise exception 'invalid_match_evidence_shape' using errcode = 'P0001';
   end if;

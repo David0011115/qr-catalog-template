@@ -109,7 +109,7 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
 
     <section id="tab-queue" class="panel tab-pane hidden"><h2>Очередь проверки администрации</h2><p class="small">Здесь находятся жалобы и сообщения, которые фильтр передал на ручную проверку. Совпадение с фразой проверки само по себе не является нарушением и не выдаёт санкцию.</p><div id="queueList">Загрузка…</div></section>
     <section id="tab-appeals" class="panel tab-pane hidden"><h2>Апелляции игроков</h2><div id="appealsList">Загрузка…</div></section>
-    <section id="tab-events" class="panel tab-pane hidden"><h2>Подозрительные игровые события</h2><p class="small">События только попадают на проверку. Автоматических банов или мутов за читерство нет.</p><div id="eventsList">Загрузка…</div></section>
+    <section id="tab-events" class="panel tab-pane hidden"><h2>Подозрительные игровые события</h2><p class="small">Здесь отображаются серверные доказательства и отдельные сигналы клиента. Клиентские данные не считаются подтверждением читерства. Автоматических банов или мутов нет.</p><div id="eventsList">Загрузка…</div></section>
     <section id="tab-roles" class="panel tab-pane hidden">
       <h2>Управление модераторами</h2>
       <p class="small">Найди игрока по игровому нику. Перед назначением проверь ник и публичный ID. Изменение роли подтверждается сервером.</p>
@@ -138,6 +138,6 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
   </section>
 </div>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=queue-readable-20261129"></script>
+<script src="./js/moderation.js?v=server-evidence-cards-20261129"></script>
 </body>
 </html>

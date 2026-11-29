@@ -311,7 +311,7 @@
       const status=revoked?'Снят досрочно':permanent?'Пожизненный бан':active?'Активен':'Срок истёк';
       const issuerRole=x.issuer_role==='admin'?'👑 Администратор':x.issuer_role==='moderator'?'🛡️ Модератор':x.issuer_role==='arbiter'?'⚖️ Арбитр чата':x.issuer_role==='system'?'Система':'Сотрудник';
       const issuer=issuerRole+(x.issuer_nickname?' · '+esc(x.issuer_nickname):'');
-      const expiryLine=permanent?'Разблокировка: не предусмотрена (пожизненный бан)':(active?'Разблокировка: ':'Срок закончился: ')+expiry;
+      const expiryLine=revoked?(permanent?'Пожизненный бан · снят досрочно':'Бан снят досрочно; первоначальный срок до: '+expiry):permanent?'Разблокировка: не предусмотрена (пожизненный бан)':(active?'Разблокировка: ':'Срок закончился: ')+expiry;
       const revokeInfo=revoked?'<div class="evidence">Снят: '+dt(x.revoked_at)+'<br>Кем снят: '+esc((x.revoked_by_role==='admin'?'👑 Администратор':x.revoked_by_role==='moderator'?'🛡️ Модератор':'Сотрудник')+(x.revoked_by_nickname?' · '+x.revoked_by_nickname:''))+'<br>Причина снятия: '+esc(x.revoke_reason||'Не указана')+'</div>':'';
       return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(x.nickname||x.user_id)+'</b><span class="tag">'+status+'</span></div><p class="small">Тип: '+(permanent?'Пожизненный бан':'Временный бан')+'<br>Причина блокировки: '+esc(x.reason||'—')+'<br>Кто заблокировал: '+issuer+'<br>Выдан: '+dt(x.created_at)+'<br>'+expiryLine+'</p>'+revokeInfo+(active?'<button class="warn" data-action="ban-revoke" data-id="'+x.id+'">Снять бан</button>':'')+'</article>';
     }).join('');

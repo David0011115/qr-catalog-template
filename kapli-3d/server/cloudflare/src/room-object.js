@@ -9,7 +9,7 @@ import {
   createDuoMatchRuntime, restoreDuoMatchRuntime,
 } from '../../match/runtime.js';
 import { parseClientMessage, normalizeRoomCode, parseMode, sanitizeNickname, consumeSocketMessageBudget } from '../protocol.js';
-import { persistMatchResult } from '../../supabase/results.js';
+import { persistMatchResult, persistMatchEvidence } from '../../supabase/results.js';
 import { territoryLeftShare } from '../../modes/territory.js';
 
 const TICK_RATE = 30;
@@ -159,6 +159,16 @@ export class GameRoom {
         blocked_until INTEGER NOT NULL
       )
     `);
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS match_evidence_samples (
+        match_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL,
+        elapsed_seconds REAL NOT NULL,
+        created_at INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        PRIMARY KEY (match_id, sequence)
+      )
+    `);
     this.ready = ctx.blockConcurrencyWhile(async () => this.load());
   }
 
@@ -264,6 +274,82 @@ export class GameRoom {
     const now = Date.now();
     this.sql('INSERT INTO event_log(type, payload, created_at) VALUES(?, ?, ?)', type, JSON.stringify(payload), now);
     if (critical) await this.writeSnapshot();
+  }
+
+  recordMatchEvidenceSample(force = false) {
+    const runtime = this.runtime;
+    const matchId = runtime?.lifecycle?.matchId;
+    if (!matchId || !runtime.world || !runtime.lifecycle) return false;
+    const elapsedSeconds = Math.max(0, Number(runtime.elapsedMs?.() || 0) / 1000);
+    const last = this.sql(
+      'SELECT sequence, elapsed_seconds FROM match_evidence_samples WHERE match_id = ? ORDER BY sequence DESC LIMIT 1',
+      matchId,
+    ).toArray()[0];
+    if (!force && last && elapsedSeconds - Number(last.elapsed_seconds) < 5) return false;
+
+    const world = runtime.world;
+    const players = world.owners.filter(owner => owner.isPlayer).map(owner => {
+      const cells = world.cells.filter(cell => cell.owner?.id === owner.id && !cell.gone);
+      const center = cells.length ? cells.reduce((point, cell) => ({
+        x: point.x + Number(cell.x || 0) / cells.length,
+        z: point.z + Number(cell.z || 0) / cells.length,
+      }), { x: 0, z: 0 }) : null;
+      const maxSpeed = cells.reduce((value, cell) => Math.max(value, Math.hypot(Number(cell.vx || 0), Number(cell.vz || 0))), 0);
+      const roomPlayer = this.room?.players?.find(player => player.id === owner.id);
+      return {
+        userId: owner.id,
+        nickname: roomPlayer?.nickname || owner.name || 'Игрок',
+        role: owner.role || null,
+        mass: Math.round(totalMass(owner) * 100) / 100,
+        cellCount: cells.length,
+        position: center ? { x: Math.round(center.x * 100) / 100, z: Math.round(center.z * 100) / 100 } : null,
+        maxCellSpeed: Math.round(maxSpeed * 100) / 100,
+        connected: roomPlayer?.connected !== false,
+      };
+    });
+    const modeState = runtime.mode === 'territory'
+      ? {
+          share: Number.isFinite(world.modeState?.share) ? Math.round(world.modeState.share * 10000) / 10000 : null,
+          overtime: !!world.modeState?.overtime,
+          border: Number.isFinite(world.modeState?.border) ? Math.round(world.modeState.border * 100) / 100 : null,
+        }
+      : {
+          phase: Number(world.modeState?.phase || 0),
+          wave: Number(world.modeState?.wave || 0),
+          difficultyIndex: Number(world.modeState?.difficultyIndex || 0),
+          team: {
+            bosses: Number(world.modeState?.team?.bosses || 0),
+            bots: Number(world.modeState?.team?.bots || 0),
+            respawns: Number(world.modeState?.team?.respawns || 0),
+          },
+        };
+    const payload = {
+      elapsedSeconds: Math.round(elapsedSeconds * 10) / 10,
+      tick: Number(runtime.simulation?.tick || 0),
+      players,
+      modeState,
+    };
+    const sequence = Number(last?.sequence || 0) + 1;
+    this.sql(
+      'INSERT INTO match_evidence_samples(match_id, sequence, elapsed_seconds, created_at, payload) VALUES(?, ?, ?, ?, ?)',
+      matchId, sequence, payload.elapsedSeconds, Date.now(), JSON.stringify(payload),
+    );
+    this.sql(
+      'DELETE FROM match_evidence_samples WHERE match_id = ? AND sequence NOT IN (SELECT sequence FROM match_evidence_samples WHERE match_id = ? ORDER BY sequence DESC LIMIT 100)',
+      matchId, matchId,
+    );
+    return true;
+  }
+
+  matchEvidenceSamples() {
+    const matchId = this.runtime?.lifecycle?.matchId;
+    if (!matchId) return [];
+    return this.sql(
+      'SELECT payload FROM match_evidence_samples WHERE match_id = ? ORDER BY sequence ASC',
+      matchId,
+    ).toArray().map(row => {
+      try { return JSON.parse(row.payload); } catch { return null; }
+    }).filter(Boolean);
   }
 
   roomView() {
@@ -640,7 +726,8 @@ export class GameRoom {
   async alarm() {
     await this.ready;
     const now = Date.now();
-    if (this.room?.status === 'closed' && this.runtime?.lifecycle.status === 'finished' && this.room.resultPersistence?.status === 'pending') {
+    if (this.room?.status === 'closed' && this.runtime?.lifecycle.status === 'finished' &&
+        (this.room.resultPersistence?.status === 'pending' || this.room.evidencePersistence?.status === 'pending' || !this.room.evidencePersistence)) {
       await this.persistResult();
       return;
     }
@@ -664,6 +751,7 @@ export class GameRoom {
         options: { resolveDisconnect: this.resolveDisconnect.bind(this) },
       });
       await this.appendEvent('match-started', { matchId: result.matchId, mode: this.room.mode, seed: this.seed }, true);
+      this.recordMatchEvidenceSample(true);
       this.broadcast({ type: 'match-started', matchId: result.matchId, mode: this.room.mode });
       this.broadcast(this.worldInitMessage());
       this.startLoop();
@@ -747,6 +835,7 @@ export class GameRoom {
         }
         ticks++;
         this.nextTickAt += TICK_MS;
+        this.recordMatchEvidenceSample(false);
         if (out.snapshotDue && out.advanced) this.broadcast(this.snapshotMessage(out));
         if (this.runtime.lifecycle.status === 'finished') {
           this.loopTimer = null;
@@ -774,6 +863,7 @@ export class GameRoom {
     this.room.closedAt ||= Date.now();
     this.room.closeReason ||= 'match-finished';
     const result = this.runtime.lifecycle.result;
+    this.recordMatchEvidenceSample(true);
     await this.appendEvent('match-finished', { matchId: this.runtime.lifecycle.matchId, result }, true);
     // Deliver the exact terminal counters/mode state before the result screen
     // reads the last replicated snapshot on each client.
@@ -787,7 +877,9 @@ export class GameRoom {
     try {
       const result = await persistMatchResult(this.env, this.runtime, this.room);
       this.room.resultPersistence = { status: result.ok ? 'saved' : 'pending', ...result };
-      if (!result.ok) await this.ctx.storage.setAlarm(Date.now() + RESULT_RETRY_MS);
+      const evidence = await persistMatchEvidence(this.env, this.runtime, this.room, this.matchEvidenceSamples());
+      this.room.evidencePersistence = { status: evidence.ok ? 'saved' : 'pending', ...evidence };
+      if (!result.ok || !evidence.ok) await this.ctx.storage.setAlarm(Date.now() + RESULT_RETRY_MS);
       else await this.writeSnapshot();
     } catch (error) {
       this.room.resultPersistence = { status: 'pending', reason: 'supabase-error', message: String(error?.message || error) };

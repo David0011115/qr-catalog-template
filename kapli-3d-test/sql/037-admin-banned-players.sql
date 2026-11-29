@@ -71,6 +71,64 @@ begin
 end;
 $$;
 
+-- Close the older general-purpose revoke RPC as a bypass: every direct ban
+-- revocation now also requires a meaningful reason, not just the new tab UI.
+create or replace function public.kapli_mod_admin_revoke_sanction(
+  p_sanction_id bigint,
+  p_reason text default ''
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  s record;
+  actor_role text;
+  clean_reason text := btrim(coalesce(p_reason, ''));
+begin
+  if not public.kapli_mod_is_moderator() then
+    raise exception 'staff_only' using errcode = 'P0001';
+  end if;
+
+  select id, user_id, kind
+    into s
+    from public.kapli_sanctions
+   where id = p_sanction_id
+     and revoked_at is null
+   for update;
+
+  if not found then
+    return false;
+  end if;
+
+  if s.kind <> 'mute' and not public.kapli_mod_is_admin() then
+    raise exception 'admin_ban_only' using errcode = 'P0001';
+  end if;
+
+  if s.kind in ('ban','temp_ban')
+     and (char_length(clean_reason) < 3 or char_length(clean_reason) > 500) then
+    raise exception 'unban_reason_required' using errcode = 'P0001';
+  end if;
+
+  update public.kapli_sanctions
+     set revoked_at = now(),
+         revoked_by = auth.uid(),
+         revoke_reason = left(clean_reason, 500)
+   where id = p_sanction_id
+     and revoked_at is null;
+
+  actor_role := case when public.kapli_mod_is_admin() then 'admin' else 'moderator' end;
+  insert into public.kapli_moderation_actions
+    (action, actor_user_id, actor_role, target_user_id, sanction_id, sanction_kind, reason)
+  values
+    ('sanction_revoked', auth.uid(), actor_role, s.user_id, s.id, s.kind,
+     case when s.kind in ('ban','temp_ban') then clean_reason else left(clean_reason,500) end);
+
+  return true;
+end;
+$;
+
 create or replace function public.kapli_mod_admin_revoke_ban(
   p_sanction_id bigint,
   p_reason text

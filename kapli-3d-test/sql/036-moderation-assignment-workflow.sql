@@ -294,7 +294,7 @@ returns boolean
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  q record; reporter record; staff_nickname text;
+  q record; reporter_id uuid; staff_nickname text;
   clean_note text; message_body text; reporter_ids uuid[];
 begin
   if not public.kapli_mod_is_moderator() then
@@ -339,8 +339,8 @@ begin
       reporter_ids := array[q.reporter_user_id]::uuid[];
     end if;
 
-    foreach reporter.reporter_user_id in array coalesce(reporter_ids,'{}'::uuid[]) loop
-      if reporter.reporter_user_id is not null then
+    foreach reporter_id in array coalesce(reporter_ids,'{}'::uuid[]) loop
+      if reporter_id is not null then
         message_body :=
           '⚖️ АРБИТР СУДА' || E'\n' ||
           'УВЕДОМЛЕНИЕ О ХОДЕ РАССМОТРЕНИЯ' || E'\n' ||
@@ -355,8 +355,8 @@ begin
           queue_id, message_type, assignment_key, expires_at
         )
         values (
-          reporter.reporter_user_id, null, null, 'in_review', left(message_body,1000),
-          q.id, 'assignment', 'queue:' || q.id::text || ':' || reporter.reporter_user_id::text,
+          reporter_id, null, null, 'in_review', left(message_body,1000),
+          q.id, 'assignment', 'queue:' || q.id::text || ':' || reporter_id::text,
           now() + interval '48 hours'
         )
         on conflict (assignment_key) where assignment_key is not null do nothing;
@@ -387,8 +387,8 @@ begin
     reporter_ids := array[q.reporter_user_id]::uuid[];
   end if;
 
-  foreach reporter.reporter_user_id in array coalesce(reporter_ids,'{}'::uuid[]) loop
-    if reporter.reporter_user_id is not null then
+  foreach reporter_id in array coalesce(reporter_ids,'{}'::uuid[]) loop
+    if reporter_id is not null then
       message_body :=
         '⚖️ АРБИТР СУДА' || E'\n' ||
         'ОФИЦИАЛЬНОЕ ПОСТАНОВЛЕНИЕ' || E'\n' ||
@@ -406,7 +406,7 @@ begin
         queue_id, message_type, expires_at
       )
       values (
-        reporter.reporter_user_id, null, null, p_status, left(message_body,1000),
+        reporter_id, null, null, p_status, left(message_body,1000),
         q.id, 'complaint', now() + interval '48 hours'
       )
       on conflict (queue_id, recipient)

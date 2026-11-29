@@ -27,17 +27,26 @@ drop index if exists public.kapli_system_messages_queue_uidx;
 -- The old 029 implementation could create one message addressed to reported_user_id.
 -- Reassign that existing row to the first actual reporter, preserving its body and audit row.
 update public.kapli_system_messages sm
-   set recipient = first_report.reporter_user_id
-  from lateral (
-    select cr.reporter_user_id
-      from public.kapli_chat_reports cr
-     where cr.queue_id = sm.queue_id
-     order by cr.created_at, cr.id
-     limit 1
-  ) as first_report
+   set recipient = (
+     select cr.reporter_user_id
+       from public.kapli_chat_reports cr
+      where cr.queue_id = sm.queue_id
+      order by cr.created_at, cr.id
+      limit 1
+   )
  where sm.message_type = 'complaint'
    and sm.queue_id is not null
-   and sm.recipient is distinct from first_report.reporter_user_id;
+   and exists (
+     select 1 from public.kapli_chat_reports cr
+      where cr.queue_id = sm.queue_id
+   )
+   and sm.recipient is distinct from (
+     select cr.reporter_user_id
+       from public.kapli_chat_reports cr
+      where cr.queue_id = sm.queue_id
+      order by cr.created_at, cr.id
+      limit 1
+   );
 
 create unique index if not exists kapli_system_messages_queue_recipient_uidx
   on public.kapli_system_messages(queue_id, recipient)

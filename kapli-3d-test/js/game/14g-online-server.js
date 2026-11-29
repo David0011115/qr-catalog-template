@@ -13,7 +13,7 @@
   let activeMode = null, room = null, role = '', userId = '', socket = null;
   let paused = false, matchStarted = false, leaving = false, connected = false;
   let inputSeq = 0, abilitySeq = 0, boostSeq = 0, actionSeq = 0, reconnectDelay = 1000, reconnectTimer = null;
-  let lastModeState = null, lastClock = 0, lastMatchId = null, lastProcessedSeqs = null;
+  let lastModeState = null, lastClock = 0, lastMatchId = null, lastProcessedSeqs = null, lastMatchPeer = null;
 
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -472,6 +472,9 @@
     activeMode = payload.mode || activeMode || room.mode;
     const self = payload.owners.find(owner => owner.role === role);
     const peer = payload.owners.find(owner => owner.isPlayer && owner.role !== role);
+    const peerRoom = room.players?.find(player => player.id !== userId);
+    lastMatchPeer = peer?.id ? { id: peer.id, nickname: peer.name || peerRoom?.nickname || 'Игрок' }
+      : peerRoom?.id ? { id: peerRoom.id, nickname: peerRoom.nickname || peer?.name || 'Игрок' } : null;
 
     if (!DuoM.server) {
       DuoM.serverBegin(role, {
@@ -603,11 +606,11 @@
   }
 
   function endClientMatch(result) {
-    const peer = room?.players?.find(player => player.id !== userId);
-    const reportContext = lastMatchId && peer ? {
+    const peer = lastMatchPeer || room?.players?.find(player => player.id !== userId);
+    const reportContext = lastMatchId && peer?.id ? {
       matchId: lastMatchId,
       mode: activeMode || room?.mode || '',
-      peer: { id: peer.id, nickname: peer.nickname || 'Игрок' },
+      peer: { id: peer.id, nickname: peer.nickname || peer.name || 'Игрок' },
     } : null;
     paused = false; stopWatchdog();
 
@@ -636,6 +639,7 @@
       socket = null;
       try { old.close(1000, 'match-ended'); } catch {}
     }
+    lastMatchPeer = null;
     if (reportContext) setTimeout(() => showMatchReportPanel(reportContext), 1200);
   }
 
@@ -815,6 +819,7 @@
     lastModeState = null;
     lastClock = 0;
     lastMatchId = null;
+    lastMatchPeer = null;
     showLobbyCard();
     checkHealth().then(() => { if (activeMode === mode && !room) render(); });
   }

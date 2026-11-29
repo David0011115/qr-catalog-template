@@ -160,7 +160,8 @@ begin
    where ap.id = p_appeal_id
    for update;
 
-  if not found or a.status in ('accepted','rejected') then return false; end if;
+  if not found then return false; end if;
+  if a.status in ('accepted','rejected') then return false; end if;
   if a.status = 'in_review' then
     return coalesce(a.assigned_to = auth.uid(),false);
   end if;
@@ -311,7 +312,8 @@ begin
    where mq.id = p_queue_id
    for update;
 
-  if not found or q.status in ('resolved','dismissed') then return false; end if;
+  if not found then return false; end if;
+  if q.status in ('resolved','dismissed') then return false; end if;
 
   clean_note := left(coalesce(p_note,''),1000);
 

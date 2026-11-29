@@ -279,7 +279,7 @@ begin
     target, p_appeal_id, sid, p_decision, left(message_body,1000),
     'appeal', now() + interval '48 hours'
   )
-  on conflict (appeal_id) where message_type = 'appeal' do nothing;
+  on conflict (appeal_id) where appeal_id is not null and message_type = 'appeal' do nothing;
 
   return true;
 end;

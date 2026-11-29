@@ -61,23 +61,25 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
 
     <section id="tab-permissions" class="panel tab-pane hidden">
       <h2>Роли и полномочия</h2>
-      <p class="small">Арбитр чата — автоматическая система. Галочки показывают, какие действия разрешены каждой роли.</p>
+      <p class="small">Арбитр чата — автоматическая система проверки сообщений и применения предусмотренных правил общения. Арбитр Суда — системный канал официальных постановлений: он не рассматривает дела самостоятельно, не определяет виновность и не назначает санкции. Он доставляет игроку итог решения уполномоченного сотрудника. Галочки показывают полномочия; «авто» означает действие системы.</p>
       <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:560px">
-          <thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Действие</th><th style="padding:9px;border-bottom:1px solid var(--line)">⚖️ Арбитр</th><th style="padding:9px;border-bottom:1px solid var(--line)">🛡️ Модератор <span id="currentModeratorMark" class="staff-role-mark hidden">✓ Ваша роль</span></th><th style="padding:9px;border-bottom:1px solid var(--line)">👑 Администратор <span id="currentAdminMark" class="staff-role-mark hidden">✓ Ваша роль</span></th></tr></thead>
+        <table style="width:100%;border-collapse:collapse;min-width:780px">
+          <thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Действие / полномочие</th><th style="padding:9px;border-bottom:1px solid var(--line)">⚖️ Арбитр чата</th><th style="padding:9px;border-bottom:1px solid var(--line)">🏛️ Арбитр Суда</th><th style="padding:9px;border-bottom:1px solid var(--line)">🛡️ Модератор <span id="currentModeratorMark" class="staff-role-mark hidden">✓ Ваша роль</span></th><th style="padding:9px;border-bottom:1px solid var(--line)">👑 Администратор <span id="currentAdminMark" class="staff-role-mark hidden">✓ Ваша роль</span></th></tr></thead>
           <tbody>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Автоматически выявлять нарушения чата и выдавать мут</td><td style="text-align:center">✓</td><td style="text-align:center">—</td><td style="text-align:center">—</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Просматривать жалобы, апелляции и доказательства</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временный мут</td><td style="text-align:center">✓ авто</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временный мут</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временную блокировку аккаунта (1–7 дней)</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временную блокировку аккаунта</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать / снять перманентный бан</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Назначать и снимать модераторов</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Автоматически выявлять нарушения чата</td><td style="text-align:center">✓</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Просматривать жалобы, апелляции и доказательства</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Отправлять официальные постановления по жалобам и апелляциям</td><td style="text-align:center">—</td><td style="text-align:center">✓ авто</td><td style="text-align:center">✓ по решению</td><td style="text-align:center">✓ по решению</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Самостоятельно принимать решения по обращениям</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓ в пределах роли</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временный мут</td><td style="text-align:center">✓ авто</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временный мут</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временную блокировку аккаунта (1–7 дней)</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временную блокировку аккаунта</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать / снять перманентный бан</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
+            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Назначать и снимать модераторов</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small">Мут запрещает чат и личные сообщения, но не мешает играть. Временный бан блокирует доступ к игре до указанного срока. Перманентный бан блокирует аккаунт бессрочно.</p>
+      <p class="small">Арбитр Суда только доставляет официальное постановление в системный диалог игрока; решение принимает модератор или администратор в пределах своих полномочий. Срок отображения постановления игроку — 48 часов, запись в базе сохраняется. Мут запрещает чат и личные сообщения, но не мешает играть. Временный бан блокирует доступ к игре до указанного срока. Перманентный бан блокирует аккаунт бессрочно.</p>
     </section>
 
     <section id="tab-overview" class="panel tab-pane">

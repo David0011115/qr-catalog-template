@@ -13,7 +13,7 @@
   let appealPollTimer = null, appealKnownIds = null, appealPollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
   function note(message,kind=''){const login=$('loginPanel'),loginNotice=$('loginNotice');const inLogin=login&&!login.classList.contains('hidden');const el=inLogin&&loginNotice?loginNotice:$('notice');if(!el)return;el.textContent=message;el.className='status'+(kind?' '+kind:'');if(el===loginNotice)el.classList.remove('hidden');}
-  function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('invalid_moderation_settings'))return 'Проверь диапазоны: шаг мута 1–60; пороги должны возрастать от средней к критической.';if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only'))return 'Временные и перманентные блокировки аккаунта доступны только администратору.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
+  function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('invalid_moderation_settings'))return 'Проверь диапазоны: шаг мута 1–60; пороги должны возрастать от средней к критической.';if(m.includes('admin_only')||m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only')||m.includes('admin_only'))return 'Это действие доступно только администратору.';if(m.includes('unban_reason_required'))return 'Укажи причину снятия бана (не менее 3 символов).';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
   function stopQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=null;appealPollTimer=null;queueKnownIds=null;queuePollBusy=false;appealKnownIds=null;appealPollBusy=false;}
   function updateQueueState(rows,notifyNew=false){
     const list=Array.isArray(rows)?rows:[];
@@ -48,11 +48,11 @@
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');
-      ['overview','permissions','players','queue','assigned','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','assigned','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
       $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
       $('tab-events').classList.toggle('hidden',!isAdmin);
       $('tab-matches').classList.toggle('hidden',!isAdmin);
-      $('matchesTab').classList.toggle('hidden',!isAdmin);
+      $('matchesTab').classList.toggle('hidden',!isAdmin);$('bansTab').classList.toggle('hidden',!isAdmin);
       $('tab-roles').classList.add('hidden');
       $('rolesTab').classList.toggle('hidden',!isAdmin);
       if(isAdmin){$('tab-roles').classList.remove('hidden');}
@@ -74,7 +74,7 @@
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
-      ['overview','permissions','players','queue','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      ['overview','permissions','players','queue','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
     }
   }
   function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
@@ -189,6 +189,7 @@
     $('eventsList').innerHTML=e.status==='fulfilled'?renderEvents(e.value):'<p class="small">'+esc(errorText(e.reason))+'</p>';
     if(isAdmin)await loadMatchEvidence();
     $('sanctionsList').innerHTML=s.status==='fulfilled'?renderSanctions(s.value):'<p class="small">'+esc(errorText(s.reason))+'</p>';
+    if(isAdmin)await loadBannedPlayers();
     if(d.status==='fulfilled')renderStats(d.value||{});
     $('actionsList').innerHTML=h.status==='fulfilled'?renderActions(h.value):'<p class="small">'+esc(errorText(h.reason))+'</p>';
     if(isAdmin)await loadModerators();
@@ -300,6 +301,28 @@
       return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(nice(x.kind))+' · '+esc(x.nickname||x.user_id)+'</b><span class="tag">'+status+'</span></div><p class="small">UUID: '+esc(x.user_id)+'<br>Причина: '+esc(x.reason)+'<br>'+issuer+' · Выдана: '+dt(x.created_at)+' · До: '+(x.kind==='ban'?'—':dt(x.ends_at))+(x.revoke_reason?'<br>Причина снятия: '+esc(x.revoke_reason):'')+'</p>'+evidenceHtml+(canRevoke?'<button class="warn" data-action="sanction-revoke" data-id="'+x.id+'">Снять санкцию</button>':'')+'</article>';
     }).join('');
   }
+  function renderBannedPlayers(rows){
+    if(!rows?.length)return '<p class="small">Банов пока нет.</p>';
+    return rows.map(x=>{
+      const permanent=x.kind==='ban';
+      const revoked=!!x.revoked_at;
+      const expiry=x.ends_at?dt(x.ends_at):'—';
+      const active=!revoked&&(permanent||(x.ends_at&&new Date(x.ends_at)>new Date()));
+      const status=revoked?'Снят досрочно':permanent?'Пожизненный бан':active?'Активен':'Срок истёк';
+      const issuerRole=x.issuer_role==='admin'?'👑 Администратор':x.issuer_role==='moderator'?'🛡️ Модератор':x.issuer_role==='arbiter'?'⚖️ Арбитр чата':x.issuer_role==='system'?'Система':'Сотрудник';
+      const issuer=issuerRole+(x.issuer_nickname?' · '+esc(x.issuer_nickname):'');
+      const expiryLine=permanent?'Разблокировка: не предусмотрена (пожизненный бан)':(active?'Разблокировка: ':'Срок закончился: ')+expiry;
+      const revokeInfo=revoked?'<div class="evidence">Снят: '+dt(x.revoked_at)+'<br>Кем снят: '+esc((x.revoked_by_role==='admin'?'👑 Администратор':x.revoked_by_role==='moderator'?'🛡️ Модератор':'Сотрудник')+(x.revoked_by_nickname?' · '+x.revoked_by_nickname:''))+'<br>Причина снятия: '+esc(x.revoke_reason||'Не указана')+'</div>':'';
+      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(x.nickname||x.user_id)+'</b><span class="tag">'+status+'</span></div><p class="small">Тип: '+(permanent?'Пожизненный бан':'Временный бан')+'<br>Причина блокировки: '+esc(x.reason||'—')+'<br>Кто заблокировал: '+issuer+'<br>Выдан: '+dt(x.created_at)+'<br>'+expiryLine+'</p>'+revokeInfo+(active?'<button class="warn" data-action="ban-revoke" data-id="'+x.id+'">Снять бан</button>':'')+'</article>';
+    }).join('');
+  }
+  async function loadBannedPlayers(){
+    if(!isAdmin)return;
+    const box=$('bannedPlayersList');if(!box)return;
+    box.innerHTML='<p class="small">Загружаем список банов…</p>';
+    try{const rows=await rpc('kapli_mod_admin_banned_players');box.innerHTML=renderBannedPlayers(rows);}
+    catch(e){box.innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
+  }
   function renderActions(rows){
     if(!rows?.length)return '<p class="small">Журнал пока пуст.</p>';
     return rows.map(x=>'<article class="item"><b>#'+x.id+' · '+(x.action==='sanction_issued'?'Выдана санкция':x.action==='sanction_revoked'?'Санкция снята':x.action==='automatic_mute_issued'?'Арбитр: мут выдан / продлён':'Апелляция удовлетворена')+' · '+esc(nice(x.sanction_kind))+'</b><p class="small">Игрок: '+esc(x.target_nickname||x.target_user_id||'—')+' · Сотрудник: '+(x.actor_role==='admin'?'👑 Администратор':x.actor_role==='arbiter'?'⚖️ Арбитр чата':'🛡️ Модератор')+' '+esc(x.actor_nickname||'')+'<br>'+dt(x.created_at)+' · '+esc(x.reason||'Без комментария')+'</p></article>').join('');
@@ -334,6 +357,7 @@
       if(act==='choose-role-player'){$('roleUserId').value=button.dataset.uid;$('roleSelected').textContent='Выбран: '+button.dataset.nick+' · UUID: '+button.dataset.uid;note('Игрок выбран для управления ролью.','ok');return;}
       if(act==='role-revoke'){const uid=button.dataset.uid;if(!confirm('Снять роль модератора у этого игрока?'))return;await rpc('kapli_mod_admin_set_moderator',{p_user_id:uid,p_on:false});note('Роль модератора снята.','ok');await loadModerators();return;}
       if(act==='sanction-revoke'){const reason=prompt('Причина снятия санкции (необязательно):','');if(reason===null)return;await rpc('kapli_mod_admin_revoke_sanction',{p_sanction_id:id,p_reason:reason});}
+      if(act==='ban-revoke'){if(!isAdmin){note('Снимать баны может только администратор.','error');return;}const reason=prompt('Обязательно укажи причину снятия бана (не менее 3 символов):','');if(reason===null)return;if(reason.trim().length<3){note('Причина снятия должна содержать не менее 3 символов.','error');return;}await rpc('kapli_mod_admin_revoke_ban',{p_sanction_id:id,p_reason:reason.trim()});}
       if(act==='queue-review'){const ok=await rpc('kapli_mod_admin_resolve_queue',{p_queue_id:id,p_status:'in_review',p_note:''});if(ok===false){note('Обращение уже принято другим сотрудником. Обнови список.','error');await loadAll();return;}note('Жалоба принята в работу. Заявителю отправлено уведомление Арбитра Суда.','ok');await loadAll();return;}
       if(act==='queue-resolve'||act==='queue-dismiss'){const status=act==='queue-resolve'?'resolved':'dismissed';const noteText=prompt('Комментарий к решению (необязательно):','');if(noteText===null)return;await rpc('kapli_mod_admin_resolve_queue',{p_queue_id:id,p_status:status,p_note:noteText});}
       if(act==='appeal-review'){const ok=await rpc('kapli_mod_admin_claim_appeal',{p_appeal_id:id});if(ok===false){note('Апелляция уже принята другим сотрудником. Обнови список.','error');await loadAll();return;}note('Апелляция принята в работу. Заявителю отправлено уведомление Арбитра Суда.','ok');await loadAll();return;}
@@ -385,7 +409,8 @@
   $('grantModerator').addEventListener('click',()=>setModerator(true));
   $('revokeModerator').addEventListener('click',()=>setModerator(false));
   $('sanctionKind').addEventListener('change',()=>{const k=$('sanctionKind').value;$('minutesWrap').classList.toggle('hidden',k!=='mute');$('tempDaysWrap').classList.toggle('hidden',k!=='temp_ban');});
-  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','assigned','appeals','events','matches','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;});
+  $('refreshBansBtn').addEventListener('click',loadBannedPlayers);
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','assigned','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;if(b.dataset.tab==='bans')loadBannedPlayers();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b);});
   client.auth.getSession().then(({data})=>boot(data.session)).catch(()=>showLoggedOut());
   client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLoggedOut();else if(session)boot(session);});

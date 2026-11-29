@@ -709,8 +709,12 @@
       const emo = e.target.closest('.chat-inline-emoji'); if (emo) { emoReplay(emo); return; }
       const who = e.target.closest('[data-pc]'); if (who) { openPlayerCard(who.dataset.pc); return; }
       const b = e.target.closest('[data-rep]'); if (!b || !sess) return;
-      b.disabled = true; const { error } = await sb.rpc('kapli_chat_report', { p_message: +b.dataset.rep }).then(r => r, er => ({ error: er }));
-      toast(error ? 'Жалоба не отправлена' : 'Жалоба отправлена, спасибо'); if (!error) b.remove();
+      b.disabled = true; const { data, error } = await sb.rpc('kapli_chat_report', { p_message: +b.dataset.rep }).then(r => r, er => ({ error: er }));
+      if (error) { b.disabled = false; toast('Жалоба не отправлена'); return; }
+      if (data === 'already') toast('Ты уже пожаловался на это сообщение');
+      else if (data === 'none') toast('Это сообщение больше нельзя отправить на проверку');
+      else toast('Жалоба отправлена, спасибо');
+      b.remove();
     });
     $('chatBtn').addEventListener('click', openChat);
     $('chatBack').addEventListener('click', closeChat);

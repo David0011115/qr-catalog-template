@@ -93,7 +93,9 @@
       '<p class="severity-reason">Этот макет не создаёт запись в очереди, не отправляет уведомление и не влияет на санкции. Он нужен только для согласования вида карточки.</p>'+
       '<details class="compact-drawer" open><summary>Сводка и хронология учебного матча</summary><div class="drawer-content">'+
       demoInvestigation.timeline.map((item,i)=>'<div class="item"><b>'+duration(item.elapsedSeconds)+' · '+esc(item.stage)+'</b><p class="small">'+esc(item.detail)+'</p>'+(i===2?'<span class="severity-badge severity-medium">Учебный сигнал · не доказательство</span>':'')+'</div>').join('')+
-      '<p class="small">Итог учебного матча: победитель Test01. Реальные итоги будут браться только из состояния Cloudflare Durable Object.</p></div></details></article>';
+      '<p class="small">Итог учебного матча: победитель Test01. Реальные итоги будут браться только из состояния Cloudflare Durable Object.</p>'+
+      '<div class="item"><b>Предпросмотр постановления для Test01</b><p class="small">Обращение TEST-DEMO-001 рассмотрено. По учебным данным недостаточно оснований подтвердить использование запрещённых средств. Санкции не назначены. Это пример текста, а не отправленное системное сообщение.</p></div>'+
+      '</div></details></article>';
   }
   function renderMatchEvidence(rows){
     const list=Array.isArray(rows)?rows:[];

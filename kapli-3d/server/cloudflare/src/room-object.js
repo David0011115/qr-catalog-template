@@ -279,7 +279,7 @@ export class GameRoom {
   recordMatchEvidenceSample(force = false) {
     const runtime = this.runtime;
     const matchId = runtime?.lifecycle?.matchId;
-    if (!matchId || !runtime.world || !runtime.lifecycle) return false;
+    if (!this.ctx?.storage?.sql?.exec || !matchId || !runtime.world || !runtime.lifecycle) return false;
     const elapsedSeconds = Math.max(0, Number(runtime.elapsedMs?.() || 0) / 1000);
     const last = this.sql(
       'SELECT sequence, elapsed_seconds FROM match_evidence_samples WHERE match_id = ? ORDER BY sequence DESC LIMIT 1',
@@ -343,7 +343,7 @@ export class GameRoom {
 
   matchEvidenceSamples() {
     const matchId = this.runtime?.lifecycle?.matchId;
-    if (!matchId) return [];
+    if (!this.ctx?.storage?.sql?.exec || !matchId) return [];
     return this.sql(
       'SELECT payload FROM match_evidence_samples WHERE match_id = ? ORDER BY sequence ASC',
       matchId,

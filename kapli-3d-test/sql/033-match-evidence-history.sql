@@ -19,11 +19,44 @@ create table if not exists public.kapli_match_evidence (
   evidence_source text not null default 'server_verified'
     check (evidence_source = 'server_verified'),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint kapli_match_evidence_time_check check (ended_at >= started_at),
-  constraint kapli_match_evidence_players_check check (jsonb_array_length(players) = 2),
-  constraint kapli_match_evidence_timeline_check check (jsonb_array_length(timeline) <= 100)
+  updated_at timestamptz not null default now()
 );
+
+-- Идемпотентное добавление именованных ограничений.
+-- Не удаляем и не пересоздаём уже существующие ограничения.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'kapli_match_evidence_time_check'
+      and conrelid = 'public.kapli_match_evidence'::regclass
+  ) then
+    alter table public.kapli_match_evidence
+      add constraint kapli_match_evidence_time_check
+      check (ended_at >= started_at);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'kapli_match_evidence_players_check'
+      and conrelid = 'public.kapli_match_evidence'::regclass
+  ) then
+    alter table public.kapli_match_evidence
+      add constraint kapli_match_evidence_players_check
+      check (jsonb_array_length(players) = 2);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'kapli_match_evidence_timeline_check'
+      and conrelid = 'public.kapli_match_evidence'::regclass
+  ) then
+    alter table public.kapli_match_evidence
+      add constraint kapli_match_evidence_timeline_check
+      check (jsonb_array_length(timeline) <= 100);
+  end if;
+end
+$;
 
 create index if not exists kapli_match_evidence_created_idx
   on public.kapli_match_evidence(created_at desc);

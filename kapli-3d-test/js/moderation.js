@@ -12,7 +12,7 @@
   let queuePollTimer = null, queueKnownIds = null, queuePollBusy = false;
   let appealPollTimer = null, appealKnownIds = null, appealPollBusy = false;
   const rpc = async (name, args={}) => { const {data,error}=await client.rpc(name,args); if(error)throw error; return data; };
-  function note(message,kind=''){const login=$('loginPanel'),loginNotice=$('loginNotice');const inLogin=login&&!login.classList.contains('hidden');const el=inLogin&&loginNotice?loginNotice:$('notice');if(!el)return;el.textContent=message;el.className='status'+(kind?' '+kind:'');if(el===loginNotice)el.classList.remove('hidden');}
+  function note(message,kind=''){const login=$('loginPanel'),loginNotice=$('loginNotice');const inLogin=login&&!login.classList.contains('hidden');const el=inLogin&&loginNotice?loginNotice:$('notice');if(!el)return;el.textContent=message;el.className='status'+(kind?' '+kind:'');if(el===loginNotice)el.classList.remove('hidden');clearTimeout(note.t);if(kind==='ok'&&el!==loginNotice)note.t=setTimeout(()=>{if(el.textContent===message)el.classList.add('hidden');},4000);}
   function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('invalid_moderation_settings'))return 'Проверь диапазоны: шаг мута 1–60; пороги должны возрастать от средней к критической.';if(m.includes('staff_only'))return 'У этого аккаунта нет прав сотрудника модерации.';if(m.includes('admin_ban_only')||m.includes('admin_only'))return 'Это действие доступно только администратору.';if(m.includes('unban_reason_required'))return 'Укажи причину снятия бана (не менее 3 символов).';if(m.includes('not_an_account_ban'))return 'Эта запись не является баном аккаунта.';if(m.includes('admin_role_protected'))return 'Нельзя изменить роль администратора.';if(/invalid login credentials/i.test(m))return 'Неверная почта или пароль.';return m;}
   function stopQueuePolling(){clearInterval(queuePollTimer);clearInterval(appealPollTimer);queuePollTimer=null;appealPollTimer=null;queueKnownIds=null;queuePollBusy=false;appealKnownIds=null;appealPollBusy=false;}
   function updateQueueState(rows,notifyNew=false){
@@ -48,21 +48,15 @@
       if(!isModerator)throw new Error('staff_only');
       const data=await rpc('kapli_mod_admin_dashboard');
       $('tabs').classList.remove('hidden');$('stats').classList.remove('hidden');
-      ['overview','permissions','players','queue','assigned','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
-      $('tab-overview').classList.remove('hidden');$('tab-permissions').classList.remove('hidden');
-      $('tab-events').classList.toggle('hidden',!isAdmin);
-      $('tab-matches').classList.toggle('hidden',!isAdmin);
       $('matchesTab').classList.toggle('hidden',!isAdmin);$('bansTab').classList.toggle('hidden',!isAdmin);
-      $('tab-roles').classList.add('hidden');
       $('rolesTab').classList.toggle('hidden',!isAdmin);
-      if(isAdmin){$('tab-roles').classList.remove('hidden');}
+      showTab('overview');
       $('sanctionKind').querySelector('option[value="ban"]').hidden=!isAdmin;
       $('sanctionKind').querySelector('option[value="temp_ban"]').hidden=!isAdmin;
       if(!isAdmin&&$('sanctionKind').value!=='mute')$('sanctionKind').value='mute';
       $('minutesWrap').classList.toggle('hidden',$('sanctionKind').value!=='mute');
       $('tempDaysWrap').classList.toggle('hidden',$('sanctionKind').value!=='temp_ban');
-      document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='overview'));
-      $('who').textContent=(currentUser.email||currentUser.id)+' · '+(isAdmin?'👑 Администратор':'🛡️ Модератор');
+      $('who').textContent=(isAdmin?'👑 Администратор':'🛡️ Модератор')+' · '+(currentUser.email||currentUser.id);
       note(isAdmin?'Доступ администратора подтверждён.':'Доступ модератора подтверждён.','ok');
       renderStats(data||{});await loadAll();startQueuePolling();
       const focusMatchId=new URLSearchParams(location.search).get('match_id');
@@ -74,10 +68,30 @@
     }catch(e){
       isAdmin=false;isModerator=false;$('tabs').classList.add('hidden');$('stats').classList.add('hidden');
       note(errorText(e),'error');
-      ['overview','permissions','players','queue','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.add('hidden'));
+      TABS.forEach(k=>$('tab-'+k).classList.add('hidden'));
     }
   }
-  function renderStats(d){$('stats').innerHTML=[['queue_pending','Жалобы в работе'],['appeals_pending','Апелляции'],['events_new','События на проверке'],['active_mutes','Активные муты'],['active_temp_bans','Временные баны'],['active_bans','Перманентные баны']].map(([k,t])=>'<div class="stat"><b>'+Number(d[k]||0).toLocaleString('ru-RU')+'</b><span>'+t+'</span></div>').join('');}
+  const TABS=['overview','permissions','players','queue','assigned','appeals','events','matches','bans','roles','settings'];
+  function showTab(name){
+    const btn=document.querySelector('[data-tab="'+name+'"]');
+    if(!btn||btn.classList.contains('hidden'))name='overview';
+    document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+    TABS.forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==name));
+    if(name==='queue')$('queueNewNotice').hidden=true;
+    if(name==='appeals')$('appealNewNotice').hidden=true;
+    if(name==='bans')loadBannedPlayers();
+    const active=document.querySelector('.side button.active');
+    if(active&&active.scrollIntoView&&window.matchMedia('(max-width:599px)').matches)active.scrollIntoView({block:'nearest',inline:'center'});
+  }
+  // Compact card helpers: summary stays visible, everything else goes under «Подробнее».
+  const more=(html,label='Подробнее')=>html?'<details class="more"><summary>'+label+'</summary><div class="body">'+html+'</div></details>':'';
+  const kv=pairs=>{const rows=pairs.filter(p=>p&&p[1]!==undefined&&p[1]!==null&&p[1]!=='');return rows.length?'<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>':'';};
+  const meta=parts=>'<div class="meta">'+parts.filter(Boolean).map(x=>'<span>'+x+'</span>').join('')+'</div>';
+  const quote=text=>text?'<div class="quote">'+esc(text)+'</div>':'';
+  function renderStats(d){
+    const tiles=[['queue_pending','Жалобы в очереди','queue','var(--orange)'],['appeals_pending','Апелляции','appeals','var(--cyan)'],['events_new','События античита','events','var(--pink)'],['active_mutes','Активные муты','players','var(--gold)'],['active_temp_bans','Временные баны','bans','var(--red)'],['active_bans','Перманентные баны','bans','#c23a59']];
+    $('stats').innerHTML=tiles.map(([k,t,tab,acc])=>{const n=Number(d[k]||0);return '<button type="button" class="stat'+(n?'':' zero')+'" data-goto="'+tab+'" style="--acc:'+acc+'"><b>'+n.toLocaleString('ru-RU')+'</b><span>'+t+'</span></button>';}).join('');
+  }
   const demoInvestigation = {
     caseId:'TEST-DEMO-001', reporter:'Test01', reported:'Test02',
     reason:'Подозрение на нечестное перемещение',
@@ -153,6 +167,7 @@
       if(added.length){const box=$('appealNewNotice');if(box){$('appealNewNoticeText').textContent='Поступили новые апелляции: '+added.length+'.';box.hidden=false;}}
     }
     appealKnownIds=ids;
+    const count=$('appealsCount');if(count){count.textContent=String(list.length);count.hidden=list.length===0;}
   }
   async function refreshAppeals(){
     if(!isModerator||appealPollBusy)return;
@@ -250,25 +265,31 @@
       const reportReasons=Array.isArray(ev.report_reasons)?ev.report_reasons:[];
       const reasonLabels={insult:'Оскорбление или унижение',threats:'Угрозы или травля',spam:'Спам или флуд',inappropriate:'Неприемлемый контент',advertising:'Реклама или мошенничество',cheating:'Подозрение на читы или нечестную игру',harassment:'Преследование или токсичное поведение',other:'Другая причина'};
       const reportReasonsHtml=reportReasons.length?'<div class="evidence"><b>Причины жалоб ('+reportReasons.length+'):</b><br>'+reportReasons.map(r=>'<b>'+esc(reasonLabels[r.reason_category]||r.reason_category||'Другая причина')+'</b> · '+esc(r.reporter_nickname||'Игрок')+(r.reason_details?'<br><span>'+esc(r.reason_details)+'</span>':'')+'<br><span class="small">'+dt(r.reported_at)+'</span>').join('<br><br>')+'</div>':chatReport?'<div class="evidence"><b>Причина жалобы:</b> '+esc(ev.report_reason||'Не указана')+'<br><span class="small">Отправил: '+esc(ev.first_reporter_nickname||'Игрок')+'</span></div>':'';
-      const chatMessageHtml=chatReport?'<div class="evidence"><b>Сообщение, на которое пожаловались:</b><blockquote style="margin:8px 0 0;padding:10px 12px;border-left:3px solid #6d8fc5;background:rgba(120,145,190,.09);border-radius:6px;white-space:pre-wrap">'+esc(ev.message_body||'Текст сообщения не сохранён')+'</blockquote><p class="small" style="margin:8px 0 0">Автор: '+esc(ev.message_nickname||x.reported_nickname||'—')+' · Сообщение #'+esc(ev.message_id||x.source_id||'—')+' · '+dt(ev.message_created_at)+'<br>Количество жалоб: '+Number(ev.report_count||reportReasons.length||1)+'</p></div>':'';
-      const matchReportHtml=matchReport?'<div class="evidence"><b>Участники матча:</b> '+esc(ev.reporter_nickname||'Заявитель')+' → '+esc(ev.reported_nickname||x.reported_nickname||'Игрок')+'<br><b>Режим:</b> '+esc(ev.match_mode||'—')+'<br><b>Матч:</b> '+esc(ev.match_id||'—')+'<br><b>Дата матча:</b> '+dt(ev.match_created_at)+'<br><b>Причина:</b> '+esc(reasonLabels[ev.reason_category]||ev.reason_label||'Другая причина')+(ev.reason_details?'<br><b>Пояснение:</b> '+esc(ev.reason_details):'')+'<br><b>Результат сервера:</b> '+esc(ev.match_result?.winner||ev.match_result?.reason||'Запись результата матча')+'<p class="small" style="margin:8px 0 0">Участие обоих игроков проверено по серверному журналу матчей. Жалоба — заявление игрока, а не установленное нарушение.</p>'+(isAdmin?'<p style="margin:10px 0 0"><a href="./moderation.html?match_id='+encodeURIComponent(ev.match_id||'')+'#tab-matches" target="_blank" rel="noopener">🎮 Открыть полный серверный отчёт именно по этому бою ↗</a></p>':'<p class="small">Полный серверный отчёт доступен администратору.</p>')+'</div>':'';
-      const technicalEvidenceHtml=!chatReport&&!matchReport?'<div class="evidence">'+esc(JSON.stringify(ev,null,2))+'</div>':'';
-      const assignmentInfo=assignedMode?'<p class="small"><b>В работе у:</b> '+esc(x.assigned_nickname||'Сотрудник')+' · <b>Принято:</b> '+dt(x.assigned_at)+'</p>':'';
-      const actions=assignedMode?'<div class="row" style="margin-top:9px"><button class="good" data-action="queue-resolve" data-id="'+x.id+'">Решено</button><button class="warn" data-action="queue-dismiss" data-id="'+x.id+'">Отклонить</button></div>':'<div class="row" style="margin-top:9px"><button data-action="queue-review" data-id="'+x.id+'">Взять в работу</button></div>';
-      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="severity-badge severity-'+esc(level)+'">'+esc(label)+' · '+score+'/100</span><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">Игрок: '+esc(x.reported_nickname||'профиль не найден')+' · UUID: '+esc(x.reported_user_id||'—')+'<br>Источник: '+esc(nice(x.source))+' '+(x.source_id?'#'+esc(x.source_id):'')+' · '+dt(x.created_at)+'</p>'+assignmentInfo+'<p class="severity-reason">'+esc(reason)+'<br><b>Приоритет очереди:</b> '+esc(nice(x.priority))+' · Оценка не является выводом о виновности.</p>'+chatMessageHtml+matchReportHtml+reportReasonsHtml+technicalEvidenceHtml+actions+'</article>';
+      const chatMessageHtml=chatReport?'<div class="evidence"><b>Сообщение, на которое пожаловались:</b><br>'+esc(ev.message_body||'Текст сообщения не сохранён')+'<br><span class="small">Автор: '+esc(ev.message_nickname||x.reported_nickname||'—')+' · Сообщение #'+esc(ev.message_id||x.source_id||'—')+' · '+dt(ev.message_created_at)+'</span></div>':'';
+      const matchReportHtml=matchReport?kv([['Участники',esc(ev.reporter_nickname||'Заявитель')+' → '+esc(ev.reported_nickname||x.reported_nickname||'Игрок')],['Режим',esc(ev.match_mode||'—')],['Матч','<span class="mono">'+esc(ev.match_id||'—')+'</span>'],['Дата матча',dt(ev.match_created_at)],['Причина',esc(reasonLabels[ev.reason_category]||ev.reason_label||'Другая причина')],['Пояснение',ev.reason_details?esc(ev.reason_details):''],['Итог по серверу',esc(ev.match_result?.winner||ev.match_result?.reason||'Запись результата матча')]])+'<p class="small">Участие обоих игроков проверено по серверному журналу. Жалоба — заявление игрока, а не установленное нарушение.</p>'+(isAdmin?'<p><a href="./moderation.html?match_id='+encodeURIComponent(ev.match_id||'')+'#tab-matches" target="_blank" rel="noopener">🎮 Полный серверный отчёт по этому бою ↗</a></p>':'<p class="small">Полный серверный отчёт доступен администратору.</p>'):'';
+      const technicalEvidenceHtml=!chatReport&&!matchReport?'<details class="evidence"><summary>Технические данные</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0">'+esc(JSON.stringify(ev,null,2))+'</pre></details>':'';
+      const preview=chatReport?ev.message_body:matchReport?((reasonLabels[ev.reason_category]||ev.reason_label||'Жалоба')+(ev.reason_details?' — '+ev.reason_details:'')):(ev.body||ev.message_body||ev.body_snapshot||'');
+      const reportsCount=chatReport?Number(ev.report_count||reportReasons.length||1):0;
+      const assignmentInfo=assignedMode?'<span>📂 <b>'+esc(x.assigned_nickname||'Сотрудник')+'</b> · с '+dt(x.assigned_at)+'</span>':'';
+      const details=kv([['UUID','<span class="mono">'+esc(x.reported_user_id||'—')+'</span>'],['Источник',esc(nice(x.source))+(x.source_id?' #'+esc(x.source_id):'')],['Оценка',esc(reason)],['Приоритет',esc(nice(x.priority))+' · оценка не является выводом о виновности']])+chatMessageHtml+matchReportHtml+reportReasonsHtml+technicalEvidenceHtml;
+      const actions=assignedMode?'<div class="actions"><button class="good sm" data-action="queue-resolve" data-id="'+x.id+'">✓ Решено</button><button class="warn sm" data-action="queue-dismiss" data-id="'+x.id+'">✕ Отклонить</button></div>':'<div class="actions"><button class="primary sm" data-action="queue-review" data-id="'+x.id+'">Взять в работу</button></div>';
+      return '<article class="item case sev-'+esc(level)+'"><div class="item-head"><b>#'+x.id+' · '+esc(title)+'</b><span class="pills"><span class="severity-badge severity-'+esc(level)+'">'+esc(label)+' · '+score+'</span><span class="tag">'+esc(nice(x.status))+'</span></span></div>'+
+        meta(['👤 <b>'+esc(x.reported_nickname||'профиль не найден')+'</b>','🕘 '+dt(x.created_at),reportsCount>1?'⚑ жалоб: '+reportsCount:'',assignmentInfo])+quote(preview)+more(details)+actions+'</article>';
     }).join('');
   }
   function renderAppeals(rows,assignedMode=false){
     if(!rows?.length)return '<p class="small">'+(assignedMode?'У вас пока нет апелляций в работе.':'Новых апелляций нет.')+'</p>';
     return rows.map(x=>{
       const banAppeal=x.sanction_kind==='temp_ban'||x.sanction_kind==='ban';
-      const accept=(!banAppeal||isAdmin)?'<button class="good" data-action="appeal-accept" data-id="'+x.id+'">Удовлетворить</button>':'<p class="small">Отменить временный или постоянный бан может только администратор.</p>';
-      const assignmentInfo=assignedMode?'<p class="small"><b>В работе у:</b> '+esc(x.assigned_nickname||'Сотрудник')+' · <b>Принято:</b> '+dt(x.assigned_at)+'</p>':'';
-      const appealActions=assignedMode?'<div class="row" style="margin-top:8px">'+accept+'<button class="warn" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div>':'<div class="row" style="margin-top:8px"><button data-action="appeal-review" data-id="'+x.id+'">Взять в работу</button></div>';
+      const accept=(!banAppeal||isAdmin)?'<button class="good" data-action="appeal-accept" data-id="'+x.id+'">✓ Удовлетворить</button>':'';
+      const appealActions=assignedMode?'<div class="actions"><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Комментарий к решению (необязательно)">'+accept.replace('class="good"','class="good sm"')+'<button class="warn sm" data-action="appeal-reject" data-id="'+x.id+'">Отклонить</button></div>':'<div class="actions"><button class="primary sm" data-action="appeal-review" data-id="'+x.id+'">Взять в работу</button></div>';
       const evidence=Array.isArray(x.evidence)?x.evidence:[];
       const issuer=x.issuer_role==='arbiter'?'⚖️ Арбитр чата':x.issuer_nickname?((x.issuer_role==='admin'?'👑 Администратор':x.issuer_role==='moderator'?'🛡️ Модератор':'Сотрудник')+' · '+x.issuer_nickname):x.sanction_source==='automatic'?'⚖️ Арбитр чата':x.sanction_source==='system'?'Система':'Автор не указан в записи';
-      const evidenceHtml=evidence.length?'<div class="evidence"><b>Текст нарушения:</b><br>'+evidence.map(ev=>'['+esc(nice(ev.violation_type))+'] '+dt(ev.created_at)+' · '+esc(nice(ev.source))+'<br>'+esc(ev.body_snapshot||'Текст сообщения пуст')).join('<br><br>')+'</div>':'<div class="evidence">Исходный текст сообщения не сохранён для этой санкции. Причина в записи: '+esc(x.sanction_reason||'—')+'</div>';
-      return '<article class="item"><div class="item-head"><b>Апелляция #'+x.id+' · санкция #'+x.sanction_id+' · '+esc(nice(x.sanction_kind))+'</b><span class="tag">'+esc(nice(x.status))+'</span></div><p class="small">'+esc(x.nickname||'Игрок')+' · UUID: '+esc(x.user_id)+' · '+dt(x.created_at)+'<br>Причина санкции: '+esc(x.sanction_reason||'—')+'<br>Кто выдал: '+esc(issuer)+'<br>Источник: '+esc(nice(x.sanction_source))+(x.ends_at?'<br>До: '+dt(x.ends_at):'<br>Срок: бессрочно')+'</p>'+assignmentInfo+evidenceHtml+'<p>'+esc(x.body)+'</p>'+(assignedMode?'<label>Комментарий к решению</label><input id="appeal-note-'+x.id+'" maxlength="1000" placeholder="Причина решения (необязательно)">':'')+appealActions+'</article>';
+      const evidenceHtml=evidence.length?'<div class="evidence"><b>Текст нарушения:</b><br>'+evidence.map(ev=>'['+esc(nice(ev.violation_type))+'] '+dt(ev.created_at)+' · '+esc(nice(ev.source))+'<br>'+esc(ev.body_snapshot||'Текст сообщения пуст')).join('<br><br>')+'</div>':'<div class="evidence">Исходный текст сообщения не сохранён для этой санкции.</div>';
+      const assignmentInfo=assignedMode?'<span>📂 <b>'+esc(x.assigned_nickname||'Сотрудник')+'</b> · с '+dt(x.assigned_at)+'</span>':'';
+      const details=kv([['UUID','<span class="mono">'+esc(x.user_id)+'</span>'],['Причина санкции',esc(x.sanction_reason||'—')],['Кто выдал',esc(issuer)],['Источник',esc(nice(x.sanction_source))],['Срок',x.ends_at?'до '+dt(x.ends_at):'бессрочно'],['Подана',dt(x.created_at)]])+evidenceHtml+(banAppeal&&!isAdmin?'<p class="small">Удовлетворить апелляцию по бану может только администратор.</p>':'');
+      return '<article class="item case'+(banAppeal?' sev-high':' sev-medium')+'"><div class="item-head"><b>Апелляция #'+x.id+' · '+esc(nice(x.sanction_kind))+'</b><span class="pills"><span class="tag">санкция #'+x.sanction_id+'</span><span class="tag">'+esc(nice(x.status))+'</span></span></div>'+
+        meta(['👤 <b>'+esc(x.nickname||'Игрок')+'</b>','⚖️ '+esc(x.sanction_reason||'—'),x.ends_at?'⏳ до '+dt(x.ends_at):'⏳ бессрочно',assignmentInfo])+quote(x.body)+more(details)+appealActions+'</article>';
     }).join('');
   }
   function renderEvents(rows){
@@ -281,12 +302,14 @@
       const signals=ev.signals&&typeof ev.signals==='object'?ev.signals:{};
       const sampleHtml=samples.slice(-12).map(s=>'<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.18))"><b>Такт '+esc(s.tick??'—')+'</b> · '+esc(s.elapsed_ms??'—')+' мс · масса '+esc(s.mass??'—')+' · клеток '+esc(s.cell_count??'—')+' · скорость '+esc(s.max_cell_speed??'—')+'</div>').join('');
       const signalHtml=Object.keys(signals).length?'<div class="evidence"><b>Сигналы сервера</b><br>'+Object.entries(signals).map(([k,v])=>'<span>'+esc(k.replaceAll('_',' '))+': <b>'+esc(v)+'</b></span>').join('<br>')+'</div>':'';
-      const metaHtml='<div class="evidence"><b>Суть подозрения</b><br>'+esc(ev.summary||ev.description||'Сервер сохранил событие для ручной проверки.')+(ev.trigger?.reason?'<br>Причина формирования: '+esc(ev.trigger.reason):'')+'</div>';
       const sampleBlock=samples.length?'<div class="evidence"><b>Серверная хронология ('+samples.length+' точек)</b>'+sampleHtml+(samples.length>12?'<p class="small">Показаны последние 12 точек. Полная последовательность сохранена в доказательствах.</p>':'')+'</div>':'';
       const clientBlock=x.server_verified===true?'':'<div class="evidence">Данные поступили от клиента. Их можно использовать только как повод для проверки; координаты, скорость и описание не подтверждены сервером.</div>';
       const tech='<details class="evidence"><summary>Технические данные записи</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(ev,null,2))+'</pre></details>';
-      const sourceClass=x.server_verified===true?'tag good':'tag';
-      return '<article class="item"><div class="item-head"><b>Дело #'+esc(x.id)+' · '+esc(eventLabels[x.event_type]||nice(x.event_type))+'</b><span class="tag">'+esc(nice(x.review_status))+'</span></div><p class="small"><b>'+esc(x.nickname||'Игрок')+'</b> · UUID: '+esc(x.user_id)+'<br>Матч: '+esc(x.match_id||'—')+' · режим: '+esc(nice(x.match_mode)||'—')+' · '+dt(x.created_at)+'</p><p class="'+sourceClass+'">'+esc(sourceLabel(x))+'</p>'+metaHtml+signalHtml+sampleBlock+clientBlock+tech+'<label>Заметка проверки</label><input id="event-note-'+x.id+'" maxlength="1000" placeholder="Что проверено и к какому выводу пришли"><div class="row" style="margin-top:8px"><button data-action="event-review" data-id="'+x.id+'">Взять на проверку</button><button class="good" data-action="event-clear" data-id="'+x.id+'">Не подтвердилось</button><button class="warn" data-action="event-confirm" data-id="'+x.id+'">Подтвердилось</button></div><p class="small">Подтверждение дела не выдаёт мут или бан автоматически. Санкцию администратор назначает отдельно.</p></article>';
+      const verified=x.server_verified===true&&x.evidence_source==='server_verified';
+      const details=kv([['UUID','<span class="mono">'+esc(x.user_id)+'</span>'],['Матч','<span class="mono">'+esc(x.match_id||'—')+'</span>'],['Режим',esc(nice(x.match_mode)||'—')],['Причина формирования',ev.trigger?.reason?esc(ev.trigger.reason):'']])+signalHtml+sampleBlock+clientBlock+tech;
+      return '<article class="item case '+(verified?'sev-high':'sev-low')+'"><div class="item-head"><b>Дело #'+esc(x.id)+' · '+esc(eventLabels[x.event_type]||nice(x.event_type))+'</b><span class="pills"><span class="'+(verified?'tag good':'tag')+'">'+(verified?'✓ сервер':'сигнал клиента')+'</span><span class="tag">'+esc(nice(x.review_status))+'</span></span></div>'+
+        meta(['👤 <b>'+esc(x.nickname||'Игрок')+'</b>','🕘 '+dt(x.created_at),verified?'':esc(sourceLabel(x))])+quote(ev.summary||ev.description||'Сервер сохранил событие для ручной проверки.')+more(details)+
+        '<div class="actions"><input id="event-note-'+x.id+'" maxlength="1000" placeholder="Заметка: что проверено, какой вывод"><button class="sm" data-action="event-review" data-id="'+x.id+'">На проверку</button><button class="good sm" data-action="event-clear" data-id="'+x.id+'">Не подтвердилось</button><button class="warn sm" data-action="event-confirm" data-id="'+x.id+'">Подтвердилось</button></div><p class="small">Подтверждение не выдаёт санкцию автоматически — её назначают отдельно.</p></article>';
     }).join('');
   }
   function renderSanctions(rows){
@@ -298,7 +321,8 @@
       const evidence=Array.isArray(x.evidence)?x.evidence:[];
       const evidenceHtml=evidence.length?'<div class="evidence">'+evidence.map(ev=>'['+esc(nice(ev.violation_type))+'] '+dt(ev.created_at)+' · '+esc(nice(ev.source))+'\n'+esc(ev.body_snapshot||'Текст отсутствует')).join('\n\n')+'</div>':(x.source==='automatic'?'<div class="evidence">Доказательство не сохранено для этой старой санкции.</div>':'');
       const canRevoke=active&&x.kind==='mute';
-      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(nice(x.kind))+' · '+esc(x.nickname||x.user_id)+'</b><span class="tag">'+status+'</span></div><p class="small">UUID: '+esc(x.user_id)+'<br>Причина: '+esc(x.reason)+'<br>'+issuer+' · Выдана: '+dt(x.created_at)+' · До: '+(x.kind==='ban'?'—':dt(x.ends_at))+(x.revoke_reason?'<br>Причина снятия: '+esc(x.revoke_reason):'')+'</p>'+evidenceHtml+(canRevoke?'<button class="warn" data-action="sanction-revoke" data-id="'+x.id+'">Снять санкцию</button>':'')+'</article>';
+      return '<article class="item case '+(active?(x.kind==='mute'?'sev-medium':'sev-critical'):'sev-low')+'"><div class="item-head"><b>#'+x.id+' · '+esc(nice(x.kind))+' · '+esc(x.nickname||x.user_id)+'</b><span class="pills"><span class="tag'+(active?' bad':'')+'">'+status+'</span></span></div>'+
+        meta(['⚖️ '+esc(x.reason),issuer,'🕘 '+dt(x.created_at),x.kind==='ban'?'':'⏳ до '+dt(x.ends_at)])+more(kv([['UUID','<span class="mono">'+esc(x.user_id)+'</span>'],['Причина снятия',x.revoke_reason?esc(x.revoke_reason):'']])+evidenceHtml)+(canRevoke?'<div class="actions"><button class="warn sm" data-action="sanction-revoke" data-id="'+x.id+'">Снять санкцию</button></div>':'')+'</article>';
     }).join('');
   }
   function renderBannedPlayers(rows){
@@ -313,7 +337,8 @@
       const issuer=issuerRole+(x.issuer_nickname?' · '+esc(x.issuer_nickname):'');
       const expiryLine=revoked?(permanent?'Пожизненный бан · снят досрочно':'Бан снят досрочно; первоначальный срок до: '+expiry):permanent?'Разблокировка: не предусмотрена (пожизненный бан)':(active?'Разблокировка: ':'Срок закончился: ')+expiry;
       const revokeInfo=revoked?'<div class="evidence">Снят: '+dt(x.revoked_at)+'<br>Кем снят: '+esc((x.revoked_by_role==='admin'?'👑 Администратор':x.revoked_by_role==='moderator'?'🛡️ Модератор':'Сотрудник')+(x.revoked_by_nickname?' · '+x.revoked_by_nickname:''))+'<br>Причина снятия: '+esc(x.revoke_reason||'Не указана')+'</div>':'';
-      return '<article class="item"><div class="item-head"><b>#'+x.id+' · '+esc(x.nickname||x.user_id)+'</b><span class="tag">'+status+'</span></div><p class="small">Тип: '+(permanent?'Пожизненный бан':'Временный бан')+'<br>Причина блокировки: '+esc(x.reason||'—')+'<br>Кто заблокировал: '+issuer+'<br>Выдан: '+dt(x.created_at)+'<br>'+expiryLine+'</p>'+revokeInfo+(active?'<button class="warn" data-action="ban-revoke" data-id="'+x.id+'">Снять бан</button>':'')+'</article>';
+      return '<article class="item case '+(active?'sev-critical':'sev-low')+'"><div class="item-head"><b>#'+x.id+' · '+esc(x.nickname||x.user_id)+'</b><span class="pills"><span class="tag'+(permanent?' bad':'')+'">'+(permanent?'Пожизненный':'Временный')+'</span><span class="tag'+(active?' bad':'')+'">'+status+'</span></span></div>'+
+        meta(['⚖️ '+esc(x.reason||'—'),issuer,'🕘 '+dt(x.created_at)])+'<p class="small">'+expiryLine+'</p>'+more(kv([['UUID','<span class="mono">'+esc(x.user_id)+'</span>']])+revokeInfo)+(active?'<div class="actions"><button class="warn sm" data-action="ban-revoke" data-id="'+x.id+'">Снять бан</button></div>':'')+'</article>';
     }).join('');
   }
   async function loadBannedPlayers(){
@@ -325,12 +350,12 @@
   }
   function renderActions(rows){
     if(!rows?.length)return '<p class="small">Журнал пока пуст.</p>';
-    return rows.map(x=>'<article class="item"><b>#'+x.id+' · '+(x.action==='sanction_issued'?'Выдана санкция':x.action==='sanction_revoked'?'Санкция снята':x.action==='automatic_mute_issued'?'Арбитр: мут выдан / продлён':'Апелляция удовлетворена')+' · '+esc(nice(x.sanction_kind))+'</b><p class="small">Игрок: '+esc(x.target_nickname||x.target_user_id||'—')+' · Сотрудник: '+(x.actor_role==='admin'?'👑 Администратор':x.actor_role==='arbiter'?'⚖️ Арбитр чата':'🛡️ Модератор')+' '+esc(x.actor_nickname||'')+'<br>'+dt(x.created_at)+' · '+esc(x.reason||'Без комментария')+'</p></article>').join('');
+    return rows.map(x=>'<article class="item"><b style="font-size:.86rem">#'+x.id+' · '+(x.action==='sanction_issued'?'Выдана санкция':x.action==='sanction_revoked'?'Санкция снята':x.action==='automatic_mute_issued'?'Арбитр: мут выдан / продлён':'Апелляция удовлетворена')+' · '+esc(nice(x.sanction_kind))+'</b><p class="small">Игрок: '+esc(x.target_nickname||x.target_user_id||'—')+' · Сотрудник: '+(x.actor_role==='admin'?'👑 Администратор':x.actor_role==='arbiter'?'⚖️ Арбитр чата':'🛡️ Модератор')+' '+esc(x.actor_nickname||'')+'<br>'+dt(x.created_at)+' · '+esc(x.reason||'Без комментария')+'</p></article>').join('');
   }
   async function searchPlayers(){
     const q=$('playerQuery').value.trim();if(q.length<2){$('playerResults').innerHTML='<p class="small">Введи минимум 2 символа.</p>';return;}
     $('searchBtn').disabled=true;
-    try{const rows=await rpc('kapli_mod_admin_find_players',{p_query:q});$('playerResults').innerHTML=rows?.length?rows.map(x=>'<article class="item"><div class="item-head"><b>'+esc(x.nickname)+'</b><span class="tag">ID '+esc(x.public_id)+'</span></div><p class="small">UUID: '+esc(x.user_id)+' · создан '+dt(x.created_at)+'</p><button data-action="choose-player" data-uid="'+esc(x.user_id)+'">Выбрать игрока</button></article>').join(''):'<p class="small">Игрок не найден.</p>';}
+    try{const rows=await rpc('kapli_mod_admin_find_players',{p_query:q});$('playerResults').innerHTML=rows?.length?rows.map(x=>'<article class="item"><div class="item-head"><b>👤 '+esc(x.nickname)+'</b><span class="pills"><span class="tag">ID '+esc(x.public_id)+'</span><button class="sm" data-action="choose-player" data-uid="'+esc(x.user_id)+'">Выбрать</button></span></div>'+meta(['<span class="mono">'+esc(x.user_id)+'</span>','создан '+dt(x.created_at)])+'</article>').join(''):'<p class="small">Игрок не найден.</p>';}
     catch(e){$('playerResults').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
     finally{$('searchBtn').disabled=false;}
   }
@@ -369,7 +394,7 @@
   }
   function renderModerators(rows){
     if(!rows?.length)return '<p class="small">Назначенных модераторов пока нет.</p>';
-    return rows.map(x=>'<article class="item"><div class="item-head"><b>🛡️ '+esc(x.nickname||'Игрок без профиля')+'</b><button class="warn" data-action="role-revoke" data-uid="'+esc(x.user_id)+'">Снять права</button></div><p class="small">UUID: '+esc(x.user_id)+' · назначен '+dt(x.granted_at)+'</p></article>').join('');
+    return rows.map(x=>'<article class="item"><div class="item-head"><b>🛡️ '+esc(x.nickname||'Игрок без профиля')+'</b><span class="pills"><button class="warn sm" data-action="role-revoke" data-uid="'+esc(x.user_id)+'">Снять права</button></span></div>'+meta(['<span class="mono">'+esc(x.user_id)+'</span>','назначен '+dt(x.granted_at)])+'</article>').join('');
   }
   async function searchRolePlayers(){
     const q=$('roleSearch').value.trim();
@@ -377,7 +402,7 @@
     $('roleSearchBtn').disabled=true;
     try{
       const rows=await rpc('kapli_mod_admin_find_players',{p_query:q});
-      $('roleSearchResults').innerHTML=rows?.length?rows.map(x=>'<article class="item"><div class="item-head"><b>'+esc(x.nickname)+'</b><span class="tag">ID '+esc(x.public_id)+'</span></div><p class="small">UUID: '+esc(x.user_id)+'</p><button data-action="choose-role-player" data-uid="'+esc(x.user_id)+'" data-nick="'+esc(x.nickname)+'">Выбрать</button></article>').join(''):'<p class="small">Игрок не найден.</p>';
+      $('roleSearchResults').innerHTML=rows?.length?rows.map(x=>'<article class="item"><div class="item-head"><b>👤 '+esc(x.nickname)+'</b><span class="pills"><span class="tag">ID '+esc(x.public_id)+'</span><button class="sm" data-action="choose-role-player" data-uid="'+esc(x.user_id)+'" data-nick="'+esc(x.nickname)+'">Выбрать</button></span></div>'+meta(['<span class="mono">'+esc(x.user_id)+'</span>'])+'</article>').join(''):'<p class="small">Игрок не найден.</p>';
     }catch(e){$('roleSearchResults').innerHTML='<p class="small">'+esc(errorText(e))+'</p>';}
     finally{$('roleSearchBtn').disabled=false;}
   }
@@ -410,7 +435,8 @@
   $('revokeModerator').addEventListener('click',()=>setModerator(false));
   $('sanctionKind').addEventListener('change',()=>{const k=$('sanctionKind').value;$('minutesWrap').classList.toggle('hidden',k!=='mute');$('tempDaysWrap').classList.toggle('hidden',k!=='temp_ban');});
   $('refreshBansBtn').addEventListener('click',loadBannedPlayers);
-  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['overview','permissions','players','queue','assigned','appeals','events','matches','bans','roles','settings'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==b.dataset.tab));if(b.dataset.tab==='queue')$('queueNewNotice').hidden=true;if(b.dataset.tab==='bans')loadBannedPlayers();});
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.classList.contains('hidden'))return;showTab(b.dataset.tab);if(window.scrollY>60)window.scrollTo({top:0,behavior:'smooth'});});
+  document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)showTab(g.dataset.goto);});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)action(b);});
   client.auth.getSession().then(({data})=>boot(data.session)).catch(()=>showLoggedOut());
   client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLoggedOut();else if(session)boot(session);});

@@ -6,96 +6,273 @@
 <meta name="theme-color" content="#080613">
 <title>Капли 3D — модерация</title>
 <style>
-:root{color-scheme:dark;--bg:#080613;--panel:#15102a;--line:#3b2b66;--fg:#f4f0ff;--muted:#aaa0cc;--pink:#ff4fd8;--cyan:#22e6ff;--gold:#ffd23f;--red:#ff5577;--green:#50e6a8}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1c1240 0,#080613 55%);color:var(--fg);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-a{color:var(--cyan);text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.brand{font-weight:900;letter-spacing:.04em}.brand span{color:var(--pink)}.sub{color:var(--muted);font-size:.85rem;margin-top:4px}
-.panel{background:rgba(21,16,42,.92);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 12px 40px #0004}.hidden{display:none!important}
-h1{font-size:1.35rem;margin:0}h2{font-size:1.05rem;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:.82rem;color:var(--muted)}
-input,select,textarea{width:100%;background:#0d0a1b;color:var(--fg);border:1px solid #514078;border-radius:10px;padding:11px;font:inherit;min-width:0}
-textarea{min-height:86px;resize:vertical}label{display:block;color:var(--muted);font-size:.82rem;margin:9px 0 5px}
-button{border:1px solid #594582;background:#251a46;color:var(--fg);border-radius:10px;padding:10px 13px;font:600 .9rem system-ui;cursor:pointer}
-button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#a55cae}button.good{border-color:#267d62;color:#8ff0c5}button.warn{border-color:#a44a5c;color:#ff9eae}button:disabled{opacity:.45;cursor:wait}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button{flex:0 0 auto}.admin-head{padding:12px 15px;margin:8px 0}.admin-head h1{font-size:1.18rem}.admin-head .status{margin:8px 0 0;padding:7px 10px;font-size:.78rem}.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin:10px 0;padding:7px;background:rgba(21,16,42,.9);border:1px solid var(--line);border-radius:13px;position:sticky;top:6px;z-index:5;backdrop-filter:blur(12px)}.tabs button{min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:normal;text-align:left;padding:8px 10px;min-height:40px;font-size:.82rem;line-height:1.2}.tab-icon{width:22px;height:22px;display:grid;place-items:center;flex:none;border-radius:7px;background:rgba(255,255,255,.06);font-size:1rem}.tabs button.active{border-color:var(--cyan);background:rgba(34,230,255,.10);box-shadow:0 0 0 1px var(--cyan) inset;color:#b8f8ff}.tab-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:20px;background:#ff456b;color:#fff;font-size:.72rem;font-weight:900;box-shadow:0 0 12px #ff456b88}.queue-new-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #ff5577;background:rgba(95,18,43,.92);color:#ffe5ec;font-weight:700}.queue-new-notice[hidden]{display:none!important}.queue-new-notice button{background:#4b1933;border-color:#ff7892;color:#fff}.tab-pane{min-width:0}.tab-pane[hidden]{display:none!important}.overview-lead{color:var(--muted);font-size:.88rem;margin:6px 0 12px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.section-head h2{margin:0}.staff-role-mark{display:inline-flex;align-items:center;gap:4px;margin-left:7px;padding:2px 7px;border:1px solid #267d62;border-radius:20px;background:rgba(80,230,168,.13);color:#8ff0c5;font-size:.68rem;font-weight:800;vertical-align:middle;white-space:nowrap}.compact-drawer{margin:8px 0;border:1px solid #30234f;border-radius:11px;background:rgba(13,10,27,.55);padding:0 11px}.compact-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 1px;cursor:pointer;list-style:none;font-weight:700;font-size:.9rem}.compact-drawer>summary::-webkit-details-marker{display:none}.compact-drawer>summary:after{content:"▾";color:var(--muted)}.compact-drawer[open]>summary:after{content:"▴"}.compact-drawer .drawer-content{padding:0 0 8px}.compact-drawer .item{padding:9px;margin:7px 0}.compact-drawer .evidence{max-height:130px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.stat{background:#0d0a1b;border:1px solid #30234f;border-radius:12px;padding:13px}.stat b{display:block;font-size:1.65rem;font-variant-numeric:tabular-nums}.stat span{font-size:.8rem;color:var(--muted)}
-.item{border:1px solid #382b58;border-radius:12px;padding:13px;margin:9px 0;background:#0e0a1e}.item-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.tag{font-size:.72rem;border:1px solid #55416f;border-radius:30px;padding:3px 8px;color:#c8b9ee}.severity-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid;border-radius:30px;padding:3px 9px;font-size:.72rem;font-weight:800;white-space:nowrap}.severity-low{color:#a9b5c9;border-color:#62718a;background:#62718a18}.severity-medium{color:#ffd77a;border-color:#a77b24;background:#a77b2418}.severity-high{color:#ffad78;border-color:#c65d2e;background:#c65d2e18}.severity-critical{color:#ff829b;border-color:#c83258;background:#c8325818}.severity-reason{margin-top:6px;color:#bdb2db;font-size:.78rem;line-height:1.4}.evidence{white-space:pre-wrap;overflow-wrap:anywhere;background:#090713;padding:9px;border-radius:8px;font-size:.78rem;color:#c4badf;margin-top:8px;max-height:220px;overflow:auto}
-.status{padding:10px 12px;border-radius:10px;background:#17112b;color:var(--muted);margin:10px 0}.status.error{color:#ff9eae;border:1px solid #7c3549}.status.ok{color:#8ff0c5;border:1px solid #267d62}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.right{margin-left:auto}
-@media(max-width:560px){.wrap{padding:12px 9px 30px}.panel{padding:11px}.admin-head{padding:10px 12px}.admin-head h1{font-size:1.08rem}.row>*{flex-basis:100%}.row button{flex:1}.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px;top:4px}.tabs button{min-height:42px;padding:7px 8px;font-size:.76rem;gap:6px}.tab-icon{width:20px;height:20px;font-size:.92rem}}
+:root{color-scheme:dark;--bg:#080613;--bg2:#0d0a1b;--panel:#140f28;--panel2:#1b1435;--line:#33255a;--line2:#4a3780;--fg:#f4f0ff;--muted:#a69ccb;--dim:#7d73a3;--pink:#ff4fd8;--cyan:#22e6ff;--gold:#ffd23f;--red:#ff5577;--green:#50e6a8;--orange:#ff9f43;--top:52px;--side:216px;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse 80% 60% at 15% -10%,#2a1660 0,transparent 60%),radial-gradient(ellipse 60% 50% at 110% 0,#0f3a55 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.hidden{display:none!important}
+h1,h2,h3{margin:0;line-height:1.25}h1{font-size:1.15rem}h2{font-size:1.05rem;margin:0 0 6px}h3{font-size:.92rem;margin:14px 0 8px;color:#d9d0ff}
+.small{font-size:.8rem;color:var(--muted)}.muted{color:var(--muted)}
+p{margin:6px 0}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;height:var(--top);display:flex;align-items:center;gap:10px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));background:rgba(10,7,24,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:.06em;font-size:.95rem;white-space:nowrap}.brand span{color:var(--pink);text-shadow:0 0 12px #ff4fd880}.brand em{font-style:normal;color:var(--dim);font-weight:700;margin-left:6px;font-size:.72rem;letter-spacing:.12em}
+.test-chip{font-size:.65rem;font-weight:800;letter-spacing:.1em;color:var(--gold);border:1px solid #ffd23f66;border-radius:20px;padding:2px 7px}
+.topbar .spacer{flex:1}
+.topbar a.back{font-size:.85rem;white-space:nowrap}
+
+/* ---------- controls ---------- */
+input,select,textarea{width:100%;background:var(--bg2);color:var(--fg);border:1px solid #4a3a72;border-radius:10px;padding:9px 11px;font:inherit;min-width:0;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22e6ff22}
+input:disabled{opacity:.6}
+textarea{min-height:80px;resize:vertical}
+label{display:block;color:var(--muted);font-size:.78rem;margin:8px 0 4px}
+button{border:1px solid #574382;background:#211842;color:var(--fg);border-radius:10px;padding:8px 13px;font:600 .85rem system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .05s;white-space:nowrap}
+button:hover{background:#2b2056;border-color:#7a5fb5}button:active{transform:translateY(1px)}
+button.primary{background:linear-gradient(110deg,#b0329f,#4a40c0);border-color:#d065c4;box-shadow:0 0 18px #ff4fd833}button.primary:hover{box-shadow:0 0 24px #ff4fd855}
+button.good{border-color:#2a8a6c;color:#8ff0c5;background:#0f2a24}button.good:hover{background:#143a31}
+button.warn{border-color:#a44a5c;color:#ffa3b2;background:#2c1220}button.warn:hover{background:#3c1729}
+button.ghost{background:transparent}
+button.sm{padding:5px 10px;font-size:.78rem;border-radius:8px}
+button:disabled{opacity:.45;cursor:wait}
+.icon-btn{padding:7px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button,.row a{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px}
+.right{margin-left:auto}
+.divider{height:1px;background:var(--line);margin:16px 0}
+
+/* ---------- login ---------- */
+.login{max-width:420px;margin:8vh auto 30px;padding:22px}
+.login h1{font-size:1.3rem;margin-bottom:4px}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:calc(100vh - var(--top))}
+.side{position:sticky;top:var(--top);align-self:start;height:calc(100vh - var(--top));overflow-y:auto;padding:12px 10px 20px;border-right:1px solid var(--line);background:rgba(12,9,28,.55);display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.side .group{font-size:.64rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:10px 10px 4px}
+.side .group:first-child{padding-top:2px}
+.side button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 10px;color:#d5cdf5;font-weight:600;font-size:.86rem;position:relative}
+.side button:hover{background:#ffffff0a;border-color:#ffffff10}
+.side button.active{background:linear-gradient(90deg,#ff4fd822,#22e6ff14);border-color:#ff4fd855;color:#fff;box-shadow:inset 3px 0 0 var(--pink),0 0 16px #ff4fd81c}
+.tab-icon{width:22px;flex:0 0 22px;text-align:center;font-size:1rem}
+.tab-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tab-count{min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:var(--red);color:#fff;font-size:.7rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 10px #ff557788}
+.tab-count[hidden]{display:none}
+
+.main{min-width:0;padding:14px clamp(12px,2.2vw,26px) 40px}
+.mainhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mainhead h1{font-size:1.05rem}
+.role-chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);border:1px solid var(--line2);border-radius:20px;padding:3px 10px;background:#ffffff06;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mainhead .right{display:flex;gap:6px}
+
+.status{padding:8px 12px;border-radius:10px;background:#17112b;color:var(--muted);margin:0 0 10px;font-size:.82rem;border:1px solid #2a2048}
+.status.ok{color:#8ff0c5;border-color:#267d62;background:#0e2420}
+.status.error{color:#ffa3b2;border-color:#7c3549;background:#2a1220}
+.queue-new-notice{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;margin:0 0 10px;border-radius:12px;border:1px solid #ff4fd866;background:linear-gradient(90deg,#ff4fd81c,#22e6ff10);box-shadow:0 0 18px #ff4fd822;font-weight:600;font-size:.86rem}
+.queue-new-notice[hidden]{display:none}
+
+/* ---------- panels ---------- */
+.panel{background:linear-gradient(180deg,rgba(27,20,53,.92),rgba(18,13,36,.92));border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 14px 40px #0006}
+.tab-pane{animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.lead{font-size:.8rem;color:var(--muted);margin:0 0 12px;max-width:80ch}
+.overview-lead{color:var(--muted);font-size:.82rem;margin:0 0 12px}
+.tag{display:inline-flex;align-items:center;font-size:.7rem;font-weight:700;border:1px solid #55416f;border-radius:30px;padding:2px 8px;color:#c8b9ee;white-space:nowrap;background:#ffffff06}
+.tag.good{border-color:#2a8a6c;color:#8ff0c5}
+.tag.bad{border-color:#a44a5c;color:#ffa3b2}
+.tag.gold{border-color:#a8862a;color:var(--gold)}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{position:relative;background:var(--bg2);border:1px solid #2f2350;border-radius:12px;padding:12px 14px;text-align:left;display:block;width:100%;font-weight:400;overflow:hidden}
+.stat::after{content:"";position:absolute;inset:auto 0 0 0;height:2px;background:var(--acc,var(--cyan));opacity:.8;box-shadow:0 0 10px var(--acc,var(--cyan))}
+.stat b{display:block;font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc,#fff);text-shadow:0 0 16px color-mix(in srgb,var(--acc,#fff) 40%,transparent)}
+.stat span{font-size:.78rem;color:var(--muted)}
+.stat.zero b{color:#6f6794;text-shadow:none}
+.stat.zero::after{opacity:.2}
+
+/* ---------- case cards ---------- */
+.item{position:relative;border:1px solid #33265a;border-radius:12px;padding:11px 13px;margin:0 0 9px;background:#0e0a1fcc}
+.item::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--sev,transparent);box-shadow:0 0 10px var(--sev,transparent)}
+.case.sev-low{--sev:#6f7c95}.case.sev-medium{--sev:#e3b341}.case.sev-high{--sev:var(--orange)}.case.sev-critical{--sev:var(--red)}
+.item-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item-head>b{flex:1 1 auto;min-width:0;font-size:.92rem}
+.item-head .pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.meta{font-size:.78rem;color:var(--muted);margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px}
+.meta b{color:#e8e1ff;font-weight:600}
+.quote{margin:8px 0 0;padding:7px 10px;border-left:3px solid #6d8fc5;background:rgba(120,145,190,.09);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.86rem}
+.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.actions input{flex:1 1 220px;width:auto}
+.severity-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid;border-radius:30px;padding:2px 9px;font-size:.7rem;font-weight:800;white-space:nowrap}
+.severity-low{color:#a9b5c9;border-color:#62718a;background:#62718a18}
+.severity-medium{color:#ffd77a;border-color:#a77b24;background:#a77b2418}
+.severity-high{color:#ffb070;border-color:#b5652a;background:#b5652a1c}
+.severity-critical{color:#ff8fa3;border-color:#c23a59;background:#c23a5922;box-shadow:0 0 10px #ff557733}
+.severity-reason{font-size:.8rem;color:#cfc6ee;margin:6px 0}
+.more{margin-top:8px}
+.more>summary{cursor:pointer;list-style:none;font-size:.78rem;font-weight:700;color:var(--cyan);display:inline-flex;align-items:center;gap:6px;user-select:none}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::before{content:"▸";transition:transform .15s}
+.more[open]>summary::before{transform:rotate(90deg)}
+.more>summary:hover{text-decoration:underline}
+.more .body{margin-top:8px;padding-top:8px;border-top:1px dashed #3a2c63}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:.8rem;margin:4px 0}
+.kv dt{color:var(--dim)}.kv dd{margin:0;overflow-wrap:anywhere;color:#e6deff}
+.evidence{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;background:#080614;border:1px solid #2a2048;border-radius:9px;padding:9px 11px;margin:7px 0;color:#d9d1f7}
+.evidence summary{cursor:pointer;color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem;color:var(--dim)}
+.staff-role-mark{display:inline-block;margin-left:4px;font-size:.66rem;color:var(--green);border:1px solid #267d62;border-radius:20px;padding:1px 6px}
+
+/* ---------- drawers ---------- */
+.compact-drawer{border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#0c091acc}
+.compact-drawer>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 13px;font-weight:700;font-size:.88rem}
+.compact-drawer>summary::-webkit-details-marker{display:none}
+.compact-drawer>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
+.compact-drawer[open]>summary::after{transform:rotate(180deg)}
+.drawer-content{padding:0 12px 10px}
+
+/* ---------- permissions table ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+table.perm{width:100%;border-collapse:collapse;min-width:640px;font-size:.82rem}
+table.perm th{position:sticky;top:0;background:#1a1333;font-weight:700;padding:9px 8px;border-bottom:1px solid var(--line2);font-size:.76rem;color:#ddd4ff}
+table.perm th:first-child,table.perm td:first-child{text-align:left;padding-left:12px}
+table.perm td{padding:7px 8px;border-bottom:1px solid #261c44;text-align:center;color:var(--muted)}
+table.perm tr:last-child td{border-bottom:0}
+table.perm tbody tr:hover td{background:#ffffff05}
+table.perm td.y{color:var(--green);font-weight:700}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){:root{--side:190px}}
+/* landscape phones / small tablets: compact sidebar, everything tighter */
+@media (max-height:560px) and (min-width:600px){
+  :root{--top:42px;--side:168px}
+  body{font-size:13px}
+  .brand{font-size:.85rem}.brand em{display:none}
+  .side{padding:6px 6px 14px;gap:1px}
+  .side .group{font-size:0;height:1px;padding:0;margin:4px 8px;background:var(--line)}
+  .side .group:first-child{display:none}
+  .lead{font-size:.76rem;margin-bottom:8px}
+  .side button{padding:4px 8px;font-size:.8rem;gap:7px;border-radius:8px}
+  .tab-icon{font-size:.9rem;width:18px;flex-basis:18px}
+  .tab-count{min-width:17px;height:17px;font-size:.64rem}
+  .main{padding:8px 12px 24px}
+  .mainhead{margin-bottom:6px}
+  .panel{padding:11px 12px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .stat{padding:8px 10px}.stat b{font-size:1.35rem}
+  .status{padding:6px 10px;margin-bottom:7px}
+  button{padding:6px 11px}
+  input,select{padding:7px 9px}
+}
+/* portrait phones: sidebar becomes a horizontal strip */
+@media (max-width:599px){
+  :root{--top:48px}
+  .brand em,.topbar a.back .t{display:none}
+  .shell{grid-template-columns:1fr}
+  .side{position:sticky;top:var(--top);z-index:10;height:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:7px 8px;border-right:0;border-bottom:1px solid var(--line);background:rgba(10,7,24,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);gap:5px;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .side .group{display:none}
+  .side button{width:auto;flex:0 0 auto;border:1px solid #33265a;background:#ffffff06;padding:6px 10px;font-size:.8rem}
+  .side button.active{box-shadow:0 0 14px #ff4fd833}
+  .tab-label{overflow:visible}
+  .main{padding:10px 10px 30px}
+  .panel{padding:12px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kv{grid-template-columns:1fr}.kv dt{margin-top:4px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div><div class="brand">КАПЛИ <span>3D</span> · MODERATION</div><div class="sub">Закрытая тестовая панель администратора</div></div>
-    <div class="row" style="flex:0 0 auto"><a href="./index.html">← Вернуться в игру</a><button id="logoutBtn" class="hidden">Выйти</button></div>
-  </header>
+<header class="topbar">
+  <div class="brand">КАПЛИ <span>3D</span><em>МОДЕРАЦИЯ</em></div>
+  <span class="test-chip">TEST</span>
+  <div class="spacer"></div>
+  <a class="back" href="./index.html">← <span class="t">В игру</span></a>
+  <button id="logoutBtn" class="sm ghost hidden">Выйти</button>
+</header>
 
-  <section id="loginPanel" class="panel">
-    <h1>Вход администратора</h1>
-    <p class="small">Используется тот же тестовый аккаунт, что и в игре. Доступ проверяется сервером по списку администраторов.</p>
-    <div id="loginNotice" class="status hidden" role="status" aria-live="polite"></div>
-    <form id="loginForm">
-      <label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required>
-      <label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required>
-      <div class="row" style="margin-top:12px"><button class="primary" type="submit">Войти</button></div>
-    </form>
-  </section>
+<section id="loginPanel" class="panel login">
+  <h1>Вход для сотрудников</h1>
+  <p class="small">Используется тот же тестовый аккаунт, что и в игре. Доступ проверяется сервером по списку администраторов и модераторов.</p>
+  <div id="loginNotice" class="status hidden" role="status" aria-live="polite"></div>
+  <form id="loginForm">
+    <label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:14px"><button class="primary" type="submit" style="flex:1">Войти</button></div>
+  </form>
+</section>
 
-  <section id="appPanel" class="hidden">
-    <div class="panel admin-head">
-      <div class="item-head"><div><h1>Панель модерации</h1><div id="who" class="small"></div></div><button id="refreshBtn">↻ Обновить</button></div>
-      <div id="notice" class="status">Проверка доступа…</div>
+<section id="appPanel" class="shell hidden">
+  <nav class="side" id="tabs" aria-label="Разделы панели модерации">
+    <div class="group">Работа</div>
+    <button data-tab="overview" class="active" title="Обзор"><span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">Обзор</span></button>
+    <button data-tab="queue" id="queueTabButton" title="Очередь проверки"><span class="tab-icon" aria-hidden="true">🔔</span><span class="tab-label">Очередь</span><span id="queueCount" class="tab-count" hidden>0</span></button>
+    <button data-tab="assigned" id="assignedTabButton" title="В работе у меня"><span class="tab-icon" aria-hidden="true">📂</span><span class="tab-label">Мои дела</span><span id="assignedCount" class="tab-count" hidden>0</span></button>
+    <button data-tab="appeals" id="appealsTabButton" title="Апелляции"><span class="tab-icon" aria-hidden="true">📝</span><span class="tab-label">Апелляции</span><span id="appealsCount" class="tab-count" hidden>0</span></button>
+    <button data-tab="events" id="eventsTab" title="Античит · события"><span class="tab-icon" aria-hidden="true">🛡️</span><span class="tab-label">Античит</span></button>
+    <button data-tab="matches" id="matchesTab" class="hidden" title="Сводки матчей"><span class="tab-icon" aria-hidden="true">🎮</span><span class="tab-label">Матчи</span></button>
+    <div class="group">Игроки</div>
+    <button data-tab="players" title="Игроки и санкции"><span class="tab-icon" aria-hidden="true">👥</span><span class="tab-label">Игроки</span></button>
+    <button data-tab="bans" id="bansTab" class="hidden" title="Заблокированные игроки"><span class="tab-icon" aria-hidden="true">⛔</span><span class="tab-label">Баны</span></button>
+    <div class="group">Система</div>
+    <button data-tab="settings" title="Настройки модерации"><span class="tab-icon" aria-hidden="true">⚙️</span><span class="tab-label">Настройки</span></button>
+    <button data-tab="roles" id="rolesTab" class="hidden" title="Управление ролями"><span class="tab-icon" aria-hidden="true">👑</span><span class="tab-label">Модераторы</span></button>
+    <button data-tab="permissions" title="Роли и полномочия"><span class="tab-icon" aria-hidden="true">⚖️</span><span class="tab-label">Полномочия</span></button>
+  </nav>
+
+  <main class="main" id="main">
+    <div class="mainhead">
+      <h1>Панель модерации</h1>
+      <span id="who" class="role-chip"></span>
+      <div class="right"><button id="refreshBtn" class="sm" title="Обновить данные">↻ Обновить</button></div>
     </div>
-
-    <div id="queueNewNotice" class="panel queue-new-notice" hidden role="status" aria-live="polite"><span id="queueNewNoticeText">Поступили новые дела на проверку.</span><button type="button" id="queueOpenBtn">Открыть очередь</button></div>
-    <div id="appealNewNotice" class="panel queue-new-notice" hidden role="status" aria-live="polite"><span id="appealNewNoticeText">Поступили новые апелляции.</span><button type="button" id="appealOpenBtn">Открыть апелляции</button></div>
-    <nav class="tabs" id="tabs" aria-label="Разделы панели модерации">
-      <button data-tab="overview" class="active"><span class="tab-icon" aria-hidden="true">📊</span><span>Обзор</span></button>
-      <button data-tab="permissions"><span class="tab-icon" aria-hidden="true">⚖️</span><span>Роли и полномочия</span></button>
-      <button data-tab="players"><span class="tab-icon" aria-hidden="true">👥</span><span>Игроки и санкции</span></button>
-      <button data-tab="queue" id="queueTabButton"><span class="tab-icon" aria-hidden="true">🔔</span><span>Очередь проверки</span><span id="queueCount" class="tab-count" hidden>0</span></button>
-      <button data-tab="assigned" id="assignedTabButton"><span class="tab-icon" aria-hidden="true">📂</span><span>В работе у меня</span><span id="assignedCount" class="tab-count" hidden>0</span></button>
-      <button data-tab="appeals"><span class="tab-icon" aria-hidden="true">📝</span><span>Апелляции</span></button>
-      <button data-tab="events"><span class="tab-icon" aria-hidden="true">🛡️</span><span>Античит · события</span></button>
-      <button data-tab="matches" id="matchesTab" class="hidden"><span class="tab-icon" aria-hidden="true">🎮</span><span>Сводки матчей</span></button>
-      <button data-tab="bans" id="bansTab" class="hidden"><span class="tab-icon" aria-hidden="true">⛔</span><span>Заблокированные игроки</span></button>
-      <button data-tab="settings"><span class="tab-icon" aria-hidden="true">⚙️</span><span>Настройки модерации</span></button>
-      <button data-tab="roles" id="rolesTab" class="hidden"><span class="tab-icon" aria-hidden="true">👑</span><span>Управление ролями</span></button>
-    </nav>
-
-    <section id="tab-permissions" class="panel tab-pane hidden">
-      <h2>Роли и полномочия</h2>
-      <p class="small">Арбитр чата — автоматическая система проверки сообщений и применения предусмотренных правил общения. Арбитр Суда — системный канал официальных постановлений: он не рассматривает дела самостоятельно, не определяет виновность и не назначает санкции. Он доставляет игроку итог решения уполномоченного сотрудника. Галочки показывают полномочия; «авто» означает действие системы.</p>
-      <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:780px">
-          <thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Действие / полномочие</th><th style="padding:9px;border-bottom:1px solid var(--line)">⚖️ Арбитр чата</th><th style="padding:9px;border-bottom:1px solid var(--line)">🏛️ Арбитр Суда</th><th style="padding:9px;border-bottom:1px solid var(--line)">🛡️ Модератор <span id="currentModeratorMark" class="staff-role-mark hidden">✓ Ваша роль</span></th><th style="padding:9px;border-bottom:1px solid var(--line)">👑 Администратор <span id="currentAdminMark" class="staff-role-mark hidden">✓ Ваша роль</span></th></tr></thead>
-          <tbody>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Автоматически выявлять нарушения чата</td><td style="text-align:center">✓</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Просматривать жалобы, апелляции и доказательства</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Отправлять официальные постановления по жалобам и апелляциям</td><td style="text-align:center">—</td><td style="text-align:center">✓ авто</td><td style="text-align:center">✓ по решению</td><td style="text-align:center">✓ по решению</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Самостоятельно принимать решения по обращениям</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓ в пределах роли</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временный мут</td><td style="text-align:center">✓ авто</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временный мут</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать временную блокировку аккаунта (1–7 дней)</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Снять временную блокировку аккаунта</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Выдать / снять перманентный бан</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-            <tr><td style="padding:9px;border-bottom:1px solid #30234f">Назначать и снимать модераторов</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">—</td><td style="text-align:center">✓</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="small">Арбитр Суда только доставляет официальное постановление в системный диалог игрока; решение принимает модератор или администратор в пределах своих полномочий. Срок отображения постановления игроку — 48 часов, запись в базе сохраняется. Мут запрещает чат и личные сообщения, но не мешает играть. Временный бан блокирует доступ к игре до указанного срока. Перманентный бан блокирует аккаунт бессрочно.</p>
-    </section>
+    <div id="notice" class="status">Проверка доступа…</div>
+    <div id="queueNewNotice" class="queue-new-notice" hidden role="status" aria-live="polite"><span id="queueNewNoticeText">Поступили новые дела на проверку.</span><button type="button" class="sm primary" id="queueOpenBtn">Открыть очередь</button></div>
+    <div id="appealNewNotice" class="queue-new-notice" hidden role="status" aria-live="polite"><span id="appealNewNoticeText">Поступили новые апелляции.</span><button type="button" class="sm primary" id="appealOpenBtn">Открыть апелляции</button></div>
 
     <section id="tab-overview" class="panel tab-pane">
-      <div class="section-head"><h2>Обзор модерации</h2><span class="tag">TEST</span></div>
-      <p class="overview-lead">Краткая сводка. Для работы с обращениями, санкциями и ролями переключай разделы выше.</p>
+      <div class="section-head"><h2>Обзор</h2></div>
+      <p class="overview-lead">Нажми на плитку, чтобы перейти к разделу.</p>
       <div id="stats" class="stats"></div>
     </section>
 
+    <section id="tab-queue" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Очередь проверки</h2></div>
+      <p class="lead">Новые жалобы и спорные сообщения. «Взять в работу» переносит дело в «Мои дела», заявитель получает уведомление.</p>
+      <div id="queueList">Загрузка…</div>
+    </section>
+
+    <section id="tab-assigned" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Мои дела</h2></div>
+      <p class="lead">Жалобы и апелляции, принятые вами. Другие сотрудники не могут незаметно перехватить назначенное дело.</p>
+      <h3>Жалобы и сообщения</h3><div id="assignedQueueList">Загрузка…</div>
+      <h3>Апелляции</h3><div id="assignedAppealsList">Загрузка…</div>
+    </section>
+
+    <section id="tab-appeals" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Апелляции игроков</h2></div>
+      <p class="lead">Сначала примите апелляцию в работу — заявитель получит уведомление Арбитра Суда с именем сотрудника.</p>
+      <div id="appealsList">Загрузка…</div>
+    </section>
+
+    <section id="tab-events" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Античит · подозрительные события</h2></div>
+      <p class="lead">Серверные доказательства и сигналы клиента. Сигнал клиента не подтверждает читерство. Автоматических санкций нет.</p>
+      <div id="eventsList">Загрузка…</div>
+    </section>
+
+    <section id="tab-matches" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Сводки матчей</h2></div>
+      <p class="lead">Ход боя и серверные снимки состояния. Сводка — контекст, а не доказательство читов.</p>
+      <div id="matchEvidenceList"><p class="small">Загрузка…</p></div>
+    </section>
+
     <section id="tab-players" class="panel tab-pane hidden">
-      <h2>Поиск игрока</h2>
+      <div class="section-head"><h2>Поиск игрока</h2></div>
       <div class="row"><input id="playerQuery" placeholder="Ник, публичный ID или UUID"><button id="searchBtn" class="primary">Найти</button></div>
-      <div id="playerResults"></div>
+      <div id="playerResults" style="margin-top:8px"></div>
       <div class="divider"></div>
       <h2>Выдать санкцию вручную</h2>
       <div class="grid2">
@@ -105,46 +282,69 @@ button.primary{background:linear-gradient(110deg,#792b85,#3b3b91);border-color:#
         <div id="tempDaysWrap" class="hidden"><label for="tempDays">Срок блокировки аккаунта</label><select id="tempDays"><option value="1">1 день</option><option value="2">2 дня</option><option value="3" selected>3 дня</option><option value="4">4 дня</option><option value="5">5 дней</option><option value="6">6 дней</option><option value="7">7 дней</option></select></div>
         <div><label for="reason">Причина</label><input id="reason" maxlength="500" placeholder="Причина санкции"></div>
       </div>
-      <div class="row" style="margin-top:12px"><button id="applySanction" class="warn">Выдать санкцию</button><span class="small">Временный бан: от 1 до 7 дней. Перманентный бан — без срока.</span></div>
+      <div class="actions"><button id="applySanction" class="warn">Выдать санкцию</button><span class="small">Временный бан: 1–7 дней. Перманентный — без срока.</span></div>
       <div class="divider"></div>
-      <details class="compact-drawer"><summary><span>⚖️ Последние санкции и доказательства</span><span class="small">Список</span></summary><div class="drawer-content"><div id="sanctionsList" class="small">Загрузка…</div></div></details>
-      <details class="compact-drawer"><summary><span>📋 Журнал действий сотрудников</span><span class="small">История</span></summary><div class="drawer-content"><div id="actionsList" class="small">Загрузка…</div></div></details>
+      <details class="compact-drawer"><summary><span>⚖️ Последние санкции и доказательства</span></summary><div class="drawer-content"><div id="sanctionsList" class="small">Загрузка…</div></div></details>
+      <details class="compact-drawer"><summary><span>📋 Журнал действий сотрудников</span></summary><div class="drawer-content"><div id="actionsList" class="small">Загрузка…</div></div></details>
     </section>
 
-    <section id="tab-queue" class="panel tab-pane hidden"><h2>Очередь проверки администрации</h2><p class="small">Новые жалобы и сообщения, ожидающие принятия сотрудником. После нажатия «Взять в работу» обращение переместится в личный список сотрудника, а заявитель получит уведомление.</p><div id="queueList">Загрузка…</div></section>
-    <section id="tab-assigned" class="panel tab-pane hidden"><h2>Обращения в работе у меня</h2><p class="small">Здесь собраны жалобы и апелляции, которые вы приняли на рассмотрение. Видно, кто и когда взял обращение. Другие сотрудники не могут незаметно перехватить уже назначенное дело.</p><h3>Жалобы и сообщения</h3><div id="assignedQueueList">Загрузка…</div><div class="divider"></div><h3>Апелляции</h3><div id="assignedAppealsList">Загрузка…</div></section>
-    <section id="tab-appeals" class="panel tab-pane hidden"><h2>Апелляции игроков</h2><p class="small">Сначала примите апелляцию в работу. Заявитель получит уведомление Арбитра Суда с именем сотрудника и временем принятия.</p><div id="appealsList">Загрузка…</div></section>
-    <section id="tab-events" class="panel tab-pane hidden"><h2>Подозрительные игровые события</h2><p class="small">Здесь отображаются серверные доказательства и отдельные сигналы клиента. Клиентские данные не считаются подтверждением читерства. Автоматических банов или мутов нет.</p><div id="eventsList">Загрузка…</div></section>
-    <section id="tab-matches" class="panel tab-pane hidden"><h2>Сводки матчей</h2><p class="small">Краткий ход боя и серверные снимки состояния. Сводка помогает восстановить контекст, но сама по себе не доказывает использование читов.</p><div id="matchEvidenceList"><p class="small">Загрузка…</p></div></section>
-    <section id="tab-bans" class="panel tab-pane hidden"><h2>Заблокированные игроки</h2><p class="small">Здесь отображаются только временные и пожизненные баны аккаунтов, включая истёкшие и снятые. Муты в этом списке не показываются. Снятие бана доступно только администратору и обязательно сохраняется с причиной.</p><div class="row" style="margin:10px 0"><button id="refreshBansBtn" class="ghost">Обновить список</button></div><div id="bannedPlayersList"><p class="small">Загрузка…</p></div></section>
-    <section id="tab-roles" class="panel tab-pane hidden">
-      <h2>Управление модераторами</h2>
-      <p class="small">Найди игрока по игровому нику. Перед назначением проверь ник и публичный ID. Изменение роли подтверждается сервером.</p>
-      <label for="roleSearch">Игровой ник</label><div class="row"><input id="roleSearch" placeholder="Например, Test02"><button id="roleSearchBtn" class="primary">Найти игрока</button></div>
-      <div id="roleSearchResults"></div>
-      <input id="roleUserId" type="hidden">
-      <p id="roleSelected" class="small">Игрок не выбран.</p>
-      <div class="row" style="margin-top:10px"><button id="grantModerator" class="good">Назначить модератором</button><button id="revokeModerator" class="warn">Снять роль модератора</button></div>
-      <h2 style="margin-top:20px">Текущие модераторы</h2><div id="moderatorsList">Загрузка…</div>
+    <section id="tab-bans" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Заблокированные игроки</h2><button id="refreshBansBtn" class="sm ghost">↻ Обновить</button></div>
+      <p class="lead">Временные и пожизненные баны, включая истёкшие и снятые. Муты здесь не показываются. Снять бан может только администратор, причина обязательна.</p>
+      <div id="bannedPlayersList"><p class="small">Загрузка…</p></div>
     </section>
+
     <section id="tab-settings" class="panel tab-pane hidden">
-      <div class="section-head"><h2>Настройки модерации</h2><span class="tag">Доступ: сотрудникам</span></div>
-      <p class="small">Администратор может менять параметры. Модератор видит текущие значения без права редактирования. Игрокам этот раздел и серверные функции недоступны.</p>
+      <div class="section-head"><h2>Настройки модерации</h2><span class="tag">Видят сотрудники</span></div>
+      <p class="lead">Менять может администратор. Модератор видит значения без права редактирования.</p>
       <div id="settingsNotice" class="status">Загрузка настроек…</div>
       <div class="grid2">
-        <div><label for="settingMuteStep">Шаг автоматического мута, минут</label><input id="settingMuteStep" type="number" min="1" max="60" value="5"><p class="small">Длительность считается отдельно для каждого типа нарушения: номер нарушения этого типа за UTC-сутки × шаг. Сейчас: 5, 10, 15 минут и далее.</p></div>
+        <div><label for="settingMuteStep">Шаг автоматического мута, минут</label><input id="settingMuteStep" type="number" min="1" max="60" value="5"><p class="small">Номер нарушения этого типа за UTC-сутки × шаг: 5, 10, 15 минут и далее.</p></div>
         <div><label for="settingSeverityMedium">Порог «Средняя», баллы</label><input id="settingSeverityMedium" type="number" min="1" max="99" value="35"></div>
         <div><label for="settingSeverityHigh">Порог «Высокая», баллы</label><input id="settingSeverityHigh" type="number" min="2" max="99" value="60"></div>
         <div><label for="settingSeverityCritical">Порог «Критическая», баллы</label><input id="settingSeverityCritical" type="number" min="3" max="100" value="80"></div>
       </div>
-      <div class="row" style="margin-top:12px"><button id="saveSettings" class="primary">Сохранить настройки</button><span id="settingsRoleHint" class="small"></span></div>
-      <div class="divider"></div>
-      <h3>История изменений</h3><div id="settingsAudit" class="small">История доступна администратору.</div>
-      <p class="small">Изменение порогов пересчитывает только уровень и приоритет дел в очереди. Уже выданные санкции не меняются. Уровень серьёзности не является доказательством вины и не выдаёт наказание автоматически.</p>
+      <div class="actions"><button id="saveSettings" class="primary">Сохранить настройки</button><span id="settingsRoleHint" class="small"></span></div>
+      <p class="small">Изменение порогов пересчитывает только уровень и приоритет дел в очереди. Выданные санкции не меняются. Уровень серьёзности — не доказательство вины.</p>
+      <details class="compact-drawer"><summary><span>🕘 История изменений</span></summary><div class="drawer-content"><div id="settingsAudit" class="small">История доступна администратору.</div></div></details>
     </section>
-  </section>
-</div>
+
+    <section id="tab-roles" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Управление модераторами</h2></div>
+      <p class="lead">Найди игрока по нику, проверь ник и публичный ID. Изменение роли подтверждается сервером.</p>
+      <label for="roleSearch">Игровой ник</label><div class="row"><input id="roleSearch" placeholder="Например, Test02"><button id="roleSearchBtn" class="primary">Найти</button></div>
+      <div id="roleSearchResults" style="margin-top:8px"></div>
+      <input id="roleUserId" type="hidden">
+      <p id="roleSelected" class="small">Игрок не выбран.</p>
+      <div class="actions"><button id="grantModerator" class="good">Назначить модератором</button><button id="revokeModerator" class="warn">Снять роль</button></div>
+      <h3>Текущие модераторы</h3><div id="moderatorsList">Загрузка…</div>
+    </section>
+
+    <section id="tab-permissions" class="panel tab-pane hidden">
+      <div class="section-head"><h2>Роли и полномочия</h2></div>
+      <p class="lead">⚖️ Арбитр чата — автоматическая проверка сообщений. 🏛️ Арбитр Суда — системный канал постановлений: он не рассматривает дела и не назначает санкции, а доставляет игроку решение сотрудника.</p>
+      <div class="table-wrap">
+        <table class="perm">
+          <thead><tr><th>Действие</th><th>⚖️ Арбитр чата</th><th>🏛️ Арбитр Суда</th><th>🛡️ Модератор <span id="currentModeratorMark" class="staff-role-mark hidden">вы</span></th><th>👑 Админ <span id="currentAdminMark" class="staff-role-mark hidden">вы</span></th></tr></thead>
+          <tbody>
+            <tr><td>Автоматически выявлять нарушения чата</td><td class="y">✓</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Смотреть жалобы, апелляции и доказательства</td><td>—</td><td>—</td><td class="y">✓</td><td class="y">✓</td></tr>
+            <tr><td>Отправлять официальные постановления</td><td>—</td><td class="y">✓ авто</td><td class="y">✓ по решению</td><td class="y">✓ по решению</td></tr>
+            <tr><td>Принимать решения по обращениям</td><td>—</td><td>—</td><td class="y">✓ в пределах роли</td><td class="y">✓</td></tr>
+            <tr><td>Выдать временный мут</td><td class="y">✓ авто</td><td>—</td><td class="y">✓</td><td class="y">✓</td></tr>
+            <tr><td>Снять временный мут</td><td>—</td><td>—</td><td class="y">✓</td><td class="y">✓</td></tr>
+            <tr><td>Временная блокировка аккаунта (1–7 дней)</td><td>—</td><td>—</td><td>—</td><td class="y">✓</td></tr>
+            <tr><td>Снять временную блокировку</td><td>—</td><td>—</td><td>—</td><td class="y">✓</td></tr>
+            <tr><td>Выдать / снять перманентный бан</td><td>—</td><td>—</td><td>—</td><td class="y">✓</td></tr>
+            <tr><td>Назначать и снимать модераторов</td><td>—</td><td>—</td><td>—</td><td class="y">✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Постановление показывается игроку 48 часов, запись в базе сохраняется. Мут запрещает чат и ЛС, но не мешает играть. Временный бан закрывает доступ к игре до срока. Перманентный бан — бессрочно.</p>
+    </section>
+  </main>
+</section>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=banned-players-20261129"></script>
+<script src="./js/moderation.js?v=redesign-20261210"></script>
 </body>
 </html>

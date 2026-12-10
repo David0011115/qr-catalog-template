@@ -98,6 +98,15 @@
         overlay.setAttribute('role', 'alertdialog');
         overlay.setAttribute('aria-modal', 'true');
         document.body.appendChild(overlay);
+        // A blocked account must still be able to sign out and switch to another account.
+        overlay.addEventListener('click', async e => {
+          const btn = e.target.closest('#modLockLogout');
+          if (!btn) return;
+          btn.disabled = true;
+          try { await sb.auth.signOut(); } catch (er) { try { await sb.auth.signOut({ scope: 'local' }); } catch (er2) {} }
+          sess = null; canPush = false; modStatus = { active: false }; meta = { recSent: {} }; saveMeta();
+          setUser(null); renderModStatus(); openAccount(); renderAll(); toast('Ты вышел из аккаунта');
+        });
       }
       if (!modLockGuardInstalled) {
         document.addEventListener('keydown', e => {
@@ -147,7 +156,8 @@
             '</div><div>Доступ к игре закрыт до окончания санкции.</div>' +
             (permanent ? '<div class="mod-game-lock-clock">Пожизненный бан</div>' :
               '<div class="mod-game-lock-clock">Разблокировка: ' + modEscape(modUnlockAt(st.ends_at)) + '</div>') +
-            '<a href="./appeal.html" style="display:inline-block;margin-top:16px;padding:11px 16px;border:1px solid #a55cae;border-radius:10px;color:#fff;background:#49245e;font-weight:700">📝 Подать апелляцию</a>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px"><a href="./appeal.html" style="display:inline-block;padding:11px 16px;border:1px solid #a55cae;border-radius:10px;color:#fff;background:#49245e;font-weight:700">📝 Подать апелляцию</a>' +
+            '<button type="button" id="modLockLogout" style="padding:11px 16px;border:1px solid #6b5a8f;border-radius:10px;color:#fff;background:#241a3d;font:700 1em inherit;cursor:pointer">🚪 Выйти из аккаунта</button></div>' +
             '</div>';
         }
       }

@@ -12,7 +12,7 @@
   // a blob like the in-game one, built for the preview only
   function previewBlob(s, stars, hat) {
     const col = new THREE.Color(s.color);
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, roughness: .22, metalness: .1 }));
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, roughness: .22, metalness: .1, transparent: true, opacity: .9 }));   // 2.9: transparent like the arena drop — glass skins rendered solid white in previews
     const glow = glowSprite(s.color, 3.2, .85); mesh.add(glow);
     const eyesP = [-0.35, 0.35].map(x => { const e = new THREE.Mesh(eyeGeo, eyeMat); e.position.set(x, 0.35, 0.86); const pu = new THREE.Mesh(pupilGeo, pupilMat); pu.position.set(0, 0, .09); e.add(pu); mesh.add(e); return e; });
     const crown = makeCrown(); crown.visible = false; mesh.add(crown);
@@ -22,7 +22,8 @@
   }
   const SLOT_NAME = { trail: 'След за каплей', aura: 'Аура вокруг капли', eat: 'Эффект при поедании' };
   const HEAD_NAME = { windkey: 'заводной ключ', ring: 'кольцо планеты', cap: 'шляпка гриба', icecrown: 'ледяная корона', gradcap: 'шапочка выпускника', shards: 'кристаллы на орбите', swarm: 'рой', portal: 'портальные кольца', stem: 'хвостик тыквы с огоньком', flame: 'пламя', antenna: 'антенны', halo: 'нимб', gem: 'парящий кристалл', star: 'звезда', horns: 'рожки', wings: 'крылья', moons: 'три луны', coins: 'стопка монет', nova: 'звёздный взрыв', laurel: 'лавровый венок', prism: 'вращающаяся призма' };
-  const PATTERN_NAME = { stripes: 'полоски', dots: 'горошек', gradient: 'градиент', grid: 'сетка', zigzag: 'зигзаг', rings: 'кольца', stars: 'звёзды',
+  const PATTERN_NAME = { icefacet: 'ледяные грани', snowflakes: 'снежинки', quantum: 'квантовые волны', facets2: 'сапфировые грани', supernova: 'взрыв звезды', mint: 'мятные завитки', neontube: 'неоновые трубки', neongrid: 'неоновая сетка', titan2: 'титановая броня', hscales: 'багровая чешуя', stem: 'ножка гриба', frost2: 'морозные узоры', sun2: 'раскалённая звезда', glitch2: 'битый экран', notebook: 'тетрадь в клетку',
+    stripes: 'полоски', dots: 'горошек', gradient: 'градиент', grid: 'сетка', zigzag: 'зигзаг', rings: 'кольца', stars: 'звёзды',
     waves: 'волны', spiral: 'спираль', marble: 'мрамор', hex: 'соты', scales: 'чешуя', circuit: 'микросхема', cracks: 'трещины', bubbles: 'пузыри', sunset: 'закат', synth: 'синтвейв',
     aurora: 'северное сияние', swirl: 'галактика', glitch: 'цифровой сбой', code: 'бегущий код', plates: 'бронеплиты', hearts: 'сердечки', ribs: 'тыквенные дольки', snow: 'снегопад',
     melon: 'арбузная корка', amanita: 'пятна мухомора', branches: 'ветви-молнии', scan: 'развёртка голограммы', facets: 'грани', fractal: 'фрактал', vortex: 'воронка', meteors: 'метеоры',

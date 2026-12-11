@@ -77,7 +77,7 @@
     aurora: () => evoShader(`vec3 q=normalize(vP); float a=atan(q.z,q.x); float h=q.y*.5+.5; vec3 c=mix(vec3(.0,.03,.06),vec3(.02,.1,.16),h);
       float cur=0.; for(int k=0;k<3;k++){ float fk=float(k); float band=pow(.5+.5*sin(a*(2.+fk*1.5)+fbm(vec3(a*1.5,t*.15+fk*3.,fk))*3.5+t*(.25+fk*.08)),5.); cur+=band*(.55+.45*sin(a*55.+fk*2.+t*.6)); }
       float vert=smoothstep(.2,.55,h)*(1.-smoothstep(.85,1.,h)); vec3 col=mix(vec3(.2,1.,.55),vec3(.72,.3,1.),smoothstep(.45,.82,h));
-      c+=col*cur*vert*1.25; ${STARS('20.', '.8', '.7')} ${FRES('2.4')} c+=f*vec3(.3,1.,.7)*.5; gl_FragColor=vec4(c,1.);`),
+      c+=col*cur*vert*1.25; float ov=exp(-pow((h-.86)/.035,2.))*(.55+.45*sin(a*9.+t*.7+fbm(vec3(a*2.,t*.2,1.))*3.)); c+=vec3(.25,1.,.6)*ov*1.6+vec3(.6,.3,1.)*exp(-pow((h-.93)/.03,2.))*.5; ${STARS('20.', '.8', '.7')} ${FRES('2.4')} c+=f*vec3(.3,1.,.7)*.5; gl_FragColor=vec4(c,1.);`),
     // «Мыльный пузырь»: really see-through, a rainbow film flows over it, a window glints
     // 2.8 premium «Галактический кит»: a see-through deep ocean, caustic light and stars; the whale swims inside (head 'innerwhale')
     // 2.8 premium «Неоновый самурай»: black-red lacquer with a reflected window; neon cracks run across it and pulse in waves

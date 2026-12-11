@@ -685,7 +685,15 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       case 'snow': grad(C, A); for (let i = 0; i < 120; i++) dot(r() * W, r() * H, r() < .15 ? 2 : 1, '#ffffff', .5 + r() * .5); break;
       case 'melon': for (let i = 0; i < W; i += 21) { const pts = []; for (let j = 0; j <= H; j += 6) pts.push([i + Math.sin(j / 9 + i) * 4, j]); line(pts, 7, A, 1); } break;
       case 'amanita': grad(C, '#a3001a'); for (let i = 0; i < 18; i++) dot(r() * W, r() * H * .8, 4 + r() * 6, '#ffffff', .95); break;
-      case 'branches': for (let k = 0; k < 10; k++) { const grow = (px, py, a, len, d) => { if (d > 4 || len < 4) return; const nx = px + Math.cos(a) * len, ny = py + Math.sin(a) * len; line([[px, py], [nx, ny]], 3 - d * .5, emi ? '#ffffff' : A, 1); grow(nx, ny, a - .5 + r() * .3, len * .7, d + 1); grow(nx, ny, a + .5 - r() * .3, len * .7, d + 1); }; grow(r() * W, H, -Math.PI / 2 + (r() - .5) * .6, 26, 0); } break;
+      case 'branches': for (let k = 0; k < 10; k++) { const grow = (px, py, a, len, d) => { if (d > 4 || len < 4) return; const nx = px + Math.cos(a) * len, ny = py + Math.sin(a) * len; line([[px, py], [nx, ny]], 3 - d * .5, emi ? '#ffffff' : A, 1); grow(nx, ny, a - .5 + r() * .3, len * .7, d + 1); grow(nx, ny, a + .5 - r() * .3, len * .7, d + 1); }; grow(r() * W, H, -Math.PI / 2 + (r() - .5) * .6, 26, 0); }
+        if (s.id === 's_17') {   // 2.9: the lightning also strikes down from the crown — seen from above
+          for (let k = 0; k < 8; k++) { const grow = (px, py, a, len, d) => { if (d > 3 || len < 4) return; const nx = px + Math.cos(a) * len, ny = py + Math.sin(a) * len; line([[px, py], [nx, ny]], 2.6 - d * .5, emi ? '#ffffff' : A, 1); grow(nx, ny, a - .5 + r() * .3, len * .7, d + 1); grow(nx, ny, a + .5 - r() * .3, len * .7, d + 1); }; grow(r() * W, 30, Math.PI / 2 + (r() - .5) * .6, 20, 0); }
+          capX.clearRect(0, 0, 128, 128); capX.lineCap = 'round';
+          const bolt = (px, py, a, len, d) => { if (d > 4 || len < 3) return; let cx = px, cy = py; capX.beginPath(); capX.moveTo(cx, cy); for (let i = 0; i < 3; i++) { cx += Math.cos(a + (r() - .5) * .9) * len / 3; cy += Math.sin(a + (r() - .5) * .9) * len / 3; capX.lineTo(cx, cy); }
+            capX.strokeStyle = emi ? '#ffffff' : A; capX.lineWidth = 3 - d * .55; capX.shadowColor = A; capX.shadowBlur = 5; capX.stroke(); bolt(cx, cy, a - .55, len * .62, d + 1); bolt(cx, cy, a + .55, len * .62, d + 1); };
+          for (let k = 0; k < 6; k++) bolt(64, 64, k / 6 * 6.283 + r() * .4, 26, 0);
+          capX.shadowBlur = 0; { const cg = capX.createRadialGradient(64, 64, 0, 64, 64, 12); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, 'rgba(61,255,162,0)'); capX.fillStyle = cg; capX.fillRect(52, 52, 24, 24); } capX.lineCap = 'butt'; capWarp(x); }
+        break;
       case 'scan': grad(C, A); for (let j = 0; j < H; j += 4) { x.fillStyle = '#ffffff'; x.globalAlpha = j % 16 ? .12 : .4; x.fillRect(0, j, W, 1.4); } x.globalAlpha = 1; break;
       case 'facets': for (let i = 0; i < 60; i++) { x.fillStyle = [C, A, '#ffffff'][i % 3]; x.globalAlpha = .25 + r() * .5; x.beginPath(); x.moveTo(r() * W, r() * H); x.lineTo(r() * W, r() * H); x.lineTo(r() * W, r() * H); x.fill(); } x.globalAlpha = 1; break;
       case 'fractal': for (let k = 6; k >= 1; k--) for (let i = 0; i < 4; i++) { const sz = k * 10, cx = 32 + i * 64, cy = 64; x.strokeStyle = k % 2 ? A : '#ffffff'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - sz); x.lineTo(cx + sz, cy); x.lineTo(cx, cy + sz); x.lineTo(cx - sz, cy); x.closePath(); x.stroke(); } break;
@@ -711,13 +719,137 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         const vein = (n, w, col, al) => { for (let k = 0; k < n; k++) { let px = r() * W, py = r() * H; const pts = [[px, py]]; for (let i = 0; i < 18; i++) { px += (r() - .25) * 15; py += (r() - .5) * 11; pts.push([px, py]); } line(pts, w * (.6 + r() * .8), col, al); } };
         vein(7, 10, '#b9b2c2', .3); vein(10, 3, A, .9); vein(12, 1.2, A, .7); vein(7, 2.6, '#b07a1a', 1); vein(7, 1.1, '#ffd76a', 1);
         break; }
+      // ---- 2.9: the skins review by settings (each look reworked with the owner) ----
+      case 'icefacet': {   // «Ледяная комета»: blue glacier ice, sharp facets and white cracks, the head of the comet glows on top
+        grad('#bfeaff', C, '#0a2a7a');
+        for (let i = 0; i < 52; i++) { const cx = r() * W, cy = r() * H, rr = 9 + r() * 22, a0 = r() * 6.28; x.beginPath(); for (let k = 0; k < 3; k++) { const a = a0 + k * 2.09 + (r() - .5) * .6; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
+          x.fillStyle = r() < .5 ? 'rgba(6,30,120,.34)' : 'rgba(210,245,255,.3)'; x.fill(); x.strokeStyle = 'rgba(235,252,255,.5)'; x.lineWidth = .8; x.stroke(); }
+        for (let k = 0; k < 7; k++) { let px = r() * W, py = r() * H; const pts = [[px, py]]; for (let i = 0; i < 6; i++) { px += (r() - .5) * 28; py += (r() - .5) * 16; pts.push([px, py]); } line(pts, 1.3, '#ffffff', .85); }
+        capX.clearRect(0, 0, 128, 128); { const cg = capX.createRadialGradient(64, 64, 2, 64, 64, 62); cg.addColorStop(0, 'rgba(245,253,255,.95)'); cg.addColorStop(.3, 'rgba(150,215,255,.65)'); cg.addColorStop(1, 'rgba(40,120,255,0)'); capX.fillStyle = cg; capX.fillRect(0, 0, 128, 128); }
+        capWarp(x); break; }
+      case 'snowflakes': {   // «Снежная королева»: snow-white, lacy snowflakes all over, frost creeping up from below, a big flake on top
+        grad('#ffffff', C, '#d4e6ff');
+        const flake = (ctx, cx, cy, R, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + .26; ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+            for (const f of [.42, .7]) { const bx = cx + Math.cos(a) * R * f, by = cy + Math.sin(a) * R * f, l = R * (f < .5 ? .34 : .24); [-.8, .8].forEach(d => { ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + d) * l, by + Math.sin(a + d) * l); }); } }
+          ctx.stroke(); ctx.lineCap = 'butt'; };
+        for (let i = 0; i < 26; i++) { const R = 4 + r() * 9; flake(x, r() * W, 6 + r() * (H - 12), R, i % 3 ? A : '#9cc4ff', R > 9 ? 1.5 : 1); }
+        for (let i = 0; i < 80; i++) dot(r() * W, r() * H, .7 + r() * .9, A, .3);
+        { const fg = x.createLinearGradient(0, H * .68, 0, H); fg.addColorStop(0, 'rgba(150,195,255,0)'); fg.addColorStop(1, 'rgba(110,160,255,.6)'); x.fillStyle = fg; x.fillRect(0, H * .68, W, H * .32); }
+        capX.clearRect(0, 0, 128, 128); flake(capX, 64, 64, 44, '#ffffff', 5); flake(capX, 64, 64, 44, A, 2); capWarp(x); break; }
+      case 'quantum': {   // «Квантовый скачок»: interference waves of two sources, electron orbits
+        grad('#13206a', C, '#03051a'); for (let i = 0; i < 60; i++) dot(r() * W, r() * H, .7, '#9fe8ff', .5);
+        for (let y = 0; y < H; y += 2) for (let xx = 0; xx < W; xx += 2) { const v = Math.cos(Math.hypot(xx - 64, y - 60) * .36) + Math.cos(Math.hypot(xx - 192, y - 60) * .36); if (v > 1.3) { x.fillStyle = A; x.globalAlpha = Math.min(1, (v - 1.3) * 1.1); x.fillRect(xx, y, 2, 2); } }
+        x.globalAlpha = 1;
+        [[64, 60], [192, 60]].forEach(([cx, cy], j) => { for (let k = 0; k < 3; k++) { x.save(); x.translate(cx, cy); x.rotate(k * 1.05 + j * .5); x.strokeStyle = k % 2 ? '#ff2d55' : '#ffffff'; x.lineWidth = 1.3; x.globalAlpha = .9; x.beginPath(); x.ellipse(0, 0, 30, 9, 0, 0, 6.29); x.stroke(); x.globalAlpha = 1;
+          x.fillStyle = '#ffffff'; x.beginPath(); x.arc(30 * Math.cos(k * 2 + j), 9 * Math.sin(k * 2 + j), 2.6, 0, 6.29); x.fill(); x.restore(); } dot(cx, cy, 5, '#ffd23f'); dot(cx, cy, 2.4, '#ffffff'); });
+        break; }
+      case 'facets2': {   // «Кристалл»: sapphire facets, dark and light planes, thin rainbow glints of a prism
+        grad('#6fc4ff', C, '#041850');
+        for (let i = 0; i < 74; i++) { const cx = r() * W, cy = r() * H, rr = 8 + r() * 20, a0 = r() * 6.28; x.beginPath(); for (let k = 0; k < 3; k++) { const a = a0 + k * 2.09 + (r() - .5) * .7; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
+          const lt = r(); x.fillStyle = lt < .45 ? 'rgba(2,14,70,.42)' : lt < .88 ? 'rgba(70,170,255,.34)' : 'rgba(225,248,255,.55)'; x.fill(); }
+        x.globalAlpha = .6; x.strokeStyle = A; x.lineWidth = .8; for (let i = 0; i < 26; i++) { x.beginPath(); x.moveTo(r() * W, r() * H); x.lineTo(r() * W, r() * H); x.stroke(); } x.globalAlpha = 1;
+        for (let i = 0; i < 6; i++) { let px = r() * W; const py = 14 + r() * (H - 28), a = (r() - .5) * .8; if (px > 10 && px < 118 && py < 78) px += 118; const rg = x.createLinearGradient(px, py - 3, px, py + 3); ['#ff4f6a', '#ffd23f', '#3dff8a', '#22b8ff', '#b26bff'].forEach((c, k) => rg.addColorStop(k / 4, c));
+          x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = rg; x.globalAlpha = .75; x.fillRect(-18, -2.5, 36, 5); x.restore(); } x.globalAlpha = 1;
+        break; }
+      case 'supernova': {   // «Звёздный взрыв»: dark space; a star bursts on top, its shells run down the body as hot rings
+        if (!emi) { grad('#2a0a54', C, '#05010f'); for (let i = 0; i < 120; i++) dot(r() * W, r() * H, r() < .1 ? 1.4 : .7, '#ffffff', .3 + r() * .7); }
+        [[22, '#ffffff', 3], [38, A, 5], [58, '#ff9a3d', 4], [82, '#9b5dff', 6]].forEach(([y, col, w], k) => { const pts = []; for (let i = 0; i <= W; i += 4) pts.push([i, y + Math.sin(i / W * Math.PI * (4 + k * 2) + k) * 3]); line(pts, w * 2.2, col, emi ? .35 : .22); line(pts, w * .55, col, emi ? 1 : .9); });
+        for (let i = 0; i < 46; i++) { const px = r() * W, py = 16 + r() * H * .7; line([[px, py], [px + (r() - .5) * 6, py + 5 + r() * 14]], 1, i % 2 ? A : '#ffb36a', emi ? .8 : .5); }
+        capX.clearRect(0, 0, 128, 128); { const cg = capX.createRadialGradient(64, 64, 0, 64, 64, 62); cg.addColorStop(0, '#ffffff'); cg.addColorStop(.14, '#fff3c0'); cg.addColorStop(.34, 'rgba(255,79,216,.9)'); cg.addColorStop(.7, 'rgba(123,61,255,.35)'); cg.addColorStop(1, 'rgba(40,10,80,0)'); capX.fillStyle = cg; capX.fillRect(0, 0, 128, 128); }
+        capX.strokeStyle = '#ffffff'; capX.lineWidth = 1.6; capX.globalAlpha = .85; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, l = k % 2 ? 32 : 58; capX.beginPath(); capX.moveTo(64 + Math.cos(a) * 8, 64 + Math.sin(a) * 8); capX.lineTo(64 + Math.cos(a) * l, 64 + Math.sin(a) * l); capX.stroke(); } capX.globalAlpha = 1;
+        capWarp(x); break; }
+      case 'mint': {   // «Мятная капля»: cool mint, light on top and deep below, fresh swirls and sugar sparkles
+        grad('#86f0d2', C, '#04705c');
+        for (let k = 0; k < 5; k++) { const pts = [], y0 = 22 + k * 21; for (let i = 0; i <= W; i += 4) pts.push([i, y0 + Math.sin(i / W * Math.PI * 4 + k * 1.7) * 6]); line(pts, 7, '#ffffff', .16); line(pts, 1.4, '#ffffff', .5); }
+        for (let i = 0; i < 80; i++) dot(r() * W, r() * H, .6 + r() * 1.2, '#ffffff', .35 + r() * .5);
+        break; }
+      case 'neontube': {   // «Неон»: dark glass, two bent neon tubes run round the body, a neon ring on top
+        if (!emi) { grad('#1c0c44', C, '#05020f'); for (let i = 0; i < W; i += 8) { x.fillStyle = 'rgba(255,255,255,.03)'; x.fillRect(i, 0, 1, H); } }
+        const tube = (ctx, pts, col) => { const L = (w, c, a) => { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([a1, b1], i) => i ? ctx.lineTo(a1, b1) : ctx.moveTo(a1, b1)); ctx.stroke(); ctx.globalAlpha = 1; };
+          L(9, col, emi ? .4 : .16); L(3.6, col, emi ? 1 : .9); L(1.2, '#ffffff', emi ? 1 : .85); };
+        const wave = (y0, amp, n, ph) => { const p = []; for (let i = -4; i <= W + 4; i += 3) p.push([i, y0 + Math.sin(i / W * Math.PI * 2 * n + ph) * amp]); return p; };
+        tube(x, wave(72, 6, 3, 0), A); tube(x, wave(88, 6, 3, Math.PI), '#ff4fd8');
+        capX.clearRect(0, 0, 128, 128); const ring = []; for (let k = 0; k <= 64; k++) { const a = k / 64 * 6.283; ring.push([64 + Math.cos(a) * 36, 64 + Math.sin(a) * 36]); } tube(capX, ring, A);
+        const star = []; for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 8 : 19; star.push([64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr]); } tube(capX, star, '#ff4fd8');
+        capWarp(x); break; }
+      case 'neongrid': {   // «Легенда неона»: a dark globe drawn in neon — meridians and parallels meet at the crown
+        if (!emi) grad('#2a0a5a', C, '#05010f');
+        const nl = (pts, col, w) => { line(pts, w * 4, col, emi ? .32 : .14); line(pts, w, col, emi ? 1 : .85); };
+        for (let j = 1; j < 8; j++) { const y = j * H / 8; nl([[0, y], [W, y]], j === 4 ? '#22e6ff' : A, j === 4 ? 2.2 : 1.3); }
+        for (let i = 0; i < 16; i++) { const xx = i * W / 16 + 8; nl([[xx, 0], [xx, H]], i % 4 ? A : '#22e6ff', 1.3); }
+        for (let j = 1; j < 8; j++) for (let i = 0; i < 16; i++) if (r() < .22) dot(i * W / 16 + 8, j * H / 8, 2.3, '#ffffff', emi ? 1 : .9);
+        break; }
+      case 'titan2': {   // «Титан»: gunmetal armour plates with rivets, the core glows through the seams
+        if (!emi) grad('#8a94a8', C, '#151820');
+        if (!emi) for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) { const px = col * 32 + (row % 2) * 16, py = row * 32, pg = x.createLinearGradient(px, py, px + 30, py + 30);
+          pg.addColorStop(0, '#b8c2d6'); pg.addColorStop(.5, '#5e687c'); pg.addColorStop(1, '#262c38'); x.fillStyle = pg; x.fillRect(px + 3, py + 3, 26, 26);
+          x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 3, py + 29); x.lineTo(px + 3, py + 3); x.lineTo(px + 29, py + 3); x.stroke();
+          [[7, 7], [25, 7], [7, 25], [25, 25]].forEach(([a, b]) => { dot(px + a, py + b, 1.9, '#151820'); dot(px + a - .5, py + b - .5, .9, '#e6ecf6'); }); }
+        x.strokeStyle = A; x.shadowColor = A; x.shadowBlur = emi ? 6 : 3; x.lineWidth = emi ? 2.6 : 1.8;
+        for (let row = 0; row <= 4; row++) { x.beginPath(); x.moveTo(0, row * 32 + 1.5); x.lineTo(W, row * 32 + 1.5); x.stroke(); if (row < 4) for (let col = 0; col <= 8; col++) { const px = col * 32 + (row % 2) * 16 + 1.5; x.beginPath(); x.moveTo(px, row * 32); x.lineTo(px, row * 32 + 32); x.stroke(); } }
+        x.shadowBlur = 0;
+        capX.clearRect(0, 0, 128, 128); { const cg = capX.createRadialGradient(64, 64, 0, 64, 64, 30); cg.addColorStop(0, '#fff6d0'); cg.addColorStop(.4, A); cg.addColorStop(1, 'rgba(255,120,0,0)'); capX.fillStyle = cg; capX.beginPath(); capX.arc(64, 64, 30, 0, 6.29); capX.fill(); }
+        capX.strokeStyle = emi ? A : '#2a303c'; capX.lineWidth = 3; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; capX.beginPath(); capX.moveTo(64 + Math.cos(a) * 14, 64 + Math.sin(a) * 14); capX.lineTo(64 + Math.cos(a) * 30, 64 + Math.sin(a) * 30); capX.stroke(); }
+        capWarp(x); break; }
+      case 'hscales': {   // «Охотник на боссов»: crimson scales edged with gold, three gold claw marks of the hunt on top
+        grad('#8a1424', C, '#1a0206');
+        for (let row = -1; row < 11; row++) for (let col = 0; col < 17; col++) { const cx = col * 16 + (row % 2 ? 8 : 0), cy = row * 12, sg = x.createRadialGradient(cx - 2, cy + 1, 1, cx, cy + 3, 11);
+          sg.addColorStop(0, '#e03a50'); sg.addColorStop(.6, '#7a0a1a'); sg.addColorStop(1, '#2a0208'); x.fillStyle = sg; x.beginPath(); x.arc(cx, cy + 3, 9.5, 0, Math.PI); x.closePath(); x.fill();
+          x.strokeStyle = A; x.globalAlpha = .85; x.lineWidth = 1.1; x.beginPath(); x.arc(cx, cy + 3, 9.5, .15, Math.PI - .15); x.stroke(); x.globalAlpha = 1; }
+        capX.clearRect(0, 0, 128, 128); capX.lineCap = 'round';
+        [-1, 0, 1].forEach(k => { capX.beginPath(); capX.moveTo(36 + k * 22, 14); capX.quadraticCurveTo(66 + k * 16, 64, 40 + k * 24, 114);
+          [[11, '#1a0206'], [5, A], [1.4, '#fff6c0']].forEach(([w, c]) => { capX.strokeStyle = c; capX.lineWidth = w; capX.stroke(); }); });
+        capX.lineCap = 'butt'; capWarp(x); break; }
+      case 'stem': {   // «Мухомор»: the drop is the stem — creamy fibres and a lacy skirt under the cap
+        grad('#fffaf0', C, '#d6c4a0');
+        for (let i = 0; i < W; i += 3) { x.fillStyle = `rgba(150,120,80,${.04 + r() * .08})`; x.fillRect(i, 0, 1, H); }
+        { const sy = H * .53; x.fillStyle = '#fffdf6'; x.beginPath(); x.moveTo(0, sy - 5); for (let i = 0; i <= W; i += 8) { x.lineTo(i + 4, sy + 8); x.lineTo(i + 8, sy + 3); } x.lineTo(W, sy - 5); x.closePath(); x.fill();
+          x.strokeStyle = 'rgba(150,120,80,.5)'; x.lineWidth = 1; x.stroke(); for (let i = 0; i < W; i += 8) line([[i + 4, sy - 3], [i + 4, sy + 7]], .7, '#c8b48a', .6); }
+        for (let i = 0; i < 16; i++) dot(r() * W, H * .76 + r() * H * .22, 2 + r() * 2, '#bca878', .35);
+        break; }
+      case 'frost2': {   // «Морозец»: frost ferns over deep ice, a big frost star on top
+        grad('#4aa6dc', C, '#04203e');
+        const fern = (ctx, px, py, a, len, d, w) => { if (d > 3 || len < 3) return; const nx = px + Math.cos(a) * len, ny = py + Math.sin(a) * len; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+          for (let k = 1; k <= 3; k++) { const bx = px + Math.cos(a) * len * k / 4, by = py + Math.sin(a) * len * k / 4; fern(ctx, bx, by, a - .9, len * .38, d + 1, w * .7); fern(ctx, bx, by, a + .9, len * .38, d + 1, w * .7); } };
+        x.globalAlpha = .8; for (let k = 0; k < 13; k++) fern(x, r() * W, r() * H, r() * Math.PI * 2, 20 + r() * 18, 0, 2.2); x.globalAlpha = 1;
+        for (let i = 0; i < 70; i++) dot(r() * W, r() * H, r() < .1 ? 1.8 : .8, '#ffffff', .8);
+        { const hz = x.createLinearGradient(0, H * .55, 0, H); hz.addColorStop(0, 'rgba(220,245,255,0)'); hz.addColorStop(1, 'rgba(220,245,255,.35)'); x.fillStyle = hz; x.fillRect(0, H * .55, W, H * .45); }
+        capX.clearRect(0, 0, 128, 128); for (let k = 0; k < 6; k++) fern(capX, 64, 64, k * Math.PI / 3, 50, 0, 3.4); capWarp(x); break; }
+      case 'sun2': {   // «Сверхновая»: a hot star — boiling granules, dark spots, arcs of flares; the white-hot core on top
+        grad('#fff3a0', C, '#b02200');
+        for (let i = 0; i < 460; i++) { const px = r() * W, py = r() * H, rr = 2 + r() * 3.5, gg = x.createRadialGradient(px, py, 0, px, py, rr); gg.addColorStop(0, 'rgba(255,250,200,.5)'); gg.addColorStop(1, 'rgba(255,120,0,0)'); x.fillStyle = gg; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
+        for (let i = 0; i < 6; i++) { const px = r() * W, py = 50 + r() * 60; dot(px, py, 4.5 + r() * 3, '#8a1a00', .5); dot(px, py, 2 + r() * 1.5, '#3a0800', .85); }
+        x.shadowColor = '#fff3a0'; x.shadowBlur = 6; for (let i = 0; i < 8; i++) { const px = r() * W, py = 24 + r() * 96, w = 14 + r() * 22; x.strokeStyle = i % 2 ? '#ffffff' : '#ffe08a'; x.globalAlpha = .85; x.lineWidth = 2.2;
+          x.beginPath(); x.moveTo(px, py); x.bezierCurveTo(px + w * .15, py - 15, px + w * .85, py - 15, px + w, py); x.stroke(); } x.shadowBlur = 0; x.globalAlpha = 1;
+        capX.clearRect(0, 0, 128, 128); { const cg = capX.createRadialGradient(64, 64, 0, 64, 64, 60); cg.addColorStop(0, '#ffffff'); cg.addColorStop(.25, 'rgba(255,250,210,.95)'); cg.addColorStop(.6, 'rgba(255,200,80,.5)'); cg.addColorStop(1, 'rgba(255,140,0,0)'); capX.fillStyle = cg; capX.fillRect(0, 0, 128, 128); }
+        capWarp(x); break; }
+      case 'glitch2': {   // «Глитч»: a broken screen — torn RGB slices, dead pixels in blocks, colour bars on top
+        if (!emi) { grad('#16162e', C, '#020208'); for (let j = 0; j < H; j += 3) { x.fillStyle = 'rgba(255,255,255,.045)'; x.fillRect(0, j, W, 1); } }
+        for (let k = 0; k < 15; k++) { const y = r() * H, h = 2 + r() * 9, px = r() * W, w = 20 + r() * 80; [['#ff2d55', -3], ['#22e6ff', 3]].forEach(([col, d]) => { x.fillStyle = col; x.globalAlpha = emi ? .85 : .7; x.fillRect(px + d, y, w, h); }); x.fillStyle = '#ffffff'; x.globalAlpha = emi ? .6 : .45; x.fillRect(px, y + h * .4, w, 1); }
+        for (let k = 0; k < 13; k++) { const bx = Math.floor(r() * 32) * 8, by = Math.floor(r() * 16) * 8; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (r() < .55) { x.fillStyle = ['#ffffff', A, '#22e6ff', '#3dff6e'][(i + j + k) % 4]; x.globalAlpha = emi ? 1 : .85; x.fillRect(bx + i * 2, by + j * 2, 2, 2); } }
+        x.globalAlpha = 1;
+        capX.clearRect(0, 0, 128, 128); capX.save(); capX.beginPath(); capX.arc(64, 64, 40, 0, 6.29); capX.clip();
+        ['#ffffff', '#ffd23f', '#22e6ff', '#3dff6e', '#ff4fd8', '#ff2d55', '#2a4dff'].forEach((c, k) => { capX.fillStyle = c; capX.globalAlpha = emi ? .9 : .8; capX.fillRect(24 + k * 11.5, 24, 11.6, 80); });
+        capX.globalAlpha = 1; capX.drawImage(capCv, 0, 58, 128, 10, 14, 58, 128, 10); capX.fillStyle = '#05050f'; capX.fillRect(0, 84, 128, 6); capX.restore(); capWarp(x); break; }
+      case 'notebook': {   // «Ученик»: a page of a squared exercise book — formulas, doodles and a red «5»
+        x.fillStyle = '#e9f1fb'; x.fillRect(0, 0, W, H);
+        x.strokeStyle = '#86aee8'; x.lineWidth = .9; x.beginPath(); for (let i = 0; i <= W; i += 8) { x.moveTo(i + .5, 0); x.lineTo(i + .5, H); } for (let j = 0; j <= H; j += 8) { x.moveTo(0, j + .5); x.lineTo(W, j + .5); } x.stroke();
+        x.strokeStyle = '#ff6a7a'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(228.5, 0); x.lineTo(228.5, H); x.stroke();
+        x.fillStyle = A; x.textBaseline = 'middle'; x.font = 'italic bold 13px Georgia, serif';
+        [['a²+b²=c²', 20, 78], ['E=mc²', 118, 66], ['π≈3,14', 172, 96], ['x+5=7', 6, 104], ['√9=3', 132, 112], ['2·2=4', 196, 70], ['S=πr²', 66, 118], ['y=kx+b', 90, 92]].forEach(([tx, px, py]) => x.fillText(tx, px, py));
+        x.strokeStyle = A; x.lineWidth = 1.4; x.beginPath(); x.moveTo(236, 84); x.lineTo(240, 89); x.lineTo(248, 78); x.stroke();
+        x.beginPath(); for (let k = 0; k <= 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 3 : 7; x.lineTo(104 + Math.cos(a) * rr, 94 + Math.sin(a) * rr); } x.stroke();
+        x.strokeStyle = '#e8202e'; x.lineWidth = 2; x.beginPath(); x.ellipse(150, 84, 11, 10, 0, 0, 6.29); x.stroke(); x.fillStyle = '#e8202e'; x.font = 'bold 16px Georgia, serif'; x.fillText('5', 145, 85);
+        break; }
       case 'sunset2': { const hz = H * .6, sky = x.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, s.c2 || '#3a0a5a'); sky.addColorStop(.55, A); sky.addColorStop(1, C); x.fillStyle = sky; x.fillRect(0, 0, W, hz);
-        const sea = x.createLinearGradient(0, hz, 0, H); sea.addColorStop(0, '#ff7a6a'); sea.addColorStop(1, '#2a0840'); x.fillStyle = sea; x.fillRect(0, hz, W, H - hz);
-        [0, 128, 256].forEach(cx => { const sg = x.createRadialGradient(cx, hz, 6, cx, hz, 58); sg.addColorStop(0, 'rgba(255,246,190,.85)'); sg.addColorStop(1, 'rgba(255,150,90,0)'); x.fillStyle = sg; x.fillRect(cx - 58, hz - 58, 116, 58);
-          x.save(); x.beginPath(); x.rect(0, 0, W, hz); x.clip(); const dg = x.createLinearGradient(0, hz - 26, 0, hz); dg.addColorStop(0, '#fff8c0'); dg.addColorStop(1, '#ffa040'); x.fillStyle = dg; x.beginPath(); x.arc(cx, hz + 4, 26, 0, 6.29); x.fill(); x.restore();
-          for (let j = 0; j < 6; j++) { x.fillStyle = '#ffe9a0'; x.globalAlpha = .75 - j * .11; x.fillRect(cx - 24 + j * 3.5, hz + 3 + j * 5, 48 - j * 7, 2); } x.globalAlpha = 1; });
-        [[hz - 34, 8, .8], [hz - 19, 6, .9], [hz - 48, 5, .55]].forEach(([cy, hh, al], k) => { for (let i = -30; i < W; i += 64 + k * 18) { const w2 = 46 + r() * 50, ox = i + r() * 26;
-          x.globalAlpha = al; x.fillStyle = '#4a1050'; x.beginPath(); x.ellipse(ox, cy, w2 / 2, hh / 2, 0, 0, 6.29); x.fill(); x.fillStyle = '#ff9ac8'; x.globalAlpha = al * .85; x.fillRect(ox - w2 * .38, cy + hh * .32, w2 * .76, 1.4); } }); x.globalAlpha = 1;
+        const sea = x.createLinearGradient(0, hz, 0, H); sea.addColorStop(0, '#4a86b8'); sea.addColorStop(.35, '#24497e'); sea.addColorStop(1, '#0b1638'); x.fillStyle = sea; x.fillRect(0, hz, W, H - hz);
+        [64, 192].forEach(cx => { const sg = x.createRadialGradient(cx, hz, 6, cx, hz, 58); sg.addColorStop(0, 'rgba(255,246,190,.85)'); sg.addColorStop(1, 'rgba(255,150,90,0)'); x.fillStyle = sg; x.fillRect(cx - 58, hz - 58, 116, 58);
+          x.save(); x.beginPath(); x.rect(0, 0, W, hz); x.clip(); const dg = x.createLinearGradient(0, hz - 26, 0, hz); dg.addColorStop(0, '#fffde8'); dg.addColorStop(.55, '#ffd84a'); dg.addColorStop(1, '#ff6a1a'); x.fillStyle = dg; x.beginPath(); x.arc(cx, hz + 4, 26, 0, 6.29); x.fill(); x.restore();
+          for (let j = 0; j < 6; j++) { x.fillStyle = '#ffe9a0'; x.globalAlpha = .9 - j * .1; x.fillRect(cx - 24 + j * 3.5, hz + 3 + j * 6, 48 - j * 7, 2.4); } x.globalAlpha = 1; });
+        for (let j = 0; j < 40; j++) { const yy = hz + 4 + r() * (H - hz - 6); x.fillStyle = '#ffc89a'; x.globalAlpha = .25 + r() * .3; x.fillRect(r() * W, yy, 4 + r() * 10, 1); } x.globalAlpha = 1;
+        [[hz - 34, 8, .8], [hz - 19, 6, .9], [hz - 48, 5, .55]].forEach(([cy, hh, al], k) => { for (let i = -30; i < W; i += 64 + k * 18) { const w2 = 46 + r() * 50, ox = i + r() * 26; if (ox > 10 && ox < 118 && cy > hz - 40) continue;   // 2.9: no cloud across the face
+          x.globalAlpha = al; x.fillStyle = '#c0587a'; x.beginPath(); x.ellipse(ox, cy, w2 / 2, hh / 2, 0, 0, 6.29); x.fill(); x.fillStyle = '#ffd0b0'; x.globalAlpha = al * .85; x.fillRect(ox - w2 * .38, cy + hh * .32, w2 * .76, 1.4); } }); x.globalAlpha = 1;
         break; }
       case 'pcb': { if (!emi) { grad('#178a44', C); for (let i = 0; i < W; i += 6) { x.fillStyle = 'rgba(0,0,0,.07)'; x.fillRect(i, 0, 1, H); } }   // a green board: gold traces, chips, blinking LEDs
         for (let k = 0; k < 34; k++) { let px = Math.round(r() * 32) * 8, py = Math.round(r() * 16) * 8; const pts = [[px, py]]; for (let i = 0; i < 4; i++) { if (r() < .5) px += (r() < .5 ? -1 : 1) * 8 * (1 + Math.floor(r() * 4)); else py += (r() < .5 ? -1 : 1) * 8 * (1 + Math.floor(r() * 3)); pts.push([px, py]); }
@@ -735,13 +867,17 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         if (!emi) for (let i = 0; i < 30; i++) dot(r() * W, r() * H, .8, '#ffd1f4', .35);
         break; }
       case 'scales2': for (let row = -1; row < 11; row++) for (let col = 0; col < 17; col++) {   // big overlapping scales in greys, the chameleon colour tints them
-          const cx = col * 16 + (row % 2 ? 8 : 0), cy = row * 12, sg = x.createRadialGradient(cx - 3, cy + 2, 1, cx, cy + 4, 11); sg.addColorStop(0, '#ffffff'); sg.addColorStop(.4, '#d8d8d8'); sg.addColorStop(1, '#4a4a4a');
+          const cx = col * 16 + (row % 2 ? 8 : 0), cy = row * 12, sg = x.createRadialGradient(cx - 3, cy + 2, 1, cx, cy + 4, 11); sg.addColorStop(0, '#d4d4d4'); sg.addColorStop(.45, '#787878'); sg.addColorStop(1, '#121212');
           x.fillStyle = sg; x.beginPath(); x.arc(cx, cy + 3, 9.5, 0, Math.PI); x.closePath(); x.fill(); x.strokeStyle = 'rgba(20,20,20,.7)'; x.lineWidth = 1.3; x.beginPath(); x.arc(cx, cy + 3, 9.5, 0, Math.PI); x.stroke(); } break;
       case 'meteors2': { if (!emi) { grad('#0a0a3a', C, '#050418'); for (let i = 0; i < 90; i++) dot(r() * W, r() * H, r() < .1 ? 1.4 : .7, '#ffffff', .3 + r() * .6); }   // bright meteors with long tails
-        x.lineCap = 'round'; for (let i = 0; i < 11; i++) { const px = r() * W, py = 12 + r() * (H - 24), len = 50 + r() * 40, dy = len * .32, g2 = x.createLinearGradient(px, py, px - len, py - dy); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.25, A); g2.addColorStop(1, 'rgba(0,0,0,0)');
+        x.lineCap = 'round'; for (let i = 0; i < (s.mcount || 11); i++) { const px = r() * W, py = 12 + r() * (H - 24), len = (s.mcount ? 34 : 50) + r() * 40, dy = len * .32, g2 = x.createLinearGradient(px, py, px - len, py - dy); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.25, A); g2.addColorStop(1, 'rgba(0,0,0,0)');
           x.strokeStyle = g2; x.lineWidth = 3.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px - len, py - dy); x.stroke(); x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px - len * .45, py - dy * .45); x.stroke();
           const hg = x.createRadialGradient(px, py, 0, px, py, 8); hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hg; x.fillRect(px - 8, py - 8, 16, 16); }
-        x.lineCap = 'butt'; break; }
+        x.lineCap = 'butt';
+        if (s.mcount) { capX.clearRect(0, 0, 128, 128); capX.lineCap = 'round'; for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283 + r() * .3, r0 = 10 + r() * 26, r1 = r0 + 14 + r() * 18, g3 = capX.createLinearGradient(64 + Math.cos(a) * r1, 64 + Math.sin(a) * r1, 64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0);   // 2.9: the shower's radiant on top
+          g3.addColorStop(0, '#ffffff'); g3.addColorStop(.3, A); g3.addColorStop(1, 'rgba(0,0,0,0)'); capX.strokeStyle = g3; capX.lineWidth = 3; capX.beginPath(); capX.moveTo(64 + Math.cos(a) * r1, 64 + Math.sin(a) * r1); capX.lineTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0); capX.stroke(); }
+          capX.lineCap = 'butt'; capWarp(x); }
+        break; }
       case 'synth2': { const hz = H * .56, sky = x.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#12002e'); sky.addColorStop(.6, '#5a0a6e'); sky.addColorStop(1, C); x.fillStyle = sky; x.fillRect(0, 0, W, hz);   // a retro sun with stripes, a neon grid below
         x.fillStyle = '#0c0020'; x.fillRect(0, hz, W, H - hz);
         const sun = (ctx, cx, cy, rr, clipY) => { ctx.save(); if (clipY) { ctx.beginPath(); ctx.rect(0, 0, W, clipY); ctx.clip(); } ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.29);
@@ -899,6 +1035,13 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         g.addColorStop(0, '#24308a'); g.addColorStop(1, '#0a0e36'); x.fillStyle = g; x.fillRect(0, 0, W, H);
         for (let i = 0; i < 46; i++) { const tw = .4 + .6 * Math.abs(Math.sin(t * 1.3 + i * 1.7)); x.globalAlpha = tw; x.fillStyle = i % 4 ? '#ffd27a' : '#ffffff'; const sx = (i * 67) % W, sy = 30 + (i * 41) % 96; x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 1 : 3; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.fill(); } x.globalAlpha = 1;
         const ph = ((() => { try { return running && stats ? stats.time / 360 : null; } catch (e) { return null; } })() ?? t / 12) % 1, full = Math.max(0, 1 - Math.abs(ph - .5) * 8); liveState[s.id] = full;   // 2.7: in a round the moon goes through its phases over 6 minutes (full at 3:00); in the menus a quick cycle
+        for (const wx of [0, 128, 256]) { const wy = 82, R = 22; x.save(); x.beginPath(); x.arc(wx, wy, R, Math.PI, 0); x.closePath(); x.clip();   // 2.9: moon-phase windows on both sides too
+          const wg = x.createLinearGradient(0, wy - R, 0, wy); wg.addColorStop(0, '#0c1858'); wg.addColorStop(1, '#03061e'); x.fillStyle = wg; x.fillRect(wx - R, wy - R, R * 2, R);
+          for (let i = 0; i < 7; i++) { x.fillStyle = '#ffffff'; x.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i)); x.fillRect(wx - 20 + (i * 13) % 40, wy - 21 + (i * 7) % 12, 1.4, 1.4); } x.globalAlpha = 1;
+          const mx = wx + (ph - .5) * 76; x.fillStyle = '#fff6d8'; x.shadowColor = '#fff6d8'; x.shadowBlur = 6 + 10 * full; x.beginPath(); x.arc(mx, wy - 10, 11, 0, 6.29); x.fill(); x.shadowBlur = 0;
+          x.fillStyle = '#d8cfa8'; x.beginPath(); x.arc(mx - 3, wy - 13, 2.2, 0, 6.29); x.arc(mx + 4, wy - 7, 1.6, 0, 6.29); x.fill();
+          x.fillStyle = A; [-1, 1].forEach(sd => { x.beginPath(); x.arc(wx + sd * R * .62, wy + 2, R * .44, Math.PI, 0); x.fill(); });   // the two gold humps of a real dial hide the moon as it comes and goes
+          x.restore(); x.strokeStyle = A; x.lineWidth = 3; x.beginPath(); x.arc(wx, wy, R + 1.5, Math.PI, 0); x.stroke(); x.beginPath(); x.moveTo(wx - R - 3, wy + 1); x.lineTo(wx + R + 3, wy + 1); x.stroke(); }
         c.save(); c.beginPath(); c.arc(64, 70, 44, Math.PI, 0); c.closePath(); c.clip(); c.fillStyle = '#060a26'; c.fillRect(0, 0, 128, 128);
         for (let i = 0; i < 9; i++) { c.fillStyle = '#fff'; c.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i)); c.fillRect(24 + (i * 37) % 80, 34 + (i * 23) % 30, 1.6, 1.6); } c.globalAlpha = 1;
         const mx = 64 + (ph - .5) * 150; c.fillStyle = '#fff6d8'; c.shadowColor = '#fff6d8'; c.shadowBlur = 8 + 12 * full; c.beginPath(); c.arc(mx, 58, 20, 0, 6.29); c.fill(); c.shadowBlur = 0;
@@ -1021,7 +1164,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     if (vis.bodyOn) { const b = new THREE.Mesh(sphereGeo, skinBodyMat(s)); b.userData.body = 1; ex.add(b); }
     switch (s.mat) {
       case 'chrome': m.metalness = 1; m.roughness = .13; m.envMap = neonEnv(); m.emissiveIntensity = .1; break;
-      case 'glass': m.opacity = .55; m.roughness = .04; m.emissiveIntensity = .62; ex.add(glowSprite(s.accent || s.color, 1.7, .75)); break;
+      case 'glass': m.opacity = .55; m.roughness = .04; m.emissiveIntensity = .62; ex.add(glowSprite(s.accent || s.color, 1.7, s.expo ? .35 : .75)); break;
       case 'jelly': { m.opacity = .72; m.roughness = .08; const sh = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: s.accent || '#ffffff', transparent: true, opacity: .16, depthWrite: false })); sh.scale.setScalar(1.06); sh.userData.wobble = 1; ex.add(sh); break; }
       case 'crystal': m.flatShading = true; m.metalness = .35; m.roughness = .05; m.opacity = .88; m.envMap = neonEnv(); break;
       case 'rim': { m.emissiveIntensity = .12; const sh = new THREE.Mesh(sphereGeo, rimMat(s.accent || s.color)); sh.scale.setScalar(1.035); sh.userData.rim = 1; ex.add(sh); break; }
@@ -1040,7 +1183,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         [[-.28, .1, .1, .5, 14, 1], [.34, .3, -.05, .34, 10, -1.6], [.22, -.36, .15, .26, 8, 2], [-.1, .45, -.2, .2, 7, -2.4]].forEach(([gx, gy, gz, r, n, sp]) => { const ge = new THREE.Mesh(gearGeo(r, n, .08), gm); ge.position.set(gx, gy, gz); ge.rotation.x = -.9; ge.userData.gear = sp; ex.add(ge); });
         break; }
       case 'sandglass': {   // clear glass; golden sand rises and piles up under the top
-        m.opacity = .4; m.roughness = .03; m.emissiveIntensity = .35; m.depthWrite = false; ex.add(glowSprite('#bff8ff', 1.8, .5));
+        m.opacity = .4; m.roughness = .03; m.emissiveIntensity = .35; m.depthWrite = false; if (!s.hourglass) ex.add(glowSprite('#bff8ff', 1.8, .5));
         const sm = new THREE.MeshBasicMaterial({ color: '#ffd27a' });
         const hg = s.hourglass, sl = [];   // 2.8: «hourglass» — a glass hourglass inside, the sand streams up through its neck
         for (let i = 0; i < 16; i++) { const b = new THREE.Mesh(bubbleGeo, sm); sl.push(b); b.scale.setScalar(.45); b.userData.sand = i / 16; b.userData.bx = Math.sin(i * 2.4) * (hg ? .05 : .45); b.userData.bz = Math.cos(i * 2.4) * (hg ? .05 : .45); ex.add(b); } instancify(sl);
@@ -1057,7 +1200,10 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     }
     if (s.bubbles) { const bl = []; for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(bubbleGeo, bubbleMat); bl.push(b); b.userData.bub = i / 7; b.userData.bx = Math.sin(i * 2.4) * .55; b.userData.bz = Math.cos(i * 2.4) * .55; ex.add(b); } instancify(bl); }
     if (s.sparkle) for (let i = 0; i < 7; i++) { const sp = glowSprite(s.sparkle, .3, .95); sp.userData.spark = i; sp.position.set(Math.sin(i * 2.4) * .5, Math.cos(i * 1.7) * .45, Math.cos(i * 2.4) * .5); ex.add(sp); }   // 2.8: sparks flash inside the stone
-    if (s.rgb) [['#ff2d55', 1], ['#22e6ff', -1]].forEach(([c, sd]) => { const cp = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); cp.userData.rgb = sd; ex.add(cp); });   // 2.8: red and cyan copies, always split
+    if (s.rgb) [['#ff2d55', 1], ['#22e6ff', -1]].forEach(([c, sd]) => { const cp = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false })); cp.userData.rgb = sd; ex.add(cp); });   // 2.8: red and cyan copies, always split
+    if (s.rimCol) { const sh = new THREE.Mesh(sphereGeo, rimMat(s.rimCol)); sh.scale.setScalar(1.035); sh.userData.rim = 1; ex.add(sh); }   // 2.9: a glowing rim over any material
+    if (s.expo && !m.depthWrite && vis.glow) vis.glow.material.opacity *= .3;   // 2.9: a see-through body does not hide its halo — it shone through as a white disc
+    if (s.expo) m.emissive.multiplyScalar(s.expo);   // 2.9: light skins glowed themselves white — their glow is scaled down
     if (s.anim === 'twin') { const tw = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: s.accent || '#ffffff', transparent: true, opacity: .3, depthWrite: false })); tw.userData.twin = 1; ex.add(tw); }
     m.needsUpdate = true;
   }
@@ -1078,7 +1224,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       case 'chameleon': {
         let sp = .5 + .5 * Math.sin(t * .8);
         if (c) { const d = hyp(c.x - (v._px ?? c.x), c.z - (v._pz ?? c.z)); v._px = c.x; v._pz = c.z; v._sp = (v._sp ?? 0) * .92 + Math.min(1, Math.max(0, d * 1.6 - .5)) * .08; sp = v._sp; }
-        const h = .36 - .36 * sp; m.color.setHSL(h, 1, .55); m.emissive.setHSL(h, 1, .42); v.glow.material.color.setHSL(h, 1, .55); break; }
+        const h = (1.36 - .58 * sp) % 1; m.color.setHSL(h, 1, .55); m.emissive.setHSL(h, 1, .42); if (lk.expo) m.emissive.multiplyScalar(lk.expo); v.glow.material.color.setHSL(h, 1, .55); break; }
     }
     if (v.extra) v.extra.children.forEach(o => { const u = o.userData;
       if (u.wobble) o.scale.set(1.06 + Math.sin(t * 5) * .035, 1.06 + Math.sin(t * 5 + 1.6) * .045, 1.06 + Math.sin(t * 4 + .7) * .035);
@@ -1105,7 +1251,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     m.color.set(s.pattern ? '#ffffff' : s.color);
     m.emissive.set(s.pattern ? '#ffffff' : s.color);
     m.emissiveIntensity = s.glow ? .75 : .42;
-    vis.glow.material.color.set(s.color);
+    vis.glow.material.color.set(s.glowCol || s.color);
     vis.glow.material.opacity = s.glow ? 1 : .85;
     m.needsUpdate = true;
     vis.look = s;
@@ -1357,7 +1503,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
   function buildHeadNew(type) {
     const g = new THREE.Group(); g.userData.type = type;
     // the camera looks from above, so shift items back (they read as "above the head" on screen) and enlarge them
-    if (!['wings', 'helm', 'ring', 'shards', 'swarm', 'portal', 'cuphandles', 'fragments', 'warhelm', 'windkey', 'icetail', 'beams', 'heartwings', 'starwings', 'firewings', 'mimicmaw', 'frostbreath', 'tentacles', 'qdots', 'innerwhale', 'onimask', 'icedragon', 'akaoni', 'aooni', 'hannya'].includes(type)) { g.position.set(0, -.1, -.75); g.scale.setScalar(1.3); }
+    if (!['wings', 'helm', 'ring', 'shards', 'swarm', 'portal', 'cuphandles', 'fragments', 'warhelm', 'windkey', 'icetail', 'beams', 'heartwings', 'starwings', 'firewings', 'mimicmaw', 'frostbreath', 'tentacles', 'qdots', 'innerwhale', 'cap2', 'mintleaf', 'onimask', 'icedragon', 'akaoni', 'aooni', 'hannya'].includes(type)) { g.position.set(0, -.1, -.75); g.scale.setScalar(1.3); }
     if (type === 'helm') { g.position.set(0, .05, -.1); g.scale.setScalar(1.15); }
     const M = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
     const basic = c => new THREE.MeshBasicMaterial({ color: c });
@@ -1452,6 +1598,19 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       case 'cap': { const cap = M(new THREE.SphereGeometry(.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ff2d4d', emissive: '#7a0012', emissiveIntensity: .6, roughness: .5 }), 0, .95, 0); cap.scale.y = .62;
         for (let i = 0; i < 7; i++) { const a = i * 2.4, rr = i ? .38 : 0; M(new THREE.SphereGeometry(.07, 8, 6), basic('#ffffff'), Math.cos(a) * rr, 1.27 - rr * .35, Math.sin(a) * rr); } break; }
       case 'icecrown': for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, h = i % 2 ? .38 : .6; const ic = M(new THREE.ConeGeometry(.07, h, 6), new THREE.MeshStandardMaterial({ color: '#e8fbff', emissive: '#9fe8ff', emissiveIntensity: .8, roughness: .05, transparent: true, opacity: .9 }), Math.cos(a) * .42, 1.05 + h / 2, Math.sin(a) * .42); ic.userData.ice = i; } g.add(glowSprite('#9fe8ff', 1.6, .45)); break;
+      case 'cap2': {   // 2.9 «Мухомор»: a real cap sits on the drop — red with white warts, pale gills under the brim
+        const capM = new THREE.MeshStandardMaterial({ color: '#ff2d4d', emissive: '#8a0016', emissiveIntensity: .5, roughness: .42 }), wart = new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#8a8270', emissiveIntensity: .5, roughness: .7 });
+        const cap = M(new THREE.SphereGeometry(1.16, 40, 14, 0, Math.PI * 2, 0, Math.PI * .4), capM, 0, .26, 0); cap.scale.y = .78;
+        const gl = M(new THREE.RingGeometry(.55, 1.11, 40, 1), new THREE.MeshStandardMaterial({ color: '#f4e6cc', emissive: '#6a5a3a', emissiveIntensity: .35, side: THREE.DoubleSide }), 0, .52, 0); gl.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 16; i++) { const th = .12 + (i % 4) * .24 + (i * .37 % .1), ph = i * 2.39, y = Math.cos(th) * 1.16 * .78 + .26, rr = Math.sin(th) * 1.16, w = M(new THREE.SphereGeometry(.085 + (i % 3) * .03, 10, 6), wart, Math.cos(ph) * rr, y + .01, Math.sin(ph) * rr);
+          w.scale.z = .42; w.lookAt(w.position.x * 2, .26 + (y - .26) * 3.3, w.position.z * 2); }
+        break; }
+      case 'mintleaf': {   // 2.9 «Мятная капля»: a sprig of mint on top
+        const lm = new THREE.MeshStandardMaterial({ color: '#22b85a', emissive: '#06401e', emissiveIntensity: .5, roughness: .45 }), vein = basic('#9ff0c0');
+        [[-1, .5, .6], [1, -.4, .5], [0, 2.2, .42]].forEach(([sd, ry, sz]) => { const p = new THREE.Group(); p.position.set(sd * .12, .96, sd ? .04 : -.08); p.rotation.set(sd ? 0 : -.5, ry, sd * .55); g.add(p);
+          const lf = new THREE.Mesh(new THREE.SphereGeometry(sz * .5, 16, 8), lm); lf.scale.set(1, .16, .52); lf.position.x = sd ? sd * sz * .45 : 0; lf.position.z = sd ? 0 : -sz * .45; if (!sd) lf.rotation.y = Math.PI / 2; p.add(lf);
+          const vn = new THREE.Mesh(new THREE.BoxGeometry(sz * .8, .012, .012), vein); vn.position.copy(lf.position); vn.position.y += .035; vn.rotation.y = lf.rotation.y; p.add(vn); });
+        M(new THREE.CylinderGeometry(.03, .04, .14, 6), lm, 0, .95, 0); break; }
       case 'gradcap': { const mat = new THREE.MeshStandardMaterial({ color: '#1a1033', emissive: '#2a1060', emissiveIntensity: .5 }); M(new THREE.CylinderGeometry(.3, .32, .2, 16), mat, 0, 1.02, 0); const b = M(new THREE.BoxGeometry(.85, .05, .85), mat, 0, 1.14, 0); b.rotation.y = Math.PI / 4;
         const ts = M(new THREE.CylinderGeometry(.015, .015, .32, 4), basic('#ffd23f'), .32, 1.0, .2); ts.userData.tassel = 1; M(new THREE.SphereGeometry(.05, 8, 6), basic('#ffd23f'), 0, 1.18, 0); break; }
       case 'shards': for (let i = 0; i < 6; i++) { const cr = M(new THREE.OctahedronGeometry(.18), new THREE.MeshStandardMaterial({ color: i % 2 ? '#b26bff' : '#9fe8ff', emissive: i % 2 ? '#7b3dff' : '#22e6ff', emissiveIntensity: .8, roughness: .05, flatShading: true }), 0, 0, 0); cr.scale.y = 1.8; cr.userData.orb = i / 6 * Math.PI * 2; } break;

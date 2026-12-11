@@ -5,19 +5,51 @@
    - anything inside translate="no" (chat, nicknames, language names) is never touched.
    The choice lives in localStorage («kapli3d-lang»): it is needed before the save and the game load. */
 (function () {
-  var KEY = 'kapli3d-lang', LANGS = { ru: 'Русский', en: 'English' };
+  var KEY = 'kapli3d-lang';
+  // every language the game ships; a new one is a line here, its words for the first-launch screen and a js/i18n/<code>.js dictionary
+  var LANGS = window.KAPLI_LANGS = {
+    ru: { name: 'Русский', t: 'Язык игры', s: 'Выбери язык', note: 'Язык можно сменить в Настройках', phone: 'язык телефона' },
+    en: { name: 'English', t: 'Game language', s: 'Choose your language', note: 'You can change it later in Settings', phone: 'your phone’s language' },
+  };
   var dev = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ru').toLowerCase();
-  // the phone's language suggests the first choice; Russian for the languages where players usually read it
-  var guess = /^(ru|be|kk|ky|uk|uz|tg|hy|az|tk|mo|ro-md)/.test(dev) ? 'ru' : 'en';
+  // the phone's language suggests the first choice; Russian for the languages where players usually read it, English when the game has no such language
+  var code = dev.split(/[-_]/)[0];
+  var guess = LANGS[code] ? code : /^(be|kk|ky|uk|uz|tg|hy|az|tk|mo)$/.test(code) ? 'ru' : 'en';
   var stored = null; try { stored = localStorage.getItem(KEY); } catch (e) {}
   var L = LANGS[stored] ? stored : guess;
-  window.KAPLI_LANG = L; window.KAPLI_LANGS = LANGS;
+  window.KAPLI_LANG = L;
   document.documentElement.lang = L;
   var DICT = window.KAPLI_DICT = window.KAPLI_DICT || {};
   if (L !== 'ru') document.write('<script src="js/i18n/' + L + '.js"><\/script>');   // loads before the game (the page is still being read)
 
+  // ---- lookup: exact lines first, then lines with {1}, {2}… (numbers, names) matched as patterns; a Russian value inside is translated too ----
+  var norm = function (v) { return String(v).replace(/\s+/g, ' ').trim(); };
+  var esc = function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var IX = null;
+  var index = function () {
+    var d = DICT[L] || {}, ex = {}, bk = {}, wild = [];
+    for (var k in d) { var nk = norm(k), parts = nk.split(/(\{\d+\})/);
+      if (parts.length < 2) { ex[nk] = d[k]; continue; }
+      ex[nk] = d[k];
+      var ids = [], re = '^' + parts.map(function (q) { if (/^\{\d+\}$/.test(q)) { ids.push(+q.slice(1, -1)); return '([\\s\\S]*?)'; } return esc(q); }).join('') + '$';
+      var it = { re: new RegExp(re), ids: ids, to: d[k] }, h = parts[0], t = parts[parts.length - 1];
+      var key = h.length >= 2 ? 'h' + h.slice(0, 2) : t.length >= 2 ? 't' + t.slice(-2) : null;
+      if (key) (bk[key] = bk[key] || []).push(it); else wild.push(it); }
+    IX = { ex: ex, bk: bk, wild: wild };
+  };
+  var CYR = /[А-Яа-яЁё]/;
+  var look = function (s, depth) {
+    if (!IX) index(); var k = norm(s); if (!k || !CYR.test(k)) return null;
+    if (IX.ex[k] != null) return IX.ex[k];
+    var lists = [IX.bk['h' + k.slice(0, 2)], IX.bk['t' + k.slice(-2)], IX.wild];
+    for (var i = 0; i < lists.length; i++) { var l = lists[i]; if (!l) continue;
+      for (var j = 0; j < l.length; j++) { var m = k.match(l[j].re); if (!m) continue; var it = l[j];
+        return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; return (depth < 2 && CYR.test(v) && look(v, depth + 1)) || v; }); } }
+    return null;
+  };
+  window.kapliLook = function (s) { return L === 'ru' ? null : look(s, 0); };
   var fill = function (s, p) { return p ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in p ? p[k] : m; }) : s; };
-  window.T = function (s, p) { var d = DICT[L]; return fill(L !== 'ru' && d && d[s] != null ? d[s] : s, p); };
+  window.T = function (s, p) { var d = DICT[L]; return fill(L !== 'ru' && d && d[s] != null ? d[s] : (L !== 'ru' && d && look(s, 0)) || s, p); };
   window.kapliSetLang = function (v) {
     if (!LANGS[v]) return;
     try { localStorage.setItem(KEY, v); } catch (e) {}
@@ -27,16 +59,16 @@
   };
 
   // ---- the page translator: exact lines of text and a few attributes ----
-  var CYR = /[А-Яа-яЁё]/, ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   var skip = function (el) { return !el || (el.closest && el.closest('[translate="no"],script,style,textarea')); };
   var trText = function (n) {
     var v = n.nodeValue; if (!v || !CYR.test(v) || skip(n.parentElement)) return;
-    var d = DICT[L], k = v.trim(), t = d[k]; if (t == null) return;
-    var a = v.indexOf(k); n.nodeValue = v.slice(0, a) + t + v.slice(a + k.length);
+    var t = look(v, 0); if (t == null) return;
+    var a = v.search(/\S/), b = v.search(/\s*$/); n.nodeValue = v.slice(0, a) + t + v.slice(b);
   };
   var trEl = function (el) {
-    if (skip(el)) return; var d = DICT[L];
-    for (var i = 0; i < ATTRS.length; i++) { var v = el.getAttribute(ATTRS[i]); if (v && CYR.test(v) && d[v.trim()] != null) el.setAttribute(ATTRS[i], d[v.trim()]); }
+    if (skip(el)) return;
+    for (var i = 0; i < ATTRS.length; i++) { var v = el.getAttribute(ATTRS[i]), t = v && CYR.test(v) && look(v, 0); if (t) el.setAttribute(ATTRS[i], t); }
   };
   var walk = function (root) {
     if (root.nodeType === 3) return trText(root);
@@ -48,7 +80,7 @@
   window.kapliTranslate = function (root) { if (L !== 'ru' && DICT[L]) walk(root || document.body); };
   if (L !== 'ru') document.addEventListener('DOMContentLoaded', function () {
     if (!DICT[L]) return;
-    document.title = DICT[L][document.title] || document.title;
+    document.title = look(document.title, 0) || document.title;
     walk(document.body);
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) { var m = ms[i];
@@ -62,10 +94,10 @@
   if (!stored) document.addEventListener('DOMContentLoaded', function () {
     var st = document.createElement('style');
     st.textContent = '.lang-pick{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#1a1040,#050407 72%);color:#eef;font-family:"Golos Text",system-ui,sans-serif}' +
-      '.lang-pick .lp-box{width:min(560px,100%);text-align:center}' +
+      '.lang-pick .lp-box{width:min(720px,100%);text-align:center;max-height:100%;overflow:auto}' +
       '.lang-pick h2{font-family:"Russo One",system-ui,sans-serif;font-weight:400;font-size:clamp(20px,4.6vh,28px);margin:0 0 4px;letter-spacing:.5px}' +
       '.lang-pick p{margin:0 0 clamp(12px,4vh,24px);color:#a9a3d6;font-size:14px}' +
-      '.lang-pick .lp-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
+      '.lang-pick .lp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}' +
       '.lang-pick button{position:relative;font:inherit;font-size:clamp(17px,4.4vh,22px);font-weight:600;color:#fff;padding:clamp(14px,5vh,26px) 12px;border-radius:18px;border:2px solid #3a2f7a;background:#140d30;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}' +
       '.lang-pick button small{display:block;font-size:12px;font-weight:400;color:#a9a3d6;margin-top:4px}' +
       '.lang-pick button.sug{border-color:#22e6ff;box-shadow:0 0 0 1px #22e6ff,0 0 22px rgba(34,230,255,.35)}' +
@@ -74,10 +106,10 @@
       '.lang-pick .lp-note{margin-top:clamp(10px,3vh,18px);font-size:12.5px;color:#8a84b8}';
     document.head.appendChild(st);
     var box = document.createElement('div'); box.className = 'lang-pick'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'lpTitle'); box.setAttribute('translate', 'no');
-    var btn = function (v, sub) { return '<button type="button" data-v="' + v + '"' + (v === guess ? ' class="sug"' : '') + '>' + LANGS[v] + '<small>' + sub + '</small></button>'; };
-    box.innerHTML = '<div class="lp-box"><h2 id="lpTitle">Язык игры · Game language</h2><p>Выбери язык · Choose your language</p>' +
-      '<div class="lp-row">' + btn('ru', guess === 'ru' ? 'язык телефона' : 'Russian') + btn('en', guess === 'en' ? 'your phone’s language' : 'английский') + '</div>' +
-      '<p class="lp-note">Язык можно сменить в Настройках · You can change it later in Settings</p></div>';
+    var G = LANGS[guess], E = LANGS.en, both = function (k) { return G[k] + (guess === 'en' ? '' : ' · ' + E[k]); };
+    var btn = function (v) { return '<button type="button" data-v="' + v + '"' + (v === guess ? ' class="sug"' : '') + '>' + LANGS[v].name + (v === guess ? '<small>' + G.phone + '</small>' : '') + '</button>'; };
+    box.innerHTML = '<div class="lp-box"><h2 id="lpTitle">' + both('t') + '</h2><p>' + both('s') + '</p>' +
+      '<div class="lp-row">' + Object.keys(LANGS).map(btn).join('') + '</div><p class="lp-note">' + both('note') + '</p></div>';
     document.body.appendChild(box);
     var sug = box.querySelector('.sug'); if (sug) setTimeout(function () { sug.focus(); }, 50);
     box.addEventListener('click', function (e) {

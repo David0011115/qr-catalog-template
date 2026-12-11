@@ -758,6 +758,7 @@
   }
   function renderSettings() {
     const st = save.settings;
+    if (!$('setLang').children.length) $('setLang').innerHTML = Object.entries(window.KAPLI_LANGS || { ru: { name: 'Русский' } }).map(([v, l]) => `<button data-v="${v}">${l.name}</button>`).join('');   // 2.9: every language the game ships
     [['setQuality', st.quality], ['setJoy', st.joySize], ['setMiniSize', st.miniSize], ['setLang', window.KAPLI_LANG || 'ru']].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === v)));
     $('setAlpha').value = st.joyAlpha; $('setVib').checked = st.vibrate; $('setMini').checked = st.minimap; $('setSfx').value = st.sfxVol; $('setMus').value = st.musVol; $('setAutoQ').checked = st.autoQ; $('setFps').checked = st.showFps;
   }

@@ -1,14 +1,12 @@
 /* Капли 3D · English. Keys are the Russian lines exactly as the game shows them (see js/i18n.js). Grouped by screen. */
 (window.KAPLI_DICT = window.KAPLI_DICT || {}).en = {
   // ---- page, splash, rotate lock, update bar ----
-  'Капли 3D · Тест': 'Drops 3D · Test',
-  'Капли 3D': 'Drops 3D',
-  'Капли': 'Drops',
   'Пропустить заставку': 'Skip intro',
   'Поверните устройство горизонтально': 'Turn your device sideways',
   '«Капли 3D» играются только в горизонтальном положении экрана.': '«Drops 3D» is played in landscape only.',
   '🔄 Новая версия скачана — обновится, когда вернёшься в главное меню': '🔄 A new version is downloaded — it will update when you are back in the main menu',
   'Версия приложения: {v}': 'App version: {v}',
+  'Капли 3D · Тест': 'Капли 3D · Test',
   'Не удалось загрузить игру. Проверь интернет и открой её ещё раз.': 'The game could not load. Check your connection and open it again.',
 
   // ---- settings ----

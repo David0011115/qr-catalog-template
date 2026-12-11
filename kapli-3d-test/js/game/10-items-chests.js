@@ -117,7 +117,7 @@
       const b = pbgById(id), own = (save.pbg || []).includes(id), on = (save.pc || {}).bg === id;
       name = b.name; tag = rarTag(b.rar) + '<span class="badge-ex">фон профиля</span>';
       flat = `<span class="im-pbg"><canvas data-pbg="${pbgKey(id)}"></canvas><span class="im-pbg-av">${pcAvatar({ skin: save.skin, frame: save.frame }, 64)}</span></span>`;
-      rows.push(['Где видно', 'фон твоей карточки игрока: в профиле, в рейтинге и у друзей'], ['Откуда', b.craft ? `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(id)) || PACKS[0]).name}»: создаётся только из осколков` : b.src]);
+      rows.push(['Где видно', 'фон твоей карточки игрока: в профиле, в рейтинге и у друзей'], ['Откуда', b.craft ? `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(id)) || PACKS[0]).name}»: создаётся только из осколков` : b.old ? `${b.src} · больше не выдаётся (архив)` : b.src]);
       act = own ? (on ? '<button class="btn ghost" disabled>Стоит в профиле</button>' : `<button class="btn" data-act="pbg-${id}">Поставить в профиль</button>`) : `<button class="btn ghost" disabled>${b.craft ? 'Создаётся в мастерской' : 'Ещё не получен'}</button>`;
     } else if (kind === 'abil') {
       const a = abilById(id), own = save.abil.owned.includes(id);
@@ -131,7 +131,7 @@
       name = d.name; tag = rarTag(decoRarity(d)) + `<span class="badge-ex">${d.kind === 'frame' ? 'рамка имени' : 'титул'}</span>`;
       flat = d.kind === 'frame' ? `<span class="im-frame">${pcAvatar({ skin: save.skin, frame: id }, 110)}${decoPreview(d)}</span>` : decoPreview(d);
       rows.push(['Где видно', d.kind === 'frame' ? 'рамка вокруг твоего имени в таблице лидеров и в профиле' : 'подпись после твоего имени в таблице лидеров и в профиле'],
-        ['Откуда', d.old || d.src ? decoSource(d).replace(/\.$/, '') : d.craft ? decoSource(d).replace(/\.$/, '') : d.chaos ? decoSource(d).replace(/\.$/, '') : d.level ? `${d.level}-й уровень игрока` : d.skill ? (d.skill === 'all' ? 'все мастерские достижения' : `мастерское достижение «${SKILL.find(k => k.id === d.skill).name}»`) : d.legend ? `легендарное достижение «${LEGEND.find(l => l.id === d.legend).name}»` : d.league !== undefined ? 'награда лиги в конце сезона' : d.col ? 'награда за коллекцию эффектов' : d.mastery ? `мастерство режима «${MODES[d.mastery].name}» (${d.kind === 'frame' ? 'уровень «Золото»' : 'уровень «Легенда»'})` : d.chest ? `сундук · ${RARITY[d.chest].name.toLowerCase()}` : decoSource(d).replace(/\.$/, '')]);
+        ['Откуда', d.old || d.src ? decoSource(d).replace(/\.$/, '') : d.craft ? decoSource(d).replace(/\.$/, '') : d.chaos ? decoSource(d).replace(/\.$/, '') : d.level ? `${d.level}-й уровень игрока` : d.skill ? (d.skill === 'all' ? 'все мастерские достижения' : `мастерское достижение «${SKILL.find(k => k.id === d.skill).name}»`) : d.legend ? `легендарное достижение «${LEGEND.find(l => l.id === d.legend).name}»` : d.league !== undefined ? 'награда лиги в конце сезона' : d.col ? 'награда за коллекцию эффектов' : d.mastery === 'all' ? 'мастерство «Легенда» во всех режимах' : d.mastery ? `мастерство режима «${MODES[d.mastery].name}» (${d.kind === 'frame' ? 'уровень «Золото»' : 'уровень «Легенда»'})` : d.chest ? `сундук · ${RARITY[d.chest].name.toLowerCase()}` : decoSource(d).replace(/\.$/, '')]);
       act = save.decor.includes(id) ? `<button class="btn ${on ? 'ghost' : ''}" data-act="deco-${id}">${on ? 'Снять' : 'Выбрать'}</button>` : `<button class="btn ghost" disabled>${d.craft ? 'Создаётся в мастерской' : 'Ещё не получена'}</button>`;
     } else if (kind === 'arena') {
       const a = ARENAS.find(x => x.id === id), on = save.arena === id;
@@ -220,6 +220,7 @@
     return Math.min(R.cap, minutes * R.rate * (1 + Math.min(.25, mass / 80000) + (win ? .1 : 0)));
   }
   const LEG_PITY = 80;
+  const DUP_SHARD = { common: 6, rare: 8, epic: 10, legendary: 15 };   // 2.8: shards for an empty duplicate
   const CHEST_SRC = { normal: 'За раунды', daily: 'Ежедневные', league: 'Сундуки лиги', level: 'За уровни', week: 'Задания недели', raid: 'Рейд', challenge: 'Испытания', archive: 'Сундук архива' };
   function logChest(src, rar) {
     if (save.ss) save.ss.ch[rar] = (save.ss.ch[rar] || 0) + 1;
@@ -232,7 +233,7 @@
     const a = ranked ? d.r : d.n; a[0] += Math.round(sec); a[1]++; a[2] += got ? 1 : 0;
     const cut = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     save.chestDays = save.chestDays.filter(x => x.d > cut);
-  }   // round + daily chests: after 60 in a row without a legendary, the next one is legendary
+  }   // round + daily chests: after 80 in a row without a legendary, the next one is legendary
   const leagueExcl = () => [...SKINS.filter(k => k.lchest).map(k => ['skin', k]), ...FX.filter(f => f.lchest).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest).map(pt => ['pet', pt])];
   const ownsTI = ([type, item]) => (type === 'skin' ? save.skins : type === 'pet' ? save.pets : type === 'deco' ? save.decor : save.fxOwned).includes(item.id);
   const RAR_KEYS = Object.keys(RARITY);
@@ -291,10 +292,10 @@
   function rollChest(opts) {
     let rar, pool;
     if (opts.league) {
-      const lpool = r => [...SKINS.filter(k => k.lchest === r).map(k => ['skin', k]), ...FX.filter(f => f.lchest === r).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest === r).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === r).map(d => ['deco', d])];
+      const lpool = r => [...SKINS.filter(k => k.lchest === r).map(k => ['skin', k]), ...FX.filter(f => f.lchest === r).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest === r).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === r && !d.old).map(d => ['deco', d])];   // 2.8: archived frames/titles never come back
       const w = LEAGUE_CHEST_W[opts.league];
       if (leagueExcl().some(x => !ownsTI(x))) {
-        // until all 12 league exclusives are collected: no repeats, only missing items; the rarity odds keep the table among rarities that still have something missing
+        // until all 10 league exclusives are collected: no repeats, only missing items; the rarity odds keep the table among rarities that still have something missing
         const miss = r => leagueExcl().filter(x => x[1].lchest === r && !ownsTI(x));
         const ww = RAR_KEYS.map((r, i) => miss(r).length ? w[i] : 0);
         if (ww.some(x => x > 0)) { rar = pickRarity(ww); pool = miss(rar); }
@@ -308,18 +309,22 @@
       }
       pool = [...SKINS.filter(k => k.chest === rar).map(k => ['skin', k]), ...FX.filter(f => f.chest === rar).map(f => ['fx', f]), ...PETS.filter(pt => pt.chest === rar).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === rar && !d.old).map(d => ['deco', d])];
     }
-    const [type, item] = pool[Math.floor(Math.random() * pool.length)];
+    let [type, item] = pool[Math.floor(Math.random() * pool.length)];
+    // 2.8: an epic or legendary that is already owned is re-rolled once inside the same rarity, among the missing ones
+    if ((rar === 'epic' || rar === 'legendary') && ownsTI([type, item])) { const miss = pool.filter(x => !ownsTI(x)); if (miss.length) [type, item] = miss[Math.floor(Math.random() * miss.length)]; }
     const list = type === 'skin' ? save.skins : type === 'pet' ? save.pets : type === 'deco' ? save.decor : save.fxOwned;
     const owned = list.includes(item.id);
     if (!owned) list.push(item.id);
     // a duplicate skin adds a star (up to 3); after that duplicates pay coins again
     let star = 0;
     if (owned && type === 'skin' && (save.stars[item.id] || 0) < 3) { star = save.stars[item.id] = (save.stars[item.id] || 0) + 1; if (save.skin === item.id) refreshSkin(); }
-    const coins = (opts.league ? 100 + opts.league * 60 : 40) + Math.floor(Math.random() * 80) + (owned && !star ? RARITY[rar].dup : 0);
+    // 2.8: a duplicate that gives nothing else pays half the coins and shards of its rarity
+    const shards = owned && !star ? DUP_SHARD[rar] : 0; if (shards) save.shards[rar] = (save.shards[rar] || 0) + shards;
+    const coins = (opts.league ? 100 + opts.league * 60 : 40) + Math.floor(Math.random() * 80) + (shards ? Math.round(RARITY[rar].dup / 2) : 0);
     coinsAdd(coins, 'chest'); save.legend.coins = (save.legend.coins || 0) + coins;
     for (const ch of checkChallenges()) toast(`Испытание «${ch.name}»: ${rewardName(ch.reward)}`);
     persist();
-    return { type, item, rar, dup: owned, star, coins };
+    return { type, item, rar, dup: owned, star, coins, shards };
   }
   const STAR_TEXT = { 1: 'вокруг капли летят искры', 2: 'по капле бежит цветной блик', 3: 'капля сияет ореолом' };
   // П8: stars also give a small bonus while the skin is worn — its kind depends on the skin's rarity (normal modes only)
@@ -478,7 +483,7 @@
       const pic = r.type === 'skin' ? `<div class="${swClass(r.item)}" style="${swatch(r.item)}">${headIcon(r.item)}</div>` : r.type === 'deco' ? decoPreview(r.item) : `<img class="sw" style="border-radius:14px" alt="" src="${r.type === 'pet' ? petThumb(r.item) : fxThumb(r.item)}">`;
       const kind = r.type === 'deco' ? (r.item.kind === 'frame' ? 'Рамка для имени' : 'Титул') : r.type === 'skin' ? 'Скин' : r.type === 'pet' ? `Питомец · ${PET_BONUS[r.item.bonus].name}: ${PET_BONUS[r.item.bonus].text(r.item.lv)}` : 'Эффект · ' + FX_SLOTS.find(sl => sl[0] === r.item.slot)[1].toLowerCase();
       const el = $('reveal'); el.style.setProperty('--rc', R2.color); el.dataset.look = `${r.type}:${r.item.id}`;
-      el.innerHTML = `<span class="rar">${R2.name}${opts.league ? ' · сундук лиги' : ''}</span>${pic}<b>${r.item.name}</b><small>${kind}${r.star ? ` · повтор: звезда ${'★'.repeat(r.star)}${'☆'.repeat(3 - r.star)} — ${STAR_TEXT[r.star]}` : r.dup ? ' · уже есть, превращён в монеты' : r.type === 'pet' ? ' · теперь в «Питомцах»' : r.type === 'deco' ? ' · гардероб → «Украшения»' : ' · теперь в гардеробе'}</small><span class="coin">+${r.coins} ◆</span>`;
+      el.innerHTML = `<span class="rar">${R2.name}${opts.league ? ' · сундук лиги' : ''}</span>${pic}<b>${r.item.name}</b><small>${kind}${r.star ? ` · повтор: звезда ${'★'.repeat(r.star)}${'☆'.repeat(3 - r.star)} — ${STAR_TEXT[r.star]}` : r.dup ? ` · повтор: +${r.shards} осколков (${RARITY[r.rar].name.toLowerCase()}) и монеты` : r.type === 'pet' ? ' · теперь в «Питомцах»' : r.type === 'deco' ? ' · гардероб → «Украшения»' : ' · теперь в гардеробе'}</small><span class="coin">+${r.coins} ◆</span>`;
       { const pv = el.children[1]; if (pv) { pv.dataset.info = `${r.type}:${r.item.id}`; pv.classList.add('rv-pic'); pv.setAttribute('role', 'button'); pv.setAttribute('tabindex', '0'); pv.setAttribute('aria-label', 'Посмотреть: ' + r.item.name); pv.title = 'Нажми, чтобы посмотреть'; } }
       el.insertAdjacentHTML('beforeend', `<button class="btn ghost rv-look" type="button" data-info="${r.type}:${r.item.id}">👁 Посмотреть</button>`);
       el.hidden = false;

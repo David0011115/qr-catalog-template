@@ -176,6 +176,7 @@
     rim: '', magma: '', matte: '' };
   function swatch(s) {
     if (EVO_SW[s.id]) return EVO_SW[s.id];
+    if (s.sw) return s.sw;   // 2.8: shader bodies carry their own swatch
     if ((s.pattern && !OLD_PAT.includes(s.pattern)) || s.mat) {
       const base = s.pattern ? `url(${swatchUrl(s)}) center/cover` : s.color;
       const rim = s.mat === 'rim' ? `box-shadow:inset 0 0 8px 3px ${s.accent || s.color}, 0 0 14px ${s.accent || s.color};` : s.glow ? `box-shadow:0 0 14px ${s.color};` : '';
@@ -304,7 +305,7 @@
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: pSize, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pts.frustumCulled = false; sc.add(pts);
     const icons = Array.from({ length: 40 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.visible = false; sc.add(sp); return { sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }; });
     const wv = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; sc.add(m); return { m, life: 0, max: 1, r0: 1, r1: 3 }; });
-    let pn = 0, inx = 0, wn = 0;
+    let pn = 0, inx = 0, wn = 0, hal = null, halT = 0, bm = null; const rib = {};   // 2.8: ribbons, a halo, beams
     const T = { scale: 1, yOff: -1, eatY: 1.4,
       emit(x, y, z, color, n, speed, life) { tmpCol.set(color); for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; const a = Math.random() * 6.283, sp = speed * (.35 + Math.random() * .8) * T.scale;
         d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp; d.vy = (Math.random() * .8 + .2) * sp * .5; pos[k] = x; pos[k + 1] = y + T.yOff; pos[k + 2] = z; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; d.life = d.max = life * (.6 + Math.random() * .6); } },
@@ -312,17 +313,22 @@
         d.sp.material.map = ICONS[icon]; d.sp.material.color.set(color); d.sp.material.needsUpdate = true; d.sp.position.set(x, y + T.yOff, z); d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp;
         d.vy = (gentle ? 1.2 : 6 + Math.random() * 6) * T.scale; d.size = size * Math.max(.35, T.scale) * (.7 + Math.random() * .6); d.life = d.max = .9 + Math.random() * .4; d.sp.visible = true; } },
       wave(x, z, color, r0, r1, life) { const w = wv[wn]; wn = (wn + 1) % wv.length; w.m.position.set(x, T.yOff + .02, z); w.m.material.color.set(color); w.r0 = r0 * T.scale; w.r1 = r1 * T.scale; w.life = w.max = life; w.m.visible = true; },
+      ribbon(style, x, y, z, w, now) { const R = rib[style] || (rib[style] = makeRibbon(sc, style)); ribbonAdd(R, x, y + T.yOff, z, w, now); return true; },
+      halo(x, y, z, size, color) { if (!hal) { hal = new THREE.Sprite(new THREE.SpriteMaterial({ map: ICONS.halo, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sc.add(hal); } hal.visible = true; hal.position.set(x, y + T.yOff, z); hal.scale.set(size, size, 1); hal.material.color.set(color); halT = performance.now(); },
+      beam(x, y0, z, h, color, life, w) { if (!bm) bm = makeBeams(sc, 3); bm.fire(x, y0 + T.yOff, z, h * T.scale, color, life, w * T.scale); },
+      swirl(x, y, z, color, n, rad, life) { tmpCol.set(color); const tmp = [0, 0, 0]; for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; swirlInto(d, tmp, x, y + T.yOff, z, rad * T.scale, life); pos[k] = tmp[0]; pos[k + 1] = tmp[1]; pos[k + 2] = tmp[2]; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; } },
       update(dt) {
+        for (const k in rib) ribbonDecay(rib[k]); if (bm) bm.tick(dt); if (hal && performance.now() - halT > 200) hal.visible = false;
         const drag = Math.exp(-3 * dt);
         for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; continue; }
           d.life -= dt; pos[k] += d.vx * dt; pos[k + 1] += d.vy * dt; pos[k + 2] += d.vz * dt; d.vx *= drag; d.vy = d.vy * drag - 6 * T.scale * dt; d.vz *= drag;
           if (pos[k + 1] < T.yOff + .05) { pos[k + 1] = T.yOff + .05; d.vy = 0; } const f = Math.max(0, d.life / d.max); col[k] = d.r * f; col[k + 1] = d.g * f; col[k + 2] = d.b * f; }
         geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
         for (const d of icons) { if (!d.sp.visible) continue; d.life -= dt; if (d.life <= 0) { d.sp.visible = false; continue; }
-          d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); }
+          d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); if (d.spin) d.sp.material.rotation += d.spin * dt; }
         for (const w of wv) { if (!w.m.visible) continue; w.life -= dt; if (w.life <= 0) { w.m.visible = false; continue; } const f = w.life / w.max; w.m.scale.setScalar(w.r0 + (w.r1 - w.r0) * (1 - f)); w.m.material.opacity = f; } },
-      clear() { data.forEach(d => d.life = 0); col.fill(0); geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
-      dispose() { sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
+      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; data.forEach(d => d.life = 0); col.fill(0); geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
+      dispose() { for (const k in rib) sc.remove(rib[k].m); if (bm) bm.dispose(); if (hal) sc.remove(hal); sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
     return T;
   }
   // a fake one-cell owner so the trail code can run in a preview

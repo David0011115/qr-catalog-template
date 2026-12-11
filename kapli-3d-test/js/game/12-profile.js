@@ -6,16 +6,16 @@
     { id: 'bg_nebula',   name: 'Туманность',          rar: 'rare',      src: '10-й уровень',                                  test: () => playerLevel() >= 10 },
     { id: 'bg_synth',    name: 'Синтвейв',            rar: 'rare',      src: '25-й уровень',                                  test: () => playerLevel() >= 25 },
     { id: 'bg_crystal',  name: 'Кристальный грот',    rar: 'epic',      src: '50-й уровень',                                  test: () => playerLevel() >= 50 },
-    { id: 'bg_hunter',   name: 'Охотничий радар',     rar: 'epic',      src: 'линейка «Охотник», III ступень',                test: () => save.ach.includes('ln_hunter') },
-    { id: 'bg_storm',    name: 'Электрошторм',        rar: 'epic',      src: 'линейка «Комбо», III ступень',                  test: () => save.ach.includes('ln_combo') },
+    { id: 'bg_hunter',   name: 'Охотничий радар',     rar: 'epic',      src: 'линейка «Охотник», III ступень',                old: true, test: () => false },   // 2.8: retired — owners keep it
+    { id: 'bg_storm',    name: 'Электрошторм',        rar: 'epic',      src: 'линейка «Комбо», III ступень',                  old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_abyss',    name: 'Бездна гиганта',      rar: 'epic',      src: 'линейка «Исполин», III ступень',                test: () => save.ach.includes('ln_giant') },
-    { id: 'bg_starfall', name: 'Звездопад',           rar: 'legendary', src: 'легендарное «Гроза звёзд I»',                   test: () => save.legendDone.includes('stars1') },
+    { id: 'bg_starfall', name: 'Звездопад',           rar: 'legendary', src: 'легендарное «Гроза звёзд I»',                   old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_sakura',   name: 'Неоновая сакура',     rar: 'epic',      src: 'коллекция «Первое полугодие»',                  test: () => save.colDone.includes('col_q1') },
     { id: 'bg_city',     name: 'Неоновый город',      rar: 'epic',      src: 'коллекция «Второе полугодие»',                  test: () => save.colDone.includes('col_q2') },
     { id: 'bg_blueprint', name: 'Чертёж',             rar: 'epic',      src: 'коллекция «Арсенал»',                           test: () => save.colDone.includes('col_arsenal') },
-    { id: 'bg_aurora',   name: 'Северное сияние',     rar: 'epic',      src: 'праздничная коллекция «Новый год»',             test: () => save.colDone.includes('col_hol_newyear') },
+    { id: 'bg_aurora',   name: 'Северное сияние',     rar: 'epic',      src: 'праздничная коллекция «Новый год»',             old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_wisteria', name: 'Глициния',            rar: 'epic',      src: 'праздничная коллекция «День влюблённых»',       test: () => save.colDone.includes('col_hol_valentine') },
-    { id: 'bg_maple',    name: 'Неоновый клён',       rar: 'epic',      src: 'праздничная коллекция «Хэллоуин»',              test: () => save.colDone.includes('col_hol_halloween') },
+    { id: 'bg_maple',    name: 'Неоновый клён',       rar: 'epic',      src: 'праздничная коллекция «Хэллоуин»',              old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_lotus',    name: 'Ночной лотос',        rar: 'epic',      src: 'линейка «Выживший», III ступень',               test: () => save.ach.includes('ln_surv') },
     { id: 'bg_fireflies', name: 'Светлячковый лес',   rar: 'epic',      src: 'линейка «Сезоны», III ступень (26 значков)',     test: () => save.ach.includes('ln_season') },
     { id: 'bg_bamboo',   name: 'Бамбуковая роща',     rar: 'legendary', src: 'мастерство «Легенда» во всех режимах',          test: () => SOLO_MODE_IDS.every(id => masteryLv((save.mastery || {})[id] || 0) >= MASTERY_LV.length) },
@@ -29,7 +29,7 @@
     { id: 'bg_beta',     name: 'Голограмма',          rar: 'legendary', promo: true, src: 'промокод «Бета-тестер»',           test: () => !!(save.badges || {}).beta },
     { id: 'bg_ps_const', name: 'Созвездие',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
     { id: 'bg_ps_nova',  name: 'Вспышка сверхновой',  rar: 'legendary', src: 'престиж ✦20',  test: () => psReached(prestigeOf(save.xp), 2, 20) },
-    { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  test: () => psReached(prestigeOf(save.xp), 2, 25) },
+    { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_vet',      name: 'Пульс жизни',         rar: 'legendary', promo: true, src: 'промокод «Ветврач»',               test: () => !!(save.badges || {}).vet },
     { id: 'bg_goat27',   name: 'Год Огненной Козы',   rar: 'legendary', promo: true, src: 'праздничная коробка «Новый год 2027»', test: () => (save.gifts || []).includes('ny2027') },
     // 2.5 modes for two: 30 games in a mode
@@ -40,7 +40,7 @@
     { id: 'bg_raid_throne', name: 'Трон колоссов', rar: 'legendary', src: '«Босс-рейд»: все 5 ступеней за неделю (живой фон: формы за 1 / 3 / 6 таких недель)', test: () => (save.raidFull || 0) >= 1 },
     { id: 'bg_hc_singularity', name: 'Трон затмения', rar: 'legendary', src: 'победа в «Хардкоре»: обе половины по 125 000 массы', test: () => !!save.hc100k },
     { id: 'bg_duo_back', name: 'Двойная спираль', rar: 'epic',      src: '30 забегов в «Спине к спине»', test: () => (((save.duo || {}).duoback || {}).games || 0) >= 30 },
-    { id: 'bg_horse26',  name: 'Год Огненной Лошади', rar: 'legendary', promo: true, src: 'особый праздничный подарок', test: () => false },   // drawn and kept for a later gift
+    { id: 'bg_horse26',  name: 'Год Огненной Лошади', rar: 'legendary', promo: true, src: 'особый праздничный подарок', old: true, test: () => false },   // 2.8: retired — owners keep it
     // 2.3 workshop «Хронос» (craft only: never unlocked by a test)
     { id: 'bg_cr_gears',  name: 'Латунные шестерни', rar: 'common',    craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },
     { id: 'bg_cr_sand',   name: 'Песочные часы',     rar: 'rare',      craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },
@@ -300,20 +300,25 @@
         for (let b = 0; b < 4; b++) { for (let xx = 0; xx <= w; xx += 3) { const yy = h * (.25 + b * .08) + Math.sin(xx / (60 + b * 20) + t * (.4 + b * .1) + b) * h * .08 + Math.sin(xx / 23 + t * .9) * 4, len = h * (.25 + .1 * Math.sin(xx / 50 + t + b));
           const g = x.createLinearGradient(0, yy, 0, yy + len); g.addColorStop(0, b % 2 ? 'rgba(178,107,255,.0)' : 'rgba(61,255,162,0)'); g.addColorStop(.2, b % 2 ? 'rgba(178,107,255,.13)' : 'rgba(61,255,162,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx, yy, 3, len); } }
         x.globalCompositeOperation = 'source-over'; x.fillStyle = '#020a10'; x.beginPath(); x.moveTo(0, h); for (let xx = 0; xx <= w; xx += 20) x.lineTo(xx, h - 12 - Math.abs(Math.sin(xx * .05)) * 22); x.lineTo(w, h); x.fill(); break; }
-      case 'bg_rb_levi': {   // 2.7.13: the exclusive of «Призрачный левиафан» — a ghost whale swims through the deep under rays of light, its trail of souls rising
-        x.fillStyle = lin([[0, '#0a2a3a'], [.5, '#06141f'], [1, '#020509']]); x.fillRect(0, 0, w, h);
+      case 'bg_rb_levi': {   // 2.8: «Призрачный левиафан» redrawn — a long spectral leviathan with glowing ribs swims through the deep, souls rise around it
+        x.fillStyle = lin([[0, '#0b2e40'], [.5, '#061722'], [1, '#02060a']]); x.fillRect(0, 0, w, h);
         x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 4; i++) { const bx = w * (.15 + i * .25) + Math.sin(t * .3 + i) * w * .03, g = x.createLinearGradient(bx, 0, bx + w * .08, h); g.addColorStop(0, 'rgba(160,230,255,.18)'); g.addColorStop(1, 'rgba(160,230,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(bx - w * .02, 0); x.lineTo(bx + w * .04, 0); x.lineTo(bx + w * .14, h); x.lineTo(bx + w * .02, h); x.closePath(); x.fill(); }
-        const px = w * .5 + Math.sin(t * .18) * w * .18, py = h * .5 + Math.sin(t * .6) * h * .06, L = Math.min(w * .46, U * 1.1), tail = Math.sin(t * 1.6) * .35;
-        x.save(); x.translate(px, py); x.globalAlpha = .55 + .15 * Math.sin(t * 2);
-        const bg = x.createLinearGradient(-L * .5, 0, L * .5, 0); bg.addColorStop(0, 'rgba(122,255,208,.05)'); bg.addColorStop(.6, 'rgba(184,200,255,.55)'); bg.addColorStop(1, 'rgba(230,240,255,.8)'); x.fillStyle = bg;
-        x.beginPath(); x.moveTo(L * .5, 0); x.quadraticCurveTo(L * .4, -L * .17, 0, -L * .15); x.quadraticCurveTo(-L * .35, -L * .12, -L * .5, -L * .02); x.quadraticCurveTo(-L * .35, L * .1, 0, L * .12); x.quadraticCurveTo(L * .4, L * .14, L * .5, 0); x.fill();
-        x.save(); x.translate(-L * .5, -L * .02); x.rotate(tail); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-L * .1, -L * .02, -L * .18, -L * .12); x.quadraticCurveTo(-L * .12, 0, -L * .18, L * .1); x.quadraticCurveTo(-L * .1, L * .02, 0, 0); x.fill(); x.restore();
-        x.save(); x.translate(L * .12, L * .08); x.rotate(.5 + Math.sin(t * 1.6) * .25); x.beginPath(); x.ellipse(0, L * .05, L * .025, L * .08, 0, 0, 6.29); x.fill(); x.restore();
-        x.strokeStyle = 'rgba(230,240,255,.35)'; x.lineWidth = 1; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(L * .38, L * (.03 + k * .025)); x.lineTo(L * .05, L * (.06 + k * .02)); x.stroke(); }
-        x.globalAlpha = .9; glow(L * .33, -L * .05, L * .06, 'rgba(122,255,208,.9)'); x.fillStyle = '#e8fff8'; x.beginPath(); x.arc(L * .33, -L * .05, Math.max(1.5, L * .012), 0, 6.29); x.fill(); x.restore();
-        x.fillStyle = '#7affd0'; for (const p of pbgPts('lv', 34, 91)) { const yy = h - ((t * (10 + p.q * 18) + p.p * h) % h), xx = p.x * w + Math.sin(t + p.p) * 8; x.globalAlpha = .55 * (yy / h) * (.5 + .5 * Math.sin(t * 3 + p.p)); x.beginPath(); x.arc(xx, yy, 1 + p.s * 2, 0, 6.29); x.fill(); }
-        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
+        for (let i = 0; i < 5; i++) { const bx = w * (.08 + i * .22) + Math.sin(t * .3 + i) * w * .03, g = x.createLinearGradient(bx, 0, bx + w * .1, h); g.addColorStop(0, 'rgba(160,230,255,.16)'); g.addColorStop(1, 'rgba(160,230,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(bx - w * .02, 0); x.lineTo(bx + w * .04, 0); x.lineTo(bx + w * .16, h); x.lineTo(bx + w * .02, h); x.closePath(); x.fill(); }
+        const L = Math.min(w * .78, U * 1.75), hx = w * .5 + L * .36 + Math.sin(t * .15) * w * .06, hy = h * .46 + Math.sin(t * .5) * h * .05, NS = 34, S = [];
+        for (let i = 0; i < NS; i++) { const u = i / (NS - 1); S.push([hx - u * L, hy + Math.sin(u * 4.2 - t * 1.4) * U * .09 * u, u]); }
+        const rad = u => U * .21 * (u < .2 ? .72 + u / .2 * .28 : Math.max(.06, 1 - (u - .2) / .8) ** 1.25);
+        for (let i = NS - 1; i >= 0; i--) { const [sx, sy, u] = S[i], r = rad(u), g = x.createRadialGradient(sx, sy - r * .3, 0, sx, sy, r); g.addColorStop(0, `rgba(190,215,255,${.11 + .07 * (1 - u)})`); g.addColorStop(.75, 'rgba(122,255,208,.09)'); g.addColorStop(1, 'rgba(122,255,208,0)'); x.fillStyle = g; x.beginPath(); x.arc(sx, sy, r, 0, 6.29); x.fill(); }
+        { const [tx, ty] = S[NS - 1], [ux, uy] = S[NS - 3], a = Math.atan2(ty - uy, tx - ux), fl = Math.sin(t * 1.4) * .4; x.save(); x.translate(tx, ty); x.rotate(a + fl); x.fillStyle = 'rgba(184,210,255,.35)';
+          [-1, 1].forEach(sd => { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(U * .1, sd * U * .05, U * .2, sd * U * .2); x.quadraticCurveTo(U * .12, sd * U * .04, 0, 0); x.fill(); }); x.restore(); }
+        x.strokeStyle = 'rgba(200,240,255,.55)'; x.lineWidth = 1.4; x.beginPath(); S.forEach(([sx, sy], i) => i ? x.lineTo(sx, sy) : x.moveTo(sx, sy)); x.stroke();
+        for (let i = 5; i < 24; i += 2) { const [sx, sy, u] = S[i], [px, py] = S[i - 1], a = Math.atan2(sy - py, sx - px) + Math.PI / 2, r = rad(u) * .78, q = .45 + .3 * Math.sin(t * 3 - i * .4);
+          x.strokeStyle = `rgba(122,255,208,${q})`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); x.quadraticCurveTo(sx + U * .02, sy, sx - Math.cos(a) * r, sy - Math.sin(a) * r); x.stroke(); }
+        { const [fx, fy] = S[8], fa = .6 + Math.sin(t * 1.5) * .3; x.save(); x.translate(fx, fy + rad(.25) * .5); x.rotate(fa); x.fillStyle = 'rgba(184,210,255,.3)'; x.beginPath(); x.ellipse(-U * .07, U * .06, U * .04, U * .15, .5, 0, 6.29); x.fill(); x.restore(); }
+        { const [h0x, h0y] = S[0], jr = rad(0); x.strokeStyle = 'rgba(230,245,255,.6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(h0x + jr * .9, h0y + jr * .15); x.quadraticCurveTo(h0x - jr * .4, h0y + jr * .55, h0x - jr * 1.3, h0y + jr * .2); x.stroke();
+          for (let k = 0; k < 6; k++) { const tx = h0x + jr * (.7 - k * .3), ty = h0y + jr * (.22 + Math.sin(k) * .04); x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - 2, ty + 4); x.stroke(); }
+          const ex = h0x - jr * .1, ey = h0y - jr * .3, bl = (t % 5) < .15 ? .2 : 1; glow(ex, ey, U * .07, 'rgba(122,255,208,.9)'); x.fillStyle = '#e8fff8'; x.beginPath(); x.ellipse(ex, ey, U * .012, U * .012 * bl, 0, 0, 6.29); x.fill(); }
+        x.fillStyle = '#7affd0'; for (const p of pbgPts('lv', 40, 91)) { const yy = h - ((t * (10 + p.q * 18) + p.p * h) % h), xx = p.x * w + Math.sin(t + p.p * 6) * 10; x.globalAlpha = .6 * (yy / h) * (.5 + .5 * Math.sin(t * 3 + p.p)); x.beginPath(); x.arc(xx, yy, 1 + p.s * 2.4, 0, 6.29); x.fill(); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#01060a'; x.beginPath(); x.moveTo(0, h); for (let xx = 0; xx <= w; xx += 16) x.lineTo(xx, h - 8 - Math.abs(Math.sin(xx * .04 + 1)) * 16); x.lineTo(w, h); x.fill(); break; }
       case 'bg_raid_throne': {   // 2.7.12 «Трон колоссов»: a ladder of 5 steps up to an empty throne between the twin colossi; forms I–III: 1 / 3 / 6 weeks with all five steps
         const gold = f >= 3, cx = w * .5, base = h * .97, pul = .5 + .5 * Math.sin(t * 1.8), AC = gold ? '255,210,63' : '255,45,117';
         x.fillStyle = lin(f === 1 ? [[0, '#16000c'], [1, '#040003']] : f === 2 ? [[0, '#3a0016'], [.6, '#12000a'], [1, '#050003']] : [[0, '#2e1400'], [.55, '#1a0010'], [1, '#050003']]); x.fillRect(0, 0, w, h);
@@ -388,16 +393,30 @@
         for (const p of pbgPts('sp', 24, 79)) { const ph = ((t * (.15 + p.s * .15) + p.q) % 1), a = p.p + ph * 9, d = R * (4 - ph * 2.9); x.globalAlpha = ph; x.fillStyle = '#22e6ff'; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .45, 1.8, 1.8); } x.globalAlpha = 1; break; }
       // ---- 2.3 workshop «Хронос» ----
       case 'bg_cr_gears': case 'bg_cr_sand': case 'bg_cr_behind': case 'bg_cr_void': case 'bg_cr_astro': { crBg(x, w, h, id, t, U, lin, glow, stars); break; }
-      case 'bg_rift': {
-        x.fillStyle = lin([[0, '#0a0020'], [1, '#1a0030']]); x.fillRect(0, 0, w, h);
-        const k = Math.floor(t * 9); let s = k * 31 + 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        const crack = (dx, col) => { x.strokeStyle = col; x.beginPath(); let yy = -5; x.moveTo(w * .55 + dx, yy); for (const p of pbgPts('rk', 12, 83)) { yy += h / 11; x.lineTo(w * (.45 + p.x * .25) + dx, yy); } x.stroke(); };
-        const pul = .6 + .4 * Math.sin(t * 3); x.lineWidth = 3; x.globalCompositeOperation = 'lighter';
-        crack(-3, `rgba(255,0,80,${.6 * pul})`); crack(3, `rgba(0,220,255,${.6 * pul})`); x.lineWidth = 1.4; crack(0, '#ffffff');
-        glow(w * .55, h * .5, U * .7 * pul, 'rgba(178,107,255,.35)');
+      case 'bg_rift': {   // 2.8: a real tear in space — another era shows through it, mirror shards fall out of it
+        x.fillStyle = lin([[0, '#0a0020'], [1, '#14002a']]); x.fillRect(0, 0, w, h); stars(60, 83, .8, '#d8c8ff');
+        const N = 14, op = .85 + .12 * Math.sin(t * 1.7), C = [], Lp = [], Rp = [];
+        for (let i = 0; i <= N; i++) { const u = i / N, p = pbgPts('rk2', N + 1, 87)[i], cx = w * (.62 - u * .2) + (p.x - .5) * U * .16, cy = -8 + u * (h + 16), hw = U * .085 * Math.sin(Math.PI * (.08 + u * .84)) * op * (.7 + .5 * p.q); C.push([cx, cy]); Lp.push([cx - hw, cy + (p.s - .5) * 6]); Rp.push([cx + hw * (.8 + p.p * .4), cy - (p.s - .5) * 6]); }
+        const tear = () => { x.beginPath(); Lp.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); for (let i = Rp.length - 1; i >= 0; i--) x.lineTo(Rp[i][0], Rp[i][1]); x.closePath(); };
+        x.globalCompositeOperation = 'lighter'; glow(w * .52, h * .5, U * .95, 'rgba(178,107,255,.32)'); x.globalCompositeOperation = 'source-over';
+        x.save(); tear(); x.clip();   // the other side: a drifting dawn of another epoch with a clock spinning too fast
+        x.fillStyle = lin([[0, `hsl(${(t * 20) % 360},70%,38%)`], [.5, '#c9a8ff'], [1, `hsl(${(t * 20 + 160) % 360},70%,34%)`]]); x.fillRect(0, 0, w, h);
+        const kx = w * .52, ky = h * .5, KR = U * .32; x.strokeStyle = 'rgba(255,246,216,.85)'; x.lineWidth = 2; x.beginPath(); x.arc(kx, ky, KR, 0, 6.29); x.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; x.beginPath(); x.moveTo(kx + Math.cos(a) * KR * .86, ky + Math.sin(a) * KR * .86); x.lineTo(kx + Math.cos(a) * KR, ky + Math.sin(a) * KR); x.stroke(); }
+        [[t * 3.1, .8, 2.5], [t * .4, .55, 4]].forEach(([a, l, lw]) => { x.lineWidth = lw; x.beginPath(); x.moveTo(kx, ky); x.lineTo(kx + Math.cos(a) * KR * l, ky + Math.sin(a) * KR * l); x.stroke(); });
+        for (const p of pbgPts('rs', 26, 93)) { const yy = (p.y * h + t * 90 * (.5 + p.q)) % h; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(p.x * w, yy, 1.4, 10 + p.s * 18); }
+        x.restore();
+        const pul = .65 + .35 * Math.sin(t * 3); x.globalCompositeOperation = 'lighter'; x.lineJoin = 'round';
+        [[-2, `rgba(255,0,110,${.75 * pul})`, 5], [2, `rgba(0,220,255,${.75 * pul})`, 5], [0, '#ffffff', 1.6]].forEach(([dx, col, lw]) => { x.save(); x.translate(dx, 0); x.strokeStyle = col; x.lineWidth = lw; tear(); x.stroke(); x.restore(); });
+        for (let i = 2; i < N - 1; i += 3) { const [a, b] = Lp[i], [c, d] = Rp[i]; x.strokeStyle = `rgba(216,180,255,${.5 * pul})`; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.lineTo(a - U * .09, b + U * .03); x.moveTo(c, d); x.lineTo(c + U * .1, d - U * .04); x.stroke(); }
         x.globalCompositeOperation = 'source-over';
-        if (r() < .55) for (let i = 0; i < 4; i++) { const yy = r() * h, hh = 3 + r() * 10, off = (r() - .5) * 30; x.drawImage(x.canvas, 0, yy * (x.canvas.height / h), x.canvas.width, hh * (x.canvas.height / h), off, yy, w, hh); }
-        for (const p of pbgPts('rf', 18, 89)) { const a = (t * .5 + p.p) % 6.283, d = (p.q * .5 + .2) * U; x.fillStyle = p.s > .5 ? 'rgba(255,79,216,.7)' : 'rgba(34,230,255,.7)'; x.save(); x.translate(w * .55 + Math.cos(a) * d * 1.6, h * .5 + Math.sin(a) * d * .5); x.rotate(a); x.fillRect(-3, -3, 6, 6); x.restore(); } break; }
+        for (const p of pbgPts('rf2', 22, 89)) { const ph = (t * (.12 + p.q * .12) + p.p) % 1, i = Math.floor(p.y * N), [ox, oy] = C[i], dir = p.s > .5 ? 1 : -1, xx = ox + dir * ph * U * (.4 + p.x * .5), yy = oy + ph * ph * U * .55, sz = 3 + p.s * 7;
+          x.save(); x.translate(xx, yy); x.rotate(ph * 8 * dir + p.p * 6); x.globalAlpha = Math.min(1, (1 - ph) * 1.6);
+          x.fillStyle = lin([[0, '#f4f0ff'], [1, p.q > .5 ? '#ff8ae6' : '#7cf3ff']], -sz, -sz, sz, sz); x.beginPath(); x.moveTo(0, -sz); x.lineTo(sz * .8, sz * .5); x.lineTo(-sz * .6, sz * .7); x.closePath(); x.fill(); x.restore(); }
+        x.globalAlpha = 1;
+        const k = Math.floor(t * 7); let sd = k * 31 + 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        if (r() < .3) for (let i = 0; i < 3; i++) { const yy = r() * h, hh = 3 + r() * 8, off = (r() - .5) * 24; x.drawImage(x.canvas, 0, yy * (x.canvas.height / h), x.canvas.width, hh * (x.canvas.height / h), off, yy, w, hh); }
+        break; }
       case 'bg_creator': {
         x.fillStyle = lin([[0, '#120800'], [1, '#2a1400']]); x.fillRect(0, 0, w, h);
         x.font = '10px monospace'; const cols = Math.ceil(w / 11);
@@ -453,21 +472,31 @@
         x.font = `${Math.round(U * .7)}px "Russo One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = `rgba(34,230,255,${.18 * fl})`; x.fillText('β', w * .78 + 2, h * .52); x.fillStyle = `rgba(255,79,216,${.14 * fl})`; x.fillText('β', w * .78 - 2, h * .52);
         for (let yy = (t * 30) % 4; yy < h; yy += 4) { x.fillStyle = 'rgba(124,243,255,.05)'; x.fillRect(0, yy, w, 1); }
         const sy = (t * 60) % (h + 40) - 20; x.fillStyle = lin([[0, 'rgba(124,243,255,0)'], [.5, 'rgba(124,243,255,.25)'], [1, 'rgba(124,243,255,0)']], 0, sy - 20, 0, sy + 20); x.fillRect(0, sy - 20, w, 40); break; }
-      case 'bg_ps_const': {   // prestige ★18: a night sky, two constellations fade in and out
-        x.fillStyle = lin([[0, '#0a0f33'], [1, '#05061a']]); x.fillRect(0, 0, w, h);
-        glow(w * .3, h * .2, U * .9, 'rgba(40,60,160,.35)'); glow(w * .82, h * .9, U * .8, 'rgba(90,30,150,.35)'); stars(90, 61, .8);
-        const C = [[[.08, .7], [.2, .45], [.33, .55], [.45, .28], [.57, .4]], [[.64, .78], [.76, .6], [.88, .68], [.82, .3], [.94, .2]]];
-        C.forEach((pts, k) => { const a = .25 + .55 * Math.max(0, Math.sin(t * .45 + k * 2.1)); x.globalAlpha = a; x.strokeStyle = '#a8c4ff'; x.lineWidth = 1.2; x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px * w, py * h) : x.moveTo(px * w, py * h)); x.stroke();
-          x.globalAlpha = 1; pts.forEach(([px, py]) => glow(px * w, py * h, 7, `rgba(220,235,255,${.5 + a * .5})`)); });
-        x.globalAlpha = 1; break; }
-      case 'bg_ps_nova': {   // prestige ✦20: a star pulses in the centre, rings of light spread and fade
-        x.fillStyle = '#05030f'; x.fillRect(0, 0, w, h); const cx = w * .5, cy = h * .5, pu = .85 + .15 * Math.sin(t * 2.2);
-        glow(cx, cy, U * 1.1, 'rgba(120,40,200,.45)'); stars(70, 67, .9);
-        x.save(); x.translate(cx, cy); x.rotate(t * .05); x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); const g = x.createLinearGradient(0, 0, U * 1.2, 0); g.addColorStop(0, 'rgba(255,200,245,.32)'); g.addColorStop(1, 'rgba(255,200,245,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(U * 1.2, -U * .025); x.lineTo(U * 1.2, U * .025); x.closePath(); x.fill(); }
-        x.restore();
-        for (let k = 0; k < 3; k++) { const ph = (t * .22 + k / 3) % 1, r = U * (.1 + ph * 1.1); x.globalAlpha = (1 - ph) * .9; x.strokeStyle = k % 2 ? '#9ff0ff' : '#ff8ae6'; x.lineWidth = 2; x.shadowColor = '#ff4fd8'; x.shadowBlur = 10; x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.stroke(); }
-        x.shadowBlur = 0; x.globalAlpha = 1; glow(cx, cy, U * .32 * pu, 'rgba(255,138,230,.9)'); glow(cx, cy, U * .12 * pu, '#ffffff'); break; }
+      case 'bg_ps_const': {   // prestige ★18 (2.8): a milky band, four constellations draw themselves line by line, a meteor now and then
+        x.fillStyle = lin([[0, '#0a0f33'], [1, '#04051a']]); x.fillRect(0, 0, w, h);
+        x.save(); x.translate(w * .5, h * .5); x.rotate(-.42); x.scale(1, .22); x.globalCompositeOperation = 'lighter'; glow(0, 0, w * .62, 'rgba(90,110,220,.28)'); glow(0, 0, w * .3, 'rgba(200,170,255,.18)'); x.restore();
+        stars(130, 61, .8); stars(40, 62, 1.4, '#ffe6b0');
+        const C = [[[.06, .72], [.15, .52], [.27, .6], [.36, .38], [.46, .47], [.36, .38], [.3, .2]], [[.58, .82], [.66, .64], [.78, .7], [.86, .52], [.78, .7], [.9, .86]], [[.62, .18], [.72, .3], [.84, .22], [.95, .12]], [[.1, .14], [.2, .26], [.12, .36], [.22, .42]]];
+        x.globalCompositeOperation = 'lighter';
+        C.forEach((pts, k) => { const ph = (t * .09 + k * .25) % 1, drawn = Math.min(1, ph * 2.6) * (pts.length - 1), fade = ph > .8 ? 1 - (ph - .8) / .2 : 1;
+          x.globalAlpha = .85 * fade; x.strokeStyle = '#a8c4ff'; x.lineWidth = 1.3; x.shadowColor = '#7ea0ff'; x.shadowBlur = 6; x.beginPath(); x.moveTo(pts[0][0] * w, pts[0][1] * h);
+          for (let i = 1; i <= Math.ceil(drawn); i++) { const f = Math.min(1, drawn - (i - 1)), [ax, ay] = pts[i - 1], [bx, by] = pts[i]; x.lineTo((ax + (bx - ax) * f) * w, (ay + (by - ay) * f) * h); } x.stroke(); x.shadowBlur = 0;
+          pts.forEach(([px, py], i) => { const on = i <= drawn + .01; x.globalAlpha = 1; glow(px * w, py * h, on ? 9 + 3 * Math.sin(t * 4 + i) : 5, `rgba(220,235,255,${on ? .55 + .45 * fade : .35})`); }); });
+        const mp = (t * .23) % 1; if (mp < .25) { const u = mp / .25, sx = w * (.9 - u * .55), sy = h * (.05 + u * .3); x.globalAlpha = Math.sin(u * Math.PI); x.strokeStyle = lin([[0, 'rgba(255,255,255,0)'], [1, '#ffffff']], sx + w * .09, sy - h * .05, sx, sy, 0); x.lineWidth = 2; x.beginPath(); x.moveTo(sx + w * .09, sy - h * .05); x.lineTo(sx, sy); x.stroke(); glow(sx, sy, 6, '#ffffff'); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
+      case 'bg_ps_nova': {   // prestige ✦20 (2.8): a star swells, collapses and blows up — a shell of filaments, a shock ring, a glowing remnant (an 8 s cycle)
+        x.fillStyle = '#04020c'; x.fillRect(0, 0, w, h); stars(90, 67, .9); const cx = w * .55, cy = h * .5, ph = (t / 8) % 1;
+        x.globalCompositeOperation = 'lighter';
+        const rem = ph < .3 ? .35 : Math.min(1, .35 + (ph - .3) * 2); glow(cx - U * .2, cy - U * .1, U * .9 * rem, 'rgba(255,79,216,.22)'); glow(cx + U * .25, cy + U * .1, U * .8 * rem, 'rgba(34,200,255,.2)');
+        if (ph < .3) { const k = ph / .3, R = U * (.16 - k * .1), q = .7 + .3 * Math.sin(t * (6 + k * 30)); glow(cx, cy, R * 4 * q, 'rgba(255,170,90,.45)'); glow(cx, cy, R * 1.6, '#fff1c0'); glow(cx, cy, R * .7, '#ffffff'); }
+        else { const k = (ph - .3) / .7, e = 1 - (1 - k) ** 3, R = U * (.08 + e * 1.05);
+          if (k < .08) { x.globalAlpha = 1 - k / .08; x.fillStyle = '#fff8ec'; x.fillRect(0, 0, w, h); x.globalAlpha = 1; }
+          for (const p of pbgPts('nf', 70, 101)) { const a = p.p * 6.283, len = R * (.55 + p.q * .55), wob = Math.sin(t * 2 + p.s * 9) * .04; x.strokeStyle = `hsla(${p.s > .55 ? 320 + p.x * 40 : 185 + p.x * 30},100%,${62 + p.y * 18}%,${.55 * (1 - k * .6)})`; x.lineWidth = 1 + p.s * 2;
+            x.beginPath(); x.moveTo(cx + Math.cos(a) * len * .25, cy + Math.sin(a) * len * .25); x.quadraticCurveTo(cx + Math.cos(a + wob) * len * .7, cy + Math.sin(a + wob) * len * .7, cx + Math.cos(a + wob * 2) * len, cy + Math.sin(a + wob * 2) * len); x.stroke(); }
+          x.globalAlpha = 1 - k; x.strokeStyle = '#e8f6ff'; x.lineWidth = 3; x.shadowColor = '#7cf3ff'; x.shadowBlur = 14; x.beginPath(); x.ellipse(cx, cy, R * 1.12, R * 1.0, .3, 0, 6.29); x.stroke(); x.shadowBlur = 0;
+          for (const p of pbgPts('ne', 40, 103)) { const a = p.p * 6.283, d = R * (.9 + p.q * .4); x.globalAlpha = (1 - k) * .9; x.fillStyle = p.s > .5 ? '#ffd23f' : '#ff8ae6'; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); }
+          x.globalAlpha = 1; glow(cx, cy, U * (.22 - k * .12), 'rgba(255,255,255,.9)'); glow(cx, cy, U * .05, '#9ff0ff'); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
       case 'bg_ps_gal': {   // prestige ✦25: a galaxy band slowly turns among the stars
         x.fillStyle = lin([[0, '#0b0420'], [1, '#03020a']]); x.fillRect(0, 0, w, h); stars(110, 71, .7);
         x.save(); x.translate(w * .55, h * .5); x.rotate(-.35 + Math.sin(t * .08) * .05); x.scale(1, .32); x.globalCompositeOperation = 'lighter';
@@ -917,12 +946,12 @@
   }
   // a full card: animated background + avatar, nickname, title, league, level and three numbers
   // ===== 1.7.0: avatar frames — every frame has its own ornament (SVG, drawn around the avatar; 50 units = the avatar's radius) =====
-  const FRAME_STYLE = { fr_cyan: 'line', fr_glow: 'dots', fr_lv20: 'tech', fr_calendar: 'segments', fr_fire: 'flame', fr_lg3: 'shield', fr_sh1: 'petal', fr_sh2: 'petal',
-    fr_cq1: 'shards', fr_cq2: 'shards', fr_cq3: 'shards', fr_cq4: 'shards', fr_q1: 'stars', fr_q2: 'stars', fr_arsenal: 'gear', fr_finish: 'checker', fr_dark: 'thorns',
+  const FRAME_STYLE = { fr_cyan: 'line', fr_glow: 'glowrun', fr_shoulder: 'halves', fr_tempered: 'forge', fr_lv20: 'tech', fr_calendar: 'segments', fr_fire: 'flame', fr_lg3: 'shield', fr_sh1: 'petal', fr_sh2: 'petal',
+    fr_cq1: 'glitch', fr_cq2: 'shards', fr_cq3: 'shards', fr_cq4: 'shards', fr_q1: 'stars', fr_q2: 'stars', fr_arsenal: 'gear', fr_finish: 'checker', fr_dark: 'thorns',
     fr_ps_orbit: 'psorbit', fr_rainbow: 'prism', fr_lg4: 'crystal', fr_lg5: 'crown', fr_cvet: 'void', fr_sing: 'orbit', fr_lv40: 'star', fr_legend: 'laurel', fr_star: 'starburst',
     fr_platinum: 'ornate', fr_modes: 'medal', fr_master: 'wings', fr_xarsenal: 'horizon', fr_beta: 'holo', fr_creator: 'creatorA', fr_vet: 'pulse', fr_bday2026: 'bday',
     fr_cr_dial: 'crdial', fr_cr_roman: 'crroman', fr_cr_pend: 'crpend', fr_cr_gyro: 'crgyro', fr_cr_tourb: 'crtourb' };
-  const FRAME_GLYPH = { flame: '♨', shield: '◆', petal: '✿', shards: '◈', stars: '✦', gear: '⚙', checker: '⚑', thorns: '✶', prism: '✧', crystal: '◆', crown: '♛', void: '◉', orbit: '◌',
+  const FRAME_GLYPH = { glitch: '◈', halves: '⚭', forge: '♨', flame: '♨', shield: '◆', petal: '✿', shards: '◈', stars: '✦', gear: '⚙', checker: '⚑', thorns: '✶', prism: '✧', crystal: '◆', crown: '♛', void: '◉', orbit: '◌',
     star: '✦', laurel: '❦', starburst: '✺', ornate: '❖', medal: '✪', wings: '❮❯', horizon: '◎', holo: 'β', creator: '♛', creatorA: '♛', pulse: '✚', bday: '✦', crdial: '◷', crroman: 'Ⅻ', crpend: '⧖', crgyro: '⊛', crtourb: '⚙' };
   let foUid = 0;
   function frameOrnSVG(d) {
@@ -939,6 +968,21 @@
     const n = (k, f) => Array.from({ length: k }, (_, i) => f(i, i * 360 / k)).join('');
     let o = '';
     switch (st) {
+      // 2.8 (the cosmetics review)
+      case 'glowrun': o = ring(52, 2.4) + n(24, (i, g) => { const [x, y] = P(57, g); return `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 2}" fill="${i % 2 ? a : b}">${blink(2.4, (i * .1).toFixed(1))}</circle>`; })
+        + spin(2.6, arc(52, 0, 46, 8, '#fff', .28) + arc(52, 12, 46, 3.4, '#fff', .95) + at(46, 52, star4(4, '#fff'), false)); break;   // a highlight runs round the ring
+      case 'glitch': { const jit = (vals, dur, inner) => `<g>${inner}<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}s" calcMode="discrete" repeatCount="indefinite"/></g>`;
+        o = ring(51, 1.2, a, .6) + jit('0,0;0,0;0,0;3,-2;0,0;0,0;-2.5,1.5;0,0', 1.9, spin(16, n(7, (i, g) => arc(56 + (i % 2) * 2.5, g, g + 28 + (i % 3) * 7, 3, i % 2 ? a : b))))
+          + jit('0,0;0,0;-3,0;0,0;0,0;2,2;0,0', 2.3, spin(11, n(5, (i, g) => arc(61, g + 20, g + 34, 1.6, b, .7)), true))
+          + `<g opacity="0">${ring(56, 2.6, '#ff2d55', .8)}<animate attributeName="opacity" values="0;0;.9;0;0;0;.7;0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0,0;0,0;-4,1;0,0;0,0;0,0;4,-1;0,0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/></g>`
+          + `<g opacity="0">${ring(56, 2.6, '#22e6ff', .8)}<animate attributeName="opacity" values="0;0;.9;0;0;0;.7;0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0,0;0,0;4,-1;0,0;0,0;0,0;-4,1;0,0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/></g>`; break; }   // pieces jerk and split into red / cyan
+      case 'halves': { const sw = (dir, inner) => `<g>${inner}<animateTransform attributeName="transform" type="rotate" values="${-6 * dir};${6 * dir};${-6 * dir}" dur="3.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>`;
+        const half = (c, d0, r) => arc(r, d0, d0 + 200, 5.4, c) + at(d0, r, `<circle r="4" fill="${c}" stroke="#fff" stroke-width="1"/>`, false) + at(d0 + 200, r, `<circle r="4" fill="${c}" stroke="#fff" stroke-width="1"/>`, false);
+        o = sw(1, half(a, -100, 52.5)) + sw(-1, half(b, 80, 56.5)) + sw(1, arc(52.5, -30, 20, 5.4, a)) + ring(49, .8, '#fff', .4); break; }   // two linked halves in the two colours, rocking against each other
+      case 'forge': o = `<linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d00"><animate attributeName="stop-color" values="#ff3d00;#ffb020;#ff3d00" dur="2.2s" repeatCount="indefinite"/></stop><stop offset=".5" stop-color="#fff2b0"><animate attributeName="stop-color" values="#fff2b0;#ff8a1a;#fff2b0" dur="2.2s" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#ff5a00"/></linearGradient>`
+        + `<circle r="54" fill="none" stroke="#ff6a00" stroke-width="12" opacity=".22">${blink(1.6, 0, '.12;.34;.12')}</circle>` + ring(54, 6, `url(#${id}t)`)
+        + n(13, (i, g) => arc(54 + ((i * 7) % 3 - 1) * 1.6, g + (i * 11) % 17, g + (i * 11) % 17 + 5 + (i % 3) * 3, 1.6, '#3a1206', .65))
+        + n(9, (i, g) => { const [x0, y0] = P(57, g + 13), [x1, y1] = P(72, g + 13 + (i % 2 ? 9 : -9)); return `<circle r="${i % 3 ? 1.1 : 1.6}" fill="${i % 2 ? '#ffd23f' : '#fff3c0'}" opacity="0"><animate attributeName="cx" values="${x0};${x1}" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="cy" values="${y0};${y1}" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/></circle>`; }); break;   // red-hot metal: scale on the ring, sparks fly off
       case 'line': o = ring(52, 2.6) + ring(57, 1, a, .35) + n(4, (i, g) => at(g, 55, `<path d="M0,-3 L0,3" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`)); break;
       case 'dots': o = ring(52, 2.4) + n(24, (i, g) => { const [x, y] = P(57, g); return `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 2}" fill="${i % 2 ? a : b}">${blink(2.4, (i * .1).toFixed(1))}</circle>`; }); break;
       case 'tech': o = ring(51, 1.2, a, .7) + spin(24, n(6, (i, g) => arc(56, g + 4, g + 46, 3.2))) + n(36, (i, g) => at(g, 52.5, `<path d="M0,0 L0,${i % 3 ? -1.6 : -3.4}" stroke="${b}" stroke-width=".9"/>`)); break;
@@ -1138,7 +1182,7 @@
     renderDecorTop();
     // 2.7: tabs with logos and «есть / всего»; a filter «Все / Есть / Нет»
     const pdCount = k => { if (k === 'shelf') return [(pdDraft.shelf || []).length, 3];
-      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || !b.promo).map(b => b.id)
+      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !b.old && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || !b.promo).map(b => b.id)
         : DECOR.filter(d => d.kind === k && ((!d.promo && !d.old) || save.decor.includes(d.id))).map(d => d.id);
       return [all.filter(id => pdOwned(k, id)).length, all.length]; };
     $('pdTabs').innerHTML = PD_TABS.map(([k, n]) => { const [h, a] = pdCount(k); return `<button class="tab gtab" role="tab" data-pd="${k}" aria-selected="${pdTab === k}" style="--hc:${HUB_ICON['p_' + k][0]}">${hubLogoSVG('p_' + k, 26).replace('class="hub-logo"', 'class="tab-ico"')}<span><b>${n}</b><small>${h}/${a}</small></span></button>`; }).join('');
@@ -1149,7 +1193,7 @@
       return `<div class="pd-cell"><button class="pd-it${own ? '' : ' lock'}" data-pk="${k}" data-pid="${id || ''}" aria-pressed="${(pdDraft[k] || '') === (id || '')}">${body}<b>${escHtml(name)}</b>${rar ? `<span class="rr" style="color:${RARITY[rar].color}">${RARITY[rar].name}</span>` : ''}${own ? tag(k, id) : `<small>${escHtml(pdSrc(k, id))}</small>`}</button>${id ? `<button type="button" class="pd-eye" data-peye="${k}" data-pid="${id}" aria-label="Посмотреть: ${escHtml(name)}" title="Посмотреть">👁</button>` : ''}</div>`; };
     const order = arr => arr.filter(x => pdFlt === 'all' || (pdFlt === 'own') === pdOwned(pdTab, x.id)).sort((a, b) => (pdOwned(pdTab, b.id) - pdOwned(pdTab, a.id)) || (RAR_ORDER[a.rar] - RAR_ORDER[b.rar]));
     let html = '';
-    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
+    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !b.old && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
     else if (pdTab === 'frame') html = item('frame', '', pcAvatar({ ...pdDraft, frame: '', badge: '' }, 58), 'Без рамки') +
       order(DECOR.filter(d => d.kind === 'frame' && ((!d.promo && !CR_RETIRED.has(d.id)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('frame', d.id, pcAvatar({ ...pdDraft, frame: d.id, badge: '' }, 46), d.name, d.rar)).join('');
     else if (pdTab === 'title') html = item('title', '', '<span class="pd-tt">—</span>', 'Без титула') +

@@ -233,6 +233,7 @@
   save.abil.xa = save.abil.xa || []; save.abil.looks = save.abil.looks || []; save.abil.lookOn = save.abil.lookOn || {};
   save.chaosTop = save.chaosTop || 0;
   save.pc = save.pc || { bg: 'bg_base', badge: '' };
+  for (const a of ACH) if (a.title && (save.ach || []).includes(a.id) && !(save.decor || []).includes(a.title)) (save.decor = save.decor || []).push(a.title);   // 2.8: lines that got a new title give it to those who already finished them
   ensureChaosSkin(save.chaos.id);
   let chaosNotice = '';
   if (!chaosStarted) save.chaos = { id: 1, pts: 0 };

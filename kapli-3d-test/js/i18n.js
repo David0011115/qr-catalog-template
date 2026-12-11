@@ -32,9 +32,11 @@
       if (parts.length < 2) { ex[nk] = d[k]; continue; }
       ex[nk] = d[k];
       var ids = [], re = '^' + parts.map(function (q) { if (/^\{\d+\}$/.test(q)) { ids.push(+q.slice(1, -1)); return '([\\s\\S]*?)'; } return esc(q); }).join('') + '$';
-      var it = { re: new RegExp(re), ids: ids, to: d[k] }, h = parts[0], t = parts[parts.length - 1];
+      var it = { re: new RegExp(re), ids: ids, to: d[k], w: nk.replace(/\{\d+\}/g, '').length }, h = parts[0], t = parts[parts.length - 1];
       var key = h.length >= 2 ? 'h' + h.slice(0, 2) : t.length >= 2 ? 't' + t.slice(-2) : null;
       if (key) (bk[key] = bk[key] || []).push(it); else wild.push(it); }
+    var byW = function (a, b) { return b.w - a.w; };   // the most specific line (more fixed words) wins
+    for (var q in bk) bk[q].sort(byW); wild.sort(byW);
     IX = { ex: ex, bk: bk, wild: wild };
   };
   var CYR = /[А-Яа-яЁё]/;
@@ -42,10 +44,11 @@
     if (!IX) index(); var k = norm(s); if (!k || !CYR.test(k)) return null;
     if (IX.ex[k] != null) return IX.ex[k];
     var lists = [IX.bk['h' + k.slice(0, 2)], IX.bk['t' + k.slice(-2)], IX.wild];
+    var it = null, m = null;   // the first hit of each sorted list; the one with more fixed words wins
     for (var i = 0; i < lists.length; i++) { var l = lists[i]; if (!l) continue;
-      for (var j = 0; j < l.length; j++) { var m = k.match(l[j].re); if (!m) continue; var it = l[j];
-        return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; return (depth < 2 && CYR.test(v) && look(v, depth + 1)) || v; }); } }
-    return null;
+      for (var j = 0; j < l.length; j++) { if (it && l[j].w <= it.w) break; var r = k.match(l[j].re); if (r) { it = l[j]; m = r; break; } } }
+    if (!it) return null;
+    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; return (depth < 2 && CYR.test(v) && look(v, depth + 1)) || v; });
   };
   window.kapliLook = function (s) { return L === 'ru' ? null : look(s, 0); };
   var fill = function (s, p) { return p ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in p ? p[k] : m; }) : s; };

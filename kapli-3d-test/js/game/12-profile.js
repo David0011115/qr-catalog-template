@@ -981,7 +981,18 @@
     const glow = (gx, gy, r, col, a = 1) => { const g = x.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2); x.globalAlpha = 1; };
     const stars = (n, seed, col = '#ffffff') => { for (const p of pbgPts('pc' + seed, n, seed)) { x.globalAlpha = .2 + .7 * Math.abs(Math.sin(t * (.5 + p.q) + p.p)); x.fillStyle = col; const r = U * (p.s < .9 ? .005 : .01); x.fillRect(p.x * w, p.y * h * .7, r, r); } x.globalAlpha = 1; };
     const petals = (n, seed, cols) => { for (const p of pbgPts('pp' + seed, n, seed)) { const k = (p.p / 6.28 + t * (.05 + p.q * .05)) % 1, px = ((p.x + k * .35) % 1) * w + Math.sin(t + p.p) * U * .04, py = k * h, r = U * (.011 + p.s * .01);
-      x.save(); x.translate(px, py); x.rotate(t * (1 + p.q) + p.p); x.scale(1, Math.abs(Math.sin(t * 2 + p.p)) * .7 + .3); x.fillStyle = cols[(p.s * cols.length) | 0]; x.globalAlpha = .85; x.beginPath(); x.ellipse(0, 0, r * 1.6, r, 0, 0, 7); x.fill(); x.restore(); } x.globalAlpha = 1; };
+      x.save(); x.translate(px, py); x.rotate(t * (1 + p.q) + p.p); x.scale(1, Math.abs(Math.sin(t * 2 + p.p)) * .7 + .3); x.globalAlpha = .9; petal(0, 0, r * 1.7, 0, cols[(p.s * cols.length) | 0]); x.restore(); } x.globalAlpha = 1; };
+    // a sakura petal: rounded, with a notch at the tip, darker toward the base
+    function petal(px, py, r, rot, col) { x.save(); x.translate(px, py); x.rotate(rot); const g = x.createLinearGradient(0, 0, r, 0); g.addColorStop(0, '#d9507e'); g.addColorStop(.35, col); g.addColorStop(1, '#fff4f8'); x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(r * .3, -r * .5, r * .95, -r * .55, r, -r * .12); x.lineTo(r * .86, 0); x.lineTo(r, r * .12); x.bezierCurveTo(r * .95, r * .55, r * .3, r * .5, 0, 0); x.fill(); x.restore(); }
+    // a blossom: five petals around a dark-pink heart with stamens
+    function blossom(px, py, r, rot, col, a) { x.globalAlpha = a; for (let i = 0; i < 5; i++) petal(px, py, r, rot + i * 1.2566, col); x.fillStyle = '#b8285a'; x.beginPath(); x.arc(px, py, r * .22, 0, 7); x.fill();
+      x.strokeStyle = '#ffe08a'; x.lineWidth = Math.max(1, r * .05); for (let i = 0; i < 6; i++) { const a2 = rot + i * 1.05; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * r * .42, py + Math.sin(a2) * r * .42); x.stroke(); } x.globalAlpha = 1; }
+    // a branch: a tapering, slightly crooked limb with twigs; blossoms in clusters along it (far = small, pale, soft)
+    function branch(x0, y0, x1, y1, bend, wd, seed, far) { const pts = []; for (let i = 0; i <= 12; i++) { const k = i / 12, j = Math.sin(k * 9 + seed) * wd * .4; pts.push([x0 + (x1 - x0) * k + bend[0] * Math.sin(k * Math.PI) + j, y0 + (y1 - y0) * k + bend[1] * Math.sin(k * Math.PI) + j * .5, wd * (1 - k * .8)]); }
+      x.strokeStyle = far ? '#3a1828' : '#1c0a10'; x.lineCap = 'round'; for (let i = 0; i < 12; i++) { x.lineWidth = pts[i][2]; x.beginPath(); x.moveTo(pts[i][0], pts[i][1]); x.lineTo(pts[i + 1][0], pts[i + 1][1]); x.stroke(); }
+      const tw = []; for (const p of pbgPts('pctw' + seed, 6, seed)) { const a = pts[2 + ((p.x * 9) | 0)], l = U * (.06 + p.s * .08), an = (p.q - .5) * 2.4 + Math.atan2(y1 - y0, x1 - x0); x.lineWidth = a[2] * .45; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(a[0] + Math.cos(an) * l, a[1] + Math.sin(an) * l); x.stroke(); tw.push([a[0] + Math.cos(an) * l, a[1] + Math.sin(an) * l]); }
+      [...pts.slice(3).filter((_, i) => i % 2 === 0), ...tw].forEach(([bx, by], ci) => { for (const p of pbgPts('pcfl' + seed + '_' + ci, 5, seed + ci * 7)) { const r = U * (far ? .016 : .028) * (.7 + p.s * .5); blossom(bx + (p.x - .5) * U * .08, by + (p.y - .5) * U * .07, r, p.p, p.q > .5 ? '#ffc2da' : '#ff9cc4', far ? .5 : .95); } }); }
     const torii = (tx, base, tw, th, fill, edge) => { x.fillStyle = fill; x.fillRect(tx - tw * .38, base - th, tw * .08, th); x.fillRect(tx + tw * .3, base - th, tw * .08, th);
       x.beginPath(); x.moveTo(tx - tw * .58, base - th - U * .02); x.quadraticCurveTo(tx, base - th + U * .03, tx + tw * .58, base - th - U * .02); x.lineTo(tx + tw * .52, base - th + U * .035); x.quadraticCurveTo(tx, base - th + U * .07, tx - tw * .52, base - th + U * .035); x.fill();
       x.fillRect(tx - tw * .46, base - th * .78, tw * .92, U * .03); if (edge) { x.shadowColor = edge; x.shadowBlur = U * .05; x.strokeStyle = edge; x.lineWidth = U * .008; x.beginPath(); x.moveTo(tx - tw * .58, base - th - U * .02); x.quadraticCurveTo(tx, base - th + U * .03, tx + tw * .58, base - th - U * .02); x.stroke(); x.shadowBlur = 0; } };
@@ -1037,8 +1048,12 @@
         torii(cx, h * .84, U * .9, U * .62, '#c8182e', '#ff6a8a');
         x.fillStyle = '#0a0408'; x.beginPath(); x.moveTo(0, h * .84); x.lineTo(w, h * .84); x.lineTo(w, h); x.lineTo(0, h); x.fill();
         x.fillStyle = '#1a0c14'; x.beginPath(); x.moveTo(cx - U * .1, h * .84); x.lineTo(cx + U * .1, h * .84); x.lineTo(cx + U * .3, h); x.lineTo(cx - U * .3, h); x.fill();   // the stone path
-        x.strokeStyle = '#120408'; x.lineCap = 'round'; [[0, .06, .22, .14, .4, .08, .03], [w, .1, -.2, .2, -.42, .12, .028]].forEach(([sx0, sy, c1, c2, ex, ey, lw]) => { x.lineWidth = U * lw; x.beginPath(); x.moveTo(sx0, sy * h); x.quadraticCurveTo(sx0 + c1 * w, c2 * h, sx0 + ex * w, ey * h); x.stroke();
-          for (const p of pbgPts('pcbl' + sx0, 22, 31 + (sx0 ? 1 : 0))) { const k = p.q, u = 1 - k, bx = u * u * sx0 + 2 * u * k * (sx0 + c1 * w) + k * k * (sx0 + ex * w), by = u * u * sy * h + 2 * u * k * c2 * h + k * k * ey * h; x.fillStyle = p.s < .5 ? '#ff9ccc' : '#ffd0e6'; x.beginPath(); x.arc(bx + (p.x - .5) * U * .07, by + (p.y - .5) * U * .06, U * (.012 + p.s * .012), 0, 7); x.fill(); } });
+        const PC = premCardBg.cache || (premCardBg.cache = {}), key = 'sakura' + w + 'x' + h;   // the branches don't move: drawn once per size, then copied
+        if (!PC[key]) { const oc = document.createElement('canvas'); oc.width = w; oc.height = h; const keep = x; x = oc.getContext('2d');
+          branch(w * .55, -U * .02, w * .95, h * .2, [0, U * .05], U * .02, 41, 1); branch(w * .1, -U * .03, w * .42, h * .14, [0, U * .06], U * .018, 43, 1);   // far branches, pale and small
+          branch(-U * .05, h * .1, w * .42, h * .2, [U * .02, -U * .08], U * .05, 31, 0); branch(w + U * .05, h * .06, w * .62, h * .3, [-U * .02, -U * .06], U * .045, 33, 0);   // near branches in full bloom
+          x = keep; PC[key] = oc; }
+        x.drawImage(PC[key], 0, 0);
         petals(26, 37, ['#ffb3d6', '#ffd0e6', '#ff8ab8']);
         glow(cx, h * .52, U * .3, 'rgba(10,3,10,.55)');
         break; }

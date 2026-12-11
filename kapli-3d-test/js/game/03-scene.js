@@ -1187,102 +1187,166 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     const g = x.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, '#ff3d5e'); g.addColorStop(1, '#a8102e'); x.fillStyle = g; x.fillRect(0, 0, 128, 80); x.strokeStyle = '#ffd23f'; x.lineWidth = 5; x.strokeRect(3, 3, 122, 74);
     x.save(); x.translate(64, 40); x.fillStyle = '#ffd23f'; [-1, 1].forEach(s => { x.save(); x.rotate(s * .75); x.fillRect(-3, -28, 6, 44); x.fillRect(-11, 12, 22, 5); x.beginPath(); x.moveTo(-3, -28); x.lineTo(0, -34); x.lineTo(3, -28); x.fill(); x.restore(); });
     x.beginPath(); x.arc(0, 0, 9, 0, 6.29); x.fillStyle = '#fff3c0'; x.fill(); x.restore(); return (bannerTexC = new THREE.CanvasTexture(cv)); }
-  // 2.8 premium «они» line, 2nd pass: SCULPTED masks. The mask is the drop's face: a shell over the front, pushed out by a relief
-  // (brow ridges, sockets, cheekbones, nose, lips, an open mouth), painted from the same relief (ambient shading, lacquer, gold rim,
-  // craquelure, pores). Eyes, teeth, horns, hair, cords are separate 3D parts placed on the relief.
-  const ONI_R = 1.035, ONI_PH0 = Math.PI * .5 - Math.PI * .46, ONI_PHL = Math.PI * .92, ONI_TH0 = Math.PI * .1, ONI_THL = Math.PI * .62;
-  const oG = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
-  const oSm = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
-  const oHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const oNoise = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-    const a = oHash(ix, iy), b = oHash(ix + 1, iy), c = oHash(ix, iy + 1), d = oHash(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
-  const ONI_K = {   // mouth: centre y, half-width, half-height, upturn of the corners; nose size; brow slant (+ = angry, inner ends low)
-    samurai: { my: -.6, mw: .4, mh: .1, up: .15, nose: .8, brow: .4, rim: 1, wr: 0, base: [.70, .07, .12], base2: [.30, .02, .05], mouthC: [.10, .01, .02], browC: [.05, .02, .03] },
-    aka: { my: -.55, mw: .5, mh: .3, up: .05, nose: 1.35, brow: .5, rim: 0, wr: 1, base: [.86, .22, .13], base2: [.45, .06, .04], mouthC: [.30, .03, .02], browC: [.08, .02, .02] },
-    ao: { my: -.57, mw: .62, mh: .16, up: .42, nose: 1.1, brow: .55, rim: 0, wr: 1, base: [.22, .46, .86], base2: [.06, .14, .40], mouthC: [.04, .03, .10], browC: [.04, .06, .16] },
-    hannya: { my: -.56, mw: .8, mh: .22, up: .55, nose: .7, brow: -.25, rim: .6, wr: 0, base: [.95, .92, .85], base2: [.70, .64, .56], mouthC: [.20, .02, .04], browC: [.04, .03, .04] },
-  };
-  // relief at mask coords x∈[-1,1] (left→right), y∈[-1,1] (bottom→top): h — outward height; m — inside the mouth; s — eye socket; b — brow; e — distance to the edge
-  function oniRelief(kind, x, y) {
-    const K = ONI_K[kind], ax = Math.abs(x);
-    const ov = (x / .93) ** 2 + ((y + .02) / (y > 0 ? 1.0 : .97)) ** 2, e = 1 - ov, inF = oSm(0, K.rim ? .1 : .75, e);   // a mask has a crisp edge; a demon's own face grows out of the drop
-    let h = 0;
-    const s = oG(ax, y, .36, .13, .18, .115); h -= .1 * s;   // sockets
-    const bY = .27 + (ax - .3) * K.brow, b = Math.exp(-(((y - bY) / .075) ** 2)) * oG(ax, 0, .38, 0, .3, 1) * oSm(.03, .12, ax); h += (kind === 'hannya' ? .05 : .11) * b;   // brow ridges
-    h += .07 * oG(x, y, 0, .02, .075, .2) * K.nose + .1 * oG(x, y, 0, -.26, .13, .085) * K.nose + .05 * oG(ax, y, .13, -.3, .07, .06) * K.nose - .06 * oG(ax, y, .085, -.33, .035, .025);   // nose: bridge, tip, wings, nostrils
-    h += kind === 'hannya' ? .08 * oG(ax, y, .5, .02, .15, .11) - .06 * oG(ax, y, .47, -.3, .14, .12) + .05 * oG(ax, y, .36, .74, .11, .09) : .06 * oG(ax, y, .55, -.17, .2, .17);   // cheekbones (hannya: hollow cheeks, horn bumps)
-    if (K.wr) h += .016 * Math.sin(y * 46) * oG(x, y, 0, .62, .42, .13) + .02 * Math.sin(x * 70) * oG(x, y, 0, .34, .07, .1);   // forehead wrinkles, frown folds
-    if (kind === 'samurai') { const mY = -.36 - .5 * ax * ax; h += .055 * Math.exp(-(((y - mY) / .045) ** 2)) * oG(ax, 0, .2, 0, .24, 1) * oSm(.02, .08, ax); h += .04 * oG(x, y, 0, -.86, .22, .06); }   // carved moustache, chin
-    const yy = y - (K.my + K.up * x * x), hh = K.mh * (1 - .55 * (x / K.mw) ** 2), r = Math.sqrt((x / K.mw) ** 2 + (yy / Math.max(.03, hh)) ** 2);
-    const m = 1 - oSm(.82, 1, r); h += .03 * Math.exp(-(((r - 1.06) / .14) ** 2)) * (1 - m) - .15 * m * (.5 + .5 * oSm(.85, .2, r));   // thin lips; the open mouth, deepest in the middle
-    if (K.rim) h += .035 * K.rim * Math.exp(-((e / .035) ** 2));
-    return { h: (h + .16) * inF - (K.rim ? 0 : .05 * (1 - inF)), m: m * inF, s, b, e, r };   // +.16: the whole mask stands proud of the drop, so its sockets and mouth never sink into the body
-  }
-  // the point on the sculpted shell (in the face group's space) at mask coords, lifted by `off`
-  function oniPt(kind, x, y, off) { const u = x / 2 + .5, v = y / 2 + .5, ph = ONI_PH0 + u * ONI_PHL, th = ONI_TH0 + (1 - v) * ONI_THL, rr = ONI_R + oniRelief(kind, x, y).h + (off || 0);
-    return new THREE.Vector3(-rr * Math.cos(ph) * Math.sin(th), rr * Math.cos(th), rr * Math.sin(ph) * Math.sin(th)); }
-  const oBasic = c => new THREE.MeshBasicMaterial({ color: c });
-  const oniTexC = {};
-  function oniTex(kind) {
-    if (oniTexC[kind]) return oniTexC[kind];
-    const K = ONI_K[kind], N = 320, cv = document.createElement('canvas'), gv = document.createElement('canvas'); cv.width = gv.width = N; cv.height = gv.height = N;
-    const x = cv.getContext('2d'), g = gv.getContext('2d'), id = x.createImageData(N, N), gd = g.createImageData(N, N), d = id.data, q = gd.data;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const mx = (i + .5) / N * 2 - 1, my = 1 - (j + .5) / N * 2, R = oniRelief(kind, mx, my), k = (j * N + i) * 4;
-      if (R.e < 0) { d[k + 3] = 0; q[k + 3] = 255; continue; }
-      let c = K.base.map((v, n) => v + (K.base2[n] - v) * Math.min(1, Math.max(0, .5 - R.h * 3 + (oNoise(mx * 6, my * 6) - .5) * .3)));
-      const n1 = oNoise(mx * 40, my * 40), n2 = oNoise(mx * 90 + 7, my * 90);
-      if (kind === 'samurai') c = c.map(v => v * (.92 + .16 * oNoise(mx * 3, my * 60)));   // lacquer brush streaks
-      if (kind === 'aka' || kind === 'ao') c = c.map(v => v * (n2 > .78 ? .82 : 1) * (.94 + .1 * n1));   // pores
-      if (kind === 'hannya') { const cr = Math.abs(oNoise(mx * 14, my * 14) - .5) < .018 || Math.abs(oNoise(mx * 22 + 3, my * 22) - .5) < .012; if (cr) c = c.map(v => v * .62); }   // aged craquelure
-      if (R.b > .45 && kind !== 'hannya') c = K.browC.slice();
-      if (kind === 'samurai' && my < -.2 && my > -.7 && Math.abs(my - (-.36 - .5 * mx * mx)) < .05 && Math.abs(mx) > .04 && Math.abs(mx) < .45) c = K.browC.slice();   // the moustache
-      if (kind === 'hannya') { if (oG(Math.abs(mx), my, .3, .6, .13, .05) > .5) c = K.browC.slice(); const lip = Math.abs(R.r - 1.04) < .07 && R.m < .5; if (lip) c = [.62, .05, .1]; if (R.s > .32 && R.s < .45) c = c.map((v, n) => v * .55 + [.5, .05, .1][n] * .45);
-        const blush = oG(Math.abs(mx), my, .5, -.12, .16, .12) * .35; c = c.map((v, n) => v * (1 - blush) + [.95, .45, .55][n] * blush); }
-      if (R.s > .55) c = c.map(v => v * .35);
-      const ao = Math.min(1.25, Math.max(.4, .82 + R.h * 3.2)); c = c.map(v => v * ao);
-      if (R.m > .5) { c = K.mouthC.map(v => v * (.5 + .5 * Math.min(1, R.r))); if (kind === 'aka' && my < K.my - .1 && R.r < .8) c = [.55, .08, .1]; }   // a tongue at the bottom of the roar
-      if (K.rim && R.e < .045) c = kind === 'samurai' ? [.85, .63, .12] : [.55, .05, .1];   // gold rim / red-lacquered edge
-      d[k] = Math.min(255, c[0] * 255); d[k + 1] = Math.min(255, c[1] * 255); d[k + 2] = Math.min(255, c[2] * 255); d[k + 3] = 255;
-      const deep = Math.max(0, 1 - R.r * 1.25), gl = R.m > .5 ? (kind === 'aka' ? [.9, .3, .02] : kind === 'ao' ? [.1, .45, .8] : kind === 'samurai' ? [.6, .02, .08] : [.3, .02, .04]).map(v => v * deep * deep) : [0, 0, 0];   // only the throat glows
-      q[k] = gl[0] * 255; q[k + 1] = gl[1] * 255; q[k + 2] = gl[2] * 255; q[k + 3] = 255;
+  // 2.8 premium «они»: PAINTED masks. The face is drawn as an illustration (ink lines, lacquer gradients, painted light and shadow)
+  // on a thin decal over the front of the drop: the drop stays perfectly round. Horns, hair and props stay 3D.
+  // Canvas = the face seen straight on: mask coords x,y ∈ [-1,1] cover the drop's front disc.
+  const ONI_PN = 1024;
+  function oniPaint(kind) {
+    const N = ONI_PN, S = N / 2, cv = document.createElement('canvas'), gv = document.createElement('canvas'); cv.width = cv.height = gv.width = gv.height = N;
+    const x = cv.getContext('2d'), g = gv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+    const X = v => S + v * S, Y = v => S - v * S, L = v => v * S;
+    const path = (c, pts, close) => { c.beginPath(); pts.forEach((p, i) => { if (i === 0) c.moveTo(X(p[0]), Y(p[1])); else if (p.length === 2) c.lineTo(X(p[0]), Y(p[1])); else if (p.length === 4) c.quadraticCurveTo(X(p[0]), Y(p[1]), X(p[2]), Y(p[3])); else c.bezierCurveTo(X(p[0]), Y(p[1]), X(p[2]), Y(p[3]), X(p[4]), Y(p[5])); }); if (close) c.closePath(); };
+    const blob = (c, bx, by, rx, ry, col, a, op) => { c.save(); c.globalCompositeOperation = op || 'source-over'; c.globalAlpha = a; c.translate(X(bx), Y(by)); c.scale(1, ry / rx); const gr = c.createRadialGradient(0, 0, 0, 0, 0, L(rx)); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/rgba?\(([^,]+),([^,]+),([^,)]+).*$/, 'rgba($1,$2,$3,0)').replace(/^#.*/, 'rgba(255,255,255,0)')); c.fillStyle = gr; c.fillRect(-L(rx), -L(rx), L(rx) * 2, L(rx) * 2); c.restore(); };
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // hair strokes along a curve f(t)→[x,y]: each a tapered ink stroke leaning by `lean` (radians from the curve's normal), length jittered
+    const hair = (c, f, n, len, wd, col, lean, a) => { c.save(); c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < n; i++) { const t = rnd(), [px, py] = f(t), [qx, qy] = f(Math.min(1, t + .01)), ang = Math.atan2(qy - py, qx - px) + Math.PI / 2 + (lean || 0) + (rnd() - .5) * .5, l = len * (.6 + rnd() * .6), ox = (rnd() - .5) * .03, oy = (rnd() - .5) * .03;
+      c.globalAlpha = (a || 1) * (.55 + rnd() * .45); c.lineWidth = L(wd) * (.5 + rnd()); c.beginPath(); c.moveTo(X(px + ox), Y(py + oy)); c.quadraticCurveTo(X(px + ox + Math.cos(ang) * l * .5 + (rnd() - .5) * .02), Y(py + oy + Math.sin(ang) * l * .5), X(px + ox + Math.cos(ang) * l), Y(py + oy + Math.sin(ang) * l)); c.stroke(); } c.restore(); };
+    const bez = (p0, p1, p2) => t => [(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
+    const ink = (c, pts, w, col, close) => { c.save(); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = L(w); path(c, pts, close); c.stroke(); c.restore(); };
+    const fill = (c, pts, style) => { c.fillStyle = style; path(c, pts, true); c.fill(); };
+    const lg = (c, x0, y0, x1, y1, stops) => { const gr = c.createLinearGradient(X(x0), Y(y0), X(x1), Y(y1)); stops.forEach(([o, col]) => gr.addColorStop(o, col)); return gr; };
+    const rg = (c, cx, cy, r, stops) => { const gr = c.createRadialGradient(X(cx), Y(cy), 0, X(cx), Y(cy), L(r)); stops.forEach(([o, col]) => gr.addColorStop(o, col)); return gr; };
+    // an eye: almond shape (inner corner ix,iy → outer ox,oy; top/bottom bulge), iris colour, pupil kind; lid line; glow into g
+    const eye = (sx, cx, cy, w, h, slant, iris, rim, pup, glowCol) => {
+      const ix = cx - sx * w, ox = cx + sx * w, iy = cy - slant * w, oy = cy + slant * w * .6, shape = [[ix, iy], [cx - sx * w * .2, cy + h * 1.25, ox, oy], [cx, cy - h * 1.05, ix, iy]];
+      x.save(); fill(x, shape, '#fff'); x.clip(); x.fillStyle = rg(x, cx, cy, w * 1.1, [[0, '#fffbe8'], [1, '#d8c8a8']]); x.fillRect(0, 0, N, N);
+      x.fillStyle = rg(x, cx, cy - h * .1, h * 1.05, [[0, iris[0]], [.55, iris[1]], [.9, iris[2]], [1, rim]]); x.beginPath(); x.arc(X(cx), Y(cy - h * .1), L(h * 1.05), 0, 7); x.fill();
+      x.fillStyle = '#0a0304'; x.beginPath(); if (pup === 'slit') x.ellipse(X(cx), Y(cy - h * .1), L(h * .18), L(h * .8), 0, 0, 7); else x.arc(X(cx), Y(cy - h * .1), L(h * .38), 0, 7); x.fill();
+      x.fillStyle = 'rgba(40,10,0,.55)'; x.fillRect(X(cx - w * 2), Y(cy + h * 1.6), L(w * 4), L(h * .75));   // the upper lid's shadow over the eyeball
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(X(cx + sx * h * .35), Y(cy + h * .3), L(h * .17), 0, 7); x.fill(); x.restore();
+      ink(x, [[ix, iy], [cx - sx * w * .2, cy + h * 1.25, ox, oy]], .028, '#120406'); ink(x, [[ix, iy], [cx, cy - h * 1.05, ox, oy]], .01, 'rgba(18,4,6,.7)');
+      ink(x, [[ox, oy], [ox + sx * w * .25, oy + h * .45]], .016, '#120406');   // a flick at the outer corner
+      x.save(); path(x, shape, true); x.clip(); fill(x, [[ix - sx * w * .3, iy + h * .05], [ox + sx * w * .3, oy + h * .95], [ox + sx * w * .3, oy + h * 3], [ix - sx * w * .3, iy + h * 3]], 'rgba(60,14,10,.9)'); x.restore();   // the lid comes down hard toward the nose: a glare
+      ink(x, [[ix - sx * w * .1, iy + h * .05], [cx, cy + h * .75, ox + sx * w * .15, oy + h * .95]], .03, '#120406');
+      if (glowCol) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg(g, cx, cy - h * .1, h * 1.3, [[0, glowCol], [1, 'rgba(0,0,0,0)']]); g.beginPath(); g.arc(X(cx), Y(cy - h * .1), L(h * 1.3), 0, 7); g.fill(); g.restore(); }
+    };
+    // a tooth / fang hanging from (tx,ty) by `len` (negative: pointing up), base width w, with ivory shading and an ink outline
+    const tooth = (tx, ty, w, len, col, sh) => { const pts = [[tx - w / 2, ty], [tx - w * .45, ty - len * .6, tx - w * .05, ty - len], [tx + w * .45, ty - len * .55, tx + w / 2, ty]];
+      fill(x, pts, lg(x, tx - w / 2, ty, tx + w / 2, ty, [[0, sh], [.45, col], [1, sh]])); ink(x, pts, .008, 'rgba(20,6,6,.8)', true); };
+    const T = {};
+    switch (kind) {
+      case 'hannya': {
+        // the ivory mask with horn bumps, a pointed chin
+        const M = [[0, .97], [.22, .99, .34, .88], [.42, .99, .56, .86], [.74, .7, .8, .3], [.86, -.1, .7, -.46], [.52, -.86, 0, -.95], [-.52, -.86, -.7, -.46], [-.86, -.1, -.8, .3], [-.74, .7, -.56, .86], [-.42, .99, -.34, .88], [-.22, .99, 0, .97]];
+        fill(g, M, 'rgba(96,90,80,1)');   // the ivory lights itself a little: the arena's violet light must not turn it lilac
+        x.save(); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = L(.04); fill(x, M, rg(x, 0, .15, 1.05, [[0, '#fffaf0'], [.6, '#f1e8d6'], [.9, '#cfc0a6'], [1, '#a89474']])); x.restore();
+        x.save(); path(x, M, true); x.clip();
+        [[.35, .8, .13, .11], [-.35, .8, .13, .11]].forEach(([bx, by, rx, ry]) => { blob(x, bx + .03, by - .05, rx * 1.2, ry, 'rgba(120,90,60,.6)', .7); blob(x, bx - .02, by + .02, rx, ry, '#ffffff', .8); });   // horn bumps
+        [-1, 1].forEach(s => { blob(x, s * .5, -.32, .2, .18, 'rgba(110,70,50,.55)', .8); blob(x, s * .52, .04, .16, .1, '#ffffff', .7); blob(x, s * .52, -.15, .22, .18, 'rgba(255,120,140,.35)', .9);   // hollow cheeks, cheekbones, a blush
+          blob(x, s * .3, .2, .26, .2, 'rgba(130,30,30,.6)', 1); blob(x, s * .3, .2, .19, .14, 'rgba(90,10,15,.55)', 1); });   // dark red sockets
+        blob(x, 0, .42, .1, .12, 'rgba(110,70,50,.45)', 1);   // the pinch between the brows
+        for (let i = 0; i < 5; i++) ink(x, [[-.14 + i * .01, .55 + i * .055], [0, .48 + i * .06, .14 - i * .01, .55 + i * .055]], .006, 'rgba(110,70,50,.45)');   // anguished lines rising to the middle of the forehead
+        x.globalAlpha = .12; for (let i = 0; i < 26; i++) { const a = rnd() * 6.3, r = .2 + rnd() * .7, px = Math.cos(a) * r * .8, py = Math.sin(a) * r; ink(x, [[px, py], [px + (rnd() - .5) * .12, py + (rnd() - .5) * .12], [px + (rnd() - .5) * .2, py + (rnd() - .5) * .2]], .003, '#5a4030'); } x.globalAlpha = 1;   // faint craquelure
+        // high painted brows: inner ends lifted (sorrow), smudged ink wisps
+        [-1, 1].forEach(s => { hair(x, bez([s * .07, .6], [s * .2, .74], [s * .46, .6]), 130, .09, .008, '#1a0e10', s * .9, .9); blob(x, s * .24, .64, .2, .07, 'rgba(30,15,15,.45)', 1); });
+        // the mouth: a wide crescent open to the ears, red lips, gold teeth and fangs
+        const up = [[-.66, -.3], [-.4, -.22, 0, -.3], [.4, -.22, .66, -.3]], lo = [[.66, -.3], [.48, -.78, 0, -.78], [-.48, -.78, -.66, -.3]];
+        const MO = [...up, ...lo.slice(1)];
+        fill(x, MO, rg(x, 0, -.5, .7, [[0, '#120002'], [.55, '#4a0810'], [1, '#8a1420']]));
+        x.save(); path(x, MO, true); x.clip(); blob(x, 0, -.62, .3, .12, 'rgba(200,40,60,.7)', 1);   // the tongue
+        const upY = t => -.3 + .045 * Math.sin(Math.PI * Math.min(1, Math.abs(t) / .66)), loY = t => -.3 - .48 * (1 - (t / .66) ** 2);
+        for (let i = -4; i <= 4; i++) { const tx = i * .085; if (Math.abs(i) === 3) continue; tooth(tx, upY(tx) + .03, .08, .12, '#ffe7a0', '#a8781a'); }
+        for (let i = -3; i <= 3; i++) { const tx = i * .085; if (Math.abs(i) === 3) continue; tooth(tx, loY(tx) - .03, .085, -.11, '#ffe7a0', '#a8781a'); }
+        [-1, 1].forEach(s => { tooth(s * .27, upY(.27) + .02, .1, .32, '#ffe7a0', '#a8781a'); tooth(s * .4, loY(.4) - .03, .1, -.3, '#ffe7a0', '#a8781a'); });
+        x.restore();
+        ink(x, up, .03, '#b0142a'); ink(x, lo, .034, '#9a1024'); ink(x, up, .008, '#2a0408'); ink(x, lo, .008, '#2a0408');
+        [-1, 1].forEach(s => { ink(x, [[s * .2, -.06], [s * .5, -.1, s * .7, -.34]], .014, 'rgba(90,50,40,.75)'); blob(x, s * .7, -.3, .06, .06, 'rgba(90,40,30,.6)', 1); });   // snarl folds from the nose to the mouth corners
+        // the nose: small, flared
+        blob(x, 0, .05, .05, .2, '#ffffff', .6); [-1, 1].forEach(s => { ink(x, [[s * .03, -.13], [s * .12, -.12, s * .1, -.05]], .012, 'rgba(70,40,30,.8)'); blob(x, s * .06, -.14, .035, .02, '#2a1010', .9); });
+        // gold eyes: furious, deep in the red sockets
+        [-1, 1].forEach(s => eye(s, s * .3, .19, .15, .11, .3, ['#fff6c0', '#ffc93a', '#9a6400'], '#4a2a00', 'round', 'rgba(255,190,60,.9)'));
+        x.restore();
+        ink(x, M, .012, 'rgba(60,40,30,.8)', true);
+        T.rough = .35; T.coat = .7; break;
+      }
+      case 'aka': case 'ao': {
+        // a demon's own face drawn on its skin: shading for the brow, cheeks and nose; bushy brows; bulging glaring eyes; a roaring / grinning mouth
+        const A = kind === 'aka', dk = A ? 'rgba(70,4,2,' : 'rgba(2,10,50,', lt = A ? 'rgba(255,170,120,' : 'rgba(170,220,255,', inkC = A ? '#1a0402' : '#020818';
+        [-1, 1].forEach(s => { blob(x, s * .3, .17, .27, .2, dk + '.75)', 1); blob(x, s * .55, -.18, .22, .16, lt + '.35)', 1); blob(x, s * .45, -.45, .25, .2, dk + '.35)', 1); });   // sockets, cheekbones, jowls
+        blob(x, 0, .45, .55, .14, lt + '.3)', 1); blob(x, 0, .3, .5, .09, dk + '.5)', 1);   // the brow bulge and its shadow
+        for (let i = 0; i < 4; i++) { const yy = .55 + i * .07, w2 = .34 - i * .03; ink(x, [[-w2, yy - .02], [0, yy + .03, w2, yy - .02]], .012, dk + '.6)'); ink(x, [[-w2, yy - .005], [0, yy + .045, w2, yy - .005]], .008, lt + '.35)'); }   // forehead furrows
+        [-1, 1].forEach(s => { ink(x, [[s * .04, .48], [s * .07, .38, s * .03, .28]], .016, dk + '.7)'); });   // the frown folds between the brows
+        // the nose: bulbous, wide nostrils
+        blob(x, 0, -.08, .17, .14, lt + '.45)', 1); blob(x, 0, -.02, .05, .09, 'rgba(255,255,255,.35)', 1);
+        [-1, 1].forEach(s => { ink(x, [[s * .06, -.2], [s * .2, -.2, s * .17, -.07], [s * .14, .0, s * .08, .04]], .016, dk + '.85)'); fill(x, [[s * .04, -.18], [s * .1, -.14, s * .14, -.18], [s * .1, -.21, s * .04, -.18]], inkC); });
+        // the mouth
+        const mw = A ? .5 : .58, top = A ? -.32 : -.34, bot = A ? -.78 : -.62;
+        const up = A ? [[-mw, -.42], [-.3, -.24, 0, -.3], [.3, -.24, mw, -.42]] : [[-mw, -.3], [-.3, -.38, 0, -.36], [.3, -.38, mw, -.3]];
+        const lo = A ? [[mw, -.42], [.42, bot, 0, bot], [-.42, bot, -mw, -.42]] : [[mw, -.3], [.4, bot, 0, bot], [-.4, bot, -mw, -.3]];
+        const MO = [...up, ...lo.slice(1)], upAt = tx => { const k = (tx + mw) / (2 * mw); return A ? -.42 + .14 * Math.sin(Math.PI * k) : -.3 - .07 * Math.sin(Math.PI * k); }, loAt = tx => { const k = (tx + mw) / (2 * mw); return -.42 + (bot + .42) * Math.sin(Math.PI * k) * (A ? 1 : 1) + (A ? 0 : .12 * Math.sin(Math.PI * k) * 0); };
+        fill(x, MO, rg(x, 0, (top + bot) / 2, mw * 1.1, A ? [[0, '#ffb040'], [.25, '#c02a08'], [.65, '#3a0402'], [1, '#1a0000']] : [[0, '#9ff4ff'], [.2, '#2a6ad0'], [.6, '#08143a'], [1, '#02040e']]));
+        if (A) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg(g, 0, -.52, .3, [[0, 'rgba(255,140,40,.9)'], [1, 'rgba(0,0,0,0)']]); path(g, MO, true); g.fill(); g.restore(); }
+        else { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg(g, 0, -.46, .3, [[0, 'rgba(80,200,255,.8)'], [1, 'rgba(0,0,0,0)']]); path(g, MO, true); g.fill(); g.restore(); }
+        x.save(); path(x, MO, true); x.clip();
+        if (A) { fill(x, [[-.3, bot + .02], [-.15, -.5, 0, -.52], [.15, -.5, .3, bot + .02]], lg(x, 0, -.5, 0, bot, [[0, '#ff6a6a'], [1, '#8a1018']])); ink(x, [[0, -.53], [0, bot + .05]], .008, 'rgba(90,10,20,.7)'); }   // the tongue
+        const ivo = A ? '#fff4d8' : '#f2f8ff', ish = A ? '#b09060' : '#7090b8';
+        for (let i = -4; i <= 4; i++) { const tx = i * mw * .2; if (A && Math.abs(i) === 3) continue; tooth(tx, (A ? -.25 - .17 * (Math.abs(tx) / mw) ** 1.5 : -.3 - .07 * Math.cos(tx / mw * 1.57)) + .02, mw * .17, A ? .11 : .14, ivo, ish); }
+        if (!A) for (let i = -4; i <= 4; i++) { const tx = i * mw * .2 + mw * .1; if (i === 4) continue; tooth(tx, -.3 - .3 * Math.cos(tx / mw * 1.57) - .01, mw * .17, -.12, ivo, ish); }
+        if (A) [-1, 1].forEach(s => { tooth(s * .3, -.32 + .02, .085, .26, ivo, ish); tooth(s * .22, -.42 - .3 * Math.cos(.22 / mw * 1.57) - .04, .12, -.36, ivo, ish); });   // fangs down, tusks up
+        else [-1, 1].forEach(s => tooth(s * .36, -.32 + .02, .09, .3, ivo, ish));
+        x.restore();
+        ink(x, up, .026, inkC); ink(x, lo, .03, inkC);
+        [-1, 1].forEach(s => { ink(x, [[s * .2, -.16], [s * .5, -.2, s * (mw + .06), -.46]], .018, dk + '.75)'); });   // snarl folds
+        // eyes and brows
+        [-1, 1].forEach(s => eye(s, s * .3, .16, .14, .11, .42, A ? ['#fffbe0', '#ffd23f', '#c07000'] : ['#f0fffa', '#7fffd4', '#1a8a7a'], A ? '#5a2a00' : '#0a3a3a', 'round', A ? 'rgba(255,200,60,.9)' : 'rgba(110,255,220,.9)'));
+        const bc = A ? '#140404' : '#f4f8ff';
+        [-1, 1].forEach(s => { blob(x, s * .3, .33, .25, .08, dk + '.6)', 1); hair(x, bez([s * .06, .25], [s * .26, .36], [s * .56, .44]), 220, .11, .011, bc, s * 1.1, 1); hair(x, bez([s * .06, .26], [s * .3, .34], [s * .52, .42]), 90, .08, .01, A ? '#3a1210' : '#9fb8e0', s * 1.0, .8); });
+        if (!A) { hair(x, t => [-.44 + t * .88, -.68 - .1 * Math.sin(Math.PI * t)], 280, .2, .012, '#eef4ff', Math.PI, .95); hair(x, t => [-.3 + t * .6, -.74 - .12 * Math.sin(Math.PI * t)], 90, .15, .012, '#9fb8e0', Math.PI, .7); }   // a shaggy white beard below the grin
+        T.rough = .55; T.coat = .2; T.soft = 1; break;
+      }
+      case 'samurai': {
+        // the drop's own face under a helmet (3D): neon eyes glaring out of the visor's shadow; below them a red-lacquer half mask — menpo:
+        // a hooked nose, carved cheek folds, a black moustache, a grimacing mouth with white teeth, a chin tuft; a laced throat guard under the chin
+        blob(x, 0, .3, .95, .16, 'rgba(8,0,4,.85)', 1); blob(x, 0, .18, .8, .12, 'rgba(8,0,4,.6)', 1);   // the visor's shadow over the eyes
+        [-1, 1].forEach(s => { const pts = [[s * .1, .12], [s * .26, .24, s * .48, .22], [s * .34, .08, s * .1, .12]]; fill(x, pts, '#ff2d55'); fill(x, [[s * .14, .135], [s * .27, .2, s * .42, .2], [s * .3, .12, s * .14, .135]], '#ffd6e0');
+          fill(x, [[s * .26, .19], [s * .3, .2], [s * .3, .13], [s * .26, .12]], '#2a0008');   // the pupil
+          g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = '#ff2d55'; g.shadowBlur = L(.06); g.fillStyle = '#c01838'; path(g, pts, true); g.fill(); g.restore(); });
+        // the menpo
+        const M = [[-.86, -.05], [-.5, .02, -.16, .04], [-.07, .2, 0, .22], [.07, .2, .16, .04], [.5, .02, .86, -.05], [.84, -.5, .5, -.8], [.28, -.97, 0, -.97], [-.28, -.97, -.5, -.8], [-.84, -.5, -.86, -.05]];
+        x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = L(.05); fill(x, M, rg(x, -.1, -.1, 1, [[0, '#ff5a5a'], [.45, '#d0142a'], [.85, '#7a0614'], [1, '#3a0208']])); x.restore();
+        x.save(); path(x, M, true); x.clip();
+        for (let i = 0; i < 40; i++) { const yy = -rnd(); x.globalAlpha = .05; ink(x, [[-1, yy], [1, yy + (rnd() - .5) * .05]], .01 + rnd() * .02, rnd() > .5 ? '#ffffff' : '#300008'); } x.globalAlpha = 1;   // lacquer brush streaks
+        blob(x, -.35, -.15, .3, .16, 'rgba(255,255,255,.3)', 1);   // gloss
+        // the nose: a hooked ridge with light on one side
+        fill(x, [[-.04, .16], [-.12, -.12, -.11, -.2], [-.04, -.24], [.04, -.24], [.11, -.2], [.12, -.12, .04, .16]], lg(x, -.15, 0, .15, 0, [[0, '#6a0410'], [.35, '#ff7a7a'], [.6, '#c0142a'], [1, '#4a0208']]));
+        [-1, 1].forEach(s => { fill(x, [[s * .04, -.22], [s * .08, -.19, s * .11, -.22], [s * .08, -.25, s * .04, -.22]], '#1a0206');
+          ink(x, [[s * .14, -.12], [s * .42, -.18, s * .52, -.5]], .02, 'rgba(50,0,8,.8)'); ink(x, [[s * .155, -.1], [s * .44, -.16, s * .54, -.48]], .008, 'rgba(255,140,140,.5)');   // carved folds, lit on the upper edge
+          ink(x, [[s * .45, -.02], [s * .62, -.12, s * .7, -.3]], .012, 'rgba(50,0,8,.55)'); blob(x, s * .6, -.2, .16, .12, 'rgba(255,150,160,.25)', 1); });   // cheekbones
+        // the mouth slot with teeth
+        const MO = [[-.3, -.5], [0, -.43, .3, -.5], [0, -.7, -.3, -.5]];
+        fill(x, MO, '#0a0004'); x.save(); path(x, MO, true); x.clip(); for (let i = -3; i <= 3; i++) tooth(i * .08, -.45, .072, .09, '#fffaf0', '#b0a090'); for (let i = -2; i <= 2; i++) tooth(i * .09, -.65 + Math.abs(i) * .02, .075, -.07, '#fffaf0', '#b0a090'); x.restore();
+        ink(x, MO, .02, '#1a0206', true);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg(g, 0, -.55, .2, [[0, 'rgba(255,40,80,.45)'], [1, 'rgba(0,0,0,0)']]); path(g, MO, true); g.fill(); g.restore();
+        [-1, 1].forEach(s => hair(x, bez([s * .04, -.31], [s * .26, -.3], [s * .46, -.55]), 170, .07, .011, '#0a0204', -s * .6, 1));   // the moustache
+        hair(x, t => [-.1 + t * .2, -.76], 60, .11, .012, '#0a0204', Math.PI, 1);   // a chin tuft
+        x.restore();
+        x.save(); x.lineWidth = L(.03); x.strokeStyle = lg(x, -1, 0, 1, -1, [[0, '#fff0a0'], [.3, '#ffc93a'], [.6, '#a86a00'], [1, '#ffd23f']]); path(x, M, true); x.stroke(); x.restore();   // the gold rim
+        [-1, 1].forEach(s => { x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(X(s * .8), Y(-.32), L(.03), 0, 7); x.fill(); });   // the cord hooks
+        T.rough = .25; T.coat = 1; break;
+      }
     }
-    x.putImageData(id, 0, 0); g.putImageData(gd, 0, 0);
-    return (oniTexC[kind] = { map: new THREE.CanvasTexture(cv), glow: new THREE.CanvasTexture(gv) });
+    return { map: cv, glow: gv, T };
   }
-  const oniGeoC = {};
-  function oniShell(fg, kind, glowI) {
-    let geo = oniGeoC[kind];
-    if (!geo) { geo = new THREE.SphereGeometry(ONI_R, 110, 84, ONI_PH0, ONI_PHL, ONI_TH0, ONI_THL); const p = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) { const R = oniRelief(kind, uv.getX(i) * 2 - 1, uv.getY(i) * 2 - 1); v.fromBufferAttribute(p, i).normalize().multiplyScalar(ONI_R + R.h); p.setXYZ(i, v.x, v.y, v.z); }
-      geo.computeVertexNormals(); oniGeoC[kind] = geo; }
-    const T = oniTex(kind), m = new THREE.MeshPhysicalMaterial({ map: T.map, emissiveMap: T.glow, emissive: '#ffffff', emissiveIntensity: glowI || 1, roughness: kind === 'hannya' ? .45 : kind === 'samurai' ? .3 : .6, metalness: kind === 'samurai' ? .15 : 0,
-      clearcoat: kind === 'samurai' ? 1 : kind === 'hannya' ? .55 : .12, clearcoatRoughness: .18, alphaTest: .5 });
-    const sh = new THREE.Mesh(geo, m); sh.userData.oface = 1; fg.add(sh); return sh;
+  // the decal: the front half of a sphere just over the drop, its UVs a straight-on projection, so the canvas reads as the face seen from the front
+  const ONI_DR = 1.02, oniTexC = {};
+  function oniPt(kind, x, y, off) { const X = x * ONI_DR, Y = y * ONI_DR, Z = Math.sqrt(Math.max(0, ONI_DR * ONI_DR - X * X - Y * Y)); return new THREE.Vector3(X, Y, Z).normalize().multiplyScalar(ONI_DR + (off || 0)); }
+  let oniGeo = null;
+  function oniShell(fg, kind) {
+    if (!oniGeo) { oniGeo = new THREE.SphereGeometry(ONI_DR, 72, 54, 0, Math.PI, 0, Math.PI); const p = oniGeo.attributes.position, uv = oniGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / ONI_DR * .5 + .5, p.getY(i) / ONI_DR * .5 + .5); }
+    let T = oniTexC[kind]; if (!T) { const r = oniPaint(kind), sm = document.createElement('canvas'); sm.width = sm.height = 256; sm.getContext('2d').drawImage(r.glow, 0, 0, 256, 256);
+      const map = new THREE.CanvasTexture(r.map); map.anisotropy = 4; T = oniTexC[kind] = { map, glow: new THREE.CanvasTexture(sm), P: r.T }; }
+    const m = new THREE.MeshPhysicalMaterial({ map: T.map, emissiveMap: T.glow, emissive: '#ffffff', emissiveIntensity: 1, transparent: true, alphaTest: .02, depthWrite: false, roughness: T.P.rough, clearcoat: T.P.coat, clearcoatRoughness: .15, polygonOffset: true, polygonOffsetFactor: -2 });
+    const sh = new THREE.Mesh(oniGeo, m); sh.userData.oface = 1; sh.renderOrder = 2; fg.add(sh); return sh;
   }
-  // a part on the mask: placed at mask coords, its +y along `dir` (a direction in mask coords, e.g. [0,-1] = down the face) or outward
+  // a part on the face: placed at mask coords, its +y along `dir` (a direction in mask coords) or outward
   function oniPlace(kind, o, x, y, off, dir, tilt) { const p = oniPt(kind, x, y, off); o.position.copy(p);
     const up = dir ? oniPt(kind, x + dir[0] * .05, y + dir[1] * .05, off).sub(p).normalize().addScaledVector(p.clone().normalize(), tilt || 0).normalize() : p.clone().normalize(); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up); return o; }
-  // a row of teeth along the top (dir -1, pointing down) or the bottom (dir 1) lip; `big` fangs at the ends
-  function oniTeeth(fg, kind, n, top, mat, big) { const K = ONI_K[kind];
-    for (let i = 0; i < n; i++) { const t = (i + .5) / n * 2 - 1, x = t * K.mw * .82, hh = K.mh * (1 - .55 * (x / K.mw) ** 2), y = K.my + K.up * x * x + (top ? 1 : -1) * hh * .92, fang = big && (i === 0 || i === n - 1 || (big > 1 && (i === 1 || i === n - 2)));
-      const L = fang ? .3 : .13, tooth = new THREE.Mesh(new THREE.ConeGeometry(fang ? .055 : .04, L, 6), mat); tooth.geometry.translate(0, L / 2, 0); oniPlace(kind, tooth, x, y, -.02, [0, top ? -1 : 1], .35); fg.add(tooth); } }
-  // eyes in the sockets: 'slit' neon, 'ball' glowing with a pupil, 'gold' metal with a slit pupil
-  function oniEyes(fg, kind, type, col) {
-    const out = [];
-    [-1, 1].forEach(sx => { const e = new THREE.Group(); oniPlace(kind, e, sx * .36, .12, -.03); fg.add(e); e.userData.oeye = sx; out.push(e);
-      if (type === 'slit') { const sl = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshBasicMaterial({ color: col })); sl.scale.set(.16, .03, .045); sl.rotation.y = sx * .3; sl.position.y = .03; e.add(sl); const gl = glowSprite(col, .55, .8); gl.position.y = .05; e.add(gl); }
-      else { const ball = new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 12), type === 'gold' ? new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#a86a00', emissiveIntensity: .6, metalness: 1, roughness: .18 }) : new THREE.MeshBasicMaterial({ color: col })); ball.scale.set(1.15, .7, .95); e.add(ball);
-        const pu = new THREE.Mesh(type === 'gold' ? new THREE.BoxGeometry(.024, .02, .13) : new THREE.SphereGeometry(.04, 10, 8), oBasic('#0a0304')); pu.position.set(0, .065, 0); e.add(pu);
-        const hl = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), oBasic('#ffffff')); hl.position.set(.035, .075, -.035); e.add(hl); if (type !== 'gold') { const gl = glowSprite(col, .45, .7); gl.position.y = .06; e.add(gl); } } });
-    return out;
-  }
   // hair: tapered curved strands growing from the drop along a band (dirs: list of [x,y,z] roots)
   function oniStrands(g, roots, len, r, mat, tag) { roots.forEach(([dx, dy, dz, l2, bend], i) => { const h = oniHorn(len * (l2 || 1), bend || 0, r, mat, 0); onDrop(h, dx, dy, dz, .95); h.userData[tag] = i; g.add(h); }); }
-  // the face group's life: eyes blink now and then, the mouth's inner glow breathes, the throat flares
-  function oniFaceAnim(fg, t, glow) { const blink = (t % 5.3) < .14;
-    fg.children.forEach(o => { const u = o.userData; if (u.oeye) o.scale.z = blink ? .15 : 1; if (u.oface) o.material.emissiveIntensity = glow * (.75 + .35 * Math.sin(t * 2.4));
-      if (u.throat) { o.material.opacity = .4 + .4 * Math.max(0, Math.sin(t * 1.7)); } if (u.beard !== undefined) o.rotation.z = Math.sin(t * 1.8 + u.beard) * .05; }); }
+  // the face's life: the painted eyes and throat glow breathe
+  function oniFaceAnim(fg, t, glow) {
+    fg.children.forEach(o => { const u = o.userData; if (u.oface) o.material.emissiveIntensity = glow * (.8 + .3 * Math.sin(t * 2.4));
+      if (u.throat) { o.material.opacity = .4 + .4 * Math.max(0, Math.sin(t * 1.7)); } }); }
   // a curved tapering horn: a tube along a bend, base at the origin pointing +y; `rings` adds growth rings near the base
   function oniHorn(len, bend, r, mat, rings) {
     const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, len * .55, 0), new THREE.Vector3(bend, len, 0)), TS = 18, RS = 9, tb = new THREE.TubeGeometry(c, TS, 1, RS, false), p = tb.attributes.position, cp = new THREE.Vector3(), v = new THREE.Vector3();
@@ -1492,20 +1556,32 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
           const w = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), new THREE.MeshStandardMaterial({ color: '#dff8ff', emissive: '#4dbaff', emissiveIntensity: .6, roughness: .1 })); e.add(w);
           const sl = new THREE.Mesh(new THREE.BoxGeometry(.03, .16, .02), new THREE.MeshBasicMaterial({ color: '#06122a' })); sl.position.z = .13; e.add(sl); e.userData.blink = 1; });
         break; }
-      case 'onimask': {   // «Неоновый самурай» (premium): a sculpted red-lacquer menpo — carved brows and moustache, a gold rim, neon slit eyes, gold kuwagata horns and crest, a silk cord with tassels; katana across the back
-        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'samurai', 1.2); oniEyes(fg, 'samurai', 'slit', '#ff2d55');
-        const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#a86a00', emissiveIntensity: .45, metalness: .9, roughness: .22 }), ivory = new THREE.MeshStandardMaterial({ color: '#fff3d6', roughness: .35 });
-        oniTeeth(fg, 'samurai', 8, true, ivory, 1); oniTeeth(fg, 'samurai', 6, false, ivory, 0);
+      case 'onimask': {   // «Неоновый самурай» (premium): a lacquered kabuto helmet (ridges, rivets, a neon band, visor, laced neck guard) with gold kuwagata; the drop's neon eyes under it; a painted red menpo half mask; tassels; katana across the back
+        const fg = new THREE.Group(); fg.rotation.x = -.6; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'samurai');
+        const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#a86a00', emissiveIntensity: .45, metalness: .9, roughness: .22 });
+        { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a1020'); gr.addColorStop(1, '#0c0408'); c.fillStyle = gr; c.fillRect(0, 0, 512, 128);
+          for (let i = 0; i < 32; i++) { const xx = i * 16; c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(xx, 0, 2, 128); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(xx + 2, 0, 3, 128); c.fillStyle = '#c89a3a'; for (let r = 0; r < 4; r++) { c.beginPath(); c.arc(xx + 9, 30 + r * 24, 2.2, 0, 7); c.fill(); } }   // ridge plates, gold rivets
+          const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping;
+          const lac = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .3, metalness: .2, clearcoat: 1, clearcoatRoughness: .12 }), lacD = new THREE.MeshPhysicalMaterial({ color: '#160610', roughness: .35, clearcoat: 1, clearcoatRoughness: .15, side: THREE.DoubleSide });
+          const hachi = new THREE.Mesh(new THREE.SphereGeometry(1.06, 48, 20, 0, Math.PI * 2, 0, Math.PI * .34), lac); fg.add(hachi);
+          const top = new THREE.Mesh(new THREE.TorusGeometry(.1, .03, 8, 20), gold); top.rotation.x = Math.PI / 2; top.position.y = 1.06; fg.add(top);   // the gold ring at the top (tehen)
+          const eY = Math.cos(Math.PI * .34) * 1.06, eR = Math.sin(Math.PI * .34) * 1.06;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(eR + .005, eR + .015, .07, 64, 1, true), new THREE.MeshBasicMaterial({ color: '#ff2d55', side: THREE.DoubleSide })); band.position.y = eY + .03; band.userData.edge = 1; fg.add(band);   // a neon band around the bowl
+          const visor = new THREE.Mesh(new THREE.CylinderGeometry(eR, eR + .2, .08, 48, 1, true, -Math.PI * .42, Math.PI * .84), lacD); visor.position.y = eY - .04; fg.add(visor);
+          const vEdge = new THREE.Mesh(new THREE.TorusGeometry(eR + .2, .014, 5, 48, Math.PI * .84), gold); vEdge.rotation.x = Math.PI / 2; vEdge.rotation.z = Math.PI / 2 - Math.PI * .42; vEdge.position.y = eY - .08; fg.add(vEdge);
+          for (let i = 0; i < 3; i++) { const r0 = eR + .02 + i * .07, r1 = r0 + .13, yy = eY - .07 - i * .14, lame = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, .15, 48, 1, true, Math.PI * .36, Math.PI * 1.28), lacD); lame.position.y = yy; fg.add(lame);   // the shikoro: neck-guard lames, laced in red
+            const lace = new THREE.Mesh(new THREE.TorusGeometry(r1, .013, 4, 48, Math.PI * 1.28), new THREE.MeshStandardMaterial({ color: '#d0142a', roughness: .6 })); lace.rotation.x = Math.PI / 2; lace.rotation.z = Math.PI / 2 - Math.PI * .36 - Math.PI * 1.28; lace.position.y = yy - .075; fg.add(lace); }
+          [-1, 1].forEach(sx => { const fk = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8, 0, Math.PI), lacD); fk.scale.set(.35, 1, 1); fk.position.set(sx * (eR + .05), eY - .05, .12); fk.rotation.y = sx * Math.PI / 2; fg.add(fk); }); }   // fukigaeshi: turned-back flaps
         const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(.05, .45, .42, .9); sh.quadraticCurveTo(.12, .55, .1, 0); sh.closePath();   // kuwagata: two flat gold blades sweeping up and out
         const bg = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2, curveSegments: 10 });
-        [-1, 1].forEach(sx => { const bl = new THREE.Mesh(bg, gold); const pv = new THREE.Group(); oniPlace('samurai', pv, sx * .2, .82, -.01); fg.add(pv); bl.scale.set(sx * 1.25, 1.25, 1); bl.position.x = sx * -.03; bl.rotation.x = -Math.PI / 2 + .45; pv.add(bl); });
-        const crest = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 8, 24, Math.PI), gold); const cp = new THREE.Group(); oniPlace('samurai', cp, 0, .8, .02); cp.add(crest); crest.rotation.x = Math.PI / 2; crest.rotation.z = Math.PI; fg.add(cp);
-        const sun = new THREE.Mesh(new THREE.CircleGeometry(.07, 20), new THREE.MeshBasicMaterial({ color: '#ff2d55' })); oniPlace('samurai', sun, 0, .8, .045); sun.rotateX(-Math.PI / 2); fg.add(sun);   // a red sun disc on the crest
-        const cord = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: .7 }), cr = new THREE.Mesh(new THREE.TorusGeometry(1.0, .03, 6, 60, Math.PI * 1.04), cord); cr.rotation.x = -Math.PI / 2; cr.rotation.z = -.02; cr.position.y = .05; g.add(cr);
+        [-1, 1].forEach(sx => { const bl = new THREE.Mesh(bg, gold); const pv = new THREE.Group(); oniPlace('samurai', pv, sx * .16, .64, .06); fg.add(pv); bl.scale.set(sx * 1.25, 1.25, 1); bl.position.x = sx * -.03; bl.rotation.x = -Math.PI / 2 + .45; pv.add(bl); });
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 8, 24, Math.PI), gold); const cp = new THREE.Group(); oniPlace('samurai', cp, 0, .64, .09); cp.add(crest); crest.rotation.x = Math.PI / 2; crest.rotation.z = Math.PI; fg.add(cp);
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(.07, 20), new THREE.MeshBasicMaterial({ color: '#ff2d55' })); oniPlace('samurai', sun, 0, .64, .115); sun.rotateX(-Math.PI / 2); fg.add(sun);   // a red sun disc on the crest
+        const cord = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: .7 });
         [-1, 1].forEach(sx => { const ts = new THREE.Group(); ts.position.set(sx * 1.0, .02, -.05); ts.userData.tassel = sx; g.add(ts); const knot = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), gold); ts.add(knot);
           for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.012, .006, .32, 4), cord); f.position.set(Math.cos(i) * .025, -.2, Math.sin(i) * .025); ts.add(f); } });
         const dark = new THREE.MeshStandardMaterial({ color: '#1a0810', metalness: .6, roughness: .25 }), neo = new THREE.MeshBasicMaterial({ color: '#ff2d55' });
-        const kat = new THREE.Group(); kat.position.set(0, .55, -.95); kat.rotation.set(.25, 0, .5); kat.scale.setScalar(1.2); kat.userData.katana = 1; g.add(kat);
+        const kat = new THREE.Group(); kat.position.set(0, .8, -1.25); kat.rotation.set(.25, 0, .5); kat.scale.setScalar(1.2); kat.userData.katana = 1; g.add(kat);
         const sheath = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5, 8), dark); sheath.rotation.z = Math.PI / 2; sheath.position.x = -.2; kat.add(sheath);
         [-.6, -.1, .3].forEach(px => { const band = new THREE.Mesh(new THREE.CylinderGeometry(.056, .056, .04, 8), gold); band.rotation.z = Math.PI / 2; band.position.x = px; kat.add(band); });
         const grip = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .45, 8), new THREE.MeshStandardMaterial({ color: '#2a2a3a', roughness: .8 })); grip.rotation.z = Math.PI / 2; grip.position.x = .78; kat.add(grip);
@@ -1514,14 +1590,12 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         const edge = new THREE.Mesh(new THREE.BoxGeometry(1.5, .03, .03), neo); edge.position.set(-.2, .06, 0); edge.userData.edge = 1; kat.add(edge);
         break; }
       case 'akaoni': {   // «Ака-они» (premium): a sculpted red demon face — knotted brows, a bulbous nose, a roaring mouth with fangs, tusks and a tongue; ringed horns, a wild black mane and bushy brows; an iron-studded kanabo
-        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'aka', 1.2); oniEyes(fg, 'aka', 'ball', '#ffd23f');
+        const fg = new THREE.Group(); fg.rotation.x = -.6; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'aka');
         const bone = new THREE.MeshStandardMaterial({ color: '#fff0c8', emissive: '#5a3a08', emissiveIntensity: .2, roughness: .45 });
-        oniTeeth(fg, 'aka', 9, true, bone, 1); oniTeeth(fg, 'aka', 7, false, bone, 1);
         [-1, 1].forEach(sx => { const h = oniHorn(.75, sx * .34, .14, bone, 1); onDrop(h, sx * .55, .8, .25); g.add(h); });
         const hair = new THREE.MeshStandardMaterial({ color: '#160a0c', roughness: .75, metalness: .1 });
         const roots = []; for (let i = 0; i < 34; i++) { const a = -1.5 + (i / 33) * 3, k = i % 3; roots.push([Math.sin(a) * .72, .55 + k * .1, -Math.cos(a) * .72 + .1, .8 + (k * .25) + .2 * Math.sin(i * 7), Math.sin(a) * .25]); }
         oniStrands(g, roots, .62, .055, hair, 'mane');
-        [-1, 1].forEach(sx => { for (let i = 0; i < 9; i++) { const t = i / 8, st = oniHorn(.16 + .08 * Math.sin(i * 3), sx * (.05 + t * .06), .022, hair, 0); oniPlace('aka', st, sx * (.1 + t * .5), .27 + (.1 + t * .5 - .3) * .5 + .04, -.02, [sx * .6, 1], .5); fg.add(st); } });   // bushy brows
         const club = new THREE.Group(); club.userData.kanabo = 1; g.add(club);
         const iron = new THREE.MeshStandardMaterial({ color: '#34343e', metalness: .85, roughness: .32, flatShading: true }), steel = new THREE.MeshStandardMaterial({ color: '#c8c8d2', metalness: .95, roughness: .18 });
         club.add(new THREE.Mesh(new THREE.CylinderGeometry(.15, .07, 1.15, 8), iron));
@@ -1532,24 +1606,20 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
         const thr = glowSprite('#ff7a1a', .5, .7); oniPlace('aka', thr, 0, -.55, -.05); fg.add(thr); thr.userData.throat = 1;
         break; }
       case 'aooni': {   // «Ао-они» (premium): a sculpted blue demon — a heavy brow, a wide fanged grin, one spiralled horn, a white shaggy mane, brows and beard; juzu prayer beads; three onibi wisps
-        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'ao', 1.3); oniEyes(fg, 'ao', 'ball', '#7fffd4');
+        const fg = new THREE.Group(); fg.rotation.x = -.6; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'ao');
         const bone = new THREE.MeshStandardMaterial({ color: '#eef6ff', emissive: '#3a6aa0', emissiveIntensity: .25, roughness: .35 });
-        oniTeeth(fg, 'ao', 11, true, bone, 2); oniTeeth(fg, 'ao', 8, false, bone, 0);
         const h = oniHorn(1.0, -.14, .18, bone, 1); onDrop(h, 0, .9, .3); g.add(h);
         const fur = new THREE.MeshStandardMaterial({ color: '#e8eef8', roughness: .85 });
         const roots = []; for (let i = 0; i < 30; i++) { const a = -1.45 + (i / 29) * 2.9, k = i % 3; roots.push([Math.sin(a) * .74, .5 + k * .1, -Math.cos(a) * .74 + .05, .8 + k * .2 + .15 * Math.sin(i * 5), Math.sin(a) * .3]); }
         oniStrands(g, roots, .55, .05, fur, 'mane');
-        [-1, 1].forEach(sx => { for (let i = 0; i < 8; i++) { const t = i / 7, st = oniHorn(.18, sx * (.06 + t * .08), .022, fur, 0); oniPlace('ao', st, sx * (.12 + t * .48), .3 + (t * .5) * .55, -.02, [sx * .7, 1], .5); fg.add(st); } });   // shaggy white brows
-        for (let i = 0; i < 12; i++) { const t = i / 11 * 2 - 1, st = oniHorn(.2 + .07 * (1 - Math.abs(t)), t * .06, .028, fur, 0); oniPlace('ao', st, t * .5, -.86 + Math.abs(t) * .1, -.03, [t * .3, -1], .3); st.userData.beard = i; fg.add(st); }   // a beard below the grin
         const wood = new THREE.MeshStandardMaterial({ color: '#4a2412', roughness: .5 }), jade = new THREE.MeshStandardMaterial({ color: '#3dffa2', emissive: '#0a6a3a', emissiveIntensity: .5, roughness: .2 });
         for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(i === 0 ? .075 : .05, 10, 8), i === 0 ? jade : wood); b.position.set(Math.sin(a) * .95, -.42 + Math.cos(a) * .06, Math.cos(a) * .95); g.add(b); }   // the juzu, a jade bead at the front
         for (let i = 0; i < 3; i++) { const w = new THREE.Group(); w.userData.onibi = i; g.add(w); w.add(glowSprite('#3d8bff', 1.0, .85)); w.add(glowSprite('#9ff4ff', .45, 1)); for (let k = 1; k < 4; k++) { const tl = glowSprite('#3d8bff', .5 - k * .1, .55 - k * .12); tl.userData.ftail = k; w.add(tl); } }
         const thr = glowSprite('#5fe8ff', .45, .6); oniPlace('ao', thr, 0, -.55, -.05); fg.add(thr); thr.userData.throat = 1;
         break; }
       case 'hannya': {   // «Хання» (premium): a sculpted ivory noh mask — high painted brows, horn bumps, hollow cheeks, gold metal eyes, a wide grin of teeth, aged craquelure; long ringed gold horns; black hair; a red cord; sakura; a torii appears behind
-        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'hannya', 1); oniEyes(fg, 'hannya', 'gold');
-        const gold = new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#8a5a00', emissiveIntensity: .35, metalness: .9, roughness: .2 }), ivory = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .3 });
-        oniTeeth(fg, 'hannya', 14, true, gold, 1); oniTeeth(fg, 'hannya', 12, false, ivory, 1);
+        const fg = new THREE.Group(); fg.rotation.x = -.6; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'hannya');
+        const gold = new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#8a5a00', emissiveIntensity: .35, metalness: .9, roughness: .2 });
         [-1, 1].forEach(sx => { const h = oniHorn(.9, sx * .42, .12, gold, 1); onDrop(h, sx * .42, .85, .3); g.add(h); });
         const hairM = new THREE.MeshStandardMaterial({ color: '#120c18', roughness: .4, metalness: .3 });
         [-1, 1].forEach(sx => { for (let i = 0; i < 9; i++) { const len = .9 + (i % 3) * .22, st = new THREE.Mesh(new THREE.CylinderGeometry(.04, .006, len, 5), hairM); st.geometry.translate(0, -len / 2, 0); const pv = new THREE.Group(); onDrop(pv, sx * .9, .5 - i * .03, .25 - i * .12, .96); pv.quaternion.identity(); pv.add(st); st.rotation.z = sx * (.12 + i * .03); pv.userData.hair = sx * (i + 1); g.add(pv); } });
@@ -1660,9 +1730,9 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
           if (u.whale) { const a = t * .7; o.position.set(Math.cos(a) * .42, .05 + Math.sin(t * 1.3) * .12, Math.sin(a) * .42); o.rotation.y = -a; o.rotation.z = Math.sin(t * 1.3) * .2; o.children.forEach(q => { if (q.userData.wtail) q.rotation.x = Math.sin(t * 4) * .4; }); }
           if (u.fish !== undefined) { const a = -t * .9 + u.fish * .3, rr = .6 + (u.fish % 3) * .06; o.position.set(Math.cos(a) * rr, -.25 + Math.sin(t * 2 + u.fish) * .06 + (u.fish % 2) * .1, Math.sin(a) * rr); o.rotation.y = -a + Math.PI; }
           if (u.wstar !== undefined) { const a = t * .7 - .3 - u.wstar * .14; o.position.set(Math.cos(a) * .42, .05 + Math.sin((t - u.wstar * .2) * 1.3) * .12, Math.sin(a) * .42); o.material.opacity = .9 - u.wstar * .08; } }); break;
-      case 'onimask': g.children.forEach(o => { const u = o.userData; if (u.katana) { o.position.y = .55 + Math.sin(t * 1.6) * .04; o.children.forEach(q => { if (q.userData.edge) q.material.color.setHSL(.97, 1, .5 + .2 * Math.sin(t * 6)); }); }
+      case 'onimask': g.children.forEach(o => { const u = o.userData; if (u.katana) { o.position.y = .8 + Math.sin(t * 1.6) * .04; o.children.forEach(q => { if (q.userData.edge) q.material.color.setHSL(.97, 1, .5 + .2 * Math.sin(t * 6)); }); }
           if (u.tassel) o.rotation.z = Math.sin(t * 2 + u.tassel) * .15;
-          if (u.fgm) oniFaceAnim(o, t, .7); }); break;
+          if (u.fgm) { oniFaceAnim(o, t, .7); o.children.forEach(q => { if (q.userData.edge) q.material.color.setHSL(.97, 1, .45 + .15 * Math.sin(t * 3)); }); } }); break;
       case 'akaoni': g.children.forEach(o => { const u = o.userData;
           if (u.kanabo) { const a = t * 1.1; o.position.set(Math.cos(a) * 1.6, .45 + Math.sin(t * 2.2) * .12, Math.sin(a) * 1.6); o.rotation.set(Math.sin(t * 1.3) * .5, -a, 1.0 + Math.sin(a * 2) * .3); }
           if (u.mane !== undefined) o.rotation.x = Math.sin(t * 3 + u.mane) * .08;

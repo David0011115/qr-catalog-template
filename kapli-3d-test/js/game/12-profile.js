@@ -42,8 +42,8 @@
     { id: 'bg_duo_back', name: 'Двойная спираль', rar: 'epic',      src: '30 забегов в «Спине к спине»', test: () => (((save.duo || {}).duoback || {}).games || 0) >= 30 },
     { id: 'bg_horse26',  name: 'Год Огненной Лошади', rar: 'legendary', promo: true, src: 'особый праздничный подарок', old: true, test: () => false },   // 2.8: retired — owners keep it
     // 2.8: premium backgrounds — a placeholder (no payment yet): shown in the shop's «Премиум» tab as «Скоро», hidden from the editor until owned
-    { id: 'pr_bg_sakura',  name: 'Неоновая сакура',   rar: 'legendary', premium: true, src: 'раздел «Премиум» в магазине — скоро', test: () => false },
-    { id: 'pr_bg_citadel', name: 'Ледяная цитадель',  rar: 'legendary', premium: true, src: 'раздел «Премиум» в магазине — скоро', test: () => false },
+    { id: 'pr_bg_sakura',  name: 'Неоновая сакура',   rar: 'legendary', premium: true, setting: 'Они', src: 'раздел «Премиум» в магазине', test: () => false },
+    { id: 'pr_bg_citadel', name: 'Ледяная цитадель',  rar: 'legendary', premium: true, setting: 'Ледяной север', src: 'раздел «Премиум» в магазине', test: () => false },
     // 2.3 workshop «Хронос» (craft only: never unlocked by a test)
     { id: 'bg_cr_gears',  name: 'Латунные шестерни', rar: 'common',    craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },
     { id: 'bg_cr_sand',   name: 'Песочные часы',     rar: 'rare',      craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },

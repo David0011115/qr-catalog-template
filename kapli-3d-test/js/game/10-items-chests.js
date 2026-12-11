@@ -31,7 +31,7 @@
   const ANIM_NAME = { breath: 'дышит', heartbeat: 'бьётся как сердце', flicker: 'мерцает как неон', glitch: 'сбоит', magma: 'трещины пульсируют', dissolve: 'рассыпается и собирается', chameleon: 'меняет цвет от скорости', twin: 'двоится' };
   function sourceText(x) {
     if (x.evoSrc) return x.evoSrc;
-    if (x.premium) return 'раздел «Премиум» в магазине — скоро';
+    if (x.premium) return 'раздел «Премиум» в магазине';
     if (save.archived && save.archived.includes(x.id)) return 'куплен в архиве сезонов';
     if (x.legend) return `легендарное достижение «${LEGEND.find(l => l.id === x.legend).name}»`;
     if (x.skill) return 'все мастерские достижения';
@@ -71,6 +71,7 @@
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
       if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
       const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
+      if (k.setting) rows.push(['Сеттинг', `«${k.setting}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
       rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;
@@ -120,6 +121,7 @@
       const b = pbgById(id), own = (save.pbg || []).includes(id), on = (save.pc || {}).bg === id;
       name = b.name; tag = rarTag(b.rar) + '<span class="badge-ex">фон профиля</span>';
       flat = `<span class="im-pbg"><canvas data-pbg="${pbgKey(id)}"></canvas><span class="im-pbg-av">${pcAvatar({ skin: save.skin, frame: save.frame }, 64)}</span></span>`;
+      if (b.setting) rows.push(['Сеттинг', `«${b.setting}»`]);
       rows.push(['Где видно', 'фон твоей карточки игрока: в профиле, в рейтинге и у друзей'], ['Откуда', b.craft ? `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(id)) || PACKS[0]).name}»: создаётся только из осколков` : b.old ? `${b.src} · больше не выдаётся (архив)` : b.src]);
       act = own ? (on ? '<button class="btn ghost" disabled>Стоит в профиле</button>' : `<button class="btn" data-act="pbg-${id}">Поставить в профиль</button>`) : `<button class="btn ghost" disabled>${b.craft ? 'Создаётся в мастерской' : 'Ещё не получен'}</button>`;
     } else if (kind === 'abil') {

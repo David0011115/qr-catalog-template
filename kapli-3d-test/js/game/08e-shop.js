@@ -59,7 +59,7 @@
       $('shop').innerHTML = html || '<p class="empty-note">Все эффекты магазина уже твои.</p>';
     } else if (shopTab === 'wskin') {
       const own = sortOwned(SKINS.filter(k => save.skins.includes(k.id)), save.skins, 'wskin');
-      $('shop').innerHTML = sortBar('wskin') + `<p class="empty-note">Собрано ${own.length} из ${SKINS.filter(k => !k.old || save.skins.includes(k.id)).length}. Выбери группу.</p>` +
+      $('shop').innerHTML = sortBar('wskin') + `<p class="empty-note">Собрано ${own.length} из ${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length}. Выбери группу.</p>` +
         groupDrawers('ws_', own, sourceOf, ['Магазин', ...SOURCE_ORDER], part => `<div class="skins">${part.map(k => skinTile(k, 'own')).join('')}</div>`);
     } else if (shopTab === 'wfx') {
       const ownAll = sortOwned(FX.filter(f => save.fxOwned.includes(f.id)), save.fxOwned, 'wfx');
@@ -154,6 +154,13 @@
             `<small>${ch.desc}</small><div class="track"><div class="fill" style="width:${(v / ch.goal * 100).toFixed(0)}%"></div></div>` +
             `<div class="col-foot">${rewardChip(ch.reward, `${done ? '✓ ' : ''}${rewardName(ch.reward)}`)}</div></div>` };
         }));
+    } else if (shopTab === 'prem') {   // 2.8: premium — only a look at what is coming; nothing can be bought yet
+      const sk = SKINS.filter(k => k.premium), bg = (typeof PBG !== 'undefined' ? PBG : []).filter(b => b.premium);
+      $('shop').innerHTML = `<p class="empty-note prem-note">★ Премиум — только внешний вид, без бонусов в бою. Не выпадает из сундуков и не крафтится. <b>Скоро</b></p>` +
+        `<h3>Скины</h3><div class="skins">${sk.map(k => `<div class="skin prem" data-info="skin:${k.id}" tabindex="0" role="button" aria-label="Предпросмотр: ${k.name}"><span class="prem-tag">★ Премиум</span><canvas class="prem-3d" data-prsk="${k.id}" width="180" height="180"></canvas><span class="name">${k.name}</span><button class="buy" disabled>Скоро</button></div>`).join('')}</div>` +
+        (bg.length ? `<h3>Фоны профиля</h3><div class="skins">${bg.map(b => `<div class="skin prem"><span class="prem-tag">★ Премиум</span><canvas class="prem-bg" data-pbg="${b.id}" width="160" height="90"></canvas><span class="name">${b.name}</span><button class="buy" disabled>Скоро</button></div>`).join('')}</div>` : '');
+      premCardsLoop();
+      $('shop').querySelectorAll('canvas[data-pbg]').forEach(c => { try { pbgDraw(c.getContext('2d'), c.width, c.height, c.dataset.pbg, 2.5); } catch (e) {} });
     } else if (shopTab === 'archive') {
       const lv = playerLevel();
       const icon = o => o.kind === 'skin' ? (k => `<span class="${swClass(k)}" style="${swatch(k)};width:44px;height:44px">${headIcon(k)}</span>`)(SKINS.find(x => x.id === o.id)) : thumbImg(o.kind, o.id);
@@ -634,3 +641,20 @@
     return id === 'duoback' ? `<span${c}>Лучшая волна <b>${duoBestWave()}</b></span><span${c}>Забегов <b>${d.games || 0}</b></span>`
       : `<span${c}>Победы <b>${d.wins || 0}</b></span><span${c}>Матчей <b>${d.games || 0}</b></span>`;
   }
+  // 2.8: live 3D previews on the premium cards — one small renderer draws each card in turn, while the tab is open
+  let premR = null, premScene = null, premCam = null, premRun = 0;
+  function premCardsLoop() {
+    const cvs = [...document.querySelectorAll('canvas[data-prsk]')]; if (!cvs.length) return;
+    if (!premR) { premR = new THREE.WebGLRenderer({ antialias: true, alpha: true }); premR.setPixelRatio(1); premR.setSize(180, 180, false); premR.setClearColor(0x000000, 0);
+      premScene = new THREE.Scene(); premScene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1)); const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); premScene.add(d);
+      premCam = new THREE.PerspectiveCamera(35, 1, .1, 60); premCam.position.set(0, 2.1, 6.8); premCam.lookAt(0, .3, 0); }
+    const items = cvs.map(c => ({ c, x: c.getContext('2d'), v: previewBlob(SKINS.find(k => k.id === c.dataset.prsk), 0, null) })), run = ++premRun; let last = 0;
+    const step = now => {
+      if (run !== premRun || !items[0].c.isConnected) return;
+      requestAnimationFrame(step); if (now - last < 33) return; last = now; EVO_T.value = now / 1000;
+      for (const it of items) { premScene.add(it.v.mesh); it.v.mesh.rotation.y = .4 + Math.sin(now / 1700) * .55; try { animateHead(it.v, now); } catch (e) {}
+        premR.render(premScene, premCam); premScene.remove(it.v.mesh); it.x.clearRect(0, 0, 180, 180); try { premCardBg(it.x, 180, 180, it.c.dataset.prsk, now / 1000); } catch (e) {} it.x.drawImage(premR.domElement, 0, 0); }
+    };
+    requestAnimationFrame(step);
+  }
+

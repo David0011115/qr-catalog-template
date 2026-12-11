@@ -79,6 +79,24 @@
       float vert=smoothstep(.2,.55,h)*(1.-smoothstep(.85,1.,h)); vec3 col=mix(vec3(.2,1.,.55),vec3(.72,.3,1.),smoothstep(.45,.82,h));
       c+=col*cur*vert*1.25; ${STARS('20.', '.8', '.7')} ${FRES('2.4')} c+=f*vec3(.3,1.,.7)*.5; gl_FragColor=vec4(c,1.);`),
     // «Мыльный пузырь»: really see-through, a rainbow film flows over it, a window glints
+    // 2.8 premium «Галактический кит»: a see-through deep ocean, caustic light and stars; the whale swims inside (head 'innerwhale')
+    // 2.8 premium «Неоновый самурай»: black-red lacquer with a reflected window; neon cracks run across it and pulse in waves
+    neonlacquer: () => evoShader(`vec3 q=normalize(vP); vec3 r=reflect(-vV,vN); float sky=smoothstep(.2,.7,r.y); vec3 c=mix(vec3(.04,.005,.015),vec3(.16,.02,.05),fbm(q*2.)); c+=sky*vec3(.35,.18,.24)*.6;
+      float v=fbm(q*3.4+vec3(0.,0.,t*.05)); float vein=1.-smoothstep(0.,.03,abs(v-.5)); float run=pow(.5+.5*sin(q.y*6.-t*2.4+fbm(q*2.)*3.),6.); c+=vein*vec3(1.,.12,.25)*(.35+run*1.8);
+      ${FRES('3.')} c+=f*vec3(1.,.15,.3)*.7; gl_FragColor=vec4(c,1.);`),
+    // 2.8 premium «Северный дракон»: blue-white ice; frost ferns grow over it and melt away, glowing cracks underneath
+    frostice: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*2.5); vec3 c=mix(vec3(.55,.8,.98),vec3(.86,.96,1.),d); float cr=1.-smoothstep(0.,.025,abs(fbm(q*4.+3.)-.5)); c+=cr*vec3(.3,.75,1.)*(.6+.4*sin(t*1.5));
+      float th=.42+.18*sin(t*.5); float fr=smoothstep(th,th+.06,fbm(q*7.+vec3(0.,t*.03,0.))); c=mix(c,vec3(1.),fr*.75); ${LIT} gl_FragColor=vec4(c*l+f*vec3(.6,.9,1.)*.9+fr*.15,1.);`),
+    // 2.8 premium «они» line: living oni skin — pores and muscle shading that breathes, veins of heat; ink-black silk with gold waves for the hannya
+    oniRed: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*5.+vec3(0.,t*.05,0.)); vec3 c=mix(vec3(.62,.07,.05),vec3(.95,.24,.14),d); float pore=smoothstep(.62,.7,n3(q*38.)); c*=1.-pore*.25;
+      float vein=1.-smoothstep(0.,.02,abs(fbm(q*3.+5.)-.5)); c+=vein*vec3(1.,.45,.1)*(.25+.25*sin(t*3.)); ${LIT} gl_FragColor=vec4(c*l+f*vec3(1.,.5,.2)*.6,1.);`),
+    oniBlue: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*5.+vec3(0.,t*.05,0.)); vec3 c=mix(vec3(.05,.15,.5),vec3(.2,.48,.95),d); float pore=smoothstep(.62,.7,n3(q*38.)); c*=1.-pore*.25;
+      float vein=1.-smoothstep(0.,.02,abs(fbm(q*3.+9.)-.5)); c+=vein*vec3(.3,.9,1.)*(.25+.25*sin(t*2.4)); ${LIT} gl_FragColor=vec4(c*l+f*vec3(.4,.9,1.)*.8,1.);`),
+    hannyaInk: () => evoShader(`vec3 q=normalize(vP); vec3 c=mix(vec3(.03,.02,.05),vec3(.12,.04,.1),fbm(q*2.)); vec2 uv=vec2(atan(q.z,q.x)*3.,q.y*4.5); uv.x+=t*.05;
+      vec2 cell=vec2(uv.x,uv.y+mod(floor(uv.x),2.)*.5); vec2 fr=fract(cell)-vec2(.5,0.); float r=length(fr); float wave=1.-smoothstep(0.,.05,abs(fract(r*3.)-.5)-.4); c+=wave*vec3(.95,.72,.25)*.16*step(r,.9);
+      ${LIT} gl_FragColor=vec4(c*l+f*vec3(1.,.4,.6)*.5,1.);`),
+    galocean: () => evoShaderT(`vec3 q=normalize(vP); ${FRES('1.6')} float cs=fbm(q*4.+vec3(t*.12,t*.08,0.)); float ca=pow(abs(sin(cs*9.+t*.6)),8.);
+      vec3 c=mix(vec3(.01,.06,.16),vec3(.03,.22,.42),q.y*.5+.5)+ca*vec3(.25,.75,1.)*.35; ${STARS('14.', '.78', '1.2')} c+=f*vec3(.5,.9,1.)*1.1; gl_FragColor=vec4(c,.3+f*.55);`),
     soap: () => evoShaderT(`vec3 q=normalize(vP); ${FRES('1.3')} float th=fbm(q*2.+vec3(0.,t*.25,t*.1))*1.6+q.y*.7;
       vec3 ir=.5+.5*cos(6.283*(th+f*.7+vec3(0.,.33,.67))); vec3 r=reflect(-vV,vN); vec2 w=(r.xy-vec2(-.4,.55))*6.;
       float win=step(abs(w.x),1.)*step(abs(w.y),1.2)*step(.1,abs(w.x))*step(.1,abs(w.y)); float sp=pow(max(dot(r,normalize(vec3(.5,.7,.4))),0.),60.);

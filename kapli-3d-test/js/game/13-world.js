@@ -564,7 +564,7 @@
   function prewarmChunk(budgetMs) {
     try {
       if (!prewarmJobs) { prewarmVis = Array.from({ length: 8 }, () => makeVis(new THREE.Color('#8088c0')));
-        const skins = SKINS.filter(k => !k.craft && !k.old && !EVO[k.id]);   // star bots wear legendary skins too
+        const skins = SKINS.filter(k => !k.craft && !k.old && !k.premium && !EVO[k.id]);   // star bots wear legendary skins too
         prewarmJobs = [...skins.flatMap(sk => [0, 1, 2, 3].map(st => [sk, st])),   /* 2.7: ★2 too — a bot with 2 stars compiled mid-round (owner's report) */ ...FX.filter(f => f.slot === 'aura' && !f.craft).map(f => ['aura', f.id])]; }
       const t0 = performance.now();
       while (prewarmI < prewarmJobs.length && performance.now() - t0 < budgetMs) {
@@ -806,6 +806,7 @@
     fx: ['#ffd23f', '#ff4fd8', '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5.5 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>'],
     deco: ['#ff6ad5', '#ffd23f', '<path d="M3 18.5h18M6 18.5c0-4.5 1.5-9 6-9s6 4.5 6 9M9 9.5l1-5.5h4l1 5.5"/>'],   // «Украшения» (what is worn over the head)
     arena: ['#4d7cff', '#22e6ff', '<ellipse cx="12" cy="8.5" rx="9.5" ry="3.6"/><ellipse cx="12" cy="8.5" rx="4.6" ry="1.5"/><path d="M2.5 8.5v6.2c0 2 4.3 3.8 9.5 3.8s9.5-1.8 9.5-3.8V8.5"/><path d="M6.5 11.6v5.6M12 12.2v6.3M17.5 11.6v5.6"/><path d="M12 4.9V2.4l2.6.9-2.6.9"/>'],   // 2.7: a stadium (like 🏟), the same everywhere
+    prem: ['#ffd23f', '#ff4fd8', '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7z"/><path d="M12 8v5"/>'],   // 2.8: «Премиум»
     arch: ['#c0a0ff', '#ffd23f', '<path d="M6 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8"/><path d="M6 4a2 2 0 0 0-2 2v1.5h4V6a2 2 0 0 0-2-2zM8 21a2 2 0 0 1-2-2V7.5"/><path d="M10.5 9h5M10.5 12h5M10.5 15h3"/>'],
   };
   function hubLogoSVG(k, size = 56) {
@@ -816,10 +817,10 @@
       `<g transform="translate(17 17) scale(1.25)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" color="#fff">${ic}</g></svg>`;
   }
   document.querySelectorAll('[data-logo]').forEach(el => { el.innerHTML = hubLogoSVG(el.dataset.logo, 56); });
-  const SHOP_TAB_ICON = { up: 'up', abil: 'sabil', wshow: 'chest', skin: 'skin', fx: 'fx', arena: 'arena', archive: 'arch' };
+  const SHOP_TAB_ICON = { up: 'up', abil: 'sabil', wshow: 'chest', skin: 'skin', fx: 'fx', arena: 'arena', archive: 'arch', prem: 'prem' };
   const tabIcon = id => SHOP_TAB_ICON[id] ? hubLogoSVG(SHOP_TAB_ICON[id], 22).replace('class="hub-logo"', 'class="tab-ico"') : '';
   function hubCardsInfo() {
-    $('wardInfo').textContent = `скинов ${save.skins.length}/${SKINS.filter(k => !k.old || save.skins.includes(k.id)).length} · надето: «${skin().name}»`;
+    $('wardInfo').textContent = `скинов ${save.skins.length}/${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length} · надето: «${skin().name}»`;
     const pt = save.pet && petById(save.pet); $('petInfo').textContent = pt ? ` · рядом: «${pt.name}»` : '';
     const bd = (save.build || []).filter(Boolean).map(id => (abilById(id) || {}).sh).filter(Boolean); $('abilInfo').textContent = bd.length ? ` · в бою: ${bd.join(' · ')}` : '';
     const lines = ACH.filter(a => a.line), m = [3, 2, 1].map(k => lines.filter(a => achMetal(a, achTier(a)) === k).length);

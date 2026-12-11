@@ -200,7 +200,7 @@
   }
   // the shop sells what you don't own yet; the wardrobe holds everything you own
   const SHOP_VIEWS = {
-    shop:     { title: 'Магазин', groups: [['Для боя', ['up', 'abil']], ['Внешний вид', ['wshow', 'skin', 'fx', 'arena']], ['Архив', ['archive']]], tabs: [['up', 'Улучшения'], ['abil', 'Способности'], ['wshow', 'Витрина недели'], ['skin', 'Скины'], ['fx', 'Эффекты'], ['arena', 'Арены'], ['archive', 'Архив']] },
+    shop:     { title: 'Магазин', groups: [['Для боя', ['up', 'abil']], ['Внешний вид', ['wshow', 'skin', 'fx', 'arena']], ['Архив', ['archive']], ['Премиум', ['prem']]], tabs: [['up', 'Улучшения'], ['abil', 'Способности'], ['wshow', 'Витрина недели'], ['skin', 'Скины'], ['fx', 'Эффекты'], ['arena', 'Арены'], ['archive', 'Архив'], ['prem', 'Премиум']] },
     wardrobe: { title: 'Гардероб', tabs: [['wskin', 'Скины'], ['wfx', 'Эффекты'], ['wdeco', 'Украшения'], ['warena', 'Арены']] },
     collections: { title: 'Коллекции', tabs: [['wcol', 'Коллекции']] },
     abilities: { title: 'Способности', tabs: [['mab', 'Мои способности']] },
@@ -320,14 +320,14 @@
       update(dt) {
         for (const k in rib) ribbonDecay(rib[k]); if (bm) bm.tick(dt); if (hal && performance.now() - halT > 200) hal.visible = false;
         const drag = Math.exp(-3 * dt);
-        for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; continue; }
+        for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; pos[k + 1] = -1e4; continue; }   // 2.8: a dead particle still wrote its alpha into a transparent canvas (dark blotches around auras) — move it out of sight
           d.life -= dt; pos[k] += d.vx * dt; pos[k + 1] += d.vy * dt; pos[k + 2] += d.vz * dt; d.vx *= drag; d.vy = d.vy * drag - 6 * T.scale * dt; d.vz *= drag;
           if (pos[k + 1] < T.yOff + .05) { pos[k + 1] = T.yOff + .05; d.vy = 0; } const f = Math.max(0, d.life / d.max); col[k] = d.r * f; col[k + 1] = d.g * f; col[k + 2] = d.b * f; }
         geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
         for (const d of icons) { if (!d.sp.visible) continue; d.life -= dt; if (d.life <= 0) { d.sp.visible = false; continue; }
           d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); if (d.spin) d.sp.material.rotation += d.spin * dt; }
         for (const w of wv) { if (!w.m.visible) continue; w.life -= dt; if (w.life <= 0) { w.m.visible = false; continue; } const f = w.life / w.max; w.m.scale.setScalar(w.r0 + (w.r1 - w.r0) * (1 - f)); w.m.material.opacity = f; } },
-      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; data.forEach(d => d.life = 0); col.fill(0); geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
+      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; data.forEach(d => d.life = 0); col.fill(0); for (let k = 1; k < pos.length; k += 3) pos[k] = -1e4; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
       dispose() { for (const k in rib) sc.remove(rib[k].m); if (bm) bm.dispose(); if (hal) sc.remove(hal); sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
     return T;
   }
@@ -370,7 +370,7 @@
     };
     requestAnimationFrame(step);
   }
-  const buyable = x => !x.craft && !x.prestige && !x.raid && x.price > 0 && !x.tut && !x.chaos && !x.ex && !x.chest && !x.season && !x.lchest && !x.special && !x.legend && !x.skill;
+  const buyable = x => !x.premium && !x.craft && !x.prestige && !x.raid && x.price > 0 && !x.tut && !x.chaos && !x.ex && !x.chest && !x.season && !x.lchest && !x.special && !x.legend && !x.skill;
   function sourceBadge(x) {
     if (save.archived && save.archived.includes(x.id)) return '<span class="badge-ex" style="color:#9fd8ff">из архива</span>';
     if (x.craft) return `<span class="badge-r" style="color:${RARITY[x.craft].color}">Мастерская · ${RARITY[x.craft].name}</span>`;

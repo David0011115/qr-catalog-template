@@ -17,6 +17,9 @@
     const lid = save.abil.lookOn[id]; return lid && save.abil.looks.includes(lid) ? lookById(lid) : null;
   }
   function abFlash(id, x, z, color, snd) {
+    if (id === 'dash' && skin().id === 'pr_samurai' && player.cells.length) {   // 2.8 premium «Неоновый самурай»: a blade cut along the dash
+      const c = mainOf(player), r = cellR(c), d = trailIcon(x + (c.hx || 0) * r, r * .6, z + (c.hz || 0) * r, 'slash', '#ff2d55', 2.4 + r * .8, 0);
+      if (d && d.sp) { d.sp.material.rotation = -Math.atan2(c.hz || 0, c.hx || 1) + .3; d.vx = d.vz = 0; d.vy = 0; d.life = d.max = .4; } emit(x, r * .6, z, '#ffffff', 10, 9, .25); }
     const lk = lookFor(id);
     if (!lk) { if (color) emit(x, 2, z, color, 24, 6, .5); Sound.play(snd); return; }
     if (lk.burst === 'ring') emit(x, 2, z, lk.c, 40, 11, .6);

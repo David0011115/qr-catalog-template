@@ -1,5 +1,5 @@
   // ================= item details (wardrobe and pets) =================
-  let imFx = null, imFxSlot = null, imFxT = 0, imFxEat = 0;
+  let imFx = null, imFxSlot = null, imFxT = 0, imFxEat = 0, imPremFx = false, imPremTrail = null, imPremEat = null, imPremEatT = 0, imBgId = null;   // 2.8: a premium skin's window can show its own trail and eat effect
   let imR = null, imScene, imCam, imObj = null, imVis = null, imKind = '', imId = '', imAnim = 0, imReturn = null;
   function imInit() {
     imR = new THREE.WebGLRenderer({ canvas: $('imCanvas'), antialias: true, alpha: true });
@@ -14,9 +14,9 @@
     const col = new THREE.Color(s.color);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, roughness: .22, metalness: .1 }));
     const glow = glowSprite(s.color, 3.2, .85); mesh.add(glow);
-    [-0.35, 0.35].forEach(x => { const e = new THREE.Mesh(eyeGeo, eyeMat); e.position.set(x, 0.35, 0.86); const pu = new THREE.Mesh(pupilGeo, pupilMat); pu.position.set(0, 0, .09); e.add(pu); mesh.add(e); });
+    const eyesP = [-0.35, 0.35].map(x => { const e = new THREE.Mesh(eyeGeo, eyeMat); e.position.set(x, 0.35, 0.86); const pu = new THREE.Mesh(pupilGeo, pupilMat); pu.position.set(0, 0, .09); e.add(pu); mesh.add(e); return e; });
     const crown = makeCrown(); crown.visible = false; mesh.add(crown);
-    const v = { mesh, glow, crown, ring: { material: new THREE.MeshBasicMaterial() }, jig: 0, mine: true };
+    const v = { mesh, glow, crown, eyesP, ring: { material: new THREE.MeshBasicMaterial() }, jig: 0, mine: true };
     applySkin(v, s, stars, hat);
     return v;
   }
@@ -31,6 +31,7 @@
   const ANIM_NAME = { breath: 'дышит', heartbeat: 'бьётся как сердце', flicker: 'мерцает как неон', glitch: 'сбоит', magma: 'трещины пульсируют', dissolve: 'рассыпается и собирается', chameleon: 'меняет цвет от скорости', twin: 'двоится' };
   function sourceText(x) {
     if (x.evoSrc) return x.evoSrc;
+    if (x.premium) return 'раздел «Премиум» в магазине — скоро';
     if (save.archived && save.archived.includes(x.id)) return 'куплен в архиве сезонов';
     if (x.legend) return `легендарное достижение «${LEGEND.find(l => l.id === x.legend).name}»`;
     if (x.skill) return 'все мастерские достижения';
@@ -60,7 +61,7 @@
     const [kind, ...rest] = ref.split(':'), id = rest.join(':');
     imKind = kind; imId = id; imReturn = document.activeElement; imFxT = 0; imFxEat = 0; if (imFx) { imFx.owner = null; imFx.fired = false; }
     if (!imR) imInit();
-    if (imObj) { imScene.remove(imObj); imObj = null; } imVis = null; imFxSlot = null; if (imFx) imFx.clear();
+    if (imObj) { imScene.remove(imObj); imObj = null; } imVis = null; imFxSlot = null; imPremTrail = imPremEat = null; if (imFx) imFx.clear();
     let name = '', tag = '', rows = [], flat = '', act = '';
     const rarTag = r => r ? `<span class="badge-r" style="color:${RARITY[r].color}">${RARITY[r].name}</span>` : '';
     if (kind === 'skin') {
@@ -68,7 +69,8 @@
       name = k.name; tag = rarTag(k.chest || k.lchest || k.craft) + sourceBadge(k).replace(/badge-r[^>]*>[^<]*<\/span>/, '');
       imVis = previewBlob(k, st, null); imObj = imVis.mesh; imVis.look = k;
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
-      const look = k.craft ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
+      if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
+      const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
       rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;
@@ -80,12 +82,13 @@
           `<small class="evo-u">${[1, 2, 3].map(f => `${R[f]} — ${E.need[f - 1]}`).join(' · ')}${E.unit ? ' ' + E.unit : ''}</small>` +
           (evoPv[id] && !(evoPv[id] <= n && own) ? `<small class="evo-u" style="color:#ffd23f">Это предпросмотр формы ${R[evoPv[id]]} — она ещё закрыта</small>` : `<small class="evo-u">нажми на форму, чтобы посмотреть${own && n > 1 ? '; надеть — кнопкой ниже' : ''}</small>`)],
           ['Свои эффекты', 'след, аура, предмет над головой и эффект поедания — свои и растут с формой; дополнительные не надеваются']); }
-      if (k.head) rows.push(['Над головой', HEAD_NAME[k.head] || k.head]);
+      if (k.head && !k.premium) rows.push(['Над головой', HEAD_NAME[k.head] || k.head]);   // premium: the head is part of the skin, described in «Вид»
       if (isShiny(k)) rows.push(['Блик', k.shine === 'bolt' ? 'молния' : 'полоса']);
       if (k.chest || k.lchest) rows.push(['Звёзды', `${'★'.repeat(st)}${'☆'.repeat(3 - st)} — ${st ? STAR_TEXT[st] + `; бонус, пока скин надет: ${starBonusOf(k).text(st)}` : `пока нет; звёзды этого скина дадут: ${STAR_BONUS[k.chest || k.lchest].text(1)} за каждую`}${st < 3 ? `. Следующая за повтор из сундука: ${STAR_TEXT[st + 1]}` : ''}`]);
       const cw = colsWith(id); if (cw) rows.push(['Коллекция', cw]);
       if (save.hat) rows.push(['Сейчас надето', `${HATS[save.hat].name} вместо предмета скина`]);
       act = !save.skins.includes(id) ? `<button class="btn ghost" disabled>${k.craft ? 'Создаётся в мастерской' : buyable(k) ? 'Купить можно в магазине' : 'Ещё не получен'}</button>` : save.skin === id ? '<button class="btn ghost" disabled>Выбран</button>' : `<button class="btn" data-act="skin-${id}">Выбрать</button>`;
+      if (k.premium) act = (TEST_MODE ? (save.skin === id ? '<button class="btn ghost" disabled>Надет · примерка</button>' : '<button class="btn" data-premtry="1">Примерить (тест)</button>') : '') + (k.ptrail ? `<button class="btn" data-premfx="1">${imPremFx ? 'Показать скин' : 'След и поедание'}</button>` : '') + `<button class="btn ghost" disabled>Премиум · скоро</button>`;
       if (EVO[id] && save.skins.includes(id)) {   // the button names the form it puts on
         const R = ['', 'I', 'II', 'III'], n = evoOpen(id), cur = Math.max(1, evoForm(id)), pv = evoPv[id] && evoPv[id] <= n ? evoPv[id] : cur;
         act = save.skin === id ? (pv === cur ? `<button class="btn ghost" disabled>Выбран · форма ${R[cur]}</button>` : `<button class="btn" data-evoset="${pv}">Применить форму ${R[pv]}</button>`)
@@ -149,6 +152,9 @@
     const big = kind === 'pet' ? 3.6 : imFxSlot === 'trail' ? 12.5 : imFxSlot ? 10 : imVis && imVis.aura ? 7.4 : imVis && imVis.evo ? 8.4 : 6.4, y = kind === 'pet' ? 0 : imFxSlot ? .4 : .6;
     if (imFxSlot && !imFx) imFx = makePreviewFx(imScene, 1);
     imR.setClearColor(imFxSlot ? '#160c36' : 0x000000, imFxSlot ? 1 : 0);   // glowing particles need a dark backdrop
+    { const bgId = kind === 'skin' && SKINS.find(k => k.id === id)?.premium ? id : null; let bc = $('imBg');   // 2.8: a premium skin's own card backdrop behind the 3D view
+      if (bgId && !bc) { bc = document.createElement('canvas'); bc.id = 'imBg'; bc.width = bc.height = 480; $('imCanvas').before(bc); }
+      if (bc) bc.hidden = !bgId; imBgId = bgId; if (bgId) imR.setClearColor(0x000000, 0); }
     imCam.position.set(0, y + big * .28, big); imCam.lookAt(0, y, 0);
     $('itemModal').hidden = false; $('imClose').focus();
     cancelAnimationFrame(imAnim);
@@ -163,7 +169,8 @@
           if (imFxSlot === 'trail') { const a = now / 900, x = Math.cos(a) * 2.4, z = Math.sin(a) * 2.4, hx = -Math.sin(a), hz = Math.cos(a);
             imObj.position.set(x, 0, z); imObj.rotation.y = Math.atan2(hx, hz);
             imFxEat += dt; const o = imFx.owner || (imFx.owner = pvOwner(imId, imVis));
-            while (imFxEat > .03) { imFxEat -= .03; const b = (now - imFxEat * 1000) / 900; pvTrailStep(imFx, imId, o, Math.cos(b) * 2.4, Math.sin(b) * 2.4, -Math.sin(b), Math.cos(b), now); } }
+            while (imFxEat > .03) { imFxEat -= .03; const b = (now - imFxEat * 1000) / 900; pvTrailStep(imFx, imPremTrail || imId, o, Math.cos(b) * 2.4, Math.sin(b) * 2.4, -Math.sin(b), Math.cos(b), now); }
+            if (imPremEat && (imPremEatT += dt) > 1.8) { imPremEatT = 0; pvEat(imFx, imPremEat, x + hx * 1.6, z + hz * 1.6, imVis.look.color); } }
           else { imObj.position.set(0, 0, 0); if ((imFxEat += dt) > 1.3 || !imFx.fired) { imFxEat = 0; imFx.fired = true; pvEat(imFx, imId, 0, 1.4, skin().color); } }
           imFx.update(dt);
         }
@@ -177,6 +184,7 @@
           if (v.starGlow && v.starGlow.visible) v.starGlow.material.opacity = .3 + .25 * Math.sin(now / 320);
         } else if (imKind === 'pet') imObj.position.y = Math.sin(now / 400) * .08;
         shineT.value = now / 1000;
+        if (imBgId) { const bc = $('imBg'); try { premCardBg(bc.getContext('2d'), 480, 480, imBgId, now / 1000); } catch (e) {} }
         alphaSafe(imScene); imR.render(imScene, imCam);
       }
       imAnim = requestAnimationFrame(loop);
@@ -187,13 +195,15 @@
     $('itemModal').hidden = true; cancelAnimationFrame(imAnim); evoPv = {};
     if (imReturn && imReturn.isConnected) imReturn.focus();
   }
-  $('imClose').addEventListener('click', closeItem);
+  $('imClose').addEventListener('click', () => { imPremFx = false; closeItem(); });
   $('itemModal').addEventListener('click', e => {
     if (e.target === $('itemModal') || e.target.id === 'imOk') { closeItem(); return; }
     const pv = e.target.closest('button[data-apv]'); if (pv) { const ret = imReturn; closeItem(); openArenaPreview(pv.dataset.apv, ret && ret.id); return; }
     const ef = e.target.closest('button[data-evof]'); if (ef) { evoPv[imId] = +ef.dataset.evof; openItem(imKind + ':' + imId); return; }
     const es = e.target.closest('button[data-evoset]'); if (es) { const f = +es.dataset.evoset; save.evo = { ...(save.evo || {}), [imId]: f }; persist(); refreshSkin(); toast(`Форма ${['', 'I', 'II', 'III'][f]} надета`);
       if (!es.dataset.act) { openItem(imKind + ':' + imId); return; } }
+    if (e.target.closest('button[data-premfx]')) { imPremFx = !imPremFx; openItem(imKind + ':' + imId); return; }
+    if (TEST_MODE && e.target.closest('button[data-premtry]')) { save.skin = imId; persist(); refreshSkin(); toast('Премиум-скин надет для примерки (только в тестовой версии)'); openItem(imKind + ':' + imId); return; }   // test copy only: try a premium skin on for free (it is not added to the owned skins)
     const ep = e.target.closest('button[data-evopv]'); if (ep) { evoPv[imId] = +ep.dataset.evopv; openItem(imKind + ':' + imId); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const orig = $(b.dataset.act);

@@ -1098,7 +1098,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
   }
   function applySkin(vis, s = skin(), stars = starsOf(s), hat = save.hat) {
     const m = vis.mesh.material;
-    if (isEvo(s)) hat = null;   // 2.7: a skin with evolution wears its own things over the head
+    if (isEvo(s) || s.premium) hat = null;   // 2.7: a skin with evolution wears its own things over the head (2.8: a premium skin too)
     vis.stars = stars; vis.hatOn = !!hat;
     m.map = skinTex(s);
     m.emissiveMap = skinTex(s);
@@ -1110,6 +1110,8 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     m.needsUpdate = true;
     vis.look = s;
     vis.crown.visible = !!s.crown && !hat;
+    if (vis.eyes) vis.eyes.visible = !s.eyesOwn;   // 2.8: premium skins draw their own eyes
+    if (vis.eyesP) vis.eyesP.forEach(e => e.visible = !s.eyesOwn);
     if (isShiny(s) || stars >= 2) {
       const mat = shineMat((s.chest || s.lchest || s.craft) === 'legendary' || !!s.legend, s.shine === 'bolt', !isShiny(s) ? '#' + new THREE.Color(s.accent || s.color).lerp(new THREE.Color('#ffffff'), .35).getHexString() : null);
       if (!vis.shine) { vis.shine = new THREE.Mesh(shineGeo, mat); vis.mesh.add(vis.shine); }
@@ -1185,10 +1187,113 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     const g = x.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, '#ff3d5e'); g.addColorStop(1, '#a8102e'); x.fillStyle = g; x.fillRect(0, 0, 128, 80); x.strokeStyle = '#ffd23f'; x.lineWidth = 5; x.strokeRect(3, 3, 122, 74);
     x.save(); x.translate(64, 40); x.fillStyle = '#ffd23f'; [-1, 1].forEach(s => { x.save(); x.rotate(s * .75); x.fillRect(-3, -28, 6, 44); x.fillRect(-11, 12, 22, 5); x.beginPath(); x.moveTo(-3, -28); x.lineTo(0, -34); x.lineTo(3, -28); x.fill(); x.restore(); });
     x.beginPath(); x.arc(0, 0, 9, 0, 6.29); x.fillStyle = '#fff3c0'; x.fill(); x.restore(); return (bannerTexC = new THREE.CanvasTexture(cv)); }
+  // 2.8 premium «они» line, 2nd pass: SCULPTED masks. The mask is the drop's face: a shell over the front, pushed out by a relief
+  // (brow ridges, sockets, cheekbones, nose, lips, an open mouth), painted from the same relief (ambient shading, lacquer, gold rim,
+  // craquelure, pores). Eyes, teeth, horns, hair, cords are separate 3D parts placed on the relief.
+  const ONI_R = 1.035, ONI_PH0 = Math.PI * .5 - Math.PI * .46, ONI_PHL = Math.PI * .92, ONI_TH0 = Math.PI * .1, ONI_THL = Math.PI * .62;
+  const oG = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
+  const oSm = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const oHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const oNoise = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = oHash(ix, iy), b = oHash(ix + 1, iy), c = oHash(ix, iy + 1), d = oHash(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
+  const ONI_K = {   // mouth: centre y, half-width, half-height, upturn of the corners; nose size; brow slant (+ = angry, inner ends low)
+    samurai: { my: -.6, mw: .4, mh: .1, up: .15, nose: .8, brow: .4, rim: 1, wr: 0, base: [.70, .07, .12], base2: [.30, .02, .05], mouthC: [.10, .01, .02], browC: [.05, .02, .03] },
+    aka: { my: -.55, mw: .5, mh: .3, up: .05, nose: 1.35, brow: .5, rim: 0, wr: 1, base: [.86, .22, .13], base2: [.45, .06, .04], mouthC: [.30, .03, .02], browC: [.08, .02, .02] },
+    ao: { my: -.57, mw: .62, mh: .16, up: .42, nose: 1.1, brow: .55, rim: 0, wr: 1, base: [.22, .46, .86], base2: [.06, .14, .40], mouthC: [.04, .03, .10], browC: [.04, .06, .16] },
+    hannya: { my: -.56, mw: .8, mh: .22, up: .55, nose: .7, brow: -.25, rim: .6, wr: 0, base: [.95, .92, .85], base2: [.70, .64, .56], mouthC: [.20, .02, .04], browC: [.04, .03, .04] },
+  };
+  // relief at mask coords x∈[-1,1] (left→right), y∈[-1,1] (bottom→top): h — outward height; m — inside the mouth; s — eye socket; b — brow; e — distance to the edge
+  function oniRelief(kind, x, y) {
+    const K = ONI_K[kind], ax = Math.abs(x);
+    const ov = (x / .93) ** 2 + ((y + .02) / (y > 0 ? 1.0 : .97)) ** 2, e = 1 - ov, inF = oSm(0, K.rim ? .1 : .75, e);   // a mask has a crisp edge; a demon's own face grows out of the drop
+    let h = 0;
+    const s = oG(ax, y, .36, .13, .18, .115); h -= .1 * s;   // sockets
+    const bY = .27 + (ax - .3) * K.brow, b = Math.exp(-(((y - bY) / .075) ** 2)) * oG(ax, 0, .38, 0, .3, 1) * oSm(.03, .12, ax); h += (kind === 'hannya' ? .05 : .11) * b;   // brow ridges
+    h += .07 * oG(x, y, 0, .02, .075, .2) * K.nose + .1 * oG(x, y, 0, -.26, .13, .085) * K.nose + .05 * oG(ax, y, .13, -.3, .07, .06) * K.nose - .06 * oG(ax, y, .085, -.33, .035, .025);   // nose: bridge, tip, wings, nostrils
+    h += kind === 'hannya' ? .08 * oG(ax, y, .5, .02, .15, .11) - .06 * oG(ax, y, .47, -.3, .14, .12) + .05 * oG(ax, y, .36, .74, .11, .09) : .06 * oG(ax, y, .55, -.17, .2, .17);   // cheekbones (hannya: hollow cheeks, horn bumps)
+    if (K.wr) h += .016 * Math.sin(y * 46) * oG(x, y, 0, .62, .42, .13) + .02 * Math.sin(x * 70) * oG(x, y, 0, .34, .07, .1);   // forehead wrinkles, frown folds
+    if (kind === 'samurai') { const mY = -.36 - .5 * ax * ax; h += .055 * Math.exp(-(((y - mY) / .045) ** 2)) * oG(ax, 0, .2, 0, .24, 1) * oSm(.02, .08, ax); h += .04 * oG(x, y, 0, -.86, .22, .06); }   // carved moustache, chin
+    const yy = y - (K.my + K.up * x * x), hh = K.mh * (1 - .55 * (x / K.mw) ** 2), r = Math.sqrt((x / K.mw) ** 2 + (yy / Math.max(.03, hh)) ** 2);
+    const m = 1 - oSm(.82, 1, r); h += .03 * Math.exp(-(((r - 1.06) / .14) ** 2)) * (1 - m) - .15 * m * (.5 + .5 * oSm(.85, .2, r));   // thin lips; the open mouth, deepest in the middle
+    if (K.rim) h += .035 * K.rim * Math.exp(-((e / .035) ** 2));
+    return { h: (h + .16) * inF - (K.rim ? 0 : .05 * (1 - inF)), m: m * inF, s, b, e, r };   // +.16: the whole mask stands proud of the drop, so its sockets and mouth never sink into the body
+  }
+  // the point on the sculpted shell (in the face group's space) at mask coords, lifted by `off`
+  function oniPt(kind, x, y, off) { const u = x / 2 + .5, v = y / 2 + .5, ph = ONI_PH0 + u * ONI_PHL, th = ONI_TH0 + (1 - v) * ONI_THL, rr = ONI_R + oniRelief(kind, x, y).h + (off || 0);
+    return new THREE.Vector3(-rr * Math.cos(ph) * Math.sin(th), rr * Math.cos(th), rr * Math.sin(ph) * Math.sin(th)); }
+  const oBasic = c => new THREE.MeshBasicMaterial({ color: c });
+  const oniTexC = {};
+  function oniTex(kind) {
+    if (oniTexC[kind]) return oniTexC[kind];
+    const K = ONI_K[kind], N = 320, cv = document.createElement('canvas'), gv = document.createElement('canvas'); cv.width = gv.width = N; cv.height = gv.height = N;
+    const x = cv.getContext('2d'), g = gv.getContext('2d'), id = x.createImageData(N, N), gd = g.createImageData(N, N), d = id.data, q = gd.data;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const mx = (i + .5) / N * 2 - 1, my = 1 - (j + .5) / N * 2, R = oniRelief(kind, mx, my), k = (j * N + i) * 4;
+      if (R.e < 0) { d[k + 3] = 0; q[k + 3] = 255; continue; }
+      let c = K.base.map((v, n) => v + (K.base2[n] - v) * Math.min(1, Math.max(0, .5 - R.h * 3 + (oNoise(mx * 6, my * 6) - .5) * .3)));
+      const n1 = oNoise(mx * 40, my * 40), n2 = oNoise(mx * 90 + 7, my * 90);
+      if (kind === 'samurai') c = c.map(v => v * (.92 + .16 * oNoise(mx * 3, my * 60)));   // lacquer brush streaks
+      if (kind === 'aka' || kind === 'ao') c = c.map(v => v * (n2 > .78 ? .82 : 1) * (.94 + .1 * n1));   // pores
+      if (kind === 'hannya') { const cr = Math.abs(oNoise(mx * 14, my * 14) - .5) < .018 || Math.abs(oNoise(mx * 22 + 3, my * 22) - .5) < .012; if (cr) c = c.map(v => v * .62); }   // aged craquelure
+      if (R.b > .45 && kind !== 'hannya') c = K.browC.slice();
+      if (kind === 'samurai' && my < -.2 && my > -.7 && Math.abs(my - (-.36 - .5 * mx * mx)) < .05 && Math.abs(mx) > .04 && Math.abs(mx) < .45) c = K.browC.slice();   // the moustache
+      if (kind === 'hannya') { if (oG(Math.abs(mx), my, .3, .6, .13, .05) > .5) c = K.browC.slice(); const lip = Math.abs(R.r - 1.04) < .07 && R.m < .5; if (lip) c = [.62, .05, .1]; if (R.s > .32 && R.s < .45) c = c.map((v, n) => v * .55 + [.5, .05, .1][n] * .45);
+        const blush = oG(Math.abs(mx), my, .5, -.12, .16, .12) * .35; c = c.map((v, n) => v * (1 - blush) + [.95, .45, .55][n] * blush); }
+      if (R.s > .55) c = c.map(v => v * .35);
+      const ao = Math.min(1.25, Math.max(.4, .82 + R.h * 3.2)); c = c.map(v => v * ao);
+      if (R.m > .5) { c = K.mouthC.map(v => v * (.5 + .5 * Math.min(1, R.r))); if (kind === 'aka' && my < K.my - .1 && R.r < .8) c = [.55, .08, .1]; }   // a tongue at the bottom of the roar
+      if (K.rim && R.e < .045) c = kind === 'samurai' ? [.85, .63, .12] : [.55, .05, .1];   // gold rim / red-lacquered edge
+      d[k] = Math.min(255, c[0] * 255); d[k + 1] = Math.min(255, c[1] * 255); d[k + 2] = Math.min(255, c[2] * 255); d[k + 3] = 255;
+      const deep = Math.max(0, 1 - R.r * 1.25), gl = R.m > .5 ? (kind === 'aka' ? [.9, .3, .02] : kind === 'ao' ? [.1, .45, .8] : kind === 'samurai' ? [.6, .02, .08] : [.3, .02, .04]).map(v => v * deep * deep) : [0, 0, 0];   // only the throat glows
+      q[k] = gl[0] * 255; q[k + 1] = gl[1] * 255; q[k + 2] = gl[2] * 255; q[k + 3] = 255;
+    }
+    x.putImageData(id, 0, 0); g.putImageData(gd, 0, 0);
+    return (oniTexC[kind] = { map: new THREE.CanvasTexture(cv), glow: new THREE.CanvasTexture(gv) });
+  }
+  const oniGeoC = {};
+  function oniShell(fg, kind, glowI) {
+    let geo = oniGeoC[kind];
+    if (!geo) { geo = new THREE.SphereGeometry(ONI_R, 110, 84, ONI_PH0, ONI_PHL, ONI_TH0, ONI_THL); const p = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { const R = oniRelief(kind, uv.getX(i) * 2 - 1, uv.getY(i) * 2 - 1); v.fromBufferAttribute(p, i).normalize().multiplyScalar(ONI_R + R.h); p.setXYZ(i, v.x, v.y, v.z); }
+      geo.computeVertexNormals(); oniGeoC[kind] = geo; }
+    const T = oniTex(kind), m = new THREE.MeshPhysicalMaterial({ map: T.map, emissiveMap: T.glow, emissive: '#ffffff', emissiveIntensity: glowI || 1, roughness: kind === 'hannya' ? .45 : kind === 'samurai' ? .3 : .6, metalness: kind === 'samurai' ? .15 : 0,
+      clearcoat: kind === 'samurai' ? 1 : kind === 'hannya' ? .55 : .12, clearcoatRoughness: .18, alphaTest: .5 });
+    const sh = new THREE.Mesh(geo, m); sh.userData.oface = 1; fg.add(sh); return sh;
+  }
+  // a part on the mask: placed at mask coords, its +y along `dir` (a direction in mask coords, e.g. [0,-1] = down the face) or outward
+  function oniPlace(kind, o, x, y, off, dir, tilt) { const p = oniPt(kind, x, y, off); o.position.copy(p);
+    const up = dir ? oniPt(kind, x + dir[0] * .05, y + dir[1] * .05, off).sub(p).normalize().addScaledVector(p.clone().normalize(), tilt || 0).normalize() : p.clone().normalize(); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up); return o; }
+  // a row of teeth along the top (dir -1, pointing down) or the bottom (dir 1) lip; `big` fangs at the ends
+  function oniTeeth(fg, kind, n, top, mat, big) { const K = ONI_K[kind];
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n * 2 - 1, x = t * K.mw * .82, hh = K.mh * (1 - .55 * (x / K.mw) ** 2), y = K.my + K.up * x * x + (top ? 1 : -1) * hh * .92, fang = big && (i === 0 || i === n - 1 || (big > 1 && (i === 1 || i === n - 2)));
+      const L = fang ? .3 : .13, tooth = new THREE.Mesh(new THREE.ConeGeometry(fang ? .055 : .04, L, 6), mat); tooth.geometry.translate(0, L / 2, 0); oniPlace(kind, tooth, x, y, -.02, [0, top ? -1 : 1], .35); fg.add(tooth); } }
+  // eyes in the sockets: 'slit' neon, 'ball' glowing with a pupil, 'gold' metal with a slit pupil
+  function oniEyes(fg, kind, type, col) {
+    const out = [];
+    [-1, 1].forEach(sx => { const e = new THREE.Group(); oniPlace(kind, e, sx * .36, .12, -.03); fg.add(e); e.userData.oeye = sx; out.push(e);
+      if (type === 'slit') { const sl = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshBasicMaterial({ color: col })); sl.scale.set(.16, .03, .045); sl.rotation.y = sx * .3; sl.position.y = .03; e.add(sl); const gl = glowSprite(col, .55, .8); gl.position.y = .05; e.add(gl); }
+      else { const ball = new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 12), type === 'gold' ? new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#a86a00', emissiveIntensity: .6, metalness: 1, roughness: .18 }) : new THREE.MeshBasicMaterial({ color: col })); ball.scale.set(1.15, .7, .95); e.add(ball);
+        const pu = new THREE.Mesh(type === 'gold' ? new THREE.BoxGeometry(.024, .02, .13) : new THREE.SphereGeometry(.04, 10, 8), oBasic('#0a0304')); pu.position.set(0, .065, 0); e.add(pu);
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), oBasic('#ffffff')); hl.position.set(.035, .075, -.035); e.add(hl); if (type !== 'gold') { const gl = glowSprite(col, .45, .7); gl.position.y = .06; e.add(gl); } } });
+    return out;
+  }
+  // hair: tapered curved strands growing from the drop along a band (dirs: list of [x,y,z] roots)
+  function oniStrands(g, roots, len, r, mat, tag) { roots.forEach(([dx, dy, dz, l2, bend], i) => { const h = oniHorn(len * (l2 || 1), bend || 0, r, mat, 0); onDrop(h, dx, dy, dz, .95); h.userData[tag] = i; g.add(h); }); }
+  // the face group's life: eyes blink now and then, the mouth's inner glow breathes, the throat flares
+  function oniFaceAnim(fg, t, glow) { const blink = (t % 5.3) < .14;
+    fg.children.forEach(o => { const u = o.userData; if (u.oeye) o.scale.z = blink ? .15 : 1; if (u.oface) o.material.emissiveIntensity = glow * (.75 + .35 * Math.sin(t * 2.4));
+      if (u.throat) { o.material.opacity = .4 + .4 * Math.max(0, Math.sin(t * 1.7)); } if (u.beard !== undefined) o.rotation.z = Math.sin(t * 1.8 + u.beard) * .05; }); }
+  // a curved tapering horn: a tube along a bend, base at the origin pointing +y; `rings` adds growth rings near the base
+  function oniHorn(len, bend, r, mat, rings) {
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, len * .55, 0), new THREE.Vector3(bend, len, 0)), TS = 18, RS = 9, tb = new THREE.TubeGeometry(c, TS, 1, RS, false), p = tb.attributes.position, cp = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= TS; i++) { c.getPointAt(i / TS, cp); const u = i / TS, k = r * (1 - u * .94) * (rings ? 1 + .09 * Math.max(0, Math.sin(u * 30)) * (1 - u) : 1); for (let j = 0; j <= RS; j++) { const n = i * (RS + 1) + j; v.fromBufferAttribute(p, n).sub(cp).multiplyScalar(k).add(cp); p.setXYZ(n, v.x, v.y, v.z); } }
+    tb.computeVertexNormals(); const h = new THREE.Mesh(tb, mat); const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat); h.add(cap); return h;
+  }
+  const onDrop = (o, dx, dy, dz, rr) => { const d = new THREE.Vector3(dx, dy, dz).normalize(); o.position.copy(d).multiplyScalar(rr || .98); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); return o; };
   function buildHeadNew(type) {
     const g = new THREE.Group(); g.userData.type = type;
     // the camera looks from above, so shift items back (they read as "above the head" on screen) and enlarge them
-    if (!['wings', 'helm', 'ring', 'shards', 'swarm', 'portal', 'cuphandles', 'fragments', 'warhelm', 'windkey', 'icetail', 'beams', 'heartwings', 'starwings', 'firewings', 'mimicmaw', 'frostbreath', 'tentacles', 'qdots'].includes(type)) { g.position.set(0, -.1, -.75); g.scale.setScalar(1.3); }
+    if (!['wings', 'helm', 'ring', 'shards', 'swarm', 'portal', 'cuphandles', 'fragments', 'warhelm', 'windkey', 'icetail', 'beams', 'heartwings', 'starwings', 'firewings', 'mimicmaw', 'frostbreath', 'tentacles', 'qdots', 'innerwhale', 'onimask', 'icedragon', 'akaoni', 'aooni', 'hannya'].includes(type)) { g.position.set(0, -.1, -.75); g.scale.setScalar(1.3); }
     if (type === 'helm') { g.position.set(0, .05, -.1); g.scale.setScalar(1.15); }
     const M = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
     const basic = c => new THREE.MeshBasicMaterial({ color: c });
@@ -1329,6 +1434,134 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
             [-1, 1].forEach(e => [-1, 1].forEach(sd => { const tw = new THREE.Mesh(new THREE.BoxGeometry(.02, sz * .42, .02), ice); tw.position.set(sd * sz * .12, e * sz * .62, 0); tw.rotation.z = sd * e * .8; arm.add(tw); })); } }
         const gem = M(new THREE.OctahedronGeometry(.1), new THREE.MeshStandardMaterial({ color: '#9fd8ff', emissive: '#4d7cff', emissiveIntensity: .9, roughness: .05 }), 0, 1.62, 0); gem.scale.y = 1.6; gem.add(glowSprite('#bfefff', 1.1, .6));
         for (let i = 0; i < 12; i++) { const f2 = glowSprite('#ffffff', .2 + (i % 3) * .06, .95); f2.userData.snow = i; g.add(f2); } break; }
+      // ---- 2.8 premium heads ----
+      case 'innerwhale': {   // «Галактический кит»: a glowing whale swims round inside the see-through drop, a trail of stars behind it
+        const wm = new THREE.MeshStandardMaterial({ color: '#2f6dff', emissive: '#1240c8', emissiveIntensity: 1.1, roughness: .3, transparent: true, opacity: .97, depthTest: false }), wh = new THREE.Group(); wh.userData.whale = 1; wh.scale.setScalar(1.6); wh.renderOrder = 5; g.add(wh);   // quality pass: a deep blue whale with a pale belly reads against the light drop from above
+        const body = new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), wm); body.scale.set(1, .8, 1.9); body.renderOrder = 5; wh.add(body);
+        const bm = new THREE.MeshBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: .95, depthTest: false }), belly = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10, 0, Math.PI * 2, Math.PI * .55, Math.PI * .45), bm); belly.scale.set(1, .8, 1.85); belly.position.y = -.015; belly.renderOrder = 6; wh.add(belly);
+        for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffe38a', depthTest: false })); const zz = .22 - i * .09; sp.position.set((i % 2 ? .05 : -.05), .17 - Math.abs(zz) * .1, zz); sp.renderOrder = 7; wh.add(sp); }   // golden spots along the back: visible from the top camera
+        const tail = new THREE.Group(); tail.position.z = -.4; tail.userData.wtail = 1; wh.add(tail); [-1, 1].forEach(sx => { const f = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 6), wm); f.scale.set(1.3, .25, .6); f.position.set(sx * .12, 0, -.06); f.rotation.y = sx * .5; tail.add(f); });
+        [-1, 1].forEach(sx => { const fin = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), wm); fin.scale.set(1.6, .2, .6); fin.position.set(sx * .2, -.08, .1); fin.rotation.z = sx * .5; wh.add(fin); const e = new THREE.Mesh(new THREE.SphereGeometry(.025, 6, 5), basic('#ffffff')); e.position.set(sx * .13, .05, .32); wh.add(e); });
+        wh.add(glowSprite('#7fe8ff', 1.1, .7));
+        for (let i = 0; i < 10; i++) { const s = glowSprite(i % 3 ? '#bff4ff' : '#ffd23f', .26, .95); s.userData.wstar = i; g.add(s); }
+        const fm = new THREE.MeshBasicMaterial({ color: '#ffe38a' }), fgeo = new THREE.ConeGeometry(.035, .11, 5); fgeo.rotateX(Math.PI / 2);
+        for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(fgeo, fm); f.userData.fish = i; g.add(f); }   // a little school of golden fish swims the other way
+        [-1, 1].forEach(sx => { const e = new THREE.Group(); e.position.set(sx * .35, .35, .88); g.add(e);   // the drop's own eyes: big, glowing, with a highlight
+          e.add(new THREE.Mesh(new THREE.SphereGeometry(.15, 12, 10), new THREE.MeshBasicMaterial({ color: '#e8fdff' })));
+          const pu = new THREE.Mesh(new THREE.SphereGeometry(.095, 10, 8), new THREE.MeshBasicMaterial({ color: '#06305a' })); pu.position.z = .08; e.add(pu);
+          const hl = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' })); hl.position.set(.04, .05, .16); e.add(hl); e.add(glowSprite('#7fe8ff', .55, .5)); });
+        break; }
+      case 'icedragon': {   // «Северный дракон» (premium): a long eastern ice dragon coils round the drop and crawls round it; one tapering scaled body, legs with claws, a head with a jaw that opens, horns, whiskers, a frost mane
+        const ice = new THREE.MeshStandardMaterial({ color: '#d8f4ff', emissive: '#3d8bff', emissiveIntensity: .35, roughness: .18, metalness: .25 }), ice2 = new THREE.MeshStandardMaterial({ color: '#9fd8ff', emissive: '#2a6cff', emissiveIntensity: .4, roughness: .2, metalness: .3 });
+        const crys = new THREE.MeshStandardMaterial({ color: '#f2fdff', emissive: '#7fe8ff', emissiveIntensity: .6, roughness: .05, flatShading: true, transparent: true, opacity: .92 }), sg = new THREE.SphereGeometry(1, 14, 10);
+        const dg = new THREE.Group(); dg.userData.drot = 1; g.add(dg);   // everything of the dragon turns together: it crawls round the drop
+        const TURN = 1.45, Pd = u => { const a = u * TURN * Math.PI * 2, R = 1.27 + .05 * Math.sin(a * 3); return new THREE.Vector3(Math.cos(a) * R, .1 + .55 * Math.sin(a * 1.4 + .5), Math.sin(a) * R); };   // u: 0 tail … 1 head
+        const curve = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => Pd(i / 39))), TS = 160, RS = 10, rad = u => .03 + .19 * Math.pow(u, .6) * (u > .95 ? 1 - (u - .95) * 5 : 1);
+        const tube = new THREE.TubeGeometry(curve, TS, 1, RS, false), pos = tube.attributes.position, cp = new THREE.Vector3(), vv = new THREE.Vector3();
+        for (let i = 0; i <= TS; i++) { curve.getPointAt(i / TS, cp); const k = rad(i / TS); for (let j = 0; j <= RS; j++) { const n = i * (RS + 1) + j; vv.fromBufferAttribute(pos, n).sub(cp).multiplyScalar(k).add(cp); pos.setXYZ(n, vv.x, vv.y, vv.z); } }
+        tube.computeVertexNormals();
+        const sc = document.createElement('canvas'); sc.width = 128; sc.height = 64; const x = sc.getContext('2d'); x.fillStyle = '#2f68b8'; x.fillRect(0, 0, 128, 64);   // overlapping scales, a pale belly band
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) { const cx = c * 16 + (r % 2) * 8, cy = r * 14; const gr = x.createRadialGradient(cx, cy, 2, cx, cy, 13); gr.addColorStop(0, '#f4fdff'); gr.addColorStop(.55, '#8cc8ff'); gr.addColorStop(1, '#1d4f9e'); x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI); x.fill(); }
+        x.fillStyle = 'rgba(240,252,255,.85)'; x.fillRect(0, 52, 128, 12);
+        const st = new THREE.CanvasTexture(sc); st.wrapS = st.wrapT = THREE.RepeatWrapping; st.repeat.set(26, 1);
+        dg.add(new THREE.Mesh(tube, new THREE.MeshStandardMaterial({ map: st, emissiveMap: st, color: '#ffffff', emissive: '#4d9bff', emissiveIntensity: .22, roughness: .25, metalness: .2 })));
+        const up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(), dir = new THREE.Vector3(), out = new THREE.Vector3();
+        for (let u = .08; u < .92; u += .045) { const p0 = curve.getPointAt(u), r0 = rad(u); out.copy(p0).setY(0).normalize().multiplyScalar(.3).add(up).normalize();   // a crest of ice spikes
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(.4 * r0 + .02, 2.1 * r0 + .06, 5), crys); sp.position.copy(p0).addScaledVector(out, r0 * .9); sp.quaternion.setFromUnitVectors(up, out); dg.add(sp); }
+        [.3, .62].forEach(u => [-1, 1].forEach(sx => { const p0 = curve.getPointAt(u), t0 = curve.getTangentAt(u), r0 = rad(u), side = new THREE.Vector3().crossVectors(t0, up).normalize().multiplyScalar(sx);   // legs with three claws
+          const leg = new THREE.Group(); leg.position.copy(p0).addScaledVector(side, r0 * .8).add(new THREE.Vector3(0, -r0 * .4, 0)); m4.lookAt(p0.clone().add(t0), p0, up); leg.quaternion.setFromRotationMatrix(m4); dg.add(leg);
+          const th = new THREE.Mesh(sg, ice2); th.scale.set(.035, .035, .1); th.position.set(sx * .04, -.05, .03); th.rotation.x = .6; leg.add(th);
+          [-1, 0, 1].forEach(c => { const cl = new THREE.Mesh(new THREE.ConeGeometry(.012, .07, 4), crys); cl.position.set(sx * .06 + c * .022, -.11, .09); cl.rotation.x = 1.9; leg.add(cl); }); }));
+        const tp = curve.getPointAt(0), tt = curve.getTangentAt(0), fin = new THREE.Group(); fin.position.copy(tp); m4.lookAt(tp.clone().sub(tt), tp, up); fin.quaternion.setFromRotationMatrix(m4); dg.add(fin);   // tail: a fan of ice crystals
+        [-1, 0, 1].forEach(a => { const c = new THREE.Mesh(new THREE.OctahedronGeometry(.11, 0), crys); c.scale.set(.45, 1.9, .45); c.position.set(a * .08, .1, .04); c.rotation.z = -a * .55; fin.add(c); });
+        const hp = curve.getPointAt(1), ht = curve.getTangentAt(1), hd = new THREE.Group(); hd.position.copy(hp).addScaledVector(ht, .1); m4.lookAt(hp.clone().addScaledVector(ht, 1), hp, up); hd.quaternion.setFromRotationMatrix(m4); hd.scale.setScalar(2.3); hd.userData.dhead = 1; dg.add(hd);   // the head looks along +z
+        const hm = new THREE.MeshStandardMaterial({ color: '#3f7fe0', emissive: '#1a46b0', emissiveIntensity: .45, roughness: .25, metalness: .3 });   // quality pass: the head is the body's blue (was a pale blob from above)
+        const skull = new THREE.Mesh(sg, hm); skull.scale.set(.19, .16, .22); hd.add(skull);
+        const snout = new THREE.Mesh(sg, hm); snout.scale.set(.12, .09, .2); snout.position.set(0, .01, .2); hd.add(snout);
+        const lip = new THREE.Mesh(sg, ice); lip.scale.set(.1, .03, .17); lip.position.set(0, -.045, .22); hd.add(lip);
+        const ridge = new THREE.Mesh(sg, ice); ridge.scale.set(.035, .03, .2); ridge.position.set(0, .1, .1); hd.add(ridge);
+        [-1, 1].forEach(sx => { const no = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), basic('#061a3a')); no.position.set(sx * .045, .06, .39); hd.add(no); });
+        const jaw = new THREE.Group(); jaw.position.set(0, -.06, .04); jaw.userData.djaw = 1; hd.add(jaw); const jm = new THREE.Mesh(sg, ice2); jm.scale.set(.1, .045, .19); jm.position.z = .16; jaw.add(jm);
+        [-1, 1].forEach(sx => { const fang = new THREE.Mesh(new THREE.ConeGeometry(.016, .06, 4), crys); fang.position.set(sx * .055, -.05, .32); fang.rotation.x = Math.PI; hd.add(fang);
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe066' })); eye.position.set(sx * .12, .08, .12); hd.add(eye); const pup = new THREE.Mesh(new THREE.BoxGeometry(.012, .07, .01), basic('#1a0a00')); pup.position.set(sx * .125, .08, .17); hd.add(pup); const eg = glowSprite('#ffd23f', .3, .8); eg.position.copy(eye.position); hd.add(eg);
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(.038, .42, 6), crys); horn.position.set(sx * .09, .18, -.1); horn.rotation.set(-1.05, 0, -sx * .3); hd.add(horn);
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(.007, .003, .5, 4), new THREE.MeshBasicMaterial({ color: '#bff4ff', transparent: true, opacity: .8 })); wh.position.set(sx * .16, -.02, .2); wh.rotation.set(1.1, 0, sx * 1.1); wh.userData.wsx = sx; hd.add(wh); });
+        for (let i = 0; i < 5; i++) { const mn = new THREE.Mesh(new THREE.OctahedronGeometry(.055, 0), crys); mn.scale.set(.6, 1.6, .6); mn.position.set((i - 2) * .055, .11 - Math.abs(i - 2) * .02, -.19); mn.rotation.x = -.9; hd.add(mn); }
+        const br = glowSprite('#cff6ff', .5, 0); br.position.set(0, -.02, .48); br.userData.dbr = 1; hd.add(br);
+        [-1, 1].forEach(sx => { const e = new THREE.Group(); e.position.set(sx * .35, .35, .88); g.add(e);   // the drop's own eyes: ice-blue, with a slit pupil
+          const w = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10), new THREE.MeshStandardMaterial({ color: '#dff8ff', emissive: '#4dbaff', emissiveIntensity: .6, roughness: .1 })); e.add(w);
+          const sl = new THREE.Mesh(new THREE.BoxGeometry(.03, .16, .02), new THREE.MeshBasicMaterial({ color: '#06122a' })); sl.position.z = .13; e.add(sl); e.userData.blink = 1; });
+        break; }
+      case 'onimask': {   // «Неоновый самурай» (premium): a sculpted red-lacquer menpo — carved brows and moustache, a gold rim, neon slit eyes, gold kuwagata horns and crest, a silk cord with tassels; katana across the back
+        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'samurai', 1.2); oniEyes(fg, 'samurai', 'slit', '#ff2d55');
+        const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#a86a00', emissiveIntensity: .45, metalness: .9, roughness: .22 }), ivory = new THREE.MeshStandardMaterial({ color: '#fff3d6', roughness: .35 });
+        oniTeeth(fg, 'samurai', 8, true, ivory, 1); oniTeeth(fg, 'samurai', 6, false, ivory, 0);
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(.05, .45, .42, .9); sh.quadraticCurveTo(.12, .55, .1, 0); sh.closePath();   // kuwagata: two flat gold blades sweeping up and out
+        const bg = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 2, curveSegments: 10 });
+        [-1, 1].forEach(sx => { const bl = new THREE.Mesh(bg, gold); const pv = new THREE.Group(); oniPlace('samurai', pv, sx * .2, .82, -.01); fg.add(pv); bl.scale.set(sx * 1.25, 1.25, 1); bl.position.x = sx * -.03; bl.rotation.x = -Math.PI / 2 + .45; pv.add(bl); });
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 8, 24, Math.PI), gold); const cp = new THREE.Group(); oniPlace('samurai', cp, 0, .8, .02); cp.add(crest); crest.rotation.x = Math.PI / 2; crest.rotation.z = Math.PI; fg.add(cp);
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(.07, 20), new THREE.MeshBasicMaterial({ color: '#ff2d55' })); oniPlace('samurai', sun, 0, .8, .045); sun.rotateX(-Math.PI / 2); fg.add(sun);   // a red sun disc on the crest
+        const cord = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: .7 }), cr = new THREE.Mesh(new THREE.TorusGeometry(1.0, .03, 6, 60, Math.PI * 1.04), cord); cr.rotation.x = -Math.PI / 2; cr.rotation.z = -.02; cr.position.y = .05; g.add(cr);
+        [-1, 1].forEach(sx => { const ts = new THREE.Group(); ts.position.set(sx * 1.0, .02, -.05); ts.userData.tassel = sx; g.add(ts); const knot = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), gold); ts.add(knot);
+          for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.012, .006, .32, 4), cord); f.position.set(Math.cos(i) * .025, -.2, Math.sin(i) * .025); ts.add(f); } });
+        const dark = new THREE.MeshStandardMaterial({ color: '#1a0810', metalness: .6, roughness: .25 }), neo = new THREE.MeshBasicMaterial({ color: '#ff2d55' });
+        const kat = new THREE.Group(); kat.position.set(0, .55, -.95); kat.rotation.set(.25, 0, .5); kat.scale.setScalar(1.2); kat.userData.katana = 1; g.add(kat);
+        const sheath = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5, 8), dark); sheath.rotation.z = Math.PI / 2; sheath.position.x = -.2; kat.add(sheath);
+        [-.6, -.1, .3].forEach(px => { const band = new THREE.Mesh(new THREE.CylinderGeometry(.056, .056, .04, 8), gold); band.rotation.z = Math.PI / 2; band.position.x = px; kat.add(band); });
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .45, 8), new THREE.MeshStandardMaterial({ color: '#2a2a3a', roughness: .8 })); grip.rotation.z = Math.PI / 2; grip.position.x = .78; kat.add(grip);
+        for (let i = 0; i < 6; i++) { const wr = new THREE.Mesh(new THREE.TorusGeometry(.047, .008, 4, 10), cord); wr.rotation.y = Math.PI / 2; wr.rotation.x = .5; wr.position.x = .6 + i * .07; kat.add(wr); }   // the criss-cross grip wrap
+        const guard = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .03, 14), gold); guard.rotation.z = Math.PI / 2; guard.position.x = .55; kat.add(guard);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(1.5, .03, .03), neo); edge.position.set(-.2, .06, 0); edge.userData.edge = 1; kat.add(edge);
+        break; }
+      case 'akaoni': {   // «Ака-они» (premium): a sculpted red demon face — knotted brows, a bulbous nose, a roaring mouth with fangs, tusks and a tongue; ringed horns, a wild black mane and bushy brows; an iron-studded kanabo
+        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'aka', 1.2); oniEyes(fg, 'aka', 'ball', '#ffd23f');
+        const bone = new THREE.MeshStandardMaterial({ color: '#fff0c8', emissive: '#5a3a08', emissiveIntensity: .2, roughness: .45 });
+        oniTeeth(fg, 'aka', 9, true, bone, 1); oniTeeth(fg, 'aka', 7, false, bone, 1);
+        [-1, 1].forEach(sx => { const h = oniHorn(.75, sx * .34, .14, bone, 1); onDrop(h, sx * .55, .8, .25); g.add(h); });
+        const hair = new THREE.MeshStandardMaterial({ color: '#160a0c', roughness: .75, metalness: .1 });
+        const roots = []; for (let i = 0; i < 34; i++) { const a = -1.5 + (i / 33) * 3, k = i % 3; roots.push([Math.sin(a) * .72, .55 + k * .1, -Math.cos(a) * .72 + .1, .8 + (k * .25) + .2 * Math.sin(i * 7), Math.sin(a) * .25]); }
+        oniStrands(g, roots, .62, .055, hair, 'mane');
+        [-1, 1].forEach(sx => { for (let i = 0; i < 9; i++) { const t = i / 8, st = oniHorn(.16 + .08 * Math.sin(i * 3), sx * (.05 + t * .06), .022, hair, 0); oniPlace('aka', st, sx * (.1 + t * .5), .27 + (.1 + t * .5 - .3) * .5 + .04, -.02, [sx * .6, 1], .5); fg.add(st); } });   // bushy brows
+        const club = new THREE.Group(); club.userData.kanabo = 1; g.add(club);
+        const iron = new THREE.MeshStandardMaterial({ color: '#34343e', metalness: .85, roughness: .32, flatShading: true }), steel = new THREE.MeshStandardMaterial({ color: '#c8c8d2', metalness: .95, roughness: .18 });
+        club.add(new THREE.Mesh(new THREE.CylinderGeometry(.15, .07, 1.15, 8), iron));
+        for (let row = 0; row < 6; row++) for (let i = 0; i < 8; i++) { const yy = -.3 + row * .14, rr = .085 + (yy + .58) * .057, a = i / 8 * Math.PI * 2 + row * .39, st = new THREE.Mesh(new THREE.ConeGeometry(.03, .08, 5), steel); st.position.set(Math.cos(a) * rr, yy, Math.sin(a) * rr); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), 0, Math.sin(a))); club.add(st); }
+        [.56, -.38].forEach(yy => { const b = new THREE.Mesh(new THREE.CylinderGeometry(yy > 0 ? .16 : .1, yy > 0 ? .16 : .1, .05, 10), steel); b.position.y = yy; club.add(b); });
+        const wrap = new THREE.Mesh(new THREE.CylinderGeometry(.066, .066, .26, 8), new THREE.MeshStandardMaterial({ color: '#8a1a10', roughness: .8 })); wrap.position.y = -.52; club.add(wrap);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(.06, .015, 6, 14), steel); ring.position.y = -.7; club.add(ring);
+        const thr = glowSprite('#ff7a1a', .5, .7); oniPlace('aka', thr, 0, -.55, -.05); fg.add(thr); thr.userData.throat = 1;
+        break; }
+      case 'aooni': {   // «Ао-они» (premium): a sculpted blue demon — a heavy brow, a wide fanged grin, one spiralled horn, a white shaggy mane, brows and beard; juzu prayer beads; three onibi wisps
+        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'ao', 1.3); oniEyes(fg, 'ao', 'ball', '#7fffd4');
+        const bone = new THREE.MeshStandardMaterial({ color: '#eef6ff', emissive: '#3a6aa0', emissiveIntensity: .25, roughness: .35 });
+        oniTeeth(fg, 'ao', 11, true, bone, 2); oniTeeth(fg, 'ao', 8, false, bone, 0);
+        const h = oniHorn(1.0, -.14, .18, bone, 1); onDrop(h, 0, .9, .3); g.add(h);
+        const fur = new THREE.MeshStandardMaterial({ color: '#e8eef8', roughness: .85 });
+        const roots = []; for (let i = 0; i < 30; i++) { const a = -1.45 + (i / 29) * 2.9, k = i % 3; roots.push([Math.sin(a) * .74, .5 + k * .1, -Math.cos(a) * .74 + .05, .8 + k * .2 + .15 * Math.sin(i * 5), Math.sin(a) * .3]); }
+        oniStrands(g, roots, .55, .05, fur, 'mane');
+        [-1, 1].forEach(sx => { for (let i = 0; i < 8; i++) { const t = i / 7, st = oniHorn(.18, sx * (.06 + t * .08), .022, fur, 0); oniPlace('ao', st, sx * (.12 + t * .48), .3 + (t * .5) * .55, -.02, [sx * .7, 1], .5); fg.add(st); } });   // shaggy white brows
+        for (let i = 0; i < 12; i++) { const t = i / 11 * 2 - 1, st = oniHorn(.2 + .07 * (1 - Math.abs(t)), t * .06, .028, fur, 0); oniPlace('ao', st, t * .5, -.86 + Math.abs(t) * .1, -.03, [t * .3, -1], .3); st.userData.beard = i; fg.add(st); }   // a beard below the grin
+        const wood = new THREE.MeshStandardMaterial({ color: '#4a2412', roughness: .5 }), jade = new THREE.MeshStandardMaterial({ color: '#3dffa2', emissive: '#0a6a3a', emissiveIntensity: .5, roughness: .2 });
+        for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(i === 0 ? .075 : .05, 10, 8), i === 0 ? jade : wood); b.position.set(Math.sin(a) * .95, -.42 + Math.cos(a) * .06, Math.cos(a) * .95); g.add(b); }   // the juzu, a jade bead at the front
+        for (let i = 0; i < 3; i++) { const w = new THREE.Group(); w.userData.onibi = i; g.add(w); w.add(glowSprite('#3d8bff', 1.0, .85)); w.add(glowSprite('#9ff4ff', .45, 1)); for (let k = 1; k < 4; k++) { const tl = glowSprite('#3d8bff', .5 - k * .1, .55 - k * .12); tl.userData.ftail = k; w.add(tl); } }
+        const thr = glowSprite('#5fe8ff', .45, .6); oniPlace('ao', thr, 0, -.55, -.05); fg.add(thr); thr.userData.throat = 1;
+        break; }
+      case 'hannya': {   // «Хання» (premium): a sculpted ivory noh mask — high painted brows, horn bumps, hollow cheeks, gold metal eyes, a wide grin of teeth, aged craquelure; long ringed gold horns; black hair; a red cord; sakura; a torii appears behind
+        const fg = new THREE.Group(); fg.rotation.x = -.38; fg.userData.fgm = 1; g.add(fg); oniShell(fg, 'hannya', 1); oniEyes(fg, 'hannya', 'gold');
+        const gold = new THREE.MeshStandardMaterial({ color: '#ffe08a', emissive: '#8a5a00', emissiveIntensity: .35, metalness: .9, roughness: .2 }), ivory = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .3 });
+        oniTeeth(fg, 'hannya', 14, true, gold, 1); oniTeeth(fg, 'hannya', 12, false, ivory, 1);
+        [-1, 1].forEach(sx => { const h = oniHorn(.9, sx * .42, .12, gold, 1); onDrop(h, sx * .42, .85, .3); g.add(h); });
+        const hairM = new THREE.MeshStandardMaterial({ color: '#120c18', roughness: .4, metalness: .3 });
+        [-1, 1].forEach(sx => { for (let i = 0; i < 9; i++) { const len = .9 + (i % 3) * .22, st = new THREE.Mesh(new THREE.CylinderGeometry(.04, .006, len, 5), hairM); st.geometry.translate(0, -len / 2, 0); const pv = new THREE.Group(); onDrop(pv, sx * .9, .5 - i * .03, .25 - i * .12, .96); pv.quaternion.identity(); pv.add(st); st.rotation.z = sx * (.12 + i * .03); pv.userData.hair = sx * (i + 1); g.add(pv); } });
+        for (let i = 0; i < 26; i++) { const a = -1.2 + i / 25 * 2.4, st = oniHorn(.3, Math.sin(a) * .1, .035, hairM, 0); onDrop(st, Math.sin(a) * .62, .78, -Math.cos(a) * .55 - .1, .93); g.add(st); }   // the hair parting over the top
+        const cord = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: .7 }), cr = new THREE.Mesh(new THREE.TorusGeometry(1.0, .028, 6, 60, Math.PI * 1.04), cord); cr.rotation.x = -Math.PI / 2; cr.position.y = .15; g.add(cr);
+        const petal = new THREE.MeshBasicMaterial({ color: '#ffb7d0', side: THREE.DoubleSide, transparent: true, opacity: .95 }), pg = new THREE.CircleGeometry(.07, 5); pg.scale(1, .6, 1);
+        for (let i = 0; i < 12; i++) { const p = new THREE.Mesh(pg, petal); p.userData.petal = i; g.add(p); }
+        const tor = new THREE.Group(); tor.position.set(0, .2, -1.55); tor.userData.torii = 1; g.add(tor);
+        const red = new THREE.MeshBasicMaterial({ color: '#e0283c', transparent: true, opacity: 0, depthWrite: false }), blk = new THREE.MeshBasicMaterial({ color: '#1a0a0a', transparent: true, opacity: 0, depthWrite: false });
+        [-1, 1].forEach(sx => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, 1.5, 8), red); p.position.set(sx * .6, 0, 0); tor.add(p); });
+        const k1 = new THREE.Mesh(new THREE.BoxGeometry(1.75, .1, .12), blk); k1.position.y = .78; tor.add(k1); const k2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, .08, .1), red); k2.position.y = .55; tor.add(k2);
+        break; }
       case 'heartwings': case 'starwings': case 'firewings': {   // wings of separate feathers that fan out and flap (were one white blob)
         const P = { heartwings: [['#ff4f8a', '#ff9ec4', '#ffd1e8', '#ffd23f'], '#ff4f9a', 0], starwings: [['#ff4fd8', '#b26bff', '#22e6ff', '#3dffa2', '#ffd23f'], '#ffffff', 1], firewings: [['#ff3d00', '#ff6a00', '#ff9a3d', '#ffd23f'], '#ff9a3d', 2] }[type];
         const mats = P[0].map(c => P[2] ? new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: P[2] === 1 ? .6 : .85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
@@ -1423,6 +1656,31 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       case 'icetail': g.children.forEach(o => { if (o.userData.tail !== undefined) { o.position.y = o.userData.by + Math.sin(t * 3 + o.userData.tail) * .05; o.rotation.z = o.userData.tail + t * .8; } }); break;
       case 'beams': g.children[0].rotation.y = t * 2.6; break;
       case 'snowcrown': g.children.forEach(o => { const i = o.userData.snow; if (i === undefined) return; const p = (t * .35 + i * .083) % 1, a = i * 2.39 + t * .3, rr = .75 + (i % 4) * .18; o.position.set(Math.cos(a) * rr, 2.0 - p * 2.6, Math.sin(a) * rr); o.material.opacity = Math.sin(p * Math.PI) * .95; }); break;
+      case 'innerwhale': g.children.forEach(o => { const u = o.userData;
+          if (u.whale) { const a = t * .7; o.position.set(Math.cos(a) * .42, .05 + Math.sin(t * 1.3) * .12, Math.sin(a) * .42); o.rotation.y = -a; o.rotation.z = Math.sin(t * 1.3) * .2; o.children.forEach(q => { if (q.userData.wtail) q.rotation.x = Math.sin(t * 4) * .4; }); }
+          if (u.fish !== undefined) { const a = -t * .9 + u.fish * .3, rr = .6 + (u.fish % 3) * .06; o.position.set(Math.cos(a) * rr, -.25 + Math.sin(t * 2 + u.fish) * .06 + (u.fish % 2) * .1, Math.sin(a) * rr); o.rotation.y = -a + Math.PI; }
+          if (u.wstar !== undefined) { const a = t * .7 - .3 - u.wstar * .14; o.position.set(Math.cos(a) * .42, .05 + Math.sin((t - u.wstar * .2) * 1.3) * .12, Math.sin(a) * .42); o.material.opacity = .9 - u.wstar * .08; } }); break;
+      case 'onimask': g.children.forEach(o => { const u = o.userData; if (u.katana) { o.position.y = .55 + Math.sin(t * 1.6) * .04; o.children.forEach(q => { if (q.userData.edge) q.material.color.setHSL(.97, 1, .5 + .2 * Math.sin(t * 6)); }); }
+          if (u.tassel) o.rotation.z = Math.sin(t * 2 + u.tassel) * .15;
+          if (u.fgm) oniFaceAnim(o, t, .7); }); break;
+      case 'akaoni': g.children.forEach(o => { const u = o.userData;
+          if (u.kanabo) { const a = t * 1.1; o.position.set(Math.cos(a) * 1.6, .45 + Math.sin(t * 2.2) * .12, Math.sin(a) * 1.6); o.rotation.set(Math.sin(t * 1.3) * .5, -a, 1.0 + Math.sin(a * 2) * .3); }
+          if (u.mane !== undefined) o.rotation.x = Math.sin(t * 3 + u.mane) * .08;
+          if (u.fgm) oniFaceAnim(o, t, 1.3); }); break;
+      case 'aooni': g.children.forEach(o => { const u = o.userData;
+          if (u.onibi !== undefined) { const a = t * .9 + u.onibi * 2.094; o.position.set(Math.cos(a) * 1.5, .35 + Math.sin(t * 2 + u.onibi * 2) * .22, Math.sin(a) * 1.5); o.scale.setScalar(.85 + .2 * Math.sin(t * 13 + u.onibi * 5)); o.children.forEach(q => { if (q.userData.ftail) q.position.set(-Math.sin(a) * q.userData.ftail * -.12, q.userData.ftail * .1, Math.cos(a) * q.userData.ftail * -.12); }); }
+          if (u.mane !== undefined) o.rotation.x = Math.sin(t * 2 + u.mane) * .07;
+          if (u.fgm) oniFaceAnim(o, t, 1.6); }); break;
+      case 'hannya': g.children.forEach(o => { const u = o.userData;
+          if (u.hair) { o.rotation.x = Math.sin(t * 2.2 + Math.abs(u.hair) * .7) * .22; o.rotation.z = Math.sin(t * 1.6 + u.hair) * .08; }
+          if (u.petal !== undefined) { const a = t * .8 + u.petal * .52, rr = 1.3 + (u.petal % 3) * .15; o.position.set(Math.cos(a) * rr, .3 + ((t * .25 + u.petal * .083) % 1) * 1.2 - .5, Math.sin(a) * rr); o.rotation.set(t * 2 + u.petal, t * 1.4, 0); }
+          if (u.torii) { const c = (t % 9) / 9, op = c < .6 ? 0 : Math.sin((c - .6) / .4 * Math.PI) * .9; o.children.forEach(q => q.material.opacity = op); o.position.y = .2 - (1 - op) * .25; }
+          if (u.fgm) oniFaceAnim(o, t, .9); }); break;
+      case 'icedragon': { if (!g._drg) { const dg = g.children.find(o => o.userData.drot), hd = dg.children.find(o => o.userData.dhead); g._drg = { dg, hd, jaw: hd.children.find(o => o.userData.djaw), br: hd.children.find(o => o.userData.dbr) }; }
+        const G = g._drg; G.dg.rotation.y = -t * .22; G.dg.position.y = Math.sin(t * 1.3) * .04;
+        const op = Math.max(0, Math.sin(t * .9)); G.jaw.rotation.x = op * op * .45; G.br.material.opacity = op > .7 ? (op - .7) * 2.5 : 0; G.br.scale.setScalar(.4 + op * .5);
+        G.hd.children.forEach(o => { if (o.userData.wsx) o.rotation.z = o.userData.wsx * (1.1 + Math.sin(t * 2.5 + o.userData.wsx) * .25); });
+        break; }
       case 'heartwings': case 'starwings': case 'firewings': { const fl = g.userData.type === 'firewings'; g.children.forEach(o => { const sx = o.userData.fwing; if (!sx) return; o.rotation.z = sx * Math.sin(t * (fl ? 7 : 5)) * .2; o.rotation.x = Math.sin(t * (fl ? 7 : 5) + 1) * .08;
         if (fl) o.traverse(q => { if (q.userData.flick) q.scale.setScalar(q.userData.flick * (.75 + Math.random() * .45)); }); }); break; }
       case 'mimicmaw': { const p = (t + 1.3) % 4.2, k = p < 1.1 ? Math.sin(Math.min(1, p / 1.1) * Math.PI) : 0; g.children.forEach(o => { if (o.userData.maw) { o.visible = k > .03; o.scale.set(1, .15 + k * .85, 1); } if (o.userData.mEye) o.material.opacity = .25 + .75 * k; }); break; }
@@ -1621,12 +1879,19 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     crescent: iconTex(x => { x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(46, 24, 23, 0, Math.PI * 2); x.fill();
       x.globalAlpha = .45; [[18, 38, 5], [26, 50, 3.5], [14, 26, 3]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 6.29); x.fill(); }); }),
   });
+  // 2.8 premium skins: a fish, a blade slash, a snowflake
+  Object.assign(ICONS, {
+    fish: iconTex(x => { x.beginPath(); x.ellipse(28, 32, 18, 10, 0, 0, 6.29); x.fill(); x.beginPath(); x.moveTo(42, 32); x.lineTo(60, 20); x.lineTo(60, 44); x.closePath(); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(18, 29, 2.5, 0, 6.29); x.fill(); }),
+    slash: iconTex(x => { x.beginPath(); x.moveTo(2, 50); x.quadraticCurveTo(30, 8, 62, 6); x.quadraticCurveTo(34, 18, 2, 50); x.fill(); x.globalAlpha = .5; x.lineWidth = 2; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(6, 54); x.quadraticCurveTo(34, 14, 62, 10); x.stroke(); }),
+    flake: iconTex(x => { x.lineWidth = 4; x.strokeStyle = '#fff'; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); x.beginPath(); x.moveTo(32, 32); x.lineTo(32 + c * 26, 32 + s * 26); x.moveTo(32 + c * 15, 32 + s * 15); x.lineTo(32 + c * 15 + Math.cos(a + .8) * 8, 32 + s * 15 + Math.sin(a + .8) * 8); x.moveTo(32 + c * 15, 32 + s * 15); x.lineTo(32 + c * 15 + Math.cos(a - .8) * 8, 32 + s * 15 + Math.sin(a - .8) * 8); x.stroke(); } }),
+  });
   // ribbons: a strip that follows the drop (lc_ribbon, sf_2, rainbowTrail). One per drop part; the item window keeps its own.
   const RIB_N = 40, RIB_TEX = {};
   function ribTex(style) {
     if (RIB_TEX[style]) return RIB_TEX[style];
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 4; const x = cv.getContext('2d');
-    if (style === 'satin') { const g = x.createLinearGradient(0, 0, 64, 0); [[0, '#a86a00'], [.1, '#ffd23f'], [.2, '#fff2c0'], [.5, '#ffffff'], [.8, '#fff2c0'], [.9, '#ffd23f'], [1, '#a86a00']].forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 64, 4); }
+    if (style === 'blade') { const g = x.createLinearGradient(0, 0, 64, 0); [[0, '#000000'], [.3, '#ff1a4a'], [.5, '#ffffff'], [.7, '#ff1a4a'], [1, '#000000']].forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 64, 4); }   // 2.8 «Неоновый самурай»
+    else if (style === 'satin') { const g = x.createLinearGradient(0, 0, 64, 0); [[0, '#a86a00'], [.1, '#ffd23f'], [.2, '#fff2c0'], [.5, '#ffffff'], [.8, '#fff2c0'], [.9, '#ffd23f'], [1, '#a86a00']].forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, 64, 4); }
     else { const B = style === 'sunset' ? ['#ffe14d', '#ff9a3d', '#ff4fa8', '#c03dff', '#5a1ab0'] : ['#ff2d55', '#ff9a3d', '#ffe14d', '#3dff6e', '#22e6ff', '#8a4dff'], w = 64 / B.length;
       B.forEach((c, i) => { x.fillStyle = c; x.fillRect(i * w + (style === 'sunset' ? 1.5 : .5), 0, w - (style === 'sunset' ? 3 : 1), 4); }); }
     const t = new THREE.CanvasTexture(cv); return (RIB_TEX[style] = t);
@@ -1648,6 +1913,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       if (R.style === 'satin') { w *= .85 + .15 * Math.cos(age * 5 + u * 4); y += Math.sin(age * 4 + u * 5) * p.w * .14 * u; }
       if (R.style === 'rainbow') y += Math.sin(u * Math.PI) * p.w * 1.1;
       if (R.style === 'sunset') w *= 1 - u * .35;
+      if (R.style === 'blade') w *= .35 * (1 - u * .8);
       const nx = -dz * w, nz = dx * w, o = i * 6;
       P[o] = p.x + nx; P[o + 1] = y; P[o + 2] = p.z + nz; P[o + 3] = p.x - nx; P[o + 4] = y + (R.style === 'satin' ? Math.sin(age * 4 + u * 6) * p.w * .1 * u : 0); P[o + 5] = p.z - nz;
       const g = Math.pow(f, 1.3) * (R.style === 'satin' ? 1.15 : 1.25); Cc.fill(g, o, o + 6); }
@@ -1736,6 +2002,12 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
       case 'confettiEat': ['#ff4fd8', '#22e6ff', '#ffd23f', '#3dffa2', '#b26bff'].forEach(cc => emit(x, y, z, cc, 12, 15, .9)); break;
       case 'vortexEat': wave(x, z, '#7b3dff', r * 4 + 4, r * .4, .6); wave(x, z, '#ff4fd8', r * 3 + 2, r * .3, .45); emit(x, y, z, '#b26bff', 30, 5, .7); break;
       case 'popEat': wave(x, z, '#ffffff', r * .4, r * 2.2 + 2, .3); emit(x, y, z, '#ffffff', 10, 12, .25); ['#ff4fd8', '#22e6ff', '#ffd23f', '#3dffa2', '#b26bff'].forEach((cc, i) => { emitIcons(x, y, z, 'confetti', cc, 2, .45 + r * .08); if (i % 2 === 0) emitIcons(x, y, z, 'streamer', cc, 1, .85 + r * .12); emit(x, y, z, cc, 4, 9, .5); }); break;   // 2.8: streamers and confetti
+      // ---- 2.8: the premium skins' own eat effects ----
+      case 'prWhaleEat': { const sw = (col, n, rad, life) => emitSwirl(x, y, z, col, Math.round(n * K.count), rad * S, life); sw('#7fe8ff', 26, r * 2.4 + 2.5, .55); sw('#ffe38a', 10, r * 1.8 + 2, .5);   // the whale gulps: everything is pulled into its mouth, then bubbles rise
+        wave(x, z, '#3fb8ff', r * 2.6 + 2.6, r * .3, .5); emit(x, y, z, '#bff4ff', 16, 3, 1.1); emitIcons(x, y + r * .4, z, 'fish', '#ffe38a', 4, .45 + r * .06); break; }
+      case 'prSamuraiEat': { const sz = 1.6 + r * .55; [.78, -.78].forEach(a => { const d = trailIcon(x, y + r * .3, z, 'slash', '#ff2d55', sz, 0); if (d && d.sp) { d.sp.material.rotation = a; d.spin = 0; d.vx = d.vz = 0; d.vy = .2; d.life = d.max = .45; } });   // two crossing neon cuts
+        wave(x, z, '#ff2d55', r * .5, r * 2.6 + 2.5, .4); emit(x, y, z, '#ffffff', 14, 9, .3); emit(x, y, z, '#ff2d55', 22, 6, .55); emitIcons(x, y, z, 'petal', '#ff9ccc', 5, .45 + r * .05); break; }
+      case 'prDragonEat': emit(x, y, z, '#ffffff', 24, 11, .5); emit(x, y, z, '#7fd8ff', 22, 7, .9); wave(x, z, '#bff4ff', r * .4, r * 3.2 + 3, .7); wave(x, z, '#4d9bff', r, r * 2 + 2, .5); emitIcons(x, y + r * .3, z, 'flake', '#e8fbff', 7, .55 + r * .07); break;   // an ice burst and frost rings
       case 'iceEat': emit(x, y, z, '#ffffff', 30, 14, .6); emit(x, y, z, '#9fe8ff', 20, 8, .9); wave(x, z, '#9fe8ff', r, r * 3.5 + 3, .6); break;
       case 'miniholeEat': { const sw = (col, n, rad, life) => emitSwirl(x, y, z, col, Math.round(n * K.count), rad * S, life);   // 2.8: the prey is sucked in in a spiral, then a flash
         wave(x, z, '#7b3dff', r * 4 + 4, r * .3, .7); sw('#b26bff', 46, r * 2.4 + 3, .7); sw('#ff4fd8', 22, r * 1.8 + 2.4, .6); sw('#22e6ff', 14, r * 2.8 + 3.4, .8); wave(x, z, '#b26bff', r * 3 + 3, r * .2, .55); emit(x, y, z, '#1a0640', 10, 1, .7);
@@ -1752,7 +2024,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
   function dressBot(o) {
     const base = { id: 'bot_' + o.name, color: o.baseColor };
     const pick = list => list[(Math.random() * list.length) | 0];
-    let sk = Math.random() < .5 ? pick(SKINS.filter(k => k.id !== 'default' && !k.legend && !k.skill && !k.tut && !k.craft && !k.old && !EVO[k.id])) : base;   // 2.7: no skins with evolution on bots
+    let sk = Math.random() < .5 ? pick(SKINS.filter(k => k.id !== 'default' && !k.legend && !k.skill && !k.tut && !k.craft && !k.old && !k.premium && !EVO[k.id])) : base;   // 2.7: no skins with evolution on bots
     o.fx = {};
     for (const slot of ['trail', 'aura', 'eat']) if (Math.random() < .3) o.fx[slot] = pick(FX.filter(f => f.slot === slot && !f.legend && !f.craft && f.raidB === undefined)).id;
     if (o.star) { sk = SKINS.find(k => k.id === o.star.skin && !EVO[k.id]) || (isEvo(sk) ? base : sk); o.fx = { aura: o.star.aura, trail: o.star.trail, eat: 'supernova' }; }
@@ -1767,6 +2039,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     trailT += dt; if (trailT < 0.035) return; trailT = 0;
     if (QUALITY === 'low') return;
     if (evoOn()) evoTrail(now);
+    else if (skin().ptrail) trailOwner(player, skin().ptrail, now);   // 2.8: a premium skin wears its own trail
     else if (save.fx.trail) { if (!player.trailDef || player.trailDef.id !== save.fx.trail) player.trailDef = fxById(save.fx.trail); trailOwner(player, save.fx.trail, now); }
     // bots emit at half rate and only near the camera, to keep particles cheap
     for (const o of bots) if (o.fx && o.fx.trail && o.cells.length && Math.random() < .5) trailOwner(o, o.fx.trail, now);
@@ -1823,6 +2096,10 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
           }
           break;
         }
+        // ---- 2.8: the premium skins' own trails (worn with the skin, instead of the chosen trail) ----
+        case 'prWhaleTrail': emit(x, r * .5, z, '#bff4ff', 2, 1.4, .9); emit(x, r * .4, z, '#3fb8ff', 2, .8, 1.1); if (Math.random() < .14) trailIcon(x, r * (.5 + Math.random() * .6), z, 'fish', Math.random() < .5 ? '#ffe38a' : '#7fe8ff', .45 + r * .06, .15); else if (Math.random() < .2) trailIcon(x, r * .7, z, 'twinkle', '#fff3b0', .3 + r * .04, .25); break;
+        case 'prSamuraiTrail': if (!trailRibbon(c, 'blade', x, r * .35, z, r * 1.4 + .3, now)) emit(x, r * .5, z, '#ff2d55', 3, .4, .6); if (Math.random() < .16) trailIcon(x, r * (.6 + Math.random() * .6), z, 'petal', Math.random() < .6 ? '#ff9ccc' : '#ff2d55', .35 + r * .05, -.15); break;
+        case 'prDragonTrail': emit(x, r * .25, z, '#e8fbff', 3, .7, 1.2); emit(x, r * .3, z, '#7fd8ff', 2, 1.6, .7); if (Math.random() < .18) trailIcon(x, r * (.4 + Math.random() * .7), z, 'flake', Math.random() < .5 ? '#ffffff' : '#9fe8ff', .35 + r * .06, -.1); break;
         case 'lc_ribbon': if (!trailRibbon(c, 'satin', x, r * .45, z, r * 1.6 + .25, now)) emit(x, r * .5, z, Math.random() < .5 ? '#ffd23f' : '#ffffff', 3, .25, .9); else if (Math.random() < .15) trailIcon(x, r * .6, z, 'twinkle', '#fff3a0', .45, .1); break;   // 2.8: a wide satin ribbon with a gold edge
         case 'lc_halo': { const hue = ['#ff4fd8', '#22e6ff', '#ffd23f'], ci = Math.floor(now / 700) % 3; trailHalo(c, c.x, r * 1.95 + .35, c.z, r * 1.5 + .7, hue[ci]);   // 2.8: a neon halo over the head, rings run over the floor in step
           o._hlD = (o._hlD || 0) + (fxTarget ? .45 : hyp(c.vx || 0, c.vz || 0) * .035); if (o._hlD > r * 1.6 + 1.2) { o._hlD = 0; wave(c.x, c.z, hue[(ci + 1) % 3], r * .9, r * 2.6 + 1.6, .7); } break; }

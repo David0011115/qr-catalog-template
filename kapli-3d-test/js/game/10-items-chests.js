@@ -758,10 +758,11 @@
   }
   function renderSettings() {
     const st = save.settings;
-    [['setQuality', st.quality], ['setJoy', st.joySize], ['setMiniSize', st.miniSize]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === v)));
+    [['setQuality', st.quality], ['setJoy', st.joySize], ['setMiniSize', st.miniSize], ['setLang', window.KAPLI_LANG || 'ru']].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === v)));
     $('setAlpha').value = st.joyAlpha; $('setVib').checked = st.vibrate; $('setMini').checked = st.minimap; $('setSfx').value = st.sfxVol; $('setMus').value = st.musVol; $('setAutoQ').checked = st.autoQ; $('setFps').checked = st.showFps;
   }
   const saveSettings = () => { persist(); applySettings(); renderSettings(); };
+  $('setLang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !window.kapliSetLang) return; window.kapliSetLang(b.dataset.v); });   // 2.9: the game reloads in the chosen language
   $('setQuality').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.settings.quality = b.dataset.v; saveSettings(); b.focus(); });
   $('setMiniSize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.settings.miniSize = b.dataset.v; saveSettings(); b.focus(); });
   $('setJoy').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.settings.joySize = b.dataset.v; saveSettings(); b.focus(); });

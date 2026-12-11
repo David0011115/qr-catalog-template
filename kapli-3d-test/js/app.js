@@ -13,7 +13,7 @@ if ('serviceWorker' in navigator) {
   // 2.6: a new version never reloads the page in the middle of a round: it waits until the player is back in the menu
   // 2.7: it waits for the main menu (no round, pause, result screen or open window), says so on a small bar, and saves once more before the reload
   const updBar = () => { if (document.getElementById('updBar')) return; const b = document.createElement('div'); b.id = 'updBar'; b.setAttribute('role', 'status');
-    b.textContent = '🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'; document.body.appendChild(b); };
+    b.textContent = T('🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'); document.body.appendChild(b); };
   const reloadWhenFree = () => { if (reloaded) return; let busy = false; try { busy = !!(window.kapliBusy && window.kapliBusy()); } catch (e) {}
     if (busy) { updBar(); setTimeout(reloadWhenFree, 2000); return; }
     reloaded = true; try { if (window.kapliSave) window.kapliSave(); } catch (e) {} location.reload(); };
@@ -25,7 +25,7 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {}));
 }
 // version line at the bottom of Settings, so you can see which build is running
-{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = 'Версия приложения: ' + APP_LABEL; card.appendChild(p); } }
+{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: APP_LABEL }); card.appendChild(p); } }
 (function () {
   const btn = document.getElementById('installBtn'), hint = document.getElementById('iosHint');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

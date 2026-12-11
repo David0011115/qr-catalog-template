@@ -6,6 +6,7 @@
   S.getItem = function (x) { return g.call(this, P + x); }; S.setItem = function (x, v) { return s.call(this, P + x, v); }; S.removeItem = function (x) { return r.call(this, P + x); };
   S.clear = function () { var ks = []; for (var i = 0; i < this.length; i++) { var kk = k.call(this, i); if (kk && kk.indexOf(P) === 0) ks.push(kk); } for (var j = 0; j < ks.length; j++) r.call(this, ks[j]); };
 })();</script>
+<script src="js/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05040f">
 <meta name="description" content="Неоновая 3D-арена: капли, деление, боссы, режимы и испытания.">
@@ -807,6 +808,11 @@
   </div>
   <div class="card" id="settingsCard" hidden>
     <h1>Настройки</h1>
+    <details class="res-drawer set-drawer"><summary>🌐 Язык</summary><div class="drawer-body">
+      <div class="set"><span>Язык игры</span>
+        <div class="seg" id="setLang" role="radiogroup" translate="no"><button data-v="ru">Русский</button><button data-v="en">English</button></div>
+        <small>Игра перезапустится на выбранном языке. Сохранение не пропадёт.</small></div>
+    </div></details>
     <button class="btn ghost" id="duoBtn" type="button" hidden>🎮 Проверка прямой связи</button>
     <details class="res-drawer set-drawer" open><summary>🖥 Графика</summary><div class="drawer-body">
       <div class="set"><span>Качество графики</span>

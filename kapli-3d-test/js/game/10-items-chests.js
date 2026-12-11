@@ -71,7 +71,7 @@
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
       if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
       const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
-      if (k.setting) rows.push(['Сеттинг', `«${k.setting}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
+      if (k.setting || SKIN_SETTING[id]) rows.push(['Сеттинг', `«${k.setting || SKIN_SETTING[id]}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
       rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;

@@ -34,7 +34,8 @@
       if (weak && ex[nk] != null) return;
       var parts = nk.split(/(\{\d+\})/); ex[nk] = to;
       if (parts.length < 2) return;
-      var ids = [], re = '^' + parts.map(function (q) { if (/^\{\d+\}$/.test(q)) { ids.push(+q.slice(1, -1)); return '([\\s\\S]*?)'; } return esc(q); }).join('') + '$';
+      // «{2}{3}» side by side (a value, then an optional tail added in code): the first takes it all
+      var ids = [], re = '^' + parts.map(function (q, i) { if (/^\{\d+\}$/.test(q)) { ids.push(+q.slice(1, -1)); return parts[i + 1] === '' && /^\{\d+\}$/.test(parts[i + 2] || '') ? '([\\s\\S]*)' : '([\\s\\S]*?)'; } return esc(q); }).join('') + '$';
       var it = { re: new RegExp(re), ids: ids, to: to, w: nk.replace(/\{\d+\}/g, '').length }, h = parts[0], t = parts[parts.length - 1];
       var key = h.length >= 2 ? 'h' + h.slice(0, 2) : t.length >= 2 ? 't' + t.slice(-2) : null;
       if (key) (bk[key] = bk[key] || []).push(it); else wild.push(it);
@@ -84,6 +85,8 @@
     if (IX.ex[k] != null) return IX.ex[k];
     var t = pat(k, depth); if (t != null) return t;
     var e = k.match(/^([^A-Za-zА-Яа-яЁё«"(]*)([\s\S]*?)([^A-Za-zА-Яа-яЁё»")!?.…]*)$/);   // «🎁 », «0/23 · », « ✓» around a known line
+    var dot = k.match(/^(.*[^.!?…])([.!?…])$/);   // a known line with a full stop added in code
+    if (dot && CYR.test(dot[1])) { t = look1(dot[1], depth); if (t != null) return t + (/[.!?…]$/.test(t) ? '' : dot[2]); }
     if (e && e[1] && e[3]) { t = look1(k.slice(e[1].length), depth); if (t != null) return e[1] + t; }   // «− боты дают −15%»: the number at the end belongs to the line
     if (e && (e[1] || e[3]) && CYR.test(e[2])) { t = look1(e[2], depth); if (t != null) return e[1] + t + e[3]; }
     var c0 = k.charAt(0), up = c0.toUpperCase(), lo = c0.toLowerCase();   // «эмоция» is known as «Эмоция»: the same line, the case of its first letter kept
@@ -102,7 +105,8 @@
   // nicknames and players' messages go through this on their way to the page: «Спектр» stays «Спектр», also inside «Написать {1}»
   window.kapliKeep = function (v) { if (typeof v === 'string' && CYR.test(v)) { var k = norm(v); KEEP[k] = 1; delete memo[k]; } return v; };
   var look = function (s, depth) {
-    if (!IX) index(); var k = norm(s); if (!k || !CYR.test(k)) return null;
+    if (!IX) { if (!DICT[L]) return null; index(); }   // the dictionary is still loading: nothing to look up yet
+    var k = norm(s); if (!k || !CYR.test(k)) return null;
     depth = depth || 0;
     if (!depth && Object.prototype.hasOwnProperty.call(memo, k)) return memo[k];
     var r = look1(k, depth);
@@ -139,10 +143,22 @@
     var w = document.createTreeWalker(root, 5, null), n;   // elements and text
     while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else trEl(n); }
   };
+  // ---- text that never becomes page text: drawn on canvas (share cards, charts), alert/confirm/prompt, the tab title ----
+  if (L !== 'ru') {
+    var trS = function (v) { if (typeof v !== 'string' || !CYR.test(v)) return v; var t = look(v, 0); return t == null ? v : t; };
+    var wrap1 = function (o, f, self) { var g = o && o[f]; if (typeof g !== 'function') return;
+      o[f] = function () { var a = Array.prototype.slice.call(arguments); a[0] = trS(a[0]); return g.apply(self || this, a); }; };
+    ['fillText', 'strokeText', 'measureText'].forEach(function (f) {   // measureText too, so a layout measures the words it will draw
+      if (window.CanvasRenderingContext2D) wrap1(CanvasRenderingContext2D.prototype, f);
+      if (window.OffscreenCanvasRenderingContext2D) wrap1(OffscreenCanvasRenderingContext2D.prototype, f); });
+    ['alert', 'confirm', 'prompt'].forEach(function (f) { wrap1(window, f, window); });
+    try { var TD = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
+      if (TD && TD.set) Object.defineProperty(document, 'title', { configurable: true, get: function () { return TD.get.call(document); }, set: function (v) { TD.set.call(document, trS(v)); } }); } catch (e) {}
+  }
   window.kapliTranslate = function (root) { if (L !== 'ru' && DICT[L]) walk(root || document.body); };
   if (L !== 'ru') document.addEventListener('DOMContentLoaded', function () {
     if (!DICT[L]) return;
-    document.title = look(document.title, 0) || document.title;
+    document.title = document.title;   // through the setter above
     walk(document.body);
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) { var m = ms[i];

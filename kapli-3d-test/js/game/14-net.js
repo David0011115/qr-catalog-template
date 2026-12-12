@@ -1694,7 +1694,7 @@
     [[W, 0, '#ff4fd8', .45], [0, H, '#22e6ff', .35]].forEach(([cx, cy, c, a]) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, 620); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; });
     const id = rcNum(rc.id), r = rcNum(rc.r), w = rcNum(rc.w), lg = Number.isInteger(rc.lg) && rc.lg >= 0 && rc.lg <= 5 ? rc.lg : -1;
     x.fillStyle = '#fff'; x.font = `56px ${FD}`; x.fillText(`Итоги сезона ${id}`, 60, 104);
-    x.font = `26px ${FB}`; x.fillStyle = '#cfc9f0'; x.fillText(`${nick} · ${rc.n ? `«${String(rc.n).slice(0, 40)}» · ` : ''}${fmtDate(seasonEnd(id - 1))} — ${fmtDate(seasonEnd(id) - 864e5)}`, 60, 148);
+    x.font = `26px ${FB}`; x.fillStyle = '#cfc9f0'; x.fillText(`${keepN(nick)} · ${rc.n ? `«${String(rc.n).slice(0, 40)}» · ` : ''}${fmtDate(seasonEnd(id - 1))} — ${fmtDate(seasonEnd(id) - 864e5)}`, 60, 148);
     const tiles = [[r.toLocaleString(KAPLI_LOC), plural(r, 'раунд', 'раунда', 'раундов')], [rcDur(rc.t), 'в игре'], [rcNum(rc.m).toLocaleString(KAPLI_LOC), 'лучшая масса'], [w.toLocaleString(KAPLI_LOC), plural(w, 'победа', 'победы', 'побед')]];
     const tw = (W - 120 - 3 * 16) / 4; tiles.forEach(([v, l], i) => { const tx = 60 + i * (tw + 16); rr(x, tx, 190, tw, 150, 24); x.fillStyle = 'rgba(10,6,30,.6)'; x.fill();
       x.fillStyle = '#fff'; x.font = `${v.length > 7 ? 38 : 50}px ${FD}`; x.fillText(v, tx + 24, 272); x.fillStyle = '#cfc9f0'; x.font = `22px ${FB}`; x.fillText(l.toUpperCase(), tx + 24, 312); });

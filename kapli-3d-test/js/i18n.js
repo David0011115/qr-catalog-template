@@ -8,8 +8,8 @@
   var KEY = 'kapli3d-lang';
   // every language the game ships; a new one is a line here, its words for the first-launch screen and a js/i18n/<code>.js dictionary
   var LANGS = window.KAPLI_LANGS = {
-    ru: { name: 'Русский', t: 'Язык игры', s: 'Выбери язык', note: 'Язык можно сменить в Настройках', phone: 'язык телефона' },
-    en: { name: 'English', t: 'Game language', s: 'Choose your language', note: 'You can change it later in Settings', phone: 'your phone’s language' },
+    ru: { name: 'Русский', t: 'Язык игры', s: 'Выбери язык', note: 'Язык можно сменить в Настройках', phone: 'язык телефона', loc: 'ru-RU' },
+    en: { name: 'English', t: 'Game language', s: 'Choose your language', note: 'You can change it later in Settings', phone: 'your phone’s language', loc: 'en-US', q: '""' },
   };
   var dev = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ru').toLowerCase();
   // the phone's language suggests the first choice; Russian for the languages where players usually read it, English when the game has no such language
@@ -18,6 +18,7 @@
   var stored = null; try { stored = localStorage.getItem(KEY); } catch (e) {}
   var L = LANGS[stored] ? stored : guess;
   window.KAPLI_LANG = L;
+  window.KAPLI_LOCALE = LANGS[L].loc;   // numbers and dates: «7 000» / «7,000», «14 декабря» / «December 14»
   document.documentElement.lang = L;
   var DICT = window.KAPLI_DICT = window.KAPLI_DICT || {};
   if (L !== 'ru') document.write('<script src="js/i18n/' + L + '.js"><\/script>');   // loads before the game (the page is still being read)
@@ -26,29 +27,87 @@
   var norm = function (v) { return String(v).replace(/\s+/g, ' ').trim(); };
   var esc = function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   var IX = null;
+  var EDGE = /^[\s·•,:;—–-]+|[\s·•,:;—–-]+$/g;   // a line kept in code as « · забрать {1}» is also known as «забрать {1}»
   var index = function () {
     var d = DICT[L] || {}, ex = {}, bk = {}, wild = [];
-    for (var k in d) { var nk = norm(k), parts = nk.split(/(\{\d+\})/);
-      if (parts.length < 2) { ex[nk] = d[k]; continue; }
-      ex[nk] = d[k];
+    var add = function (nk, to, weak) {
+      if (weak && ex[nk] != null) return;
+      var parts = nk.split(/(\{\d+\})/); ex[nk] = to;
+      if (parts.length < 2) return;
       var ids = [], re = '^' + parts.map(function (q) { if (/^\{\d+\}$/.test(q)) { ids.push(+q.slice(1, -1)); return '([\\s\\S]*?)'; } return esc(q); }).join('') + '$';
-      var it = { re: new RegExp(re), ids: ids, to: d[k], w: nk.replace(/\{\d+\}/g, '').length }, h = parts[0], t = parts[parts.length - 1];
+      var it = { re: new RegExp(re), ids: ids, to: to, w: nk.replace(/\{\d+\}/g, '').length }, h = parts[0], t = parts[parts.length - 1];
       var key = h.length >= 2 ? 'h' + h.slice(0, 2) : t.length >= 2 ? 't' + t.slice(-2) : null;
-      if (key) (bk[key] = bk[key] || []).push(it); else wild.push(it); }
+      if (key) (bk[key] = bk[key] || []).push(it); else wild.push(it);
+    };
+    for (var k in d) { var nk = norm(k); add(nk, d[k]); }
+    for (k in d) { nk = norm(k); var sk = nk.replace(EDGE, ''); if (sk && sk !== nk && CYR.test(sk)) add(sk, String(d[k]).replace(EDGE, ''), true); }
     var byW = function (a, b) { return b.w - a.w; };   // the most specific line (more fixed words) wins
     for (var q in bk) bk[q].sort(byW); wild.sort(byW);
     IX = { ex: ex, bk: bk, wild: wild };
   };
   var CYR = /[А-Яа-яЁё]/;
-  var look = function (s, depth) {
-    if (!IX) index(); var k = norm(s); if (!k || !CYR.test(k)) return null;
-    if (IX.ex[k] != null) return IX.ex[k];
+  // a line with {1}, {2}…
+  var pat = function (k, depth) {
     var lists = [IX.bk['h' + k.slice(0, 2)], IX.bk['t' + k.slice(-2)], IX.wild];
     var it = null, m = null;   // the first hit of each sorted list; the one with more fixed words wins
+    // a short pattern («{1} из {2}», «{1}ч») would also fit inside any sentence: it counts only when the Russian words it caught are known lines themselves
+    var bal = function (v) { var d = 0; for (var c = 0; c < v.length; c++) { var ch = v.charAt(c); if (ch === '«') d++; else if (ch === '»' && --d < 0) return false; } return d === 0; };
+    var fits = function (t, r) { for (var q0 = 1; q0 < r.length; q0++) if (!bal(r[q0])) return false;   // a value never runs across quotes: «{1}» catches one name
+      if (t.w >= 8) return true;
+      for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 2 && look(r[q], depth + 1))) return false;
+      return true; };
     for (var i = 0; i < lists.length; i++) { var l = lists[i]; if (!l) continue;
-      for (var j = 0; j < l.length; j++) { if (it && l[j].w <= it.w) break; var r = k.match(l[j].re); if (r) { it = l[j]; m = r; break; } } }
+      for (var j = 0; j < l.length; j++) { if (it && l[j].w <= it.w) break; var r = k.match(l[j].re); if (r && fits(l[j], r)) { it = l[j]; m = r; break; } } }
     if (!it) return null;
-    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; return (depth < 2 && CYR.test(v) && look(v, depth + 1)) || v; });
+    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; var tv = depth < 2 && CYR.test(v) && look(v, depth + 1); return tv ? v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0] : v; });   // « за сегодня» keeps its space
+  };
+  // a line glued from known pieces in code («🎁 » + line, sentence + sentence, «Рывок · Деление», «след «Звёздная пыль»»): translated piece by piece
+  var Q = (LANGS[L] && LANGS[L].q) || '«»';
+  var LEVELS = [/((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9]))/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+)/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+|,\s+|:\s+|«[^«»]*»)/];
+  var pieces = function (k, depth) {
+    for (var lv = 0; lv < LEVELS.length; lv++) {
+      var tk = k.split(LEVELS[lv]); if (tk.length < 2) continue;
+      for (var z = 1; z < tk.length; z += 2) { var pm = tk[z].match(/^[.!?…]+/); if (pm) { tk[z - 1] += pm[0]; tk[z] = tk[z].slice(pm[0].length); } }   // the full stop stays with its sentence
+      var out = '', got = 0, ok = true;
+      for (var i = 0; i < tk.length && ok; i++) { var p = tk[i];
+        if (i % 2) { var qm = p.match(/^«([^«»]*)»$/);   // separators; a name in quotes is translated inside
+          if (qm) { var qt = look(qm[1], depth + 1); if (qt != null) { got++; out += Q.charAt(0) + qt + Q.charAt(1); } else out += p; } else out += p; continue; }
+        if (!CYR.test(p)) { out += p; continue; }
+        var a = p.match(/^\s*/)[0], b = p.match(/\s*$/)[0], t = look(p, depth + 1);
+        if (t != null) { got++; out += a + t + b; } else if (KEEP[norm(p)]) out += p; else ok = false; }   // a nickname among the pieces stays as it is
+      if (ok && got) return out;
+    }
+    return null;
+  };
+  var look1 = function (k, depth) {
+    if (KEEP[k]) return null;
+    if (IX.ex[k] != null) return IX.ex[k];
+    var t = pat(k, depth); if (t != null) return t;
+    var e = k.match(/^([^A-Za-zА-Яа-яЁё«"(]*)([\s\S]*?)([^A-Za-zА-Яа-яЁё»")!?.…]*)$/);   // «🎁 », «0/23 · », « ✓» around a known line
+    if (e && e[1] && e[3]) { t = look1(k.slice(e[1].length), depth); if (t != null) return e[1] + t; }   // «− боты дают −15%»: the number at the end belongs to the line
+    if (e && (e[1] || e[3]) && CYR.test(e[2])) { t = look1(e[2], depth); if (t != null) return e[1] + t + e[3]; }
+    var c0 = k.charAt(0), up = c0.toUpperCase(), lo = c0.toLowerCase();   // «эмоция» is known as «Эмоция»: the same line, the case of its first letter kept
+    if (CYR.test(c0) && up !== lo) { var alt = (c0 === lo ? up : lo) + k.slice(1); t = IX.ex[alt]; if (t != null && t) return (c0 === lo ? t.charAt(0).toLowerCase() : t.charAt(0).toUpperCase()) + t.slice(1); }
+    if (depth >= 3) return null;
+    t = pieces(k, depth); if (t != null) return t;
+    // «Заголовок: текст», «Название — обновлён: текст»: two known halves around one «:» or «—»
+    var sp = /:\s+|\s+[—–]\s+/g, mm, n = 0;
+    while ((mm = sp.exec(k)) && n++ < 6) {
+      var lh = look(k.slice(0, mm.index), depth + 1); if (lh == null) continue;
+      var rh = look(k.slice(mm.index + mm[0].length), depth + 1); if (rh != null) return lh + mm[0] + rh;
+    }
+    return null;
+  };
+  var memo = {}, memoN = 0, KEEP = {};
+  // nicknames and players' messages go through this on their way to the page: «Спектр» stays «Спектр», also inside «Написать {1}»
+  window.kapliKeep = function (v) { if (typeof v === 'string' && CYR.test(v)) { var k = norm(v); KEEP[k] = 1; delete memo[k]; } return v; };
+  var look = function (s, depth) {
+    if (!IX) index(); var k = norm(s); if (!k || !CYR.test(k)) return null;
+    depth = depth || 0;
+    if (!depth && Object.prototype.hasOwnProperty.call(memo, k)) return memo[k];
+    var r = look1(k, depth);
+    if (!depth) { if (++memoN > 5000) { memo = {}; memoN = 0; } memo[k] = r; }
+    return r;
   };
   window.kapliLook = function (s) { return L === 'ru' ? null : look(s, 0); };
   var fill = function (s, p) { return p ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in p ? p[k] : m; }) : s; };

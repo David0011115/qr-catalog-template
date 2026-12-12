@@ -34,7 +34,7 @@
     try { Net.walletSoon(); } catch (e) {}   // Net is made a little below; refunds at start only queue
   }
   // the time the day limit starts again, in the player's own clock (the server's day is UTC)
-  const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
+  const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' }); };
   function coinsAdd(n, src) { coinOp('e', n, src); }
   function coinsSpend(n, src) { coinOp('s', n, src); }
   // the «Обзор» upgrade was removed (the camera is farther for everyone): refund what was spent on it

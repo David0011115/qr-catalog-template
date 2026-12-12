@@ -1212,10 +1212,10 @@
     const lv = Math.max(1, Math.min(50, d.lvl || 1)), li = Math.max(0, Math.min(5, d.league || 0)), ci = Math.max(0, Math.min(5, d.chaos || 0)), bg = pbgById(d.bg), bgk = d.bgf && PBG_EVO[bg.id] ? `${bg.id}_f${d.bgf}` : String(d.bg || '').replace(/_f[123]$/, '') === bg.id ? d.bg : bg.id;
     const lvInfo = opt.me ? levelInfo(save.xp) : null, pct = lvInfo ? (lvInfo.max ? 100 : lvInfo.into / lvInfo.need * 100) : 100;
     const html = `<div class="pcard r-${bg.rar}${bg.top ? ' top' : ''}" data-bgid="${bg.id}"><canvas class="pc-bg" data-pbg="${bgk}"></canvas><div class="pc-edge"></div>` +
-      `<div class="pc-main">${pcAvatar(d, opt.mini ? 64 : 88)}<div class="pc-info"><b class="pc-nick">${escHtml(nick || 'Ты')}</b><span class="pc-role-badge" data-role-nick="${escHtml(nick || '')}"></span>${d.title && decorById(d.title) ? `<span class="pc-title">${titleTag(d.title)}</span>` : ''}` +
+      `<div class="pc-main">${pcAvatar(d, opt.mini ? 64 : 88)}<div class="pc-info"><b class="pc-nick">${escHtml(keepN(nick) || 'Ты')}</b><span class="pc-role-badge" data-role-nick="${escHtml(keepN(nick) || '')}"></span>${d.title && decorById(d.title) ? `<span class="pc-title">${titleTag(d.title)}</span>` : ''}` +
       `<small class="pc-lg">${rankEmblem(li, 22)}<span style="color:${LG_COLS[li]}">${LG_NAMES[li]}</span>${ci ? ` · ${chaosEmblem(ci, 22)}${ctTag(ci)}` : ''}</small></div>` +
       `<div class="pc-lvl"><svg viewBox="0 0 60 66" aria-hidden="true"><path d="M30 2 L57 17 V49 L30 64 L3 49 V17 Z" fill="rgba(20,10,50,.75)" stroke="url(#pcLvG${++pcUid})" stroke-width="${d.ps ? 3.2 : 2.5}"/><defs><linearGradient id="pcLvG${pcUid}" x1="0" y1="0" x2="1" y2="1">${(st => st.map((c, i) => `<stop offset="${(i / (st.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join(''))(psStops(d.ps))}</linearGradient></defs></svg><small>Уровень</small><b>${lv}</b>${d.ps ? `<span class="ps-mark${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</span>` : ''}${lvInfo ? `<i style="--p:${pct.toFixed(0)}%"></i>` : ''}</div></div>` +
-      `<div class="pc-stats"><span><b>${(d.wins || 0).toLocaleString('ru-RU')}</b><small>побед</small></span><span><b>${(d.best || 0).toLocaleString('ru-RU')}</b><small>рекорд «Классики»</small></span><span><b>${d.ach || 0}</b><small>достижений</small></span></div>` + shelfHTML(d.shelf) + '</div>';
+      `<div class="pc-stats"><span><b>${(d.wins || 0).toLocaleString(KAPLI_LOC)}</b><small>побед</small></span><span><b>${(d.best || 0).toLocaleString(KAPLI_LOC)}</b><small>рекорд «Классики»</small></span><span><b>${d.ach || 0}</b><small>достижений</small></span></div>` + shelfHTML(d.shelf) + '</div>';
     if (nick && Net.getRole) Net.getRole(nick).then(role => paintProfileRole(nick, role));
     return html;
   }
@@ -1288,7 +1288,7 @@
   // 2.6: the card on top is the live preview of what is picked; the list below stays still (no animated frames, titles
   // and badges all at once — that made scrolling stutter), and picking an item updates only the card, not the whole list
   function renderDecorTop() {
-    $('pdPreview').innerHTML = pcardHTML(pdDraft, Net.nick || 'Ты', { me: true }); pbgMount($('pdPreview'));
+    $('pdPreview').innerHTML = pcardHTML(pdDraft, Net.nick || '', { me: true }); pbgMount($('pdPreview'));
     const locked = ['bg', 'frame', 'title', 'badge'].filter(k => !pdOwned(k, pdDraft[k]));
     $('pdNote').innerHTML = locked.length ? locked.map(k => `🔒 ${PD_TABS.find(t => t[0] === k)[1]} «${escHtml(pdName(k, pdDraft[k]))}» — ${escHtml(pdSrc(k, pdDraft[k]))}`).join('<br>') : 'Всё выбранное у тебя есть — можно применить.';
     $('pdApply').disabled = !!locked.length;
@@ -1316,7 +1316,7 @@
     m.dataset.k = k; m.dataset.id = id;
     const E = k === 'bg' && PBG_EVO[id], n = E ? pbgOpen(id) : 0, f = E ? (+m.dataset.f && m.dataset.fid === id ? +m.dataset.f : pdBgForm(id)) : 0; m.dataset.f = f; m.dataset.fid = id;
     $('pdEyeT').textContent = pdName(k, id) + (E ? ` · ${['', 'I', 'II', 'III'][f]} «${E.names[f - 1]}»` : '');
-    $('pdEyeBody').innerHTML = pcardHTML({ ...pdDraft, [k]: id, ...(E ? { bgf: f } : {}) }, Net.nick || 'Ты', { me: true }) +
+    $('pdEyeBody').innerHTML = pcardHTML({ ...pdDraft, [k]: id, ...(E ? { bgf: f } : {}) }, Net.nick || '', { me: true }) +
       (E ? `<p class="pd-eye-src">Эволюция фона: форма растёт вместе со скином</p><span class="evo-forms pd-evo-forms">${[1, 2, 3].map(q => `<button type="button" class="evo-f${q === f ? ' on' : ''}${q > n ? ' lock' : ''}" data-pbf="${q}">${q > n ? '🔒 ' : ''}${['', 'I', 'II', 'III'][q]}<small>${q > n ? `${E.need[q - 1]}` : E.names[q - 1]}</small></button>`).join('')}</span>${f > n ? `<p class="pd-eye-src">🔒 форма ${['', 'I', 'II', 'III'][f]}: ${E.need[f - 1]} ${E.unit}</p>` : ''}` : '') +
       (pdOwned(k, id) ? '' : `<p class="pd-eye-src">🔒 ${escHtml(pdSrc(k, id))}</p>`);
     pbgMount($('pdEyeBody')); m.hidden = false; $('pdEyePick').disabled = !!(E && f > n && pdOwned(k, id)); if (!m.dataset.keep) $('pdEyePick').focus(); delete m.dataset.keep;
@@ -1401,7 +1401,7 @@
     const hours = Math.floor(T.time / 3600), mins = Math.floor(T.time % 3600 / 60);
     { const k = skin();
       pbgCheck(); void k;
-      $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || 'Ты', { me: true }) +
+      $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || '', { me: true }) +
         `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · войди в аккаунт, чтобы получить ник и ID и показывать профиль другим'}</span>` +
         `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${lvl.into} / ${lvl.need} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
@@ -1414,7 +1414,7 @@
         const nextRw = PS_REWARDS.find(r => !psReached(p, r[0], r[1])), gotN = PS_REWARDS.filter(r => psReached(p, r[0], r[1])).length;
         const tier = t => PS_REWARDS.filter(r => r[0] === t);
         box.innerHTML = `<div class="ps-head"><span class="ps-big${p.tier === 2 ? ' nova' : ''}">${p.label}</span><div><b>Престиж</b><small>Опыт после 50-го уровня: ★ за каждые 10&nbsp;000, после ★25 — ✦ за каждые 20&nbsp;000. Награды — только внешний вид.</small></div></div>` +
-          `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div><small class="ps-note">${p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString('ru-RU')} / ${p.need.toLocaleString('ru-RU')} опыта до ${p.next}`}</small>` +
+          `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div><small class="ps-note">${p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString(KAPLI_LOC)} / ${p.need.toLocaleString(KAPLI_LOC)} опыта до ${p.next}`}</small>` +
           (nextRw ? `<div class="ps-next"><span>Следующая награда</span><b>${nextRw[0] === 1 ? '★' : '✦'}${nextRw[1]}</b><em>${rwName(nextRw)}</em></div>` : '') +
           `<details class="ps-all"${psOpen ? ' open' : ''}><summary>Все награды престижа <small>${gotN} из ${PS_REWARDS.length}</small></summary>` +
           `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div></details>`;
@@ -1445,7 +1445,7 @@
       }).join('');
     $('profBests').innerHTML = SOLO_MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => `<dt>${m.name}</dt><dd>${fmtBest(id, save.bests[id] || 0)}</dd>`).join('');
     { // one wall: legendary-achievement badges (a mark of the achievement) + status badges; locked ones only say where they come from
-      const tile = (svg, name, got, src) => `<div class="badge-tile ${got ? '' : 'off'}" title="${name}">${svg}<b>${name}</b><small>${got ? 'получен ' + new Date(got).toLocaleDateString('ru-RU') : src}</small></div>`;
+      const tile = (svg, name, got, src) => `<div class="badge-tile ${got ? '' : 'off'}" title="${name}">${svg}<b>${name}</b><small>${got ? 'получен ' + new Date(got).toLocaleDateString(KAPLI_LOC) : src}</small></div>`;
       const B = save.badges || {};
       $('profSpecial').innerHTML = tile(legendBadgeSVG(!!save.legendBadge), 'Легенда Капель', save.legendBadge, 'за все легендарные достижения') +
         tile(millionBadgeSVG(!!B.millionaire), 'Миллионер', B.millionaire, 'награда «Золотого магната II»') +
@@ -1485,7 +1485,7 @@
       ['В час · обычные бои', perH(n)], ['В час · рейтинг', perH(r)],
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') +
       `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: обычные бои — ${n[2]} за ${hrs(n)} (раундов: ${n[1]}), рейтинг — ${r[2]} за ${hrs(r)} (боёв: ${r[1]}). Ожидается около 2 в час в обычных боях и около 3 в рейтинге.</p>`;
-    $('chestDrawerCnt').textContent = `· с ${new Date(S.since).toLocaleDateString('ru-RU')}`;
+    $('chestDrawerCnt').textContent = `· с ${new Date(S.since).toLocaleDateString(KAPLI_LOC)}`;
     const rarCell = (o, k) => `<span style="color:${RARITY[k].color}">${o[k] || 0}</span>`;
     const tot = {}; Object.values(S.src).forEach(o => Object.entries(o).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v));
     $('chestDrawerBody').innerHTML = !S.total ? '<p class="empty-note">Пока не открыто ни одного сундука. Счёт идёт с обновления 33.</p>' :

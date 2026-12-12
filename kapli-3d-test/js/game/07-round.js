@@ -261,7 +261,7 @@
   function resCountUp() {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), D = 900;
     const els = [...document.querySelectorAll('#resultCard [data-to]')];
-    const fmt = (el, v) => { el.textContent = (el.classList.contains('rw-c') ? '+' : '') + Math.round(v).toLocaleString('ru-RU') + (el.classList.contains('rw-c') ? ' ◆' : ''); };
+    const fmt = (el, v) => { el.textContent = (el.classList.contains('rw-c') ? '+' : '') + Math.round(v).toLocaleString(KAPLI_LOC) + (el.classList.contains('rw-c') ? ' ◆' : ''); };
     if (still) { els.forEach(el => fmt(el, +el.dataset.to)); return; }
     const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); els.forEach(el => fmt(el, +el.dataset.to * e)); if (k < 1 && !$('resultCard').hidden) requestAnimationFrame(step); };
     requestAnimationFrame(step);
@@ -624,7 +624,7 @@
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
   let boardOpen = false;   // in-battle leaderboard: top 3 + you, «ещё N» shows the top 6
-  const meName = () => DuoM.on && Net.nick ? escHtml(Net.nick) : 'Ты';   // matches for two: your nickname, like the other player sees it
+  const meName = () => DuoM.on && Net.nick ? escHtml(keepN(Net.nick)) : 'Ты';   // matches for two: your nickname, like the other player sees it
   function updateHud(now) {
     setText('mass', String(Math.round(total(player))));   // 2.7 FPS: the HUD is written only when it changes (it was rewritten every frame)
     if (player.cells.length) {

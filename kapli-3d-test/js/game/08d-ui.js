@@ -96,7 +96,7 @@
     const li = levelInfo(save.xp);
     const pst = li.max ? prestigeOf(save.xp) : null;
     $('lvlName').innerHTML = `Уровень ${li.level}${li.max ? '' : ` из ${MAX_LEVEL}`}` + (pst && (pst.s || pst.n) ? `<span class="ps-badge${pst.tier === 2 ? ' nova' : ''}">${pst.label}</span>` : '');
-    $('lvlXp').textContent = !li.max ? `${li.into} / ${li.need} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString('ru-RU')} / ${pst.need.toLocaleString('ru-RU')} до ${pst.next}`;
+    $('lvlXp').textContent = !li.max ? `${li.into} / ${li.need} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString(KAPLI_LOC)} / ${pst.need.toLocaleString(KAPLI_LOC)} до ${pst.next}`;
     $('lvlFill').style.width = (pst ? (pst.top ? 100 : pst.into / pst.need * 100) : li.into / li.need * 100) + '%';
     $('lvlFill').classList.toggle('ps', !!pst && pst.tier === 1); $('lvlFill').classList.toggle('nova', !!pst && pst.tier === 2);
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
@@ -112,7 +112,7 @@
           `<li class="g-note">${(q => q && q.sh ? 'Сундук осколков за три цели сегодня получен' : `Три цели за день — сундук осколков: ${q ? Math.min(3, q.n) : 0}/3`)(save.qDay && save.qDay.d === today ? save.qDay : null)}</li>`)(save.qSwapDay !== today)
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
             return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${t.text(t.n)}<span class="g-bar"><i style="width:${(v / t.n * 100).toFixed(0)}%;background:${R.color}"></i></span></span>` +
-              `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString('ru-RU')}/${t.n.toLocaleString('ru-RU')}</small></span></li>`; }).join('') +
+              `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString(KAPLI_LOC)}/${t.n.toLocaleString(KAPLI_LOC)}</small></span></li>`; }).join('') +
           `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${WEEK_BONUS} ◆ и 🎟`}</li>`;
     }
     ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${save.coins} ◆`);

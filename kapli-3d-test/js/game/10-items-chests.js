@@ -272,7 +272,7 @@
   }
   function giftItems(ev) {
     return ev.give.map(g => {
-      if (g.coins) return { ico: promoCoinSVG(g.coins), name: `${g.coins.toLocaleString('ru-RU')} ◆`, kind: 'Монеты' };
+      if (g.coins) return { ico: promoCoinSVG(g.coins), name: `${g.coins.toLocaleString(KAPLI_LOC)} ◆`, kind: 'Монеты' };
       if (g.emote) return { ico: `<span class="gift-emo emo-play" data-emote="${g.emote}">${KapliEmo.svg(g.emote)}</span>`, name: `Смайлик «${KapliEmo.E[g.emote].n}»`, kind: 'Стикер в чате' };
       if (g.badge) { const b = PROMO_BADGES.find(x => x.id === g.badge); return { ico: specialBadgeSVG(b, true), name: `Значок «${b.name}»`, kind: 'Значок в профиле' }; }
       if (g.frame) return { ico: pcAvatar({ skin: save.skin, frame: g.frame }, 50), name: `Рамка «${decorById(g.frame).name}»`, kind: 'Рамка аватара' };
@@ -727,7 +727,7 @@
         el.style.setProperty('--rc', RARITY[best.rar].color); box.style.setProperty('--rc', RARITY[best.rar].color);
         el.innerHTML = `<span class="rar">Открыто сундуков: ${n}</span><div class="rv-multi">${res.map(r => { const R2 = RARITY[r.rar];
           const pic = r.type === 'skin' ? `<div class="${swClass(r.item)}" style="${swatch(r.item)}">${headIcon(r.item)}</div>` : r.type === 'deco' ? decoPreview(r.item) : `<img class="sw" style="border-radius:12px" alt="" src="${r.type === 'pet' ? petThumb(r.item) : fxThumb(r.item)}">`;
-          return `<span class="rv-it" style="--rc:${R2.color}" data-info="${r.type}:${r.item.id}" tabindex="0" role="button" aria-label="Посмотреть: ${r.item.name}">${pic}<b>${r.item.name}</b><small>${R2.name}${r.star ? ` · ${'★'.repeat(r.star)}` : r.dup ? ' · повтор' : ' · новое'}</small></span>`; }).join('')}</div><small>Монеты за сундуки и повторы: +${coins.toLocaleString('ru-RU')} ◆ · нажми на предмет, чтобы посмотреть</small>`;
+          return `<span class="rv-it" style="--rc:${R2.color}" data-info="${r.type}:${r.item.id}" tabindex="0" role="button" aria-label="Посмотреть: ${r.item.name}">${pic}<b>${r.item.name}</b><small>${R2.name}${r.star ? ` · ${'★'.repeat(r.star)}` : r.dup ? ' · повтор' : ' · новое'}</small></span>`; }).join('')}</div><small>Монеты за сундуки и повторы: +${coins.toLocaleString(KAPLI_LOC)} ◆ · нажми на предмет, чтобы посмотреть</small>`;
       }
       persist(); box.classList.remove('shake'); box.classList.add('open'); el.hidden = false; renderChest(); renderAll(); chestBusy = false;
     }, 900);
@@ -780,7 +780,7 @@
   function errReport() {
     const list = KapliErr.read(), ver = typeof APP_LABEL !== 'undefined' ? APP_LABEL : '?', ua = navigator.userAgent.replace(/\s*\([^)]*KHTML[^)]*\)/, '').slice(0, 140);
     const head = `Капли 3D ${ver}${TEST_MODE ? ' (тест)' : ''} · ${matchMedia('(display-mode: standalone)').matches ? 'приложение' : 'браузер'} · ${innerWidth}×${innerHeight}\n${ua}`;
-    const rows = list.slice(-10).reverse().map(x => `• ${new Date(x.t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} [${x.w}]${x.n > 1 ? ` ×${x.n}` : ''} ${x.m}${x.s ? `\n   ${x.s}` : ''}`);
+    const rows = list.slice(-10).reverse().map(x => `• ${new Date(x.t).toLocaleString(KAPLI_LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} [${x.w}]${x.n > 1 ? ` ×${x.n}` : ''} ${x.m}${x.s ? `\n   ${x.s}` : ''}`);
     return `${head}\n\nОшибки (${list.length}):\n${rows.join('\n') || 'нет'}`;
   }
   function renderErrSum() { const n = KapliErr.read().length; $('errSum').textContent = n ? `Игра записала ошибок: ${n}. Отправь отчёт — так их проще найти и исправить.` : 'Ошибок не записано. Если что-то не так — напиши в поддержку.'; $('errClear').disabled = !n; }

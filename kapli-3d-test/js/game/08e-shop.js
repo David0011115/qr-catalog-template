@@ -23,11 +23,11 @@
       const ico = o.t === 'skin' ? `<span class="${swClass(x)}" style="${swatch(x)};width:52px;height:52px">${headIcon(x)}</span>` : thumbImg(o.t === 'deco' ? 'deco' : o.t, o.id);
       const kind = o.t === 'skin' ? 'скин' : o.t === 'fx' ? 'эффект' : o.t === 'pet' ? 'питомец' : (x.kind === 'frame' ? 'рамка' : x.kind === 'title' ? 'титул' : 'украшение');
       return `<div class="wsh-card" style="--rc:${RARITY[rar].color}" data-info="${o.t}:${o.id}" tabindex="0" role="button" aria-label="${escHtml(x.name)} — посмотреть"><span class="wsh-ico">${ico}</span><b>${escHtml(x.name)}</b><small>${kind} · <span style="color:${RARITY[rar].color}">${RARITY[rar].name}</span></small>` +
-        (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" data-wsh="${i}" ${save.coins >= price ? '' : 'disabled'}>${price.toLocaleString('ru-RU')} ◆</button>`) + '<em aria-hidden="true">👁</em></div>'; };
+        (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" data-wsh="${i}" ${save.coins >= price ? '' : 'disabled'}>${price.toLocaleString(KAPLI_LOC)} ◆</button>`) + '<em aria-hidden="true">👁</em></div>'; };
     return `<p class="empty-note">Предметы, которые обычно выпадают только из сундуков. Своя витрина у каждого игрока: здесь только то, чего у тебя ещё нет. Обновится через ${days} дн.</p>` +
       (W.items.length ? `<div class="wsh-grid">${W.items.map(card).join('')}</div>` : '<p class="empty-note">🎉 У тебя уже есть все предметы из сундуков — витрине нечего предложить.</p>') +
-      `<div class="wsh-foot">${W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString('ru-RU')} ◆</button><small>Один раз в неделю.</small>`}</div>` +
-      `<ul class="quests arch-odds">${Object.entries(WSH_PRICE).map(([r, p]) => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b></span><span class="rw">${p.toLocaleString('ru-RU')} ◆</span></li>`).join('')}</ul><small class="wsh-note">Легендарный предмет появляется на витрине не чаще раза в 4 недели.</small>`;
+      `<div class="wsh-foot">${W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString(KAPLI_LOC)} ◆</button><small>Один раз в неделю.</small>`}</div>` +
+      `<ul class="quests arch-odds">${Object.entries(WSH_PRICE).map(([r, p]) => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b></span><span class="rw">${p.toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('')}</ul><small class="wsh-note">Легендарный предмет появляется на витрине не чаще раза в 4 недели.</small>`;
   }
   function renderShop() {
     renderAll();
@@ -141,7 +141,7 @@
       const cnt = f => { const L = COLLECTIONS.filter(f); return [L.filter(c => save.colDone.includes(c.id)).length, L.length]; };
       const list = COLLECTIONS.filter(cur[2]), [cd, cn] = cnt(cur[2]), coins = list.filter(c => save.colDone.includes(c.id)).reduce((t, c) => t + (c.coins || 0), 0), ready = list.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
       $('shop').innerHTML = `<div class="goal-tabs4 col-tabs" role="tablist">${CT.map(([k, name, f]) => { const [d, n] = cnt(f); return `<button type="button" class="tab gtab" role="tab" data-coltab="${k}" aria-selected="${k === cur[0]}" style="--hc:${HUB_ICON['c_' + k][0]}">${hubLogoSVG('c_' + k, 30).replace('class="hub-logo"', 'class="tab-ico"')}<span><b>${name}</b><small>${d}/${n}</small></span></button>`; }).join('')}</div>` +
-        `<div class="g-sum" style="--hc:${HUB_ICON['c_' + cur[0]][0]}">${hubLogoSVG('c_' + cur[0], 44)}<div><b>${cur[3]} · ${cd} из ${cn}</b><small>${cur[4]}. ${[ready ? `<b style="color:#3dffa2">Можно забрать: ${ready}</b>` : '', coins ? `получено ${coins.toLocaleString('ru-RU')} ◆` : ''].filter(Boolean).join(' · ')}</small><div class="track"><div class="fill" style="width:${cn ? (cd / cn * 100).toFixed(0) : 0}%"></div></div></div></div>` +
+        `<div class="g-sum" style="--hc:${HUB_ICON['c_' + cur[0]][0]}">${hubLogoSVG('c_' + cur[0], 44)}<div><b>${cur[3]} · ${cd} из ${cn}</b><small>${cur[4]}. ${[ready ? `<b style="color:#3dffa2">Можно забрать: ${ready}</b>` : '', coins ? `получено ${coins.toLocaleString(KAPLI_LOC)} ◆` : ''].filter(Boolean).join(' · ')}</small><div class="track"><div class="fill" style="width:${cn ? (cd / cn * 100).toFixed(0) : 0}%"></div></div></div></div>` +
         (list.length ? goalGroups(list.map(c => { const n = colItems(c).length, h = colOwned(c), got = save.colDone.includes(c.id); return { done: got, pct: n ? h / n : 0, html: colCard(c) }; }), 'Почти собрано', 'В процессе', 'Собрано')
           : '<p class="empty-note">Праздничные наборы появятся с первым праздничным сезоном.</p>');
     } else if (shopTab === 'ch') {
@@ -183,7 +183,7 @@
         $('shop').innerHTML = all.length
           ? `<div class="arch-tok"><span>🎟 Жетоны архива: <b>${tok}</b> из ${ARCH_TOK_CAP}</span><span>Покупок на этой неделе: <b>${ARCH_WEEK_LIMIT - left} из ${ARCH_WEEK_LIMIT}</b></span><small>Жетоны дают за каждый сезон лиги, в котором ты набрал очки (1–4 по итоговой лиге), за сезон Хаос-лиги (1) и за все задания недели (1).</small></div>` +
             `<p class="empty-note">Награды прошедших сезонов, которых у тебя нет: ${all.length}. Витрина обновится через ${days} дн.</p><h3>Витрина недели</h3>` + show.map(card).join('') +
-            '<h3>Цены по редкости</h3><ul class="quests arch-odds">' + ['common', 'rare', 'epic', 'legendary'].map(r => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b> · ${({ common: 'праздничные предметы низших лиг', rare: 'питомцы «Платины», праздничные «Золото»/«Платина»', epic: 'скины «Алмаза», питомцы «Неона»', legendary: 'эффекты «Неона», главный праздничный скин' })[r]}</span><span class="rw">${ARCH_PRICE[r].toLocaleString('ru-RU')} ◆</span></li>`).join('') + '</ul>'
+            '<h3>Цены по редкости</h3><ul class="quests arch-odds">' + ['common', 'rare', 'epic', 'legendary'].map(r => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b> · ${({ common: 'праздничные предметы низших лиг', rare: 'питомцы «Платины», праздничные «Золото»/«Платина»', epic: 'скины «Алмаза», питомцы «Неона»', legendary: 'эффекты «Неона», главный праздничный скин' })[r]}</span><span class="rw">${ARCH_PRICE[r].toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('') + '</ul>'
           : `<p class="empty-note">🎉 Ты собрал весь архив: у тебя есть все награды прошедших сезонов.</p>` + preview;
       }
     } else if (shopTab === 'week') {
@@ -191,13 +191,13 @@
       const TIER = { easy: 'Лёгкое', mid: 'Среднее', hard: 'Сложное' };
       $('shop').innerHTML = `<p class="empty-note">До обновления: ${days} дн.</p>` +
         weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
-          return `<div class="chal ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : ''}${t.text(t.n)}</b><span>${v.toLocaleString('ru-RU')} / ${t.n.toLocaleString('ru-RU')}</span></div>` +
+          return `<div class="chal ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : ''}${t.text(t.n)}</b><span>${v.toLocaleString(KAPLI_LOC)} / ${t.n.toLocaleString(KAPLI_LOC)}</span></div>` +
             `<small>${TIER[t.tier]} задание</small><div class="track"><div class="fill" style="width:${(v / t.n * 100).toFixed(0)}%"></div></div>` +
             `<span class="rw" style="color:${R.color}">${ok ? 'Выполнено' : 'Идёт к общей награде недели'}</span></div>`; }).join('') +
         `<div class="chal ${W.bonus ? 'done' : ''}"><div class="chal-top"><b>${W.bonus ? '✓ ' : ''}Все три задания</b><span>${W.done.length} / 3</span></div><span class="rw">Награда: сундук «${RARITY[WEEK_CHEST].name}», +${WEEK_BONUS} ◆ и жетон архива 🎟</span></div>`;
     } else if (shopTab === 'skill') {
       const vir = SKINS.find(k => k.id === 'sk_virtuoso'), done = save.skillDone.length;
-      const fmtB = k => { const v = save.skillBest[k.id]; return v === undefined ? '' : `Лучшее: ${k.unit === 'с' ? fmtTime(v) : `${v.toLocaleString('ru-RU')} ${k.unit}`}`; };
+      const fmtB = k => { const v = save.skillBest[k.id]; return v === undefined ? '' : `Лучшее: ${k.unit === 'с' ? fmtTime(v) : `${v.toLocaleString(KAPLI_LOC)} ${k.unit}`}`; };
       $('shop').innerHTML = `<div class="legend-head skill-head"><span class="legend-pics"><span class="legend-pic"><span class="${swClass(vir)}" style="${swatch(vir)}"></span></span><span class="legend-pic"><span ${frameAttr('fr_master')}>Ты</span></span></span>` +
         `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты; за 3, 6, 9 и 13 выполненных — титулы ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}.</small>` +
         `<small>За все — рамка «Мастер» и скин «Виртуоз»${save.decor.includes('fr_master') ? ' (получены)' : ''}.</small></div></div>` +
@@ -206,10 +206,10 @@
             `<small class="skill-hint">Подсказка: ${k.hint}</small>` +
             `<div class="col-foot"><span class="rw">+${k.coins} ◆</span>${ok && b ? `<span class="rw" style="color:var(--muted)">${b}</span>` : ''}</div></div>` }; }), '', 'Не выполнено');
     } else if (shopTab === 'legend') {
-      const fmt = (L, v) => L.time ? `${Math.floor(v / 3600)} / ${L.goal / 3600} ч` : `${Math.min(v, L.goal).toLocaleString('ru-RU')} / ${L.goal.toLocaleString('ru-RU')}`;
+      const fmt = (L, v) => L.time ? `${Math.floor(v / 3600)} / ${L.goal / 3600} ч` : `${Math.min(v, L.goal).toLocaleString(KAPLI_LOC)} / ${L.goal.toLocaleString(KAPLI_LOC)}`;
       $('shop').innerHTML = `<div class="legend-head">${legendBadgeSVG(!!save.legendBadge)}<div><b>${save.legendBadge ? 'Ты — Легенда Капель!' : 'Значок «Легенда Капель»'}</b>` +
         `<small>${save.legendBadge ? 'Все легендарные достижения выполнены.' : `Выполни ${LEGEND_BASE.length} легендарных достижений (у «Грозы звёзд» и «Непобедимого» хватит первой ступени). Готово: ${LEGEND_BASE.filter(L => save.legendDone.includes(L.id)).length} из ${LEGEND_BASE.length}.`}</small>` +
-        `<small>Прогресс считается с ${new Date(save.legend.since).toLocaleDateString('ru-RU')}. Каждое достижение даёт эксклюзивную награду, которую больше нигде не получить.</small></div></div>` +
+        `<small>Прогресс считается с ${new Date(save.legend.since).toLocaleDateString(KAPLI_LOC)}. Каждое достижение даёт эксклюзивную награду, которую больше нигде не получить.</small></div></div>` +
         goalGroups(LEGEND.map(L => {
           const v = legendVal(L), done = save.legendDone.includes(L.id);
           const pics = rewardsOf(L).map(([t, id]) => t === 'badge' ? millionBadgeSVG(true, 40) : t === 'deco' && decorById(id).kind === 'title' ? titleTag(id) : t === 'skin' ? `<span class="${swClass(SKINS.find(k => k.id === id))}" style="${swatch(SKINS.find(k => k.id === id))}"></span>` : t === 'fx' ? thumbImg('fx', id) : t === 'pet' ? thumbImg('pet', id)
@@ -232,7 +232,7 @@
           `<div class="achc-h"><b>${a.name}</b><span class="achc-tier">${t ? (n <= 3 ? `${ROM3[t]} · ${METAL_NAME[m]}` : `${t} из ${n}`) : 'не начато'}</span></div><small class="achc-d">${a.desc}</small>` +
           `<ol class="achc-steps">${steps}</ol>` +
           (done ? `<div class="achc-f"><span>✓ Все ступени пройдены</span>${a.title ? titleTag(a.title) : ''}</div>`
-            : `<div class="achc-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="achc-f"><span>${goal ? `${Math.min(val, goal).toLocaleString('ru-RU')} / ${goal.toLocaleString('ru-RU')}` : `Дальше: ${a.steps[t]}`}</span><span class="rw">${a.pay ? `+${a.pay[t]} ◆` : 'праздничная коробка'}${a.title && t === n - 1 ? ` · титул ${titleTag(a.title)}` : ''}</span></div>`) + '</div></div>';
+            : `<div class="achc-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="achc-f"><span>${goal ? `${Math.min(val, goal).toLocaleString(KAPLI_LOC)} / ${goal.toLocaleString(KAPLI_LOC)}` : `Дальше: ${a.steps[t]}`}</span><span class="rw">${a.pay ? `+${a.pay[t]} ◆` : 'праздничная коробка'}${a.title && t === n - 1 ? ` · титул ${titleTag(a.title)}` : ''}</span></div>`) + '</div></div>';
       };
       const holSeen = hol.filter(a => achTier(a) > 0), holNext = hol.filter(a => !achTier(a));
       $('shop').innerHTML = `<div class="ach-sum"><div><b>${lines.filter(a => achTier(a) >= 3).length}<small>/${lines.length}</small></b><span>линеек на золоте</span></div>` +
@@ -423,7 +423,7 @@
   function abilShopHtml(lv) {
     const own = save.abil.owned;
     const toBuy = BASE_ABIL.filter(a => !own.includes(a.id)).map(a => `<div class="ab-row" style="--ac:${a.color}"><span class="ab-big">${a.icon}</span><div class="ab-txt"><b>${a.name}</b><small>${a.desc}.</small><small class="now">${abStatLine(a, 0)}</small></div>` +
-      `<button class="buy" id="abuy-${a.id}" data-abuy="${a.id}" ${save.coins >= a.price ? '' : 'disabled'}>${a.price.toLocaleString('ru-RU')} ◆</button></div>`).join('');
+      `<button class="buy" id="abuy-${a.id}" data-abuy="${a.id}" ${save.coins >= a.price ? '' : 'disabled'}>${a.price.toLocaleString(KAPLI_LOC)} ◆</button></div>`).join('');
     const ups = BASE_ABIL.filter(a => own.includes(a.id)).map(a => {
       let body;
       if (a.branches) body = a.branches.map(id => upRowHtml(UPG.find(u => u.id === id), lv)).join('');
@@ -431,7 +431,7 @@
         const l = save.abil.lv[a.id] || 0, max = l >= ABIL_CFG.levels, cost = abUpCost(a, l);
         const pips = Array.from({ length: ABIL_CFG.levels }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
         body = `<div class="ab-row own" style="--ac:${a.color}"><span class="ab-big">${a.icon}</span><div class="ab-txt"><small class="now">Сейчас: ${abStatLine(a, l)}${max ? '' : `<br>Дальше: ${abStatLine(a, l + 1)}`}</small><span class="pips">${pips}</span></div>` +
-          `<button class="buy" id="aup-${a.id}" data-aup="${a.id}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Макс.' : `Улучшить · ${cost.toLocaleString('ru-RU')} ◆`}</button></div>`;
+          `<button class="buy" id="aup-${a.id}" data-aup="${a.id}" ${max || save.coins < cost ? 'disabled' : ''}>${max ? 'Макс.' : `Улучшить · ${cost.toLocaleString(KAPLI_LOC)} ◆`}</button></div>`;
       }
       return drawer('ab_' + a.id, `<span style="color:${a.color}">${a.icon}</span> ${a.name} <small class="cnt">${abLevelText(a)}</small>`, body);
     }).join('');
@@ -463,7 +463,7 @@
     skin: () => ['Здесь скины, которые можно купить за монеты. Купленный скин появляется в гардеробе.', 'Остальные скины выпадают из сундуков, даются за испытания, достижения, лигу и сезоны.', 'Нажми на скин, чтобы посмотреть его подробнее.'],
     fx: () => ['Эффекты бывают трёх видов: след, аура и эффект поедания. В каждом слоте можно надеть один.', 'Здесь эффекты, которые продаются за монеты. Остальные — в сундуках, испытаниях и коллекциях.'],
     arena: () => ['Тема арены меняет пол, сетку, края арены, туманности и частицы вокруг.', 'Темы открываются с определённого уровня игрока, эксклюзивные — с 30-го. Купленные темы — в гардеробе.'],
-    archive: () => [`Архив открывается на ${ARCHIVE_LVL}-м уровне. В нём можно получить награды прошедших сезонов, которые ты пропустил в лиге.`, `Каждый предмет стоит монеты и жетоны архива 🎟: обычный и редкий — 1 жетон, эпический — 2, легендарный — 3. Не больше ${ARCH_WEEK_LIMIT} покупок в неделю.`, `Жетоны: за каждый сезон лиги, в котором ты набрал очки (Бронза и Серебро 1, Золото и Платина 2, Алмаз 3, Неон 4), за сезон Хаос-лиги 1, за все три задания недели 1. Можно хранить до ${ARCH_TOK_CAP}.`, `Витрина: ${ARCHIVE_SLOTS} предметов, обновляется каждый понедельник; когда осталось мало — на витрине все.`, `У каждого предмета своя редкость, и цена зависит от неё: обычный ${ARCH_PRICE.common.toLocaleString('ru-RU')} ◆, редкий ${ARCH_PRICE.rare.toLocaleString('ru-RU')} ◆, эпический ${ARCH_PRICE.epic.toLocaleString('ru-RU')} ◆, легендарный ${ARCH_PRICE.legendary.toLocaleString('ru-RU')} ◆.`],
+    archive: () => [`Архив открывается на ${ARCHIVE_LVL}-м уровне. В нём можно получить награды прошедших сезонов, которые ты пропустил в лиге.`, `Каждый предмет стоит монеты и жетоны архива 🎟: обычный и редкий — 1 жетон, эпический — 2, легендарный — 3. Не больше ${ARCH_WEEK_LIMIT} покупок в неделю.`, `Жетоны: за каждый сезон лиги, в котором ты набрал очки (Бронза и Серебро 1, Золото и Платина 2, Алмаз 3, Неон 4), за сезон Хаос-лиги 1, за все три задания недели 1. Можно хранить до ${ARCH_TOK_CAP}.`, `Витрина: ${ARCHIVE_SLOTS} предметов, обновляется каждый понедельник; когда осталось мало — на витрине все.`, `У каждого предмета своя редкость, и цена зависит от неё: обычный ${ARCH_PRICE.common.toLocaleString(KAPLI_LOC)} ◆, редкий ${ARCH_PRICE.rare.toLocaleString(KAPLI_LOC)} ◆, эпический ${ARCH_PRICE.epic.toLocaleString(KAPLI_LOC)} ◆, легендарный ${ARCH_PRICE.legendary.toLocaleString(KAPLI_LOC)} ◆.`],
     wskin: () => ['Все твои скины. Нажми на скин, чтобы посмотреть подробности и надеть его.', 'Скин из сундука получает звезду за каждый повтор (до трёх): искры, цветной блик, сияющий ореол.'],
     wfx: () => ['Твои эффекты по слотам: след, аура, поедание. В каждом слоте можно надеть один эффект.', 'Нажми на эффект, чтобы посмотреть его подробнее.'],
     wdeco: () => ['Предмет над головой надевается на любой скин вместо его предмета или короны. Их дают за коллекции скинов.', 'Рамка и титул видны рядом с твоим именем в таблице лидеров.', 'Рамки выпадают из сундуков, даются за уровни, лигу и мастерство режимов. Титулы — из сундуков, за лигу, коллекции эффектов, мастерство и мастерские достижения.'],

@@ -2,6 +2,8 @@
   const TEST_FLAG = true;   // the test copy (tools/build-site-test.py) switches this on; tests/release-guard.test.js stops a release with it left on
   const TEST_MODE = TEST_FLAG && !/\/kapli-3d\//.test(location.pathname);   // second lock: the main game (…/kapli-3d/) never runs in test mode, whatever the flag says
   // 2.7 FPS: Math.hypot takes any number of arguments and allocates on every call (a profile on the stress test: megabytes a second); two numbers need only this
+  const keepN = s => (window.kapliKeep ? window.kapliKeep(s) : s);   // a player's nickname or message: never translated (js/i18n.js)
+  const KAPLI_LOC = window.KAPLI_LOCALE || 'ru-RU';   // numbers and dates in the player's language (js/i18n.js)
   const hyp = (a, b) => Math.sqrt(a * a + b * b);
   const SAVE_KEY = TEST_MODE ? 'blobs3d-save-test' : 'blobs3d-save-v2';
   // 2.7 «Хронос 2.0»: items taken out of the workshop. Whoever crafted them keeps them; nobody can craft them any more,
@@ -90,7 +92,7 @@
     try { const d = JSON.parse(localStorage.getItem(KEY + '-cur') || 'null');
       if (d && d.at) { const F = d.fps || {}; d.fps = { avg: F.n ? Math.round(F.sum / F.n) : null, min: F.n ? F.min : null, lowSec: F.low, hitch50: F.h50, hitch100: F.h100, hitchInCode: F.hJs || 0, hitchOutside: F.hOut || 0, worstMs: F.worst, hitches: F.ms };
         const lt = Math.max(((d.samples || []).slice(-1)[0] || [0])[0] || 0, ((d.ev || []).slice(-1)[0] || [0])[0] || 0);
-        d.end = `Раунд прервался — зависание или закрытие игры; последняя запись на ${lt} с` + (d.draftAt ? ` (${new Date(d.draftAt).toLocaleTimeString('ru-RU')})` : '');
+        d.end = `Раунд прервался — зависание или закрытие игры; последняя запись на ${lt} с` + (d.draftAt ? ` (${new Date(d.draftAt).toLocaleTimeString(KAPLI_LOC)})` : '');
         d.dur = lt; const L = load(); L.push(d); store(L); }
       localStorage.removeItem(KEY + '-cur'); } catch (e) {}
     return { begin, ev, extra, fps, frame, net, tick, end, get on() { return !!cur; }, list: load, clear: () => store([]), r1 };
@@ -469,7 +471,7 @@
   const seasonStarted = Date.now() >= SEASON_EPOCH;
   const seasonNow = Math.max(1, Math.floor((Date.now() - SEASON_EPOCH) / SEASON_LEN) + 1);
   const seasonEnd = id => SEASON_EPOCH + id * SEASON_LEN;
-  const fmtDate = t => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const fmtDate = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
   // 1.7.0: 26 regular seasons = one year. Odd seasons: skin at «Алмаз», pet at «Неон»; even seasons: effect at «Алмаз».
   // «Платина» gives the season frame, «Неон» the season title. After season 26 the names repeat as «год 2» without items until the next content update.
   const SEASON_NAMES = ['Полярное сияние', 'Кибер-закат', 'Звёздный шторм', 'Неоновый дракон', 'Ледяная комета', 'Солнечный ветер', 'Глубокий космос',
@@ -784,7 +786,7 @@
     easy: [
       { id: 'w_rounds', text: n => `Сыграй ${n} раундов`, n: 15, add: S => 1 },
       { id: 'w_kills', text: n => `Съешь ${n} капель`, n: 40, add: S => S.kills },
-      { id: 'w_crumbs', text: n => `Собери ${n.toLocaleString('ru-RU')} крошек`, n: 3000, add: S => S.crumbs },
+      { id: 'w_crumbs', text: n => `Собери ${n.toLocaleString(KAPLI_LOC)} крошек`, n: 3000, add: S => S.crumbs },
       { id: 'w_bonus', text: n => `Подбери ${n} бонусов`, n: 20, add: S => S.bonuses },
     ],
     mid: [
@@ -797,7 +799,7 @@
       { id: 'w_stars', text: n => `Съешь ${n} ботов-звёзд`, n: 5, add: S => S.starKills || 0 },
       { id: 'w_modes', text: n => `Сыграй в ${n} разных режимах`, n: 6, modes: true },
       { id: 'w_big', text: () => 'Набери 10 000 массы за один раунд', n: 1, add: S => S.maxMass >= 10000 ? 1 : 0 },
-      { id: 'w_raid', text: n => `Нанеси ${n.toLocaleString('ru-RU')} урона боссу рейда`, n: 20000, add: S => S.mode === 'raid' ? S.raidDmg || 0 : 0 },
+      { id: 'w_raid', text: n => `Нанеси ${n.toLocaleString(KAPLI_LOC)} урона боссу рейда`, n: 20000, add: S => S.mode === 'raid' ? S.raidDmg || 0 : 0 },
       { id: 'w_wave', text: () => 'Доживи до 8-й волны «Выживания»', n: 1, add: S => S.mode === 'survival' && S.wave >= 8 ? 1 : 0 },
     ],
   };

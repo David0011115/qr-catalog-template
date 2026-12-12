@@ -102,7 +102,7 @@
   };
   // 2.7: the details of each mode under ⓘ — rewards, steps, rules; the numbers come from the game itself
   function modeDetail(id) {
-    const X = ModeX.info(), n = v => v.toLocaleString('ru-RU'), li = a => `<li>${a}</li>`, sec = (t, body) => `<details class="mi-sec"><summary>${t}</summary><div class="mi-body">${body}</div></details>`;   // drawers: closed until tapped
+    const X = ModeX.info(), n = v => v.toLocaleString(KAPLI_LOC), li = a => `<li>${a}</li>`, sec = (t, body) => `<details class="mi-sec"><summary>${t}</summary><div class="mi-body">${body}</div></details>`;   // drawers: closed until tapped
     const tbl = rows => `<div class="mi-tbl">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     if (id === 'classic') return sec('Вехи массы — награда сразу', tbl(X.MILES.map(([m, c]) => [`${n(m)} массы`, `+${c} ◆${m === 30000 ? ' · титул «Вершина» (один раз) · легендарный сундук' : m === 50000 ? ' · деление на две половины' : ''}`]).concat([[`обе половины по ${n(X.CL_GOAL)}`, `+${n(X.CL_GOAL_COINS)} ◆ · титул «Две вершины» · легендарный сундук`]]))) +
       sec('Две половины — с 50 000', `<ul>${li('капля сама делится на две равные половины по 25 000')}${li('«Двойной укус»: обе половины вместе съедают босса, которого не осилит одна')}${li('«Слить половины» — кнопка внизу: на 6 с можно слиться (−10% массы)')}${li('съеденная половина возрождается через 20 с с 5 000')}${li('после цели раунд продолжается — или «Забрать награду и выйти»')}</ul>`) +
@@ -288,7 +288,7 @@
   function promoShow(b) {
     const fx = $('promoFx');
     fx.style.setProperty('--pc', b.c); fx.style.setProperty('--sc', b.sc);
-    if (b.coins) { $('promoCoin').innerHTML = promoCoinSVG(b.coins); $('promoName').textContent = `+${b.coins.toLocaleString('ru-RU')} ◆`; $('promoWhat').textContent = `Подарок по промокоду «${b.name}» — монеты уже у тебя`; }
+    if (b.coins) { $('promoCoin').innerHTML = promoCoinSVG(b.coins); $('promoName').textContent = `+${b.coins.toLocaleString(KAPLI_LOC)} ◆`; $('promoWhat').textContent = `Подарок по промокоду «${b.name}» — монеты уже у тебя`; }
     else {
     $('promoCoin').innerHTML = specialBadgeSVG(b, true); $('promoName').textContent = `«${b.name}»`;
     $('promoWhat').innerHTML = `Особый значок, рамка <span ${frameAttr(b.frame)}>${b.name}</span>, титул ${titleTag(b.title)}, ${b.bgs ? 'фоны профиля' : 'фон профиля'} «${[pbgById('bg_' + b.id), ...(b.bgs || []).map(pbgById)].filter(Boolean).map(x => x.name).join('» и «')}»${b.skin ? ` и скин «${(SKINS.find(k => k.id === b.skin) || {}).name}» с эволюцией` : ''} — в профиле и гардеробе`; }
@@ -308,7 +308,7 @@
     const r = await redeemPromo($('promoIn').value); btn.disabled = false;
     m.className = 'reset-note ' + (r.err ? 'err' : 'ok');
     if (r.err) { m.textContent = r.err; Sound.play('click'); return; }
-    if (r.coins) { m.textContent = `Получено ${r.coins.coins.toLocaleString('ru-RU')} ◆!`; $('promoIn').value = ''; promoShow(r.coins); return; }
+    if (r.coins) { m.textContent = `Получено ${r.coins.coins.toLocaleString(KAPLI_LOC)} ◆!`; $('promoIn').value = ''; promoShow(r.coins); return; }
     m.textContent = `Получены значок, рамка и титул «${r.badge.name}»!`; $('promoIn').value = ''; promoShow(r.badge);
   });
   $('promoIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('promoBtn').click(); } });

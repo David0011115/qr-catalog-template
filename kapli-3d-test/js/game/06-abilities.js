@@ -496,7 +496,7 @@
     if (petLv('coins')) cMul.push([`Питомец +${5 * petLv('coins')}%`, 1 + .05 * petLv('coins')]);
     // 2.0.9: all coin multipliers together give at most ×2
     { const m = cMul.reduce((t, [, x]) => t * x, 1); if (m > COIN_MULT_CAP) cMul.push([`Потолок множителей ×${COIN_MULT_CAP}`, COIN_MULT_CAP / m]); }
-    { const raw = cMul.reduce((t, [, m]) => t * m, cBase); if (raw > ROUND_COIN_CAP) cMul.push([`Потолок за раунд: ${ROUND_COIN_CAP.toLocaleString('ru-RU')} ◆`, ROUND_COIN_CAP / raw]); }   // 2.7 (beta tester): a 37-min round paid 5 million
+    { const raw = cMul.reduce((t, [, m]) => t * m, cBase); if (raw > ROUND_COIN_CAP) cMul.push([`Потолок за раунд: ${ROUND_COIN_CAP.toLocaleString(KAPLI_LOC)} ◆`, ROUND_COIN_CAP / raw]); }   // 2.7 (beta tester): a 37-min round paid 5 million
     let coins = Math.round(cMul.reduce((t, [, m]) => t * m, cBase));
     const cExtra = [];
     let raidLine = '';
@@ -506,8 +506,8 @@
       if (first && dmg) { coins += Math.round(dmg / 25); cExtra.push(['Урон в рейде', Math.round(dmg / 25)]); }
       const got = [];   // 2.7.12: what the step gave — its own window after the round, like the «Хардкор» rewards
       if (won && first) {
-        rs.cleared.push(ti + 1); rs.newDay = today; coins += T.coins; cExtra.push([`Ступень ${RAID_ROMAN[ti]}`, T.coins]); got.push(`+${T.coins.toLocaleString('ru-RU')} ◆ за ступень`);
-        raidLine = `<li class="done"><span>Ступень ${RAID_ROMAN[ti]} пройдена!</span><span class="rw">+${T.coins.toLocaleString('ru-RU')} ◆</span></li>`;
+        rs.cleared.push(ti + 1); rs.newDay = today; coins += T.coins; cExtra.push([`Ступень ${RAID_ROMAN[ti]}`, T.coins]); got.push(`+${T.coins.toLocaleString(KAPLI_LOC)} ◆ за ступень`);
+        raidLine = `<li class="done"><span>Ступень ${RAID_ROMAN[ti]} пройдена!</span><span class="rw">+${T.coins.toLocaleString(KAPLI_LOC)} ◆</span></li>`;
         if (ti === 3) { save.special.push({ kind: 'challenge', rar: 'epic', title: 'Рейд IV' }); got.push('эпический сундук'); raidLine += '<li class="done"><span>Ступень IV</span><span class="rw">эпический сундук</span></li>'; }
         if (ti === 4) { save.special.push({ kind: 'challenge', rar: 'legendary', title: 'Рейд V' }); const tt = !save.decor.includes('tt_raidlord'); if (tt) save.decor.push('tt_raidlord'); got.push('легендарный сундук'); if (tt) got.push('титул «Гроза колоссов»'); raidLine += `<li class="done"><span>Высшая ступень рейда</span><span class="rw">легендарный сундук${tt ? ' · титул «Гроза колоссов»' : ''}</span></li>`; }
       }
@@ -690,7 +690,7 @@
       weekLine + shardGoalLine + skillLine + legendLine + raidLine + masteryLine + (gotChest ? '<li class="done"><span>Выпал сундук</span><span class="rw">открой в меню «Сундуки»</span></li>' : '') +
       (lgAfter > lgBefore ? `<li class="done"><span>Новая лига: ${lgView(lgAfter, holidayOf(save.season.id)).name} + сундук лиги</span><span class="rw">сезон ${save.season.id}</span></li>` : '');
     // 2.7.4: signed-in players see before the coins are sent how much of them today's limit (WAL_DAY ◆ a day) will still take
-    if (save.wal && save.wal.uid && coins > 0) { const used = walDayUsed(), f = v => v.toLocaleString('ru-RU'), take = Math.max(0, Math.min(coins, coins - (used - WAL_DAY)));
+    if (save.wal && save.wal.uid && coins > 0) { const used = walDayUsed(), f = v => v.toLocaleString(KAPLI_LOC), take = Math.max(0, Math.min(coins, coins - (used - WAL_DAY)));
       if (take < coins) $('resQuests').innerHTML += `<li class="wal-lim"><span>⚠ ${take ? `Дневной лимит ${f(WAL_DAY)} ◆: из ${f(coins)} ◆ за раунд засчитается ${f(take)}` : `Дневной лимит ${f(WAL_DAY)} ◆ исчерпан — монеты за раунд не засчитаются`}</span><span class="rw">обновится в ${walResetAt()}</span></li>`;
       else if (used >= WAL_DAY * .8) $('resQuests').innerHTML += `<li class="wal-lim soft"><span>Сегодня заработано ${f(Math.min(used, WAL_DAY))} из ${f(WAL_DAY)} ◆</span><span class="rw">лимит обновится в ${walResetAt()}</span></li>`; }
     if (lvAfter > lvBefore) {

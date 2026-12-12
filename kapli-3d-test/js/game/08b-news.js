@@ -307,7 +307,7 @@
     const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
     const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, outB = k => { const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
     const seg = (p, a, b) => clamp((p - a) / (b - a));
-    const fmt = n => Math.round(n).toLocaleString('ru-RU');
+    const fmt = n => Math.round(n).toLocaleString(KAPLI_LOC);
     function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
       if (f > 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
       return `rgb(${r | 0},${g | 0},${b | 0})`; }

@@ -10,7 +10,11 @@ const CYR = /[А-Яа-яЁё]/;
 const out = new Map();
 const ent = s => s.replace(/&nbsp;/g, ' ').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/&mdash;/g, '—').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 function add(k, src) { k = ent(k).replace(/\s+/g, ' ').trim(); if (!k || !CYR.test(k)) return; if (!out.has(k)) out.set(k, src); }
-const addStr = (s, src) => s.split(/<[^>]*>/).forEach(p => add(p, src));
+const addStr = (s, src) => {
+  s.split(/<[^>]*>/).forEach(p => add(p, src));
+  // words inside tags the player also meets: tooltips, placeholders, what a screen reader says
+  for (const m of s.matchAll(/\b(?:title|aria-label|placeholder|alt)="([^"]*)"/g)) add(m[1], src);
+};
 function js(code, file, off = 0) {
   let ast; try { ast = acorn.parse(code, { ecmaVersion: 'latest', allowReturnOutsideFunction: true, locations: true, allowHashBang: true, preserveParens: true }); } catch (e) { console.error('parse error', file, e.message); process.exitCode = 2; return; }
   walk.full(ast, n => { if (n.type === 'BinaryExpression' && n.operator === '+') [n.left, n.right].forEach(c => { if (c.type === 'BinaryExpression' && c.operator === '+') c._inner = 1; }); });   // children are visited first: mark the inner parts of a + chain

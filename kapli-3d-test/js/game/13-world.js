@@ -7,7 +7,7 @@
     const how = a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.src;
     const act = on ? '<button class="btn ghost" disabled>Выбрана</button>'
       : own ? '<button class="btn" id="apvDo">Выбрать</button>'
-      : a.price ? `<button class="btn ${save.coins >= a.price && lvOk ? '' : 'ghost'}" id="apvDo" ${save.coins >= a.price && lvOk ? '' : 'disabled'}>${lvOk ? `Купить · ${a.price.toLocaleString('ru-RU')} ◆` : `Откроется с ${a.lvl} уровня`}</button>${lvOk && save.coins < a.price ? `<small>Не хватает ${(a.price - save.coins).toLocaleString('ru-RU')} ◆</small>` : ''}`
+      : a.price ? `<button class="btn ${save.coins >= a.price && lvOk ? '' : 'ghost'}" id="apvDo" ${save.coins >= a.price && lvOk ? '' : 'disabled'}>${lvOk ? `Купить · ${a.price.toLocaleString(KAPLI_LOC)} ◆` : `Откроется с ${a.lvl} уровня`}</button>${lvOk && save.coins < a.price ? `<small>Не хватает ${(a.price - save.coins).toLocaleString(KAPLI_LOC)} ◆</small>` : ''}`
       : `<button class="btn ghost" disabled>🔒 Не в продаже</button><small>Как получить: ${how}</small>`;
     $('apvCard').style.setProperty('--apc', a.rim);
     $('apvCard').innerHTML = `<div class="apv-row"><b>${a.name}</b><span class="apv-n">${apv.i + 1} / ${ARENAS.length}${a.exclusive || a.legend ? ' · эксклюзив' : own ? ' · твоя' : ''}</span></div>` +
@@ -756,12 +756,12 @@
     const box = $('pauseInfo'); if (!box || !stats) return;
     $('quitBtn').textContent = ModeX.quitLabel();
     const now = Math.round(total(player)), cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
-    const tiles = [cell(now.toLocaleString('ru-RU'), 'масса сейчас'), cell(Math.round(stats.maxMass || 0).toLocaleString('ru-RU'), 'лучшая за раунд'), cell($('rank').textContent || '–', 'место'),
-      cell((stats.kills || 0).toLocaleString('ru-RU'), 'съедено капель'), cell(fmtTime(stats.time || 0), 'в раунде'), cell((stats.bosses || 0).toLocaleString('ru-RU'), 'боссов')].join('');
+    const tiles = [cell(now.toLocaleString(KAPLI_LOC), 'масса сейчас'), cell(Math.round(stats.maxMass || 0).toLocaleString(KAPLI_LOC), 'лучшая за раунд'), cell($('rank').textContent || '–', 'место'),
+      cell((stats.kills || 0).toLocaleString(KAPLI_LOC), 'съедено капель'), cell(fmtTime(stats.time || 0), 'в раунде'), cell((stats.bosses || 0).toLocaleString(KAPLI_LOC), 'боссов')].join('');
     const goals = stats.ranked ? '' : save.quests.map(id => QUESTS.find(q => q.id === id)).filter(Boolean).map(q => {
       const v = Math.min(q.goal, Math.round(stats[q.stat] || 0)), ok = doneQuests.has(q.id) || v >= q.goal;
       return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${q.text}<span class="g-bar"><i style="width:${(v / q.goal * 100).toFixed(0)}%;background:${ok ? '#3dffa2' : 'var(--food)'}"></i></span></span>` +
-        `<span class="g-rw"><b>${ok ? 'готово' : `${v.toLocaleString('ru-RU')} / ${q.goal.toLocaleString('ru-RU')}`}</b><small>+${qCoins(q)} ◆</small></span></li>`; }).join('');
+        `<span class="g-rw"><b>${ok ? 'готово' : `${v.toLocaleString(KAPLI_LOC)} / ${q.goal.toLocaleString(KAPLI_LOC)}`}</b><small>+${qCoins(q)} ◆</small></span></li>`; }).join('');
     const picked = ModeX.pickedHtml(), pickTitle = mode === 'hardcore' ? 'Улучшения этого раунда' : 'Замены способностей';
     const pickedSec = picked ? `<h3>${pickTitle}</h3><ul class="ps-picks">${picked}</ul>` : (mode === 'hardcore' ? '<h3>Улучшения этого раунда</h3><p class="ps-note">Пока ни одного: первое — на 2 000 массы.</p>' : '');
     const br = buffRows();

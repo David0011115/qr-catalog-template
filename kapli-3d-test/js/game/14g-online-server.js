@@ -526,7 +526,7 @@
       panel.querySelector('#matchPlayerReportOpen').addEventListener('click', () => {
         if (!matchReportContext) return;
         const dialog = ensureMatchReportDialog();
-        dialog.querySelector('#matchPlayerReportOpponent').textContent = matchReportContext.peer.nickname || 'Игрок';
+        dialog.querySelector('#matchPlayerReportOpponent').textContent = keepN(matchReportContext.peer.nickname) || 'Игрок';
         dialog.showModal();
       });
       panel.querySelector('#matchPlayerReportClose').addEventListener('click', () => { panel.hidden = true; });
@@ -600,7 +600,7 @@
     if (!context?.matchId || !context.peer?.id || context.peer.id === userId) return;
     matchReportContext = context;
     const panel = ensureMatchReportUi();
-    panel.querySelector('#matchPlayerReportTitle').textContent = 'Матч завершён · соперник: ' + (context.peer.nickname || 'Игрок');
+    panel.querySelector('#matchPlayerReportTitle').textContent = 'Матч завершён · соперник: ' + (keepN(context.peer.nickname) || 'Игрок');
     panel.querySelector('#matchPlayerReportText').textContent = 'Если соперник нарушал правила, отправь жалобу. Матч будет приложен автоматически.';
     panel.hidden = false;
   }

@@ -266,12 +266,12 @@
     $('chaosPanel').innerHTML =
       `<div class="league-current" style="--rc:${L.color}">` +
         `<div class="league-current-head"><div class="league-current-emblem">${chaosEmblem(ti, 92)}</div><div class="league-current-copy"><small>ТВОЯ ТЕКУЩАЯ СТУПЕНЬ</small><b>${L.icon} ${L.name}</b><span>Очки Хаос-лиги</span></div></div>` +
-        `<div class="league-points"><strong>${C.pts.toLocaleString('ru-RU')}</strong><span>ОЧКОВ</span></div>` +
+        `<div class="league-points"><strong>${C.pts.toLocaleString(KAPLI_LOC)}</strong><span>ОЧКОВ</span></div>` +
         `<div class="league-progress-area"><div class="league-progress-title"><b>${next ? `До следующей ступени — ${next.name}` : 'Достигнута высшая ступень'}</b><span>${Math.max(0,Math.min(100,pct)).toFixed(0)}%</span></div>` +
         `<div class="league-progress-track" role="progressbar" aria-label="Прогресс до следующей ступени" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0,Math.min(100,pct)).toFixed(0)}"><div class="league-progress-fill" style="width:${Math.max(0,Math.min(100,pct)).toFixed(2)}%;background:linear-gradient(90deg,#22e6ff,${L.color},#ff4fd8)"></div></div>` +
-        `<div class="league-progress-labels"><span>${CHAOS_CFG.pts[ti].toLocaleString('ru-RU')}</span><b>${nextPts !== null ? `${nextPts.toLocaleString('ru-RU')} очков` : 'МАКСИМУМ'}</b></div></div>` +
+        `<div class="league-progress-labels"><span>${CHAOS_CFG.pts[ti].toLocaleString(KAPLI_LOC)}</span><b>${nextPts !== null ? `${nextPts.toLocaleString(KAPLI_LOC)} очков` : 'МАКСИМУМ'}</b></div></div>` +
         `<div class="league-path-label">ТВОЙ ПУТЬ ПО СТУПЕНЯМ</div><div class="league-steps">${steps}</div>` +
-        `<div class="league-to-go">${nextPts !== null ? `До повышения: <b>${Math.max(0,nextPts-C.pts).toLocaleString('ru-RU')} очков</b>` : 'Ты достиг вершины Хаос-лиги'}</div>` +
+        `<div class="league-to-go">${nextPts !== null ? `До повышения: <b>${Math.max(0,nextPts-C.pts).toLocaleString(KAPLI_LOC)} очков</b>` : 'Ты достиг вершины Хаос-лиги'}</div>` +
         `<div class="league-season-line">${when}</div>` +
         (lockT !== null ? `<span class="notice">${lockT === 4 ? `«Разлом» откроется на ${CHAOS_CFG.tierLevel[4]} уровне, «Сингулярность» — на ${CHAOS_CFG.tierLevel[5]}-м (сейчас ${lv}-й). До этого ступень не выше «Шторма».` : `«Сингулярность» откроется на ${CHAOS_CFG.tierLevel[5]} уровне (сейчас ${lv}-й). До этого ступень не выше «Разлома».`}</span>` : '') +
         (g ? `<div class="lg-last ${g.net < 0 ? 'neg' : ''}"><b>Последняя игра <strong>${sign(g.net)}</strong></b><small>Результат: ${sign(g.gain)}${g.fee ? ` · взнос −${g.fee}` : ''}${g.floor ? ' · достигнут порог ступени' : ''}${g.capped ? ` · счёт остановился: «${g.capped}» откроется с ${CHAOS_CFG.tierLevel[CHAOS_TIERS.findIndex(t => t.name === g.capped)] || ''} уровня` : ''}</small><small>За сезон: ${C.games || 0} игр${C.fees ? ` · ${C.fees} взносов` : ''}</small></div>` : '') +
@@ -291,7 +291,7 @@
         const label = item.kind === 'coins' ? '◆ ' + item.name.replace(' ◆','') : item.kind === 'badge' || /^Значок/.test(item.name) ? 'Значок' : item.kind === 'skin' ? 'Скин' : item.kind === 'frame' ? 'Рамка' : item.kind === 'title' ? 'Титул' : item.kind === 'abil' ? 'Способность' : item.kind === 'look' ? 'Облик' : item.name;
         return `<button type="button" class="lg-reward-chip" data-chaos-preview="${n}">${label}</button>`;
       }).join('');
-      return `<li class="${i === ti ? 'cur' : i > ti ? 'lock' : ''}" style="--lc:${l.color}"><div class="lg-rank-line"><b class="rk-name">${chaosEmblem(i, 27, { still: i !== ti })}${l.icon} ${l.name}</b><span>от ${CHAOS_CFG.pts[i].toLocaleString('ru-RU')} очков${i === ti ? ' · ты здесь' : ''}${CHAOS_CFG.fee[i] ? ` · взнос ${CHAOS_CFG.fee[i]}` : ''}${CHAOS_CFG.tierLevel[i] ? ` · с ${CHAOS_CFG.tierLevel[i]} ур.` : ''}</span></div><div class="lg-reward-chips">${chips}</div></li>`;
+      return `<li class="${i === ti ? 'cur' : i > ti ? 'lock' : ''}" style="--lc:${l.color}"><div class="lg-rank-line"><b class="rk-name">${chaosEmblem(i, 27, { still: i !== ti })}${l.icon} ${l.name}</b><span>от ${CHAOS_CFG.pts[i].toLocaleString(KAPLI_LOC)} очков${i === ti ? ' · ты здесь' : ''}${CHAOS_CFG.fee[i] ? ` · взнос ${CHAOS_CFG.fee[i]}` : ''}${CHAOS_CFG.tierLevel[i] ? ` · с ${CHAOS_CFG.tierLevel[i]} ур.` : ''}</span></div><div class="lg-reward-chips">${chips}</div></li>`;
     }).join('');
     $('chaosXa').innerHTML = XA_ABIL.map(a => `<div class="ab-row ${save.abil.xa.includes(a.id) ? 'own' : ''}" style="--ac:${a.color}"><span class="ab-big">${a.icon}</span><div class="ab-txt"><b>${a.name}${save.abil.xa.includes(a.id) ? ' <span class="badge-ex">получена</span>' : ''}</b><small>${a.desc}. Перезарядка ${a.cd} с.</small></div></div>`).join('');
   }
@@ -337,12 +337,12 @@
     $('leaguePanel').innerHTML =
       `<div class="league-current" style="--rc:${L.color}">` +
         `<div class="league-current-head"><div class="league-current-emblem">${rankEmblem(li, 92)}</div><div class="league-current-copy"><small>ТВОЙ ТЕКУЩИЙ РАНГ</small><b>${L.name}</b><span>Сезонные очки</span></div></div>` +
-        `<div class="league-points"><strong>${save.season.pts.toLocaleString('ru-RU')}</strong><span>ОЧКОВ</span></div>` +
+        `<div class="league-points"><strong>${save.season.pts.toLocaleString(KAPLI_LOC)}</strong><span>ОЧКОВ</span></div>` +
         `<div class="league-progress-area"><div class="league-progress-title"><b>${next ? `До следующего ранга — ${next.name}` : 'Достигнута высшая лига'}</b><span>${pct.toFixed(0)}%</span></div>` +
         `<div class="league-progress-track" role="progressbar" aria-label="Прогресс до следующей лиги" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(0)}"><div class="league-progress-fill" style="width:${pct.toFixed(2)}%;background:linear-gradient(90deg, ${RA[2]}, ${RA[1]}, ${RA[0]})"></div></div>` +
-        `<div class="league-progress-labels"><span>${L.pts.toLocaleString('ru-RU')}</span><b>${next ? `${next.pts.toLocaleString('ru-RU')} очков` : 'МАКСИМУМ'}</b></div></div>` +
+        `<div class="league-progress-labels"><span>${L.pts.toLocaleString(KAPLI_LOC)}</span><b>${next ? `${next.pts.toLocaleString(KAPLI_LOC)} очков` : 'МАКСИМУМ'}</b></div></div>` +
         `<div class="league-path-label">ТВОЙ ПУТЬ ПО ЛИГАМ</div><div class="league-steps">${steps}</div>` +
-        (next ? `<div class="league-to-go">До повышения: <b>${Math.max(0, next.pts - save.season.pts).toLocaleString('ru-RU')} очков</b></div>` : `<div class="league-to-go">Ты достиг вершины рейтинга</div>`) +
+        (next ? `<div class="league-to-go">До повышения: <b>${Math.max(0, next.pts - save.season.pts).toLocaleString(KAPLI_LOC)} очков</b></div>` : `<div class="league-to-go">Ты достиг вершины рейтинга</div>`) +
         `<div class="league-season-line">${when}</div>` +
         (() => { const g = save.season.last; if (!g) return ''; const sign = v => (v >= 0 ? '+' : '−') + Math.abs(v);
           return `<div class="lg-last ${g.net < 0 ? 'neg' : ''}"><b>Последняя игра <strong>${sign(g.net)}</strong></b><small>Результат: ${sign(g.gain)}${g.fee ? ` · взнос −${g.fee}` : ''}${g.floor ? ` · достигнут порог «${L.name}»` : ''}</small><small>За сезон: ${save.season.games || 0} игр${save.season.fees ? ` · ${save.season.fees} взносов` : ''}</small></div>`; })() +

@@ -37,7 +37,7 @@
       }
       if (!rbOffer || !running) { el.hidden = true; return; }
       const card = (key, id, sub, r) => { const a = abilById(id), rar = r === undefined ? '' : `<span class="hc-rar">${RB_RN[r]}</span>`; return `<button type="button" data-rb="${key}" class="${r === undefined ? '' : 'hc-card r' + r}" style="--ac:${a.color}${r === undefined ? '' : `;--rc:${RARITY[HC_R[r]].color}`}">${rar}<span class="ic" style="color:${a.color}">${a.icon}</span><b>${a.name}</b><small>${sub}</small></button>`; };
-      const head = `<p>Случайный билд · веха ${RB_MILES[rbMile - 1].toLocaleString('ru-RU')} · игра на паузе · <b id="rbPickT">${Math.max(0, Math.ceil(rbT))}</b> с</p>`;
+      const head = `<p>Случайный билд · веха ${RB_MILES[rbMile - 1].toLocaleString(KAPLI_LOC)} · игра на паузе · <b id="rbPickT">${Math.max(0, Math.ceil(rbT))}</b> с</p>`;
       el.innerHTML = rbOffer.pick === null
         ? head + `<small class="rb-step">1. Выбери новую способность</small><div class="db-opts two">${rbOffer.ids.map((id, i) => card('n' + i, id, rbLvText(id, rbOffer.rar[i] + 1), rbOffer.rar[i])).join('')}</div><button type="button" class="rb-keep" data-rb="keep">Оставить свои способности</button>`
         : head + `<small class="rb-step">2. Какую заменить на «${abilById(rbOffer.ids[rbOffer.pick]).name}»?</small><div class="db-opts">${runBuild.map((id, i) => id ? card('s' + i, id, 'заменить · ' + ABIL_CFG.slotKeyName[i]) : '').join('')}</div><button type="button" class="rb-keep" data-rb="back">← назад</button>`;
@@ -60,7 +60,7 @@
       const pool = rbPool(), ids = []; while (pool.length && ids.length < 2) ids.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       const [floor, up] = RB_TIER[rbMile]; rbMile++; if (ids.length < 2) return;
       rbOffer = { ids, rar: ids.map(() => Math.min(3, floor + (Math.random() < up ? 1 : 0))), pick: null };
-      if (TEST_MODE) try { TLog.ev('веха замены', RB_MILES[rbMile - 1] + ': ' + ids.map((id, i) => id + ' ' + RB_RN[rbOffer.rar[i]]).join(', ')); } catch (e) {} rbT = 15; rbPanel(); toast(`Масса ${RB_MILES[rbMile - 1].toLocaleString('ru-RU')}: можно заменить способность`); Sound.play('level');
+      if (TEST_MODE) try { TLog.ev('веха замены', RB_MILES[rbMile - 1] + ': ' + ids.map((id, i) => id + ' ' + RB_RN[rbOffer.rar[i]]).join(', ')); } catch (e) {} rbT = 15; rbPanel(); toast(`Масса ${RB_MILES[rbMile - 1].toLocaleString(KAPLI_LOC)}: можно заменить способность`); Sound.play('level');
     }
     // «Захват короны»: the crown lies in the middle until someone takes it, then passes only to whoever eats its holder
     let crownGround = null, crownLast = { x: 0, z: 0 };
@@ -134,7 +134,7 @@
       a.hx = -hx; a.hz = -hz; b.hx = hx; b.hz = hz; a.vx = -hx * 18; a.vz = -hz * 18; b.vx = hx * 18; b.vz = hz * 18;
       a.mergeT = b.mergeT = 2; rebuildCells(); hcSplitDone = true; player.spawnSh = Math.max(player.spawnSh || 0, 3);   // 2.7 owner: 3 s untouchable after every split
       player.splitCd = Math.max(player.splitCd || 0, 2); stats.splits = (stats.splits || 0) + 1; stats.hcSplitAt = stats.time; stats.hcHalfPeak = [half, half];
-      if (again === 'regrow' || why === 'regrow') toast(`Снова ${SPL.toLocaleString('ru-RU')} — капля разделилась на две половины по ${Math.round(half).toLocaleString('ru-RU')}`); else if (again) toast(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString('ru-RU')}`); else toast(mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
+      if (again === 'regrow' || why === 'regrow') toast(`Снова ${SPL.toLocaleString(KAPLI_LOC)} — капля разделилась на две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else if (again) toast(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else toast(mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
       if (TEST_MODE) try { TLog.ev('деление', Math.round(mass)); } catch (e) {} Sound.play('level'); return true;
     }
     // 2.7 owner: the halves even out without fusing — mass flows from the heavier half to the lighter (10% of the gap a second, past a 10% gap)
@@ -174,7 +174,7 @@
         const lo = Math.min(hm[0], hm[1]); el.hidden = false; el.innerHTML = `🏆 Цель: обе половины по 50 000 · <b>${Math.round(hm[0] / 1000)}K + ${Math.round(hm[1] / 1000)}K</b><i style="--p:${Math.min(100, lo / CL_GOAL * 100).toFixed(0)}%"></i>`; return; }
       if (!hm || !(hm[0] >= HC_WIN && hm[1] >= HC_WIN)) { if (el) el.hidden = true; return; }
       if (!el) { el = document.createElement('div'); el.id = 'hcWin'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.hidden = false; el.innerHTML = `🏆 Удержи обе половины ≥ ${HC_WIN.toLocaleString('ru-RU')}: <b>${Math.max(0, Math.ceil(15 - hcWinT))} с</b><i style="--p:${Math.min(100, hcWinT / 15 * 100).toFixed(0)}%"></i>`;
+      el.hidden = false; el.innerHTML = `🏆 Удержи обе половины ≥ ${HC_WIN.toLocaleString(KAPLI_LOC)}: <b>${Math.max(0, Math.ceil(15 - hcWinT))} с</b><i style="--p:${Math.min(100, hcWinT / 15 * 100).toFixed(0)}%"></i>`;
     }
     function hcFuseEnd() { hcFuseT = 0; hcFuseHold = 0; hcFuseCd = 90 * hcK('merge'); hcAutoSplit(true); }   // «Быстрое слияние» shortens the cooldown
     // would a half (half of the fused drop) be eaten by a boss nearby?
@@ -312,7 +312,7 @@
       if (mode === 'hardcore' && solo()) {
         const m = total(player);
         while (hcBossStage < HC_BOSS_MILESTONES.length && m >= HC_BOSS_MILESTONES[hcBossStage]) {
-          const reached = HC_BOSS_MILESTONES[hcBossStage++]; toast(`Угроза боссов повышена: ${reached.toLocaleString('ru-RU')} массы`); Sound.play('boss');
+          const reached = HC_BOSS_MILESTONES[hcBossStage++]; toast(`Угроза боссов повышена: ${reached.toLocaleString(KAPLI_LOC)} массы`); Sound.play('boss');
         }
         if (!hcSplitDone && m >= HC_SPLIT) hcAutoSplit();
         { const ref = hcRef(); HC_BOSS_MASS_CAP = ref >= 20000 || hcSplitDone ? Math.max(26000, ref * 1.55) : 26000; }   /* 2.7.5: bosses keep up faster */   // follows the smaller half both ways; bosses above it melt 1%/s (07-round)
@@ -365,7 +365,7 @@
         }
         while (mile < MILES.length && m >= MILES[mile][0]) {
           const [goal, coins] = MILES[mile++]; stats.modeXCoins += coins;
-          toast(`Веха ${goal.toLocaleString('ru-RU')}! +${coins} ◆`); Sound.play('level');
+          toast(`Веха ${goal.toLocaleString(KAPLI_LOC)}! +${coins} ◆`); Sound.play('level');
           if (goal === 30000) {   // the top: a title once, a legendary chest every time
             save.special.push({ kind: 'challenge', rar: 'legendary', title: 'Вершина' });
             if (!save.decor.includes('tt_summit')) { save.decor.push('tt_summit'); setTimeout(() => toast('Вершина «Классики»: титул «Вершина» и легендарный сундук!'), 1400); }
@@ -390,7 +390,7 @@
           while (pool.length && ids.length < 2) ids.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
           if (ids.length) { const ri = ids.length > 1 ? Math.floor(Math.random() * 2) : -1; hcOffer = ids.map((k, i) => ({ k, r: Math.min(3, floor + (Math.random() < up ? 1 : 0)), risk: i === ri }));
             { const dp = Object.keys(HC_DUAL).filter(d => !hcDual[d] && (d !== 'twins' || hcSplitDone || total(player) >= 40000)); if (hcMile >= 3 && dp.length && hcOffer.length > 1 && Math.random() < .35) hcOffer[ri >= 0 ? ri : 1] = { dual: dp[Math.floor(Math.random() * dp.length)], r: 2 }; } hcT = 15; hcPanel(hcOffer);
-            toast(`Масса ${HC_MILES[hcMile - 1].toLocaleString('ru-RU')}: выбери улучшение`); Sound.play('level'); }
+            toast(`Масса ${HC_MILES[hcMile - 1].toLocaleString(KAPLI_LOC)}: выбери улучшение`); Sound.play('level'); }
         }
 
         hcPredT = Math.max(0, hcPredT - dt);
@@ -418,7 +418,7 @@
         el.addEventListener('click', e => { const b = e.target.closest('[data-hi]'); if (b) hcPick(+b.dataset.hi); });
       }
       if (!offer) { el.hidden = true; return; }
-      el.innerHTML = `<p>Хардкор: веха ${HC_MILES[hcMile - 1].toLocaleString('ru-RU')} — выбери улучшение · игра на паузе · <b id="hcPickT">15</b> с</p><div class="db-opts two">${offer.map((o, i) => { if (o.dual) { const d = HC_DUAL[o.dual];
+      el.innerHTML = `<p>Хардкор: веха ${HC_MILES[hcMile - 1].toLocaleString(KAPLI_LOC)} — выбери улучшение · игра на паузе · <b id="hcPickT">15</b> с</p><div class="db-opts two">${offer.map((o, i) => { if (o.dual) { const d = HC_DUAL[o.dual];
           return `<button type="button" data-hi="${i}" class="hc-card r2 risk hc-dual" style="--rc:#ff9a3d"><span class="hc-rar">Особое</span><span class="hc-risk">⚖ плюс и минус</span><span class="ic">${d[0]}</span><b>${d[1]}</b><span class="hc-plus">▲ ${d[2]}</span><span class="hc-debuff">🔻 ${d[3]}</span><small>до конца раунда · одно на раунд</small></button>`; }
         const b = HC_BOOST[o.k];
         return `<button type="button" data-hi="${i}" class="hc-card r${o.r}${o.risk ? ' risk' : ''}" style="--rc:${RARITY[HC_R[o.r]].color}"><span class="hc-rar">${HC_RN[o.r]}</span>${o.risk ? '<span class="hc-risk">⚠ риск</span>' : ''}<span class="ic">${b[0]}</span><b>${hcLabel(o.k, o.r, o.risk)}</b>${o.risk ? `<span class="hc-debuff">🔻 ${HC_DEBUFF[o.k][1]} ${hcRiskD(o.k, o.r)}%</span>` : ''}<small>${HC_ABOUT[o.k]} · до конца раунда${hcN[o.k] ? ` · уже ${hcN[o.k]} из ${HC_CAP}` : ''}</small></button>`; }).join('')}</div>`;
@@ -524,8 +524,8 @@
       hcCurseSoon: () => { hcCurse = null; hcCurseT = 3; },
       // 2.7: the hardcore cards taken this round, for the pause screen
       pickedHtml: () => {   // 2.7: what you chose in this round — hardcore cards and «Случайный билд» swaps, for the pause screen
-        if (mode === 'hardcore' && (stats.hcPicks || []).length) return stats.hcPicks.map(p => `<li style="--rc:${RARITY[HC_R[p.r]].color}"><span class="pk-m">${p.mile.toLocaleString('ru-RU')}</span><span class="pk-ic">${HC_BOOST[p.k][0]}</span><span class="pk-t"><b>${p.label}</b><small>${HC_RN[p.r]}${p.risk ? ` · 🔻 ${p.risk}` : ''}</small></span></li>`).join('');
-        if (mode === 'rbuild' && (stats.rbSwaps || []).length) return stats.rbSwaps.map(([, old, id, r, mile]) => `<li style="--rc:${RARITY[HC_R[r ?? 0]].color}"><span class="pk-m">${(mile || 0).toLocaleString('ru-RU')}</span><span class="pk-ic">${abilById(id).icon}</span><span class="pk-t"><b>${abilById(old).name} → ${abilById(id).name}</b><small>${RB_RN[r ?? 0]} · +${(r ?? 0) + 1} ур. в раунде</small></span></li>`).join('');
+        if (mode === 'hardcore' && (stats.hcPicks || []).length) return stats.hcPicks.map(p => `<li style="--rc:${RARITY[HC_R[p.r]].color}"><span class="pk-m">${p.mile.toLocaleString(KAPLI_LOC)}</span><span class="pk-ic">${HC_BOOST[p.k][0]}</span><span class="pk-t"><b>${p.label}</b><small>${HC_RN[p.r]}${p.risk ? ` · 🔻 ${p.risk}` : ''}</small></span></li>`).join('');
+        if (mode === 'rbuild' && (stats.rbSwaps || []).length) return stats.rbSwaps.map(([, old, id, r, mile]) => `<li style="--rc:${RARITY[HC_R[r ?? 0]].color}"><span class="pk-m">${(mile || 0).toLocaleString(KAPLI_LOC)}</span><span class="pk-ic">${abilById(id).icon}</span><span class="pk-t"><b>${abilById(old).name} → ${abilById(id).name}</b><small>${RB_RN[r ?? 0]} · +${(r ?? 0) + 1} ур. в раунде</small></span></li>`).join('');
         return '';
       },
       hcBuffs: () => (mode !== 'hardcore' ? [] : Object.keys(HC_BOOST).filter(k => hcN[k]).map(k => [HC_BOOST[k][0], HC_BOOST[k][1], (HC_BOOST[k][3] === '+' ? '+' + hc[k] : '−' + Math.round((1 - hc[k]) * 100)) + '%', `×${hcN[k]}`])),
@@ -565,7 +565,7 @@
       bossK: () => (mode === 'classic' ? Math.max(.5, 1 - .125 * esc) : 1),
       quitLabel: () => (mode === 'classic' && (stats.time >= 300 || clGoalDone) ? 'Забрать награду и выйти' : 'Завершить раунд'),
       chip() {
-        if (mode === 'classic' && solo()) { const nx = MILES[mile]; return nx ? `Веха ${nx[0].toLocaleString('ru-RU')} · осталось ${Math.max(0, Math.ceil(nx[0] - total(player))).toLocaleString('ru-RU')}${esc ? ` · арена ур. ${esc + 1}` : ''}` : clGoalDone ? `Все вехи взяты${esc ? ` · арена ур. ${esc + 1}` : ''}` : `Цель: обе половины по 50 000${esc ? ` · арена ур. ${esc + 1}` : ''}`; }
+        if (mode === 'classic' && solo()) { const nx = MILES[mile]; return nx ? `Веха ${nx[0].toLocaleString(KAPLI_LOC)} · осталось ${Math.max(0, Math.ceil(nx[0] - total(player))).toLocaleString(KAPLI_LOC)}${esc ? ` · арена ур. ${esc + 1}` : ''}` : clGoalDone ? `Все вехи взяты${esc ? ` · арена ур. ${esc + 1}` : ''}` : `Цель: обе половины по 50 000${esc ? ` · арена ур. ${esc + 1}` : ''}`; }
         if (mode === 'timed') {
           const parts = []; if (rule) parts.push(rule.name);
           if (rushOn) {
@@ -661,13 +661,13 @@
       const dmg = Math.min(tw * .9, Math.round(tier().hp * .05 * raidPerk().dmg));
       for (const c of parts) c.mass = Math.max(20, c.mass * (1 - dmg / tw));
       stats.raidDmg = (stats.raidDmg || 0) + dmg; stats.raidCores = (stats.raidCores || 0) + 1;
-      emit(cr.x, 4, cr.z, '#ffd23f', 24, 14, .8); wave(cr.x, cr.z, '#ffd23f', 4, 40, .6); Sound.play('level'); toast(`✦ Ядро: ${dmg.toLocaleString('ru-RU')} урона`);
+      emit(cr.x, 4, cr.z, '#ffd23f', 24, 14, .8); wave(cr.x, cr.z, '#ffd23f', 4, 40, .6); Sound.play('level'); toast(`✦ Ядро: ${dmg.toLocaleString(KAPLI_LOC)} урона`);
       if (TEST_MODE) try { TLog.ev('ядро', dmg); } catch (e) {}
     }
     function clear() { zones.forEach(dropZone); zones = []; cores.forEach(c => { scene.remove(c.m); c.m.material.dispose(); }); cores = []; inkT = 0; pullT = 0; ghostT = 0; document.body.classList.remove('raid-ink'); const mm = document.getElementById('miniWrap'); if (mm) mm.classList.remove('fog'); }
     function start(t) {
       clear(); tierI = Math.max(0, Math.min(4, t | 0)); phase = 1; atkT = 7; coreT = 12; stats.raidTier = tierI + 1; stats.raidCores = 0;
-      setTimeout(() => { if (running && mode === 'raid') { const s = special(); toast(`Ступень ${RAID_ROMAN[tierI]} · ${tier().hp.toLocaleString('ru-RU')} урона · особая атака босса: «${s[1]}» — ${s[2]}`); } }, 3200);
+      setTimeout(() => { if (running && mode === 'raid') { const s = special(); toast(`Ступень ${RAID_ROMAN[tierI]} · ${tier().hp.toLocaleString(KAPLI_LOC)} урона · особая атака босса: «${s[1]}» — ${s[2]}`); } }, 3200);
     }
     function tick(dt) {
       if (mode !== 'raid' || !running) return;
@@ -704,8 +704,8 @@
       el.innerHTML = `<div class="rt-box"><button type="button" class="rt-x" data-rt-x aria-label="Закрыть">✕</button><h3>${bs.name} и близнец</h3><p>Особая атака недели: <b>«${sp[1]}»</b> — ${sp[2]}.</p><p class="rt-lim">Попыток сегодня: <b>${left}</b> из ${RAID_DAY_TRIES} · новая ступень — одна в день · награда за ступень — раз в неделю</p><div class="rt-list">` +
         RAID_TIERS.map((t, i) => { const done = rs.cleared.includes(i + 1), prev = TEST_MODE || i === 0 || rs.cleared.includes(i), wait = !done && prev && waitDay, noTry = !done && prev && !wait && left <= 0, open = done || (prev && !wait && !noTry);
           const extra = i === 2 ? ' + трофей недели' : i === 3 ? ' + эпический сундук' : i === 4 ? ' + легендарный сундук' : '';
-          const why = done ? '✓ пройдена — тренировка: без награды, попытка не тратится' : !prev ? '🔒 сначала пройди ступень ' + RAID_ROMAN[i - 1] : wait ? '⏳ откроется завтра: новая ступень — одна в день' : noTry ? '⛔ попытки на сегодня закончились — приходи завтра' : `награда: ${t.coins.toLocaleString('ru-RU')} ◆${extra}`;
-          return `<button type="button" data-rt="${i}" class="${done ? 'done' : ''}" ${open ? '' : 'disabled'}><b>${RAID_ROMAN[i]}</b><span>${t.hp.toLocaleString('ru-RU')} урона за 4 мин<small>${why}</small></span></button>`; }).join('') + '</div></div>';
+          const why = done ? '✓ пройдена — тренировка: без награды, попытка не тратится' : !prev ? '🔒 сначала пройди ступень ' + RAID_ROMAN[i - 1] : wait ? '⏳ откроется завтра: новая ступень — одна в день' : noTry ? '⛔ попытки на сегодня закончились — приходи завтра' : `награда: ${t.coins.toLocaleString(KAPLI_LOC)} ◆${extra}`;
+          return `<button type="button" data-rt="${i}" class="${done ? 'done' : ''}" ${open ? '' : 'disabled'}><b>${RAID_ROMAN[i]}</b><span>${t.hp.toLocaleString(KAPLI_LOC)} урона за 4 мин<small>${why}</small></span></button>`; }).join('') + '</div></div>';
       el.hidden = false;
     }
     return { start, tick, end: clear, picker, phase: () => phase, tier, tierI: () => tierI, special };

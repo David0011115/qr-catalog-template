@@ -34,7 +34,7 @@
     const hasProgress = j => { const m = summary(j); return m.rounds > 0 || m.coins > 0 || m.lvl > 1; };
     const progFp = j => { try { const o = typeof j === 'string' ? JSON.parse(j) : j, T = o.totals || {}, L = a => (a || []).length, sh = o.shards ? Object.values(o.shards).reduce((a, b) => a + b, 0) : 0;
       return [o.xp || 0, o.coins || 0, T.rounds || 0, T.kills || 0, L(o.skins), L(o.fxOwned), L(o.pets), L(o.decor), L(o.ach), L(o.pbg), (o.season || {}).pts || 0, (o.chaos || {}).pts || 0, o.chests || 0, L(o.special), sh, (o.abil && L(o.abil.owned)) || 0, o.hc100k ? 1 : 0, o.badges && o.badges.hc100k || 0].join('|'); } catch (e) { return ''; } };
-    const sumTxt = m => `уровень ${m.lvl}, ${m.coins.toLocaleString('ru-RU')} ◆, раундов: ${m.rounds}`;
+    const sumTxt = m => `уровень ${m.lvl}, ${m.coins.toLocaleString(KAPLI_LOC)} ◆, раундов: ${m.rounds}`;
     const netErr = e => { const t = String((e && (e.message || e.error_description)) || e || ''); return /fetch|network|timeout|Failed|Load failed/i.test(t); };
 
     function loadLib() {
@@ -127,7 +127,7 @@
     function modUnlockAt(value) {
       const date = new Date(value);
       if (!Number.isFinite(date.getTime())) return 'время уточняется';
-      return new Intl.DateTimeFormat('ru-RU', {
+      return new Intl.DateTimeFormat(KAPLI_LOC, {
         day: 'numeric', month: 'long', year: 'numeric',
         hour: '2-digit', minute: '2-digit'
       }).format(date);
@@ -231,7 +231,7 @@
     function setSync(st) { sync = st; renderChip(); }
     function renderChip() {
       const t = SYNC_TXT[sess ? sync : (sync === 'off' ? 'off' : 'guest')] || SYNC_TXT.guest;
-      $('acctName').textContent = sess ? (Net.nick || 'Аккаунт') : 'Гость';
+      $('acctName').textContent = sess ? (keepN(Net.nick) || 'Аккаунт') : 'Гость';
       $('acctSync').textContent = t[1]; $('acctSync').className = t[0];
       if (!$('accountCard').hidden && !$('acctUser').hidden) $('auSync').textContent = t[1];
     }
@@ -273,10 +273,10 @@
       if (!pending) return;
       const loc = summary(localJson());
       if (pending.kind === 'transfer') {
-        tutModal('Перенести прогресс в аккаунт?', `<p>В аккаунте <b>${escHtml(Net.nick || '')}</b> ещё нет сохранения.</p><p>На этом устройстве: <b>${sumTxt(loc)}</b>.</p><p>Перенести этот прогресс в аккаунт? Тогда он будет доступен и на других устройствах.</p>`,
+        tutModal('Перенести прогресс в аккаунт?', `<p>В аккаунте <b>${escHtml(keepN(Net.nick) || '')}</b> ещё нет сохранения.</p><p>На этом устройстве: <b>${sumTxt(loc)}</b>.</p><p>Перенести этот прогресс в аккаунт? Тогда он будет доступен и на других устройствах.</p>`,
           [['syncTransfer', 'Перенести в аккаунт', 'btn'], ['syncFresh', 'Начать аккаунт с нуля', 'btn ghost']]);
       } else {
-        const cl = summary(pending.row.save_data), when = new Date(pending.row.updated_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        const cl = summary(pending.row.save_data), when = new Date(pending.row.updated_at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
         tutModal('Какой прогресс оставить?', `<p>В аккаунте уже есть сохранение (${when}): <b>${sumTxt(cl)}</b>.</p><p>На этом устройстве: <b>${sumTxt(loc)}</b>.</p><p>Сохранения не объединяются. Тот прогресс, который ты не выберешь, останется копией на этом устройстве.</p>`,
           [['syncUseCloud', 'Прогресс аккаунта', 'btn'], ['syncUseLocal', 'Прогресс этого устройства', 'btn ghost']]);
       }
@@ -432,7 +432,7 @@
       showCard('accountCard');
       const rec = view === 'recover' && sess, privacy = view === 'privacy' && sess;
       $('acctPrivacy').hidden = !privacy; $('acctRecover').hidden = !rec; $('acctGuest').hidden = !!(sess || rec || privacy); $('acctUser').hidden = !sess || rec || privacy;
-      if (sess && !rec) { $('auNick').textContent = Net.nick || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; }
+      if (sess && !rec) { $('auNick').textContent = keepN(Net.nick) || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; }
       if (!sess) setView(view === 'reg' ? 'reg' : 'login');
       if (privacy) $('privacyExistingAccept').focus(); else if (rec) { recoverPending = false; $('recPass').focus(); } else $('acctBack').focus();
     }
@@ -630,7 +630,7 @@
     }
     // a small avatar + title next to a nickname; tapping opens the player's card
     const roleBadge = role => role === 'admin' ? '<small class="kapli-role-badge admin" title="Администратор" aria-label="Администратор">👑</small>' : role === 'moderator' ? '<small class="kapli-role-badge moderator" title="Модератор" aria-label="Модератор">🛡️</small>' : '';
-    const whoHTML = (nick, d, role) => `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}${escHtml(nick)}${roleBadge(role)}${d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : ''}${d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : ''}</span>`;
+    const whoHTML = (nick, d, role) => `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}${escHtml(keepN(nick))}${roleBadge(role)}${d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : ''}${d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : ''}</span>`;
     async function decorateWho(root) {
       const els = [...root.querySelectorAll('[data-who]')]; if (!els.length) return;
       const names = els.map(e => e.dataset.who);
@@ -644,7 +644,7 @@
 
     // ---------- chat ----------
     let chatCh = null, chatPoll = null, chatLast = 0; const chatIds = new Set();
-    const hhmm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const hhmm = t => new Date(t).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' });
     // chat emotes: glossy drops (KapliEmo); a fresh message plays its emote once, older ones stay still; tap replays
     const EMO_RE = /:[a-z]+:/g;
     function chatBodyHtml(body, play) {
@@ -669,7 +669,7 @@
       const list = $('chatList'); list.querySelectorAll('.empty-box, .empty-note, .skel, .sr-only').forEach(x => x.remove());
       const me = Net.nick && m.nickname === Net.nick, near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
       const li = document.createElement('li'); if (me) li.className = 'me';
-      li.innerHTML = `<button type="button" class="ch-who" data-pc="${escHtml(m.nickname)}" data-who="${escHtml(m.nickname)}" aria-label="Профиль игрока ${escHtml(m.nickname)}"><b>${escHtml(m.nickname)}</b></button><time>${hhmm(m.created_at)}</time>${!me && sess ? `<button class="rep" data-rep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : ''}<p>${chatBodyHtml(m.body, emoFresh(m))}</p>`;
+      li.innerHTML = `<button type="button" class="ch-who" data-pc="${escHtml(keepN(m.nickname))}" data-who="${escHtml(keepN(m.nickname))}" aria-label="Профиль игрока ${escHtml(keepN(m.nickname))}"><b>${escHtml(keepN(m.nickname))}</b></button><time>${hhmm(m.created_at)}</time>${!me && sess ? `<button class="rep" data-rep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : ''}<p translate="no">${chatBodyHtml(m.body, emoFresh(m))}</p>`;
       if (emoOnly(m.body)) li.classList.add('emo-only');
       if (atEnd) list.appendChild(li); else list.prepend(li);
       while (list.children.length > 120) list.firstChild.remove();
@@ -812,14 +812,14 @@
     const FR = { list: [], blocks: [], threads: [], thrErr: null, counts: { requests: 0, unread: 0, gifts: 0 }, tab: 'friends', timer: null, ch: null, off: false, dm: null, dmLast: 0, dmPoll: null, dmBusy: false };
     const frErr = e => netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20|schema cache/i.test(String((e && (e.message || e.code)) || '')) ? 'Друзья ещё не включены на сервере.' : 'Не получилось, попробуй ещё раз.';
     const thrTime = t => { if (!t) return ''; const d = new Date(t), n = new Date(), day = 864e5, d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
-      if (d >= d0) return hhmm(t); if (d >= d0 - day) return 'вчера'; if (d >= d0 - 6 * day) return d.toLocaleDateString('ru-RU', { weekday: 'short' });
-      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', ''); };
+      if (d >= d0) return hhmm(t); if (d >= d0 - day) return 'вчера'; if (d >= d0 - 6 * day) return d.toLocaleDateString(KAPLI_LOC, { weekday: 'short' });
+      return d.toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'short' }).replace('.', ''); };
     // 2.7.3: the real time the player was last in the game — «сегодня в 14:05», «вчера в 22:10», «21 ноября в 18:40»
     const agoTxt = t => { if (!t) return 'давно не заходил(а)'; const d = new Date(t), now = new Date(), m = Math.round((now - d) / 6e4);
       if (!(m >= 0)) return 'был(а) недавно'; if (m < 60) return `был(а) ${Math.max(1, m)} мин назад`;
-      const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), dd = Math.round((day(now) - day(d)) / 864e5);
+      const hm = d.toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' }), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), dd = Math.round((day(now) - day(d)) / 864e5);
       if (dd === 0) return `был(а) сегодня в ${hm}`; if (dd === 1) return `был(а) вчера в ${hm}`;
-      return `был(а) ${d.toLocaleDateString('ru-RU', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })} в ${hm}`; };
+      return `был(а) ${d.toLocaleDateString(KAPLI_LOC, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })} в ${hm}`; };
     async function frRpc(fn, args) { if (tnOn()) return tnRpc(fn, args || {}); await ensureClient(); const { data, error } = await withTimeout(sb.rpc(fn, args || {}), 9000); if (error) throw error; return data; }
     function frBadge() {
       const n = FR.counts.requests + FR.counts.unread, b = $('frBadge');
@@ -909,8 +909,8 @@
       const unr = FR.threads.reduce((a, t) => a + (t.unread || 0), 0) || FR.counts.unread;
       $('frTabs').innerHTML = [['friends', `👥 Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `💬 Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `📨 Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '⛔ Чёрный список']]
         .map(([k, n]) => `<button class="tab" role="tab" data-frt="${k}" aria-selected="${FR.tab === k}">${n}</button>`).join('');
-      const who = f => `<span class="rk-who" data-who="${escHtml(f.nickname)}">${whoHTML(f.nickname, null)}</span>`;
-      const nk = f => escHtml(f.nickname);
+      const who = f => `<span class="rk-who" data-who="${escHtml(keepN(f.nickname))}">${whoHTML(f.nickname, null)}</span>`;
+      const nk = f => escHtml(keepN(f.nickname));
       let html = '';
       if (FR.tab === 'friends') html = fr.length ? fr.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` +
@@ -919,9 +919,9 @@
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
         : FR.threads.length ? FR.threads.map(t => t.system
-            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${escHtml(t.last_body)}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
+            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
             : `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
-              `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(t.last_body)}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
+              `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
           : emptyHTML('Переписок пока нет. Напиши другу — кнопка 💬 во вкладке «Друзья».', 'sleep');
       else if (FR.tab === 'req') html = rq.length ? rq.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           (f.status === 'incoming' ? `<small class="fr-st">хочет дружить</small><span class="fr-acts"><button class="btn fr-sm" data-fa="accept" data-nick="${nk(f)}">Принять</button><button class="btn ghost fr-sm" data-fa="decline" data-nick="${nk(f)}">Нет</button></span>`
@@ -980,7 +980,7 @@
       if ((!sess && !tnOn()) || !nick || nick === Net.nick) { box.innerHTML = sess || nick === Net.nick ? '' : '<p class="info-note">Войди в аккаунт, чтобы добавлять в друзья и писать.</p>'; return; }
       box.innerHTML = '<p class="empty-note">…</p>';
       try { await frLoad(); } catch (e) { box.innerHTML = `<p class="info-note">${frErr(e)}</p>`; return; }
-      const rel = frRel(nick), f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), n = escHtml(nick);
+      const rel = frRel(nick), f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), n = escHtml(keepN(nick));
       const B = (a, t, cls = 'ghost', dis) => `<button class="btn ${cls}" data-fa="${a}" data-nick="${n}" ${dis ? 'disabled' : ''}>${t}</button>`;
       box.innerHTML = (f && f.status === 'friend' ? `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` : '') + '<div class="pc-acts">' + (
         rel === 'friend' ? B('dm', `💬 Написать${f.unread ? ` · ${f.unread}` : ''}`, '') + B('gift', f.gift_sent ? '🎁 Подарено сегодня' : '🎁 Подарить 100 ◆', 'ghost', f.gift_sent) + B('remove', 'Удалить из друзей') + B('block', '⛔ Заблокировать')
@@ -1098,8 +1098,8 @@
       FR.dmLast = Math.max(FR.dmLast, m.id);
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
       li.dataset.dm = m.id; if (m.system && m.expires_at) li.dataset.expires = String(new Date(m.expires_at).getTime()); if (m.mine) li.className = 'me';
-      li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(FR.dm)}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
-        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
+      li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
+        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p${m.system ? "" : " translate=\"no\""}>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
       if (near || m.mine) list.scrollTop = list.scrollHeight;
     }
@@ -1124,7 +1124,7 @@
       const system = nick === '__kapli_arbiter__';
       const f = system ? null : FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), st = system ? null : (f || FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase()));
       $('dmHead').innerHTML = system ? '<b>⚖️ Арбитр Суда</b><small class="fr-st">Официальные системные сообщения</small>' :
-        `<button type="button" class="ch-who" data-pc="${escHtml(nick)}" data-who="${escHtml(nick)}" aria-label="Профиль игрока ${escHtml(nick)}">${whoHTML(nick, null)}</button>` +
+        `<button type="button" class="ch-who" data-pc="${escHtml(keepN(nick))}" data-who="${escHtml(keepN(nick))}" aria-label="Профиль игрока ${escHtml(keepN(nick))}">${whoHTML(nick, null)}</button>` +
         (st ? `<small class="fr-st ${st.online ? 'on' : ''}">${st.online ? '● в игре' : agoTxt(st.last_seen)}</small>` : '');
       if (!system) decorateWho($('dmHead'));
       $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Это официальные сообщения администрации. Их нельзя заблокировать или отправить на них ответ.' : 'Личные сообщения видите только вы двое. ⚑ — пожаловаться.';
@@ -1196,12 +1196,12 @@
       const [{ data, error }] = await Promise.all([withTimeout(sb.rpc('kapli_coins_top', { p_limit: 20 }), 9000), rankSrvBase('coins')]); if (error) throw error;
       if (rankMode !== 'coins') return;
       const mv = rankMoves('coins', data.map(r => [r.nickname, r.place]));
-      list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(r.nickname)}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(r.nickname)}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(r.nickname)}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${Number(r.total).toLocaleString('ru-RU')} ◆</span></li>`).join('')
+      list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(keepN(r.nickname))}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(keepN(r.nickname))}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(keepN(r.nickname))}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${Number(r.total).toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('')
         : `<li class="rk-empty">${emptyHTML('Здесь будут те, кто заработал больше всех монет в игре, — начиная с версии 2.6.', 'search')}</li>`;
       decorateWho(list);
       if (!sess) { $('rankMe').textContent = 'Войди в аккаунт: монеты считает сервер, только у игроков с аккаунтом.'; return; }
       const me = await sb.rpc('kapli_coins_me'); const row = me.data && me.data[0];
-      $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves('coins:me', [['me', row.place]]).get('me'))} из ${row.players} · заработано ${Number(row.total).toLocaleString('ru-RU')} ◆ с версии 2.6` : 'Считаются монеты, заработанные в игре с версии 2.6: раунды, достижения, сундуки, лиги. Промокоды и подарки не входят.';
+      $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves('coins:me', [['me', row.place]]).get('me'))} из ${row.players} · заработано ${Number(row.total).toLocaleString(KAPLI_LOC)} ◆ с версии 2.6` : 'Считаются монеты, заработанные в игре с версии 2.6: раунды, достижения, сундуки, лиги. Промокоды и подарки не входят.';
     }
     // the ratings of the modes for two: «Захват территории» — most wins; «Спина к спине» — the best pairs on each difficulty
     async function loadDuoRank(m) {
@@ -1212,8 +1212,8 @@
       if (rankMode !== m) return;
       const pid = r => m === 'territory' ? r.nickname : r.nickname + '+' + r.mate_nickname, mv = rankMoves(m === 'territory' ? m : m + rankDiff, data.map(r => [pid(r), r.place]));
       list.innerHTML = head + (data.length ? data.map(r => m === 'territory'
-        ? `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(r.nickname)}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(r.nickname)}"><span class="pl">${r.place}${mv.get(pid(r)) || ''}</span><span class="rk-who" data-who="${escHtml(r.nickname)}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${r.wins} поб. · ${r.best_share}%</span></li>`
-        : `<li class="${r.is_me ? 'me' : ''} rk-pair"><span class="pl">${r.place}${mv.get(pid(r)) || ''}</span><span class="rk-pair-who">${escHtml(r.nickname)} <i>+</i> ${escHtml(r.mate_nickname)}<small>${fmtTime(r.time_s)} · боссов ${r.bosses} · ботов ${r.bots} · возвращений ${r.respawns}</small></span><span class="sc">${r.waves} волн</span></li>`).join('')
+        ? `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(keepN(r.nickname))}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(keepN(r.nickname))}"><span class="pl">${r.place}${mv.get(pid(r)) || ''}</span><span class="rk-who" data-who="${escHtml(keepN(r.nickname))}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${r.wins} поб. · ${r.best_share}%</span></li>`
+        : `<li class="${r.is_me ? 'me' : ''} rk-pair"><span class="pl">${r.place}${mv.get(pid(r)) || ''}</span><span class="rk-pair-who">${escHtml(keepN(r.nickname))} <i>+</i> ${escHtml(keepN(r.mate_nickname))}<small>${fmtTime(r.time_s)} · боссов ${r.bosses} · ботов ${r.bots} · возвращений ${r.respawns}</small></span><span class="sc">${r.waves} волн</span></li>`).join('')
         : `<li class="rk-empty">${emptyHTML(m === 'territory' ? 'Пока никто не выиграл матч — стань первым!' : 'На этой сложности пока нет забегов — пройдите первыми!', 'search')}</li>`);
       decorateWho(list);
       if (!sess) { $('rankMe').textContent = 'Войди в аккаунт, чтобы твои матчи попали в рейтинг.'; return; }
@@ -1231,7 +1231,7 @@
         const [{ data, error }] = await Promise.all([withTimeout(sb.rpc('kapli_leaderboard', { p_mode: m, p_limit: 20 }), 9000), rankSrvBase(m)]); if (error) throw error;
         if (rankMode !== m) return;
         const mv = rankMoves(m, data.map(r => [r.nickname, r.place]));
-        list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(r.nickname)}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(r.nickname)}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(r.nickname)}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${fmtBest(m, r.score)}</span></li>`).join('')
+        list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(keepN(r.nickname))}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(keepN(r.nickname))}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(keepN(r.nickname))}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${fmtBest(m, r.score)}</span></li>`).join('')
           : emptyHTML('В этом режиме пока нет рекордов — стань первым!', 'search');
         decorateWho(list);
         if (!sess) { $('rankMe').textContent = 'Войди в аккаунт, чтобы твои рекорды попали в рейтинг.'; return; }
@@ -1257,7 +1257,7 @@
       return data;
     }
     // 2.5.2: the report of a record — how the round went, what looks suspicious, totals and build (RECORDS-DETAILS-MIGRATION.sql)
-    const fmtNum = v => Math.round(+v || 0).toLocaleString('ru-RU');
+    const fmtNum = v => Math.round(+v || 0).toLocaleString(KAPLI_LOC);
     const REP_EV = { b: (v, x) => `съел босса «${escHtml(x || '?')}» → масса ${fmtNum(v)}`, d: v => `потерял каплю при массе ${fmtNum(v)} (ушла жизнь)`, a: (v, x) => `способность «${escHtml((abilById(x) || {}).name || x)}»` };
     function recFlags(rec, d, m) {
       const out = [], timeMode = m === 'survival' || m === 'crown' || LOWER_BETTER[m];
@@ -1294,13 +1294,13 @@
         M.addEventListener('click', e => { if (e.target === M || e.target.closest('[data-rrx]')) M.hidden = true; });
       }
       const body = $('recRepBody'), mName = (MODES[m] || {}).name || m;
-      $('recRepH').textContent = `${nick} · ${mName}`; body.innerHTML = skelHTML(4); M.hidden = false; M.querySelector('[data-rrx]').focus();
+      $('recRepH').textContent = `${keepN(nick)} · ${mName}`; body.innerHTML = skelHTML(4); M.hidden = false; M.querySelector('[data-rrx]').focus();
       let rec;
       try { const r = await withTimeout(sb.rpc(rej ? 'kapli_rejected_details' : 'kapli_record_details', { p_nick: nick, p_mode: m }), 9000); if (r.error) throw r.error; rec = r.data && r.data[0]; }
       catch (e) { body.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером.' : /kapli_record_details|kapli_rejected_details|PGRST202|function/i.test(`${e.code} ${e.message}`) ? `Отчёты ещё не включены на сервере (${rej ? 'RECORDS-REJECT-MIGRATION.sql' : 'RECORDS-DETAILS-MIGRATION.sql'}).` : 'Не получилось загрузить отчёт.'}</p>`; return; }
       if (!rec) { body.innerHTML = `<p class="empty-note">${rej ? 'Запись уже удалена: отклонённые рекорды хранятся 7 дней.' : 'Рекорда уже нет.'}</p>`; return; }
       const d = rec.details && typeof rec.details === 'object' ? rec.details : null, flags = recFlags(rec, d, m);
-      const head = `<p class="rr-score"><b>${fmtBest(m, rec.score)}</b>${rec.prev_score ? ` · было ${fmtBest(m, rec.prev_score)} (×${(rec.score / rec.prev_score).toFixed(1)})` : ' · первый рекорд'}${rej ? ' · <span class="rr-held">🚫 отклонён</span>' : rec.held ? ' · <span class="rr-held">⏳ на проверке</span>' : ''}<small>${new Date(rec.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`;
+      const head = `<p class="rr-score"><b>${fmtBest(m, rec.score)}</b>${rec.prev_score ? ` · было ${fmtBest(m, rec.prev_score)} (×${(rec.score / rec.prev_score).toFixed(1)})` : ' · первый рекорд'}${rej ? ' · <span class="rr-held">🚫 отклонён</span>' : rec.held ? ' · <span class="rr-held">⏳ на проверке</span>' : ''}<small>${new Date(rec.at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`;
       const sus = `<h3>🕵 Подозрительное</h3>${flags.length ? `<ul class="rr-flags">${flags.map(f => `<li>⚠ ${f}</li>`).join('')}</ul>` : '<p class="rr-ok">✓ Ничего подозрительного не нашлось.</p>'}`;
       if (!d) { body.innerHTML = head + sus; return; }
       const st = d.st || {}, row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
@@ -1325,7 +1325,7 @@
       const ul = $('rejList'); ul.innerHTML = skelHTML(2);
       try { const r = await withTimeout(sb.rpc('kapli_rejected_list'), 9000); if (r.error) throw r.error; const mName = k => (MODES[k] || {}).name || k;
         ul.innerHTML = r.data.length ? r.data.map(x => { const left = Math.max(0, 7 - Math.floor((Date.now() - new Date(x.at)) / 864e5));
-          return `<li data-nick="${escHtml(x.nickname)}" data-mode="${escHtml(x.mode)}" data-score="${+x.score || 0}"><div class="rv-who"><b>${escHtml(x.nickname)}</b> · ${escHtml(mName(x.mode))}<small><b>${fmtBest(x.mode, x.score)}</b> · отклонён ${new Date(x.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short' })} · ${left > 0 ? `можно вернуть ещё ${left} дн.` : 'последний день'}</small>${x.msg ? `<small class="rj-why">Причина: ${escHtml(rejWhy(x.msg))}</small>` : ''}</div>` +
+          return `<li data-nick="${escHtml(keepN(x.nickname))}" data-mode="${escHtml(x.mode)}" data-score="${+x.score || 0}"><div class="rv-who"><b>${escHtml(keepN(x.nickname))}</b> · ${escHtml(mName(x.mode))}<small><b>${fmtBest(x.mode, x.score)}</b> · отклонён ${new Date(x.at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'short' })} · ${left > 0 ? `можно вернуть ещё ${left} дн.` : 'последний день'}</small>${x.msg ? `<small class="rj-why">Причина: ${escHtml(rejWhy(x.msg))}</small>` : ''}</div>` +
             `<button type="button" class="btn ghost rv-rep" data-rvrep aria-label="Отчёт о рекорде">📊</button><button type="button" class="btn rv-ok" data-rsok>Восстановить</button></li>`; }).join('')
           : '<li class="review-empty">Отклонённых рекордов нет</li>';
       } catch (e) { ul.innerHTML = `<li class="review-empty">${netErr(e) ? 'Нет связи с сервером.' : /kapli_rejected_list|PGRST202|function/i.test(`${e.code} ${e.message}`) ? 'Список отклонённых ещё не включён: запусти RECORDS-REJECT-MIGRATION.sql.' : 'Не получилось загрузить.'}</li>`; }
@@ -1376,7 +1376,7 @@
         });
       }
       const mName = k => (MODES[k] || {}).name || k;
-      $('reviewList').innerHTML = data.length ? data.map(r => `<li data-nick="${escHtml(r.nickname)}" data-mode="${escHtml(r.mode)}" data-score="${+r.score || 0}"><div class="rv-who"><b>${escHtml(r.nickname)}</b> · ${escHtml(mName(r.mode))}<small>${r.prev_score != null ? `было ${fmtBest(r.mode, r.prev_score)} → ` : 'первый рекорд: '}<b>${fmtBest(r.mode, r.score)}</b>${r.prev_score ? ` (×${(r.score / r.prev_score).toFixed(1)})` : ''} · ${new Date(r.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div><button type="button" class="btn ghost rv-rep" data-rvrep aria-label="Отчёт о рекорде">📊</button><button type="button" class="btn rv-ok" data-rvok="1">Показать</button><button type="button" class="btn ghost rv-no" data-rvok="0">Удалить</button></li>`).join('')
+      $('reviewList').innerHTML = data.length ? data.map(r => `<li data-nick="${escHtml(keepN(r.nickname))}" data-mode="${escHtml(r.mode)}" data-score="${+r.score || 0}"><div class="rv-who"><b>${escHtml(keepN(r.nickname))}</b> · ${escHtml(mName(r.mode))}<small>${r.prev_score != null ? `было ${fmtBest(r.mode, r.prev_score)} → ` : 'первый рекорд: '}<b>${fmtBest(r.mode, r.score)}</b>${r.prev_score ? ` (×${(r.score / r.prev_score).toFixed(1)})` : ''} · ${new Date(r.at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div><button type="button" class="btn ghost rv-rep" data-rvrep aria-label="Отчёт о рекорде">📊</button><button type="button" class="btn rv-ok" data-rvok="1">Показать</button><button type="button" class="btn ghost rv-no" data-rvok="0">Удалить</button></li>`).join('')
         : '<li class="review-empty">Проверять нечего ✓</li>';
       if (!$('rejList').hidden) rejLoad();
       m.hidden = false; m.querySelector('[data-rvx]').focus();
@@ -1394,7 +1394,7 @@
     function walNotice(got, all) {
       let b = $('walBar'); if (!b) { b = document.createElement('div'); b.id = 'walBar'; b.setAttribute('role', 'status'); document.body.appendChild(b);
         b.addEventListener('click', e => { if (e.target.closest('[data-walx]')) b.hidden = true; }); }
-      const f = v => v.toLocaleString('ru-RU');
+      const f = v => v.toLocaleString(KAPLI_LOC);
       b.innerHTML = `<span>💰 Начислено <b>${f(got)}</b> из ${f(all)} ◆. Дневной лимит ${f(WAL_DAY)} ◆ исчерпан — остальное не засчитано. Лимит обновится в ${walResetAt()}.</span><button type="button" data-walx aria-label="Закрыть">×</button>`;
       b.hidden = false;
     }
@@ -1520,7 +1520,11 @@
     save.actBest = actBestStreak(); actPrune();
   }
   const actLevel = r => !r ? 0 : r <= 2 ? 1 : r <= 5 ? 2 : r <= 10 ? 3 : 4;
-  const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'], WD_FULL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+  // weekday and month names: Russian as written, other languages from the browser (1 Jan 2024 is a Monday)
+  const RU_LOC = /^ru/.test(KAPLI_LOC), intlN = (n, f, o) => Array.from({ length: n }, (_, i) => f(i).toLocaleDateString(KAPLI_LOC, o));
+  const WD = RU_LOC ? ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'] : intlN(7, i => new Date(2024, 0, 1 + i, 12), { weekday: 'short' }),
+    WD_FULL = RU_LOC ? ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'] : intlN(7, i => new Date(2024, 0, 1 + i, 12), { weekday: 'long' });
+  const dayMon = d => RU_LOC ? `${d.getDate()} ${MONG[d.getMonth()]}` : d.toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });   // «14 декабря» / «December 14»
   const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   const wdOf = d => (d.getDay() + 6) % 7;   // Monday = 0
@@ -1532,9 +1536,9 @@
     let cells = '';
     for (let d = start; dayKey(d) <= ek || wdOf(d) !== 0; d = dayShift(d, 1)) {
       const k = dayKey(d), out = k < fk || k > ek, l = out ? 0 : lvl(k), num = d.getDate();
-      cells += out ? `<i class="out">${k > ek ? '' : num}</i>` : opt.click ? `<button type="button" class="l${l}${k === ek ? ' today' : ''}${k === opt.sel ? ' sel' : ''}" data-day="${k}" aria-label="${num} ${MONG[d.getMonth()]}: ${opt.label(k)}">${num}</button>` : `<i class="l${l}${k === ek ? ' today' : ''}">${num}</i>`;
+      cells += out ? `<i class="out">${k > ek ? '' : num}</i>` : opt.click ? `<button type="button" class="l${l}${k === ek ? ' today' : ''}${k === opt.sel ? ' sel' : ''}" data-day="${k}" aria-label="${dayMon(d)}: ${opt.label(k)}">${num}</button>` : `<i class="l${l}${k === ek ? ' today' : ''}">${num}</i>`;
     }
-    return `<div class="actm"><div class="actm-head">${first.getDate()} ${MONG[first.getMonth()]} — ${end.getDate()} ${MONG[end.getMonth()]}</div>` +
+    return `<div class="actm"><div class="actm-head">${dayMon(first)} — ${dayMon(end)}</div>` +
       `<div class="actm-wd">${WD.map(d => `<span>${d}</span>`).join('')}</div><div class="actm-grid">${cells}</div></div>` +
       `<div class="actv-leg"><span>меньше</span>${[0, 1, 2, 3, 4].map(l => `<i class="l${l}"></i>`).join('')}<span>больше</span></div>`;
   }
@@ -1566,8 +1570,8 @@
     box.innerHTML = `<div class="actv-kpi"><div class="fire"><b>${streak ? '🔥 ' : ''}${streak}</b><small>${plural(streak, 'день', 'дня', 'дней')} подряд</small></div><div><b>${actBestStreak()}</b><small>лучшая серия</small></div>` +
       `<div><b>${md}<small> / ${ACT_DAYS}</small></b><small>дней за месяц</small></div><div><b>${favWd < 0 ? '—' : WD[favWd][0].toUpperCase() + WD[favWd][1]}</b><small>любимый день</small></div></div>` +
       actGridHTML(k => actLevel(save.act[k] && save.act[k][0]), now, { click: true, sel: actSel, label: k => { const e = save.act[k]; return e ? `${e[0]} ${plural(e[0], 'раунд', 'раунда', 'раундов')}` : 'не играл'; } }) +
-      `<p class="actv-day" aria-live="polite">${sel ? `<b>${sd.getDate()} ${MONG[sd.getMonth()]}, ${WD_FULL[wdOf(sd)]}</b> · ${sel[0]} ${plural(sel[0], 'раунд', 'раунда', 'раундов')} · ${Math.max(1, Math.round(sel[1] / 60))} мин · лучшая масса ${sel[2].toLocaleString('ru-RU')}`
-        : actSel ? `<b>${sd.getDate()} ${MONG[sd.getMonth()]}</b> · в этот день ты не играл` : 'Нажми на день — сколько раундов и лучший результат'}</p>` +
+      `<p class="actv-day" aria-live="polite">${sel ? `<b>${dayMon(sd)}, ${WD_FULL[wdOf(sd)]}</b> · ${sel[0]} ${plural(sel[0], 'раунд', 'раунда', 'раундов')} · ${Math.max(1, Math.round(sel[1] / 60))} мин · лучшая масса ${sel[2].toLocaleString(KAPLI_LOC)}`
+        : actSel ? `<b>${dayMon(sd)}</b> · в этот день ты не играл` : 'Нажми на день — сколько раундов и лучший результат'}</p>` +
       (Object.keys(save.act).length ? '' : '<p class="info-note" style="margin:6px 0 0">Календарь заполняется с этого обновления: каждый сыгранный день подсветится.</p>');
   }
   $('profAct').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; actSel = actSel === b.dataset.day ? null : b.dataset.day; renderActivity(); const nb = $('profAct').querySelector(`[data-day="${b.dataset.day}"]`); if (nb) nb.focus(); });
@@ -1583,14 +1587,14 @@
     const delta = (a, b, f = v => v) => prev ? (a > b ? `<span class="rc-up">+${f(a - b)} к прошлому</span>` : a < b ? `<span>−${f(b - a)} к прошлому</span>` : '<span>как в прошлом</span>') : '';
     const dates = id ? `${fmtDate(seasonEnd(id - 1))} — ${fmtDate(seasonEnd(id) - 864e5)}` : '';
     return `<div class="rc"><div class="rc-hd"><b>Итоги сезона ${id}</b><small>${rc.n ? `«${escHtml(String(rc.n).slice(0, 40))}» · ` : ''}${dates}</small></div>` +
-      `<div class="rc-big"><div><b>${r.toLocaleString('ru-RU')}</b><small>${plural(r, 'раунд', 'раунда', 'раундов')}</small>${delta(r, rcNum(prev && prev.r))}</div>` +
+      `<div class="rc-big"><div><b>${r.toLocaleString(KAPLI_LOC)}</b><small>${plural(r, 'раунд', 'раунда', 'раундов')}</small>${delta(r, rcNum(prev && prev.r))}</div>` +
       `<div><b>${rcDur(rc.t)}</b><small>в игре</small>${delta(rcNum(rc.t), rcNum(prev && prev.t), rcDur)}</div>` +
-      `<div><b>${rcNum(rc.m).toLocaleString('ru-RU')}</b><small>лучшая масса</small>${prev && rcNum(rc.m) > rcNum(prev.m) ? '<span class="rc-up">новый рекорд сезона</span>' : ''}</div>` +
-      `<div><b>${w.toLocaleString('ru-RU')}</b><small>${plural(w, 'победа', 'победы', 'побед')}</small>${r ? `<span>${Math.round(w / r * 100)}% раундов</span>` : ''}</div></div>` +
-      `<div class="rc-two"><div class="rc-bx"><small>Лига</small>${lg < 0 ? '<span class="rc-dim">в рейтинговых боях не участвовал</span>' : `<div class="rc-lg">${pl >= 0 ? `<span>${LG_NAMES[pl]}</span> → ` : ''}<b style="color:${LG_COLS[lg]}">${LG_NAMES[lg]}</b></div><span class="rc-dim">${rcNum(rc.pts).toLocaleString('ru-RU')} очков лиги</span>`}</div>` +
+      `<div><b>${rcNum(rc.m).toLocaleString(KAPLI_LOC)}</b><small>лучшая масса</small>${prev && rcNum(rc.m) > rcNum(prev.m) ? '<span class="rc-up">новый рекорд сезона</span>' : ''}</div>` +
+      `<div><b>${w.toLocaleString(KAPLI_LOC)}</b><small>${plural(w, 'победа', 'победы', 'побед')}</small>${r ? `<span>${Math.round(w / r * 100)}% раундов</span>` : ''}</div></div>` +
+      `<div class="rc-two"><div class="rc-bx"><small>Лига</small>${lg < 0 ? '<span class="rc-dim">в рейтинговых боях не участвовал</span>' : `<div class="rc-lg">${pl >= 0 ? `<span>${LG_NAMES[pl]}</span> → ` : ''}<b style="color:${LG_COLS[lg]}">${LG_NAMES[lg]}</b></div><span class="rc-dim">${rcNum(rc.pts).toLocaleString(KAPLI_LOC)} очков лиги</span>`}</div>` +
       `<div class="rc-bx"><small>Из сундуков · ${chN}</small>${chN ? `<div class="rc-drops">${RAR_KEYS.slice().reverse().filter(k => rcNum(ch[k])).map(k => `<i style="--c:${RARITY[k].color}">${RARITY[k].name} ×${rcNum(ch[k])}</i>`).join('')}</div>` : '<span class="rc-dim">сундуков не открыто</span>'}</div>` +
       `<div class="rc-bx"><small>Любимый режим</small>${fav ? `<b>${MODES[fav[0]].name} · ${rcNum(fav[1])} ${plural(rcNum(fav[1]), 'раунд', 'раунда', 'раундов')}</b>` : '<span class="rc-dim">—</span>'}</div>` +
-      `<div class="rc-bx"><small>Заработано</small><b class="rc-gold">${rcNum(rc.c).toLocaleString('ru-RU')} ◆ · ${rcNum(rc.x).toLocaleString('ru-RU')} опыта</b></div></div></div>`;
+      `<div class="rc-bx"><small>Заработано</small><b class="rc-gold">${rcNum(rc.c).toLocaleString(KAPLI_LOC)} ◆ · ${rcNum(rc.x).toLocaleString(KAPLI_LOC)} опыта</b></div></div></div>`;
   }
   const rcPrev = rc => { const i = save.recaps.indexOf(rc); return i > 0 ? save.recaps[i - 1] : null; };
   let recapCur = null;
@@ -1664,7 +1668,7 @@
     if (d.ps) { const lb = psLabel(d.ps); x.font = `26px ${FD}`; const lw = x.measureText(lb).width + 28; rr(x, HX + 60 - lw / 2, HY - 24, lw, 38, 19); x.fillStyle = '#140c2e'; x.fill(); x.strokeStyle = d.ps.n ? '#ff4fd8' : '#ffd23f'; x.lineWidth = 2.5; x.stroke(); x.fillStyle = d.ps.n ? '#ff8ae6' : '#ffd23f'; x.fillText(lb, HX + 60, HY + 5); }
     x.textAlign = 'left';
     // three numbers
-    const stats = [[(d.wins || 0).toLocaleString('ru-RU'), 'побед'], [(d.best || 0).toLocaleString('ru-RU'), 'рекорд «Классики»'], [String(d.ach || 0), 'достижений']];
+    const stats = [[(d.wins || 0).toLocaleString(KAPLI_LOC), 'побед'], [(d.best || 0).toLocaleString(KAPLI_LOC), 'рекорд «Классики»'], [String(d.ach || 0), 'достижений']];
     let sx = 70; const SY = 320;
     for (const [v, l] of stats) { x.font = `600 22px ${FB}`; const w = Math.max(150, x.measureText(l).width + 40); rr(x, sx, SY, w, 96, 20); x.fillStyle = 'rgba(10,6,30,.66)'; x.fill(); x.strokeStyle = 'rgba(150,120,255,.35)'; x.lineWidth = 2; x.stroke();
       x.fillStyle = '#fff'; x.font = `40px ${FD}`; x.fillText(v, sx + 20, SY + 50); x.fillStyle = '#cfc9f0'; x.font = `22px ${FB}`; x.fillText(l, sx + 20, SY + 80); sx += w + 14; }
@@ -1677,7 +1681,7 @@
         x.fillText(a.steps.length <= 3 ? `${ROM3[Math.min(t, 3)]} · ${METAL_NAME[achMetal(a, t)]}` : `${t} из ${a.steps.length}`, bx + 106, BY + 82); bx += bw + 14; } }
     // signature
     x.textAlign = 'right'; x.font = `30px ${FD}`; x.fillStyle = '#fff'; x.shadowColor = '#ff4fd8'; x.shadowBlur = 18; x.fillText('Капли 3D', W - 44, H - 34); x.shadowBlur = 0;
-    x.font = `20px ${FB}`; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText(new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), W - 44, H - 74);
+    x.font = `20px ${FB}`; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText(new Date().toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long', year: 'numeric' }), W - 44, H - 74);
     x.restore();
     x.lineWidth = 4; x.strokeStyle = 'rgba(150,120,255,.6)'; rr(x, 2, 2, W - 4, H - 4, 35); x.stroke();
     return cv;
@@ -1691,12 +1695,12 @@
     const id = rcNum(rc.id), r = rcNum(rc.r), w = rcNum(rc.w), lg = Number.isInteger(rc.lg) && rc.lg >= 0 && rc.lg <= 5 ? rc.lg : -1;
     x.fillStyle = '#fff'; x.font = `56px ${FD}`; x.fillText(`Итоги сезона ${id}`, 60, 104);
     x.font = `26px ${FB}`; x.fillStyle = '#cfc9f0'; x.fillText(`${nick} · ${rc.n ? `«${String(rc.n).slice(0, 40)}» · ` : ''}${fmtDate(seasonEnd(id - 1))} — ${fmtDate(seasonEnd(id) - 864e5)}`, 60, 148);
-    const tiles = [[r.toLocaleString('ru-RU'), plural(r, 'раунд', 'раунда', 'раундов')], [rcDur(rc.t), 'в игре'], [rcNum(rc.m).toLocaleString('ru-RU'), 'лучшая масса'], [w.toLocaleString('ru-RU'), plural(w, 'победа', 'победы', 'побед')]];
+    const tiles = [[r.toLocaleString(KAPLI_LOC), plural(r, 'раунд', 'раунда', 'раундов')], [rcDur(rc.t), 'в игре'], [rcNum(rc.m).toLocaleString(KAPLI_LOC), 'лучшая масса'], [w.toLocaleString(KAPLI_LOC), plural(w, 'победа', 'победы', 'побед')]];
     const tw = (W - 120 - 3 * 16) / 4; tiles.forEach(([v, l], i) => { const tx = 60 + i * (tw + 16); rr(x, tx, 190, tw, 150, 24); x.fillStyle = 'rgba(10,6,30,.6)'; x.fill();
       x.fillStyle = '#fff'; x.font = `${v.length > 7 ? 38 : 50}px ${FD}`; x.fillText(v, tx + 24, 272); x.fillStyle = '#cfc9f0'; x.font = `22px ${FB}`; x.fillText(l.toUpperCase(), tx + 24, 312); });
     const fav = Array.isArray(rc.fav) && MODES[rc.fav[0]] ? rc.fav : null, ch = rc.ch || {};
     const boxes = [['ЛИГА', lg < 0 ? 'без рейтинговых боёв' : LG_NAMES[lg], lg < 0 ? '#cfc9f0' : LG_COLS[lg]], ['ЛЮБИМЫЙ РЕЖИМ', fav ? MODES[fav[0]].name : '—', '#fff'],
-      ['ИЗ СУНДУКОВ', RAR_KEYS.slice().reverse().filter(k => rcNum(ch[k])).map(k => `${({ legendary: 'лег.', epic: 'эпич.', rare: 'редк.', common: 'обыч.' })[k] || k} ×${rcNum(ch[k])}`).join(' · ') || 'не открывал', '#fff'], ['ЗАРАБОТАНО', `${rcNum(rc.c).toLocaleString('ru-RU')} ◆ · ${rcNum(rc.x).toLocaleString('ru-RU')} опыта`, '#ffd23f']];
+      ['ИЗ СУНДУКОВ', RAR_KEYS.slice().reverse().filter(k => rcNum(ch[k])).map(k => `${({ legendary: 'лег.', epic: 'эпич.', rare: 'редк.', common: 'обыч.' })[k] || k} ×${rcNum(ch[k])}`).join(' · ') || 'не открывал', '#fff'], ['ЗАРАБОТАНО', `${rcNum(rc.c).toLocaleString(KAPLI_LOC)} ◆ · ${rcNum(rc.x).toLocaleString(KAPLI_LOC)} опыта`, '#ffd23f']];
     const bw2 = (W - 120 - 16) / 2; boxes.forEach(([l, v, c], i) => { const bx = 60 + (i % 2) * (bw2 + 16), by = 364 + Math.floor(i / 2) * 140; rr(x, bx, by, bw2, 124, 24); x.fillStyle = 'rgba(10,6,30,.6)'; x.fill();
       x.fillStyle = '#cfc9f0'; x.font = `22px ${FB}`; x.fillText(l, bx + 24, by + 44); x.fillStyle = c; x.font = `${i === 0 ? '40px ' + FD : '600 28px ' + FB}`; x.fillText(fitText(x, v, bw2 - 48), bx + 24, by + 92); });
     x.textAlign = 'right'; x.font = `30px ${FD}`; x.fillStyle = '#fff'; x.shadowColor = '#ff4fd8'; x.shadowBlur = 18; x.fillText('Капли 3D', W - 44, H - 34); x.shadowBlur = 0; x.textAlign = 'left';

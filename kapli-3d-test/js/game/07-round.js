@@ -622,7 +622,9 @@
   }
   let hudT = 0, leadersLast = '';
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+  // the page shows the translated words (js/i18n.js): compare with them, or a translated HUD line is rewritten every frame
+  const trV = s => (window.T ? window.T(s) : s);
+  const setText = (id, t) => { const el = $(id); if (el.textContent !== trV(t)) el.textContent = t; };
   let boardOpen = false;   // in-battle leaderboard: top 3 + you, «ещё N» shows the top 6
   const meName = () => DuoM.on && Net.nick ? escHtml(keepN(Net.nick)) : 'Ты';   // matches for two: your nickname, like the other player sees it
   function updateHud(now) {
@@ -642,7 +644,7 @@
       const slowTxt = player.freezeT > 0 ? `💫 оглушение ${player.freezeT.toFixed(1)} с` : player.slowT > 0 ? `❄ замедление −${Math.round((1 - ABIL_CFG.slowFactor) * 100)}% · ${Math.ceil(player.slowT)} с` : player.iceT > 0 ? `❄ лёд · ${Math.ceil(player.iceT)} с` : '';
       setText('buff', slowTxt || (player.dashT > 0 ? 'рывок' : mult > 1.005 ? `бафы +${Math.round((mult - 1) * 100)}%` : mult < .995 ? `бафы −${Math.round((1 - mult) * 100)}%` : ''));
       $('buff').classList.toggle('debuff', !!slowTxt);
-      { const t = parts.join(', ') || 'Без бафов'; if (sp.title !== t) sp.title = t; }
+      { const t = parts.join(', ') || 'Без бафов'; if (sp.title !== trV(t)) sp.title = t; }
     } else setText('speed', '–');
     if (player.abCd) runBuild.forEach((id, i) => {
       if (!id) return;

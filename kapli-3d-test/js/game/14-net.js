@@ -647,6 +647,8 @@
     const hhmm = t => new Date(t).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' });
     // chat emotes: glossy drops (KapliEmo); a fresh message plays its emote once, older ones stay still; tap replays
     const EMO_RE = /:[a-z]+:/g;
+    // a Court Arbiter message is written by the server in Russian: translated line by line (a staff comment stays as written)
+    const sysTr = b => String(b || '').split('\n').map(l => (window.T ? window.T(l) : l)).join('\n');
     function chatBodyHtml(body, play) {
       return escHtml(String(body || '')).replace(EMO_RE, t => KapliEmo.E[t] ? `<span class="chat-inline-emoji ${play ? 'emo-play' : ''}" data-emote="${t}" role="img" aria-label="${KapliEmo.E[t].n}">${KapliEmo.svg(t)}</span>` : t);
     }
@@ -919,7 +921,7 @@
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
         : FR.threads.length ? FR.threads.map(t => t.system
-            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
+            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv" translate="no">${escHtml(sysTr(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
             : `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
               `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
           : emptyHTML('Переписок пока нет. Напиши другу — кнопка 💬 во вкладке «Друзья».', 'sleep');
@@ -1099,7 +1101,7 @@
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
       li.dataset.dm = m.id; if (m.system && m.expires_at) li.dataset.expires = String(new Date(m.expires_at).getTime()); if (m.mine) li.className = 'me';
       li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
-        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p${m.system ? "" : " translate=\"no\""}>${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
+        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p translate="no">${chatBodyHtml(m.system ? sysTr(m.body) : m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
       if (near || m.mine) list.scrollTop = list.scrollHeight;
     }

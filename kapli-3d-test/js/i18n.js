@@ -169,7 +169,7 @@
   });
 
   // ---- first launch: choose the language (the phone's language is marked) ----
-  if (!stored) document.addEventListener('DOMContentLoaded', function () {
+  if (!stored && document.documentElement.getAttribute('data-lang-pick') !== 'off') document.addEventListener('DOMContentLoaded', function () {   // pages opened from the game (rules, appeal) take the language without asking
     var st = document.createElement('style');
     st.textContent = '.lang-pick{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#1a1040,#050407 72%);color:#eef;font-family:"Golos Text",system-ui,sans-serif}' +
       '.lang-pick .lp-box{width:min(720px,100%);text-align:center;max-height:100%;overflow:auto}' +

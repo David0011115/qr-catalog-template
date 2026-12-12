@@ -32,7 +32,7 @@ function js(code, file, off = 0) {
 const loader = fs.readFileSync(path.join(ROOT, 'js/loader.js'), 'utf8');
 const files = ['js/app.js', 'js/loader.js', 'js/errlog.js', 'js/emotes.js', ...loader.match(/FILES\s*=\s*\[([^\]]*)\]/)[1].match(/'[^']+'/g).map(x => 'js/game/' + x.slice(1, -1)).filter(f => !f.includes('14-tpanel'))];   // the moderation panel stays Russian
 for (const f of files) if (fs.existsSync(path.join(ROOT, f))) js(fs.readFileSync(path.join(ROOT, f), 'utf8'), f);
-(function html(file) {
+function html(file) {
   const doc = parse5.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'), { sourceCodeLocationInfo: true });
   const rec = n => {
     if (n.nodeName === '#text') return add(n.value, file + ':' + (n.sourceCodeLocation?.startLine || 0));
@@ -42,7 +42,13 @@ for (const f of files) if (fs.existsSync(path.join(ROOT, f))) js(fs.readFileSync
     (n.attrs || []).forEach(a => { if (['placeholder', 'title', 'aria-label', 'alt', 'content', 'value'].includes(a.name) && CYR.test(a.value)) add(a.value, file + ':' + (n.sourceCodeLocation?.startLine || 0)); });
     if (n.content) rec(n.content); (n.childNodes || []).forEach(rec);
   }; rec(doc);
-})('index.html');
+}
+// the game and the pages players open from it (the moderation panel stays Russian)
+for (const f of ['index.html', 'appeal.html', 'rules.html', 'privacy.html']) html(f);
+if (fs.existsSync(path.join(ROOT, 'js/appeals.js'))) js(fs.readFileSync(path.join(ROOT, 'js/appeals.js'), 'utf8'), 'js/appeals.js');
+
+// lines the server writes (Court Arbiter messages, sanction reasons): tools/i18n/server-lines.json
+for (const l of JSON.parse(fs.readFileSync(path.join(__dirname, 'server-lines.json'), 'utf8')).lines) add(l, 'server-lines.json');
 
 // languages: every js/i18n/<code>.js
 const esc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -54,10 +60,13 @@ const tsv = process.argv.includes('--tsv');
 let missingAll = 0;
 console.log(`lines in the game: ${out.size}`);
 for (const lang of langs) {
-  const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/i18n', lang + '.js'), 'utf8'), sb);
-  const d = sb.window.KAPLI_DICT[lang] || {}, ex = new Set(Object.keys(d).map(norm));
-  const pats = Object.keys(d).filter(k => /\{\d+\}/.test(k)).map(k => new RegExp('^' + norm(k).split(/(\{\d+\})/).map(q => /^\{\d+\}$/.test(q) ? '[\\s\\S]*?' : esc(q)).join('') + '$'));
-  const miss = [...out].filter(([k]) => !KEEP.has(k) && !k.includes('="') && !ex.has(k) && !pats.some(re => re.test(k)));
+  // the same lookup the game runs (js/i18n.js): exact lines, {1} patterns, lines glued from known pieces
+  const ctx = { navigator: { language: lang }, localStorage: { getItem: () => lang, setItem() {} }, document: { documentElement: { getAttribute() {} }, write() {}, addEventListener() {} } };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/i18n', lang + '.js'), 'utf8'), ctx);
+  const ex = new Set(Object.keys(ctx.KAPLI_DICT[lang] || {}).map(norm));
+  const miss = [...out].filter(([k]) => !KEEP.has(k) && !k.includes('="') && !ex.has(k) && ctx.kapliLook(k) == null);
   missingAll += miss.length;
   console.log(`${lang}: ${miss.length ? miss.length + ' without a translation' : 'everything translated'}`);
   miss.slice(0, tsv ? 0 : 15).forEach(([k, src]) => console.log(`   ${src}  ${k.length > 90 ? k.slice(0, 90) + '…' : k}`));

@@ -21,7 +21,9 @@
     return v;
   }
   const SLOT_NAME = { trail: 'След за каплей', aura: 'Аура вокруг капли', eat: 'Эффект при поедании' };
-  const HEAD_NAME = { windkey: 'заводной ключ', ring: 'кольцо планеты', cap: 'шляпка гриба', icecrown: 'ледяная корона', gradcap: 'шапочка выпускника', shards: 'кристаллы на орбите', swarm: 'рой', portal: 'портальные кольца', stem: 'хвостик тыквы с огоньком', flame: 'пламя', antenna: 'антенны', halo: 'нимб', gem: 'парящий кристалл', star: 'звезда', horns: 'рожки', wings: 'крылья', moons: 'три луны', coins: 'стопка монет', nova: 'звёздный взрыв', laurel: 'лавровый венок', prism: 'вращающаяся призма' };
+  const HEAD_NAME = { windkey: 'заводной ключ', ring: 'кольцо планеты', cap: 'шляпка гриба', icecrown: 'ледяная корона', gradcap: 'шапочка выпускника', shards: 'кристаллы на орбите', swarm: 'рой', portal: 'портальные кольца', stem: 'хвостик тыквы с огоньком', flame: 'пламя', antenna: 'антенны', halo: 'нимб', gem: 'парящий кристалл', star: 'звезда', horns: 'рожки', wings: 'крылья', moons: 'три луны', coins: 'стопка монет', nova: 'звёздный взрыв', laurel: 'лавровый венок', prism: 'вращающаяся призма',
+    lemon: 'долька лимона и трубочка', fragments: 'осколки на орбите', warhelm: 'рогатый шлем', crest: 'герб лиги', cuphandles: 'ручки кубка', starcrown: 'корона из звёзд', coincrown: 'корона из монет',   // 2.8: these showed the raw id («fragments»)
+    starwings: 'звёздные крылья', icetail: 'ледяной хвост', beams: 'лучи', qdots: 'квантовые точки', snowcrown: 'снежная корона', heartwings: 'крылья-сердца', mimicmaw: 'пасть мимика', frostbreath: 'морозное дыхание', raycrown: 'корона из лучей', firewings: 'огненные крылья', tentacles: 'щупальца', mintleaf: 'листик мяты', cap2: 'шляпка гриба' };
   const PATTERN_NAME = { icefacet: 'ледяные грани', snowflakes: 'снежинки', quantum: 'квантовые волны', facets2: 'сапфировые грани', supernova: 'взрыв звезды', mint: 'мятные завитки', neontube: 'неоновые трубки', neongrid: 'неоновая сетка', titan2: 'титановая броня', hscales: 'багровая чешуя', stem: 'ножка гриба', frost2: 'морозные узоры', sun2: 'раскалённая звезда', glitch2: 'битый экран', notebook: 'тетрадь в клетку',
     stripes: 'полоски', dots: 'горошек', gradient: 'градиент', grid: 'сетка', zigzag: 'зигзаг', rings: 'кольца', stars: 'звёзды',
     waves: 'волны', spiral: 'спираль', marble: 'мрамор', hex: 'соты', scales: 'чешуя', circuit: 'микросхема', cracks: 'трещины', bubbles: 'пузыри', sunset: 'закат', synth: 'синтвейв',
@@ -67,13 +69,13 @@
     const rarTag = r => r ? `<span class="badge-r" style="color:${RARITY[r].color}">${RARITY[r].name}</span>` : '';
     if (kind === 'skin') {
       const k = SKINS.find(x => x.id === id), st = starsOf(k);
-      name = k.name; tag = rarTag(k.chest || k.lchest || k.craft) + sourceBadge(k).replace(/badge-r[^>]*>[^<]*<\/span>/, '');
+      name = k.name; tag = rarTag(k.chest || k.lchest || k.craft) + sourceBadge(k).replace(/<span class="badge-r[^>]*>[^<]*<\/span>/, '');
       imVis = previewBlob(k, st, null); imObj = imVis.mesh; imVis.look = k;
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
       if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
       const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
       if (k.setting || SKIN_SETTING[id]) rows.push(['Сеттинг', `«${k.setting || SKIN_SETTING[id]}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
-      rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
+      rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;
         tag += `<span class="badge-ex evo-tag"><svg viewBox="0 0 24 24" aria-hidden="true">${DI.dna}</svg>эволюция</span>`;
@@ -82,7 +84,7 @@
         // 2.7: a tap on a form only shows it; the button below puts it on (it used to be put on silently)
         rows.push(['Эволюция', `<span class="evo-forms">${[1, 2, 3].map(f => f <= n && own ? `<button type="button" class="evo-f${f === shown ? ' on' : ''}${f === cur ? ' worn' : ''}${f === freshF && f !== cur ? ' fresh' : ''}" data-evof="${f}">${R[f]}<small>${f === cur ? 'надета' : f === freshF ? 'новая!' : E.need[f - 1]}</small></button>` : `<button type="button" class="evo-f lock${f === shown ? ' on' : ''}" data-evopv="${f}" title="Посмотреть форму · ${E.need[f - 1]} ${E.unit}">🔒 ${R[f]}<small>${E.need[f - 1]}</small></button>`).join('')}</span>` +
           `<small class="evo-u">${[1, 2, 3].map(f => `${R[f]} — ${E.need[f - 1]}`).join(' · ')}${E.unit ? ' ' + E.unit : ''}</small>` +
-          (evoPv[id] && !(evoPv[id] <= n && own) ? `<small class="evo-u" style="color:#ffd23f">Это предпросмотр формы ${R[evoPv[id]]} — она ещё закрыта</small>` : `<small class="evo-u">нажми на форму, чтобы посмотреть${own && n > 1 ? '; надеть — кнопкой ниже' : ''}</small>`)],
+          (evoPv[id] && !(evoPv[id] <= n && own) ? `<small class="evo-u" style="color:#ffd23f">Это предпросмотр формы ${R[evoPv[id]]} — она ещё закрыта</small>` : `<small class="evo-u evo-hint">нажми на форму, чтобы посмотреть${own && n > 1 ? '; надеть — кнопкой ниже' : ''}</small>`)],
           ['Свои эффекты', 'след, аура, предмет над головой и эффект поедания — свои и растут с формой; дополнительные не надеваются']); }
       if (k.head && !k.premium) rows.push(['Над головой', HEAD_NAME[k.head] || k.head]);   // premium: the head is part of the skin, described in «Вид»
       if (isShiny(k)) rows.push(['Блик', k.shine === 'bolt' ? 'молния' : 'полоса']);

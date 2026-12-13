@@ -29,7 +29,10 @@
     waves: 'волны', spiral: 'спираль', marble: 'мрамор', hex: 'соты', scales: 'чешуя', circuit: 'микросхема', cracks: 'трещины', bubbles: 'пузыри', sunset: 'закат', synth: 'синтвейв',
     aurora: 'северное сияние', swirl: 'галактика', glitch: 'цифровой сбой', code: 'бегущий код', plates: 'бронеплиты', hearts: 'сердечки', ribs: 'тыквенные дольки', snow: 'снегопад',
     melon: 'арбузная корка', amanita: 'пятна мухомора', branches: 'ветви-молнии', scan: 'развёртка голограммы', facets: 'грани', fractal: 'фрактал', vortex: 'воронка', meteors: 'метеоры',
-    tiger: 'тигровые полосы', laurel: 'лавры' };
+    tiger: 'тигровые полосы', laurel: 'лавры', ocean2: 'океан', pcb: 'печатная плата', tiger2: 'неоновый тигр', scales2: 'крупная чешуя', meteors2: 'метеорный поток', synth2: 'ретро-закат',
+    holo2: 'голограмма', shatter: 'осколки', chest: 'сундук', medal: 'медаль', feathers: 'перья' };
+  // the 'live' pattern draws a different moving picture for each skin
+  const LIVE_NAME = { aquarium: 'аквариум', pulsar: 'пульсар', jack: 'светильник Джека', queen: 'бархат с сердцами', engrave: 'гравировка', watch: 'циферблат', spring: 'часовая спираль', moon: 'лунная поверхность', volcano: 'вулкан' };
   const MAT_NAME = { chrome: 'зеркальный металл', glass: 'стекло', jelly: 'желе', crystal: 'кристалл', rim: 'неоновый контур', magma: 'раскалённый камень', matte: 'матовый камень' };
   const ANIM_NAME = { breath: 'дышит', heartbeat: 'бьётся как сердце', flicker: 'мерцает как неон', glitch: 'сбоит', magma: 'трещины пульсируют', dissolve: 'рассыпается и собирается', chameleon: 'меняет цвет от скорости', twin: 'двоится' };
   function sourceText(x) {
@@ -73,7 +76,7 @@
       imVis = previewBlob(k, st, null); imObj = imVis.mesh; imVis.look = k;
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
       if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
-      const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
+      const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${(k.pattern === 'live' && LIVE_NAME[k.live]) || PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
       if (k.setting || SKIN_SETTING[id]) rows.push(['Сеттинг', `«${k.setting || SKIN_SETTING[id]}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
       rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }

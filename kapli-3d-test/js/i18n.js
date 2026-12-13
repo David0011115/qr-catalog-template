@@ -54,17 +54,18 @@
     // a short pattern («{1} из {2}», «{1}ч») would also fit inside any sentence: it counts only when the Russian words it caught are known lines themselves
     var bal = function (v) { var d = 0; for (var c = 0; c < v.length; c++) { var ch = v.charAt(c); if (ch === '«') d++; else if (ch === '»' && --d < 0) return false; } return d === 0; };
     var fits = function (t, r) { for (var q0 = 1; q0 < r.length; q0++) if (!bal(r[q0])) return false;   // a value never runs across quotes: «{1}» catches one name
-      if (t.w >= 8) return true;
-      for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 2 && look(r[q], depth + 1))) return false;
+      if (t.w >= 8) { for (var q1 = 1; q1 < r.length; q1++) { var v1 = r[q1].trim();   // a long pattern may hold a name, never an untranslated phrase («Волна {1}» over a whole sentence)
+        if (depth < 3 && /\s/.test(v1) && CYR.test(v1) && !KEEP[norm(v1)] && look(v1, depth + 1) == null) return false; } return true; }
+      for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 3 && look(r[q], depth + 1))) return false;
       return true; };
     for (var i = 0; i < lists.length; i++) { var l = lists[i]; if (!l) continue;
       for (var j = 0; j < l.length; j++) { if (it && l[j].w <= it.w) break; var r = k.match(l[j].re); if (r && fits(l[j], r)) { it = l[j]; m = r; break; } } }
     if (!it) return null;
-    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; var tv = depth < 2 && CYR.test(v) && look(v, depth + 1); return tv ? v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0] : v; });   // « за сегодня» keeps its space
+    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; var tv = depth < 3 && CYR.test(v) && look(v, depth + 1); return tv ? v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0] : v; });   // « за сегодня» keeps its space
   };
   // a line glued from known pieces in code («🎁 » + line, sentence + sentence, «Рывок · Деление», «след «Звёздная пыль»»): translated piece by piece
   var Q = (LANGS[L] && LANGS[L].q) || '«»';
-  var LEVELS = [/((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9]))/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+)/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+|,\s+|:\s+|«[^«»]*»)/];
+  var LEVELS = [/((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9]))/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+)/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+|,\s+(?![^«»]*»)|:\s+(?![^«»]*»))/, /((?:[.!?…])\s+(?=[А-ЯЁA-Z«"0-9])|\s+[·•—–]\s+|;\s+|,\s+|:\s+|«[^«»]*»)/];   // «узор «…», стекло»: commas first, names in quotes stay whole
   var pieces = function (k, depth) {
     for (var lv = 0; lv < LEVELS.length; lv++) {
       var tk = k.split(LEVELS[lv]); if (tk.length < 2) continue;
@@ -84,6 +85,7 @@
     if (KEEP[k]) return null;
     if (IX.ex[k] != null) return IX.ex[k];
     var t = pat(k, depth); if (t != null) return t;
+    if (CYR.test(k) && !/[.!?…]$/.test(k)) { t = IX.ex[k + '.']; if (t == null) t = pat(k + '.', depth); if (t != null) return t.replace(/\.$/, ''); }   // a known sentence shown without its full stop
     var e = k.match(/^([^A-Za-zА-Яа-яЁё«"(]*)([\s\S]*?)([^A-Za-zА-Яа-яЁё»")!?.…]*)$/);   // «🎁 », «0/23 · », « ✓» around a known line
     var dot = k.match(/^(.*[^.!?…])([.!?…])$/);   // a known line with a full stop added in code
     if (dot && CYR.test(dot[1])) { t = look1(dot[1], depth); if (t != null) return t + (/[.!?…]$/.test(t) ? '' : dot[2]); }
@@ -94,7 +96,7 @@
     if (depth >= 3) return null;
     t = pieces(k, depth); if (t != null) return t;
     // «Заголовок: текст», «Название — обновлён: текст»: two known halves around one «:» or «—»
-    var sp = /:\s+|\s+[—–]\s+/g, mm, n = 0;
+    var sp = /:\s+|\s+[—–]\s+|\s(?=«)/g, mm, n = 0;   // «50-я волна «Спины к спине» на сложности…»: a count, then what it counts
     while ((mm = sp.exec(k)) && n++ < 6) {
       var lh = look(k.slice(0, mm.index), depth + 1); if (lh == null) continue;
       var rh = look(k.slice(mm.index + mm[0].length), depth + 1); if (rh != null) return lh + mm[0] + rh;
@@ -172,7 +174,7 @@
   if (!stored && document.documentElement.getAttribute('data-lang-pick') !== 'off') document.addEventListener('DOMContentLoaded', function () {   // pages opened from the game (rules, appeal) take the language without asking
     var st = document.createElement('style');
     st.textContent = '.lang-pick{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#1a1040,#050407 72%);color:#eef;font-family:"Golos Text",system-ui,sans-serif}' +
-      '.lang-pick .lp-box{width:min(720px,100%);text-align:center;max-height:100%;overflow:auto}' +
+      '.lang-pick .lp-box{box-sizing:border-box;width:min(744px,100%);text-align:center;max-height:100%;overflow:auto;padding:12px}' +
       '.lang-pick h2{font-family:"Russo One",system-ui,sans-serif;font-weight:400;font-size:clamp(20px,4.6vh,28px);margin:0 0 4px;letter-spacing:.5px}' +
       '.lang-pick p{margin:0 0 clamp(12px,4vh,24px);color:#a9a3d6;font-size:14px}' +
       '.lang-pick .lp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}' +

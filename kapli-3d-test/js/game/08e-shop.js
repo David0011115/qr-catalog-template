@@ -307,6 +307,7 @@
     trash: '<path d="M4 7h16M9.5 7V4h5v3M6 7l1 13.5h10L18 7M10 11v6M14 11v6"/>',
     flame: '<path d="M12 2.5c1 4 6 5.5 6 11.5a6 6 0 0 1-12 0c0-3 1.8-5 3-7 .2 2 1 3.2 2.2 3.4C11 7.8 11 5 12 2.5z"/>',
     monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.6 5.3-3.6 8.5s1 6.1 3.6 8.5M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5"/>',
     sound: '<path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
     ticket: '<path d="M3 7.5a2.5 2.5 0 0 0 0 5v4h18v-4a2.5 2.5 0 0 1 0-5v-4H3zM14 3.5v13" stroke-dasharray="0"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
@@ -326,14 +327,14 @@
     ['как играть', 'pad', '#22e6ff'], ['управление', 'pad', '#22e6ff'], ['цвета колец', 'rings', '#3dffa2'], ['арена', 'hub:arena'], ['режим', 'flag', '#ff6ad5'],
     ['лига', 'flag', '#ffd23f'], ['архив', 'hub:arch'], ['монеты', 'coin', '#ffd23f'], ['задания', 'check', '#3dffa2'], ['внешний вид', 'palette', '#ff4fd8'],
     ['статистика', 'bars', '#22e6ff'], ['последние раунды', 'line', '#22e6ff'], ['рекорды', 'flag', '#ffd23f'], ['сезон', 'calendar', '#ffd23f'],
-    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['поддержка', 'chat', '#7fe8ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
+    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['поддержка', 'chat', '#7fe8ff'], ['язык', 'globe', '#22e6ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
   ];
   function decorateDrawers(root = document) {
     root.querySelectorAll('details > summary:not([data-ic])').forEach(sm => {
       sm.dataset.ic = '1';
       const d = sm.parentElement; if (d.classList.contains('news-item') || d.dataset.dk && /^(ab_|wsp_)/.test(d.dataset.dk) || sm.querySelector('.ws-pk')) return;
       const first = sm.firstChild; if (!first) return;
-      let label = (first.textContent || '').trim();
+      let label = ((first.nodeType === 3 && first.kapliRu) || first.textContent || '').trim();   // the icon is chosen by the Russian words, also once the label is translated
       const emoji = label.match(/^[^0-9A-Za-zА-Яа-яЁё«(]+/);   // old emoji prefixes are replaced by the drawn icon
       const key = label.replace(/^[^0-9A-Za-zА-Яа-яЁё«(]+/, '').toLowerCase(), hit = DRAWER_ICONS.find(([k]) => key.startsWith(k)) || DRAWER_ICONS.find(([k]) => k.length > 4 && key.includes(k)); if (!hit) return;
       if (emoji && first.nodeType === 3) first.textContent = first.textContent.replace(/^\s*[^0-9A-Za-zА-Яа-яЁё«(]+/, '');

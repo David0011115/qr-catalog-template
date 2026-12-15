@@ -28,6 +28,7 @@
   var esc = function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   var IX = null;
   var EDGE = /^[\s·•,:;—–-]+|[\s·•,:;—–-]+$/g;   // a line kept in code as « · забрать {1}» is also known as «забрать {1}»
+  var EMO = null; try { EMO = new RegExp('^(?:\\p{Extended_Pictographic}|\\uFE0F|\\u200D)+\\s+', 'u'); } catch (e) {}   // a leading emoji and its space
   var index = function () {
     var d = DICT[L] || {}, ex = {}, bk = {}, wild = [];
     var add = function (nk, to, weak) {
@@ -42,26 +43,37 @@
     };
     for (var k in d) { var nk = norm(k); add(nk, d[k]); }
     for (k in d) { nk = norm(k); var sk = nk.replace(EDGE, ''); if (sk && sk !== nk && CYR.test(sk)) add(sk, String(d[k]).replace(EDGE, ''), true); }
+    // «🌐 Язык» is also known as «Язык»: the drawers swap a leading emoji for a drawn icon, sometimes before the line is translated
+    if (EMO) for (k in d) { nk = norm(k); sk = nk.replace(EMO, ''); if (sk !== nk && CYR.test(sk)) add(sk, String(d[k]).replace(EMO, ''), true); }
     var byW = function (a, b) { return b.w - a.w; };   // the most specific line (more fixed words) wins
     for (var q in bk) bk[q].sort(byW); wild.sort(byW);
     IX = { ex: ex, bk: bk, wild: wild };
   };
   var CYR = /[А-Яа-яЁё]/;
   // a line with {1}, {2}…
+  // a number written the Russian way inside a line («1 500», «0,2») is written the player's way («1,500», «0.2»)
+  var num = function (v) { if (L === 'ru') return v; var m = v.match(/^(\s*)(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+,(?!\d{3}(?!\d))\d+)(\s*)$/); if (!m) return v;   // «1,000» (three digits after the comma) is already the English way, «0,2» is a Russian decimal
+    var n = Number(m[2].replace(/[ \u00a0\u202f]/g, '').replace(',', '.')); if (!isFinite(n)) return v;
+    try { return m[1] + n.toLocaleString(LANGS[L].loc, { maximumFractionDigits: 3 }) + m[3]; } catch (e) { return v; } };
+  var RUNUM = /\d[ \u00a0\u202f]\d{3}(?!\d)/;
+  var nums = function (v) { return L === 'ru' ? v : v.replace(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, function (x) { return num(x); }); };   // «+1 000 ◆» around a line
   var pat = function (k, depth) {
     var lists = [IX.bk['h' + k.slice(0, 2)], IX.bk['t' + k.slice(-2)], IX.wild];
     var it = null, m = null;   // the first hit of each sorted list; the one with more fixed words wins
     // a short pattern («{1} из {2}», «{1}ч») would also fit inside any sentence: it counts only when the Russian words it caught are known lines themselves
     var bal = function (v) { var d = 0; for (var c = 0; c < v.length; c++) { var ch = v.charAt(c); if (ch === '«') d++; else if (ch === '»' && --d < 0) return false; } return d === 0; };
+    // a phrase a pattern caught must come out whole: Russian left in its translation can only be a nickname (one word, kept as it is)
+    var whole = function (v) { var tv = look(v, depth + 1); if (tv == null) return false; var ws = tv.match(/[А-Яа-яЁё][А-Яа-яЁё-]*/g) || [];
+      for (var w = 0; w < ws.length; w++) if (!KEEP[ws[w]]) return false; return true; };
     var fits = function (t, r) { for (var q0 = 1; q0 < r.length; q0++) if (!bal(r[q0])) return false;   // a value never runs across quotes: «{1}» catches one name
       if (t.w >= 8) { for (var q1 = 1; q1 < r.length; q1++) { var v1 = r[q1].trim();   // a long pattern may hold a name, never an untranslated phrase («Волна {1}» over a whole sentence)
-        if (depth < 3 && /\s/.test(v1) && CYR.test(v1) && !KEEP[norm(v1)] && look(v1, depth + 1) == null) return false; } return true; }
-      for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 3 && look(r[q], depth + 1))) return false;
+        if (depth < 3 && /\s/.test(v1) && CYR.test(v1) && !KEEP[norm(v1)] && !whole(v1)) return false; } return true; }
+      for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 3 && whole(r[q]))) return false;
       return true; };
     for (var i = 0; i < lists.length; i++) { var l = lists[i]; if (!l) continue;
       for (var j = 0; j < l.length; j++) { if (it && l[j].w <= it.w) break; var r = k.match(l[j].re); if (r && fits(l[j], r)) { it = l[j]; m = r; break; } } }
     if (!it) return null;
-    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; var tv = depth < 3 && CYR.test(v) && look(v, depth + 1); return tv ? v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0] : v; });   // « за сегодня» keeps its space
+    return it.to.replace(/\{(\d+)\}/g, function (x, n) { var v = m[it.ids.indexOf(+n) + 1]; if (v == null) return x; v = num(v); var tv = depth < 3 && CYR.test(v) && look(v, depth + 1); return tv ? v.match(/^\s*/)[0] + tv + v.match(/\s*$/)[0] : v; });   // « за сегодня» keeps its space
   };
   // a line glued from known pieces in code («🎁 » + line, sentence + sentence, «Рывок · Деление», «след «Звёздная пыль»»): translated piece by piece
   var Q = (LANGS[L] && LANGS[L].q) || '«»';
@@ -74,7 +86,7 @@
       for (var i = 0; i < tk.length && ok; i++) { var p = tk[i];
         if (i % 2) { var qm = p.match(/^«([^«»]*)»$/);   // separators; a name in quotes is translated inside
           if (qm) { var qt = look(qm[1], depth + 1); if (qt != null) { got++; out += Q.charAt(0) + qt + Q.charAt(1); } else out += p; } else out += p; continue; }
-        if (!CYR.test(p)) { out += p; continue; }
+        if (!CYR.test(p)) { out += nums(p); continue; }
         var a = p.match(/^\s*/)[0], b = p.match(/\s*$/)[0], t = look(p, depth + 1);
         if (t != null) { got++; out += a + t + b; } else if (KEEP[norm(p)]) out += p; else ok = false; }   // a nickname among the pieces stays as it is
       if (ok && got) return out;
@@ -89,8 +101,10 @@
     var e = k.match(/^([^A-Za-zА-Яа-яЁё«"(]*)([\s\S]*?)([^A-Za-zА-Яа-яЁё»")!?.…]*)$/);   // «🎁 », «0/23 · », « ✓» around a known line
     var dot = k.match(/^(.*[^.!?…])([.!?…])$/);   // a known line with a full stop added in code
     if (dot && CYR.test(dot[1])) { t = look1(dot[1], depth); if (t != null) return t + (/[.!?…]$/.test(t) ? '' : dot[2]); }
-    if (e && e[1] && e[3]) { t = look1(k.slice(e[1].length), depth); if (t != null) return e[1] + t; }   // «− боты дают −15%»: the number at the end belongs to the line
-    if (e && (e[1] || e[3]) && CYR.test(e[2])) { t = look1(e[2], depth); if (t != null) return e[1] + t + e[3]; }
+    if (e && e[1] && e[3]) { t = look1(k.slice(e[1].length), depth); if (t != null) return nums(e[1]) + t; }   // «− боты дают −15%»: the number at the end belongs to the line
+    if (e && (e[1] || e[3]) && CYR.test(e[2])) { t = look1(e[2], depth); if (t != null) return nums(e[1]) + t + nums(e[3]); }
+    var rn = k.match(/^([\s\S]*[А-Яа-яЁё»)])(\s+(?:I{1,3}|IV|VI{0,3}|IX|X))$/);   // «Сезоны III», «Выживший II»: a name and its tier
+    if (rn) { t = look1(rn[1], depth); if (t != null) return t + rn[2]; }
     var c0 = k.charAt(0), up = c0.toUpperCase(), lo = c0.toLowerCase();   // «эмоция» is known as «Эмоция»: the same line, the case of its first letter kept
     if (CYR.test(c0) && up !== lo) { var alt = (c0 === lo ? up : lo) + k.slice(1); t = IX.ex[alt]; if (t != null && t) return (c0 === lo ? t.charAt(0).toLowerCase() : t.charAt(0).toUpperCase()) + t.slice(1); }
     if (depth >= 3) return null;
@@ -130,8 +144,11 @@
   var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   var skip = function (el) { return !el || (el.closest && el.closest('[translate="no"],script,style,textarea')); };
   var trText = function (n) {
-    var v = n.nodeValue; if (!v || !CYR.test(v) || skip(n.parentElement)) return;
+    var v = n.nodeValue; if (!v) return;
+    if (!CYR.test(v)) { if (RUNUM.test(v) && !skip(n.parentElement)) { var nv = nums(v); if (nv !== v) n.nodeValue = nv; } return; }   // «100 000» alone in a button
+    if (skip(n.parentElement)) return;
     var t = look(v, 0); if (t == null) return;
+    n.kapliRu = v;   // the Russian it was: code that picks icons by the Russian words (decorateDrawers) reads it
     var a = v.search(/\S/), b = v.search(/\s*$/); n.nodeValue = v.slice(0, a) + t + v.slice(b);
   };
   var trEl = function (el) {

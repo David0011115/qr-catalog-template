@@ -5403,4 +5403,6 @@
   "циферблат": "clock face",
   "часовая спираль": "clock spring",
   "лунная поверхность": "lunar surface",
+  // the version line under Settings when it is built without T() (js/app.js uses «{v}»)
+  "Версия приложения: {1}": "App version: {1}",
 };

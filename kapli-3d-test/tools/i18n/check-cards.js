@@ -29,8 +29,11 @@ const SKIP = /Капли 3D|ДУО26|HELP3D26|ДРУЗЬЯ/;
         let body = fs.readFileSync(f); if (u.pathname.endsWith('/15-boot.js')) body = body.toString() + HOOK;
         return r.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' }); });
       p.on('pageerror', e => errs.push(e.message));
-      await p.addInitScript(l => { try { localStorage.setItem('kapli3d-lang', l); } catch (e) {} }, lang);
-      await p.goto(`http://kapli.test/${DIR}/index.html`); await p.waitForFunction(() => window.__CC, null, { timeout: 60000 }); await p.waitForTimeout(1000);
+      // the language is chosen the way a player does it: stored, then the page loads again
+      await p.goto(`http://kapli.test/${DIR}/index.html`); await p.evaluate(l => localStorage.setItem('kapli3d-lang', l), lang);
+      await p.reload(); await p.waitForFunction(() => window.__CC, null, { timeout: 60000 }); await p.waitForTimeout(1000);
+      const on = await p.evaluate(() => window.KAPLI_LANG);
+      if (on !== lang) { console.log(`${lang}: the game started in «${on}», not «${lang}» — nothing checked`); process.exit(2); }
       await p.addStyleTag({ content: '.modal:not(#itemModal),.lang-pick{display:none!important}' });
       if (stars) await p.evaluate(n => window.__CC.ownAll(n), stars);
       const L = await p.evaluate(() => window.__CC.list());

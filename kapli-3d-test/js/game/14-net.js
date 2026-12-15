@@ -1430,15 +1430,15 @@
               if (ref.length) { if (ref.some(o => !o.d || o.d === day)) save.walDay.e = WAL_DAY; walNotice(sum(acc), sum(acc) + sum(ref)); } }
             if ((data.bad || []).length) KapliErr.log(new Error(`wallet refused ${data.bad.length}: ${batch.filter(o => data.bad.includes(o.id)).map(o => o.k + o.n + ':' + o.s).join(',').slice(0, 200)}`), 'wallet');
             W.q = W.q.filter(o => !gone.has(o.id));
-            save.coins = Math.max(0, data.coins + qSum(W.q));
+            save.coins = Math.max(0, data.coins + qSum(W.q) - invPend());
             if (!gone.size) break;
           }
           if (!W.q.length && !walAgain) {   // nothing to send: just take the balance (promo, gifts, the other phone)
             const { data, error } = await withTimeout(sb.rpc('kapli_wallet_sync', { p_init: 0, p_ops: [] }), 10000); if (error) throw error;
-            if (data && typeof data.coins === 'number') save.coins = Math.max(0, data.coins + qSum(W.q));
+            if (data && typeof data.coins === 'number') save.coins = Math.max(0, data.coins + qSum(W.q) - invPend());
           }
         }
-        persist(); renderAll();
+        persist(); renderAll(); invSoon(1500);   // the coins are in: now the purchases (and the first inventory sync)
       } catch (e) {
         const t = String((e && (e.message || e.code)) || e || '');
         if (/PGRST202|Could not find the function|does not exist/i.test(t)) walOff = true;   // the server has no wallet yet: coins stay on the phone as before
@@ -1448,6 +1448,98 @@
     }
     setInterval(() => { if (save.wal && save.wal.q && save.wal.q.length) walletSync(); }, 90000);
     document.addEventListener('visibilitychange', () => { if (document.hidden && save.wal && save.wal.q && save.wal.q.length) walletSync(); });
+
+    // ---------- 2.8: the inventory on the server (sql/039-inventory-core.sql, economy V2 stage 1) ----------
+    // save.inv = { uid, q, srv, ref }: q — operations not confirmed yet ({ id, a: 'buy', k, i, n, s, lv } from buyPaid in
+    // 02-save.js, { id, a: 'got', k, i } for what the game gave); srv — the server's inventory from its last answer; ref —
+    // «kind:id» of things on this phone the server did not take (kept on the phone until the last stage, not sent again).
+    // The first answer for an account brings what the phone has; before it purchases are paid the old way.
+    // Purchases are sent only when the wallet queue is empty, so the server sees all coins earned before them.
+    let invBusy = false, invAgain = false, invOff = false, invTimer = null;
+    const INV_LISTS = { skin: () => save.skins, fx: () => save.fxOwned, pet: () => save.pets, deco: () => save.decor, pbg: () => (save.pbg = save.pbg || []),
+      hat: () => save.hats, abil: () => save.abil.owned, arena: () => save.arenas };
+    function invPend() { const I = save.inv; return I && Array.isArray(I.q) ? I.q.reduce((t, o) => t + (o.a === 'buy' ? o.n : 0), 0) : 0; }
+    function invOn() { const I = save.inv, W = save.wal; return !invOff && !walOff && !!(I && I.uid && Array.isArray(I.q) && W && W.uid === I.uid && Array.isArray(W.q)); }
+    function invHave() { const h = {}; for (const k in INV_LISTS) h[k] = [...new Set(INV_LISTS[k]() || [])]; h.up = { ...save.up }; h.abup = { ...(save.abil.lv || {}) }; return h; }
+    const invHas = (srv, k, i) => Array.isArray(srv && srv[k]) && srv[k].includes(i);
+    // things on this phone the server does not have
+    const invMissing = srv => { const out = []; for (const k in INV_LISTS) for (const i of new Set(INV_LISTS[k]() || [])) if (!invHas(srv, k, i)) out.push([k, i]); return out; };
+    // what the server has and this phone not (another phone, the owner): added here
+    function invMerge(srv) {
+      for (const k in INV_LISTS) { const L = INV_LISTS[k](); for (const i of (srv[k] || [])) if (!L.includes(i)) L.push(i); }
+      for (const [i, l] of Object.entries(srv.up || {})) if ((save.up[i] || 0) < l) save.up[i] = l;
+      save.abil.lv = save.abil.lv || {}; for (const [i, l] of Object.entries(srv.abup || {})) if ((save.abil.lv[i] || 0) < l) save.abil.lv[i] = l;
+    }
+    // a purchase the server refused: the item goes back (the coins were never taken)
+    function invRevoke(o, srv) {
+      if (o.k === 'up') { save.up[o.i] = (srv.up || {})[o.i] || 0; return; }
+      if (o.k === 'abup') { save.abil.lv[o.i] = (srv.abup || {})[o.i] || 0; return; }
+      if (!INV_LISTS[o.k] || invHas(srv, o.k, o.i)) return;
+      const L = INV_LISTS[o.k](), j = L.indexOf(o.i); if (j >= 0) L.splice(j, 1);
+      try {
+        if (o.k === 'skin' && save.skin === o.i) { save.skin = 'default'; refreshSkin(); }
+        if (o.k === 'fx') { for (const sl in save.fx) if (save.fx[sl] === o.i) save.fx[sl] = null; applyAura(); }
+        if (o.k === 'arena' && save.arena === o.i) { save.arena = 'default'; applyArena(); }
+        if (o.k === 'pet' && save.pet === o.i) { save.pet = null; applyPet(); }
+        if (o.k === 'deco') { if (save.frame === o.i) save.frame = null; if (save.title === o.i) save.title = null; }
+        if (o.k === 'abil') { save.abil.bought = (save.abil.bought || []).filter(x => x !== o.i); save.build = save.build.map(x => x === o.i ? null : x); }
+        if (o.s === 'arch') save.archived = (save.archived || []).filter(x => x !== o.i);
+      } catch (e) { KapliErr.log(e, 'inventory'); }
+    }
+    function invName(o) {
+      const x = o.k === 'skin' ? SKINS.find(v => v.id === o.i) : o.k === 'fx' ? FX.find(v => v.id === o.i) : o.k === 'pet' ? petById(o.i) : o.k === 'deco' ? decorById(o.i)
+        : o.k === 'arena' ? ARENAS.find(v => v.id === o.i) : o.k === 'up' ? UPG.find(v => v.id === o.i) : abilById(o.i);
+      return `«${x ? x.name : o.i}»`;
+    }
+    function invSoon(ms) { clearTimeout(invTimer); invTimer = setTimeout(invSync, ms || 6000); }
+    async function invSync() {
+      if (invBusy) { invAgain = true; return; }
+      if (!sb || !sess || privacyPending || walOff || invOff) return;
+      if (!canPush || pending) { invSoon(15000); return; }
+      const uid = sess.user.id, W = save.wal && save.wal.uid === uid && Array.isArray(save.wal.q) ? save.wal : null;
+      if (!W || W.q.length) { walletSoon(1000); return; }   // the wallet first; it calls this again when it is done
+      invBusy = true; invAgain = false;
+      try {
+        let I = save.inv && save.inv.uid === uid && Array.isArray(save.inv.q) ? save.inv : null;
+        if (!I) {   // the first time for this account: the server takes what the phone has, with checks
+          const { data, error } = await withTimeout(sb.rpc('kapli_inventory_sync', { p_have: invHave(), p_ops: [] }), 10000); if (error) throw error;
+          if (!data || data.err || !data.inv || !sess || sess.user.id !== uid) { if (data && data.err) KapliErr.log(new Error('inventory: ' + data.err), 'inventory'); return; }
+          invMerge(data.inv);
+          I = save.inv = { uid, q: [], srv: data.inv, ref: invMissing(data.inv).map(([k, i]) => k + ':' + i) };
+          const ref = (data.imported && data.imported.refused) || [];
+          if (ref.length) KapliErr.log(new Error(`inventory import refused ${ref.length}: ${ref.map(r => r.k + ':' + r.i).join(',').slice(0, 200)}`), 'inventory');
+        } else {
+          // what the game gave since the last answer (chests, league, challenges…): the server takes it on trust until the later stages
+          for (const [k, i] of invMissing(I.srv)) if (!I.ref.includes(k + ':' + i) && !I.q.some(o => o.k === k && o.i === i)) I.q.push({ id: coinOpId(), a: 'got', k, i, s: 'game' });
+          for (let r = 0; r < 5 && (r === 0 || I.q.length); r++) {   // at least once: with nothing to send it brings what changed elsewhere (another phone, the owner)
+            const batch = I.q.slice(0, 100), lost = [];
+            const { data, error } = await withTimeout(sb.rpc('kapli_inventory_sync', { p_have: null, p_ops: batch }), 10000); if (error) throw error;
+            if (!data || data.err || !data.inv) { if (data && data.err) KapliErr.log(new Error('inventory: ' + data.err), 'inventory'); return; }
+            const done = new Set(data.done || []), bad = new Set(data.bad || []), wait = new Set(data.wait || []);
+            for (const o of batch) {
+              if (bad.has(o.id)) { if (o.a === 'got') I.ref.push(o.k + ':' + o.i); else lost.push(o); }
+              // the wallet is synced before every try: three times not enough coins means the coins are not there (refused by the wallet)
+              else if (wait.has(o.id) && (o.w = (o.w || 0) + 1) >= 3) { bad.add(o.id); lost.push(o); }
+            }
+            if (bad.size) KapliErr.log(new Error(`inventory refused ${bad.size}: ${batch.filter(o => bad.has(o.id)).map(o => o.a + ':' + o.k + ':' + o.i + ':' + ((data.why || {})[o.id] || 'coins')).join(',').slice(0, 200)}`), 'inventory');
+            I.q = I.q.filter(o => !done.has(o.id) && !bad.has(o.id)); I.srv = data.inv;
+            invMerge(data.inv);
+            for (const o of lost) { invRevoke(o, data.inv); toast(`Покупка не подтверждена сервером: ${invName(o)}. Монеты не списаны`); }
+            save.coins = Math.max(0, data.coins + qSum(W.q) - invPend());
+            if (!I.q.length || I.q.every(o => batch.includes(o))) break;   // done, or only «wait» left: next time
+          }
+          if (I.q.length) invSoon(60000);
+        }
+        persist(); renderAll();
+      } catch (e) {
+        const t = String((e && (e.message || e.code)) || e || '');
+        if (/PGRST202|Could not find the function|does not exist/i.test(t)) invOff = true;   // the server has no inventory yet: purchases are paid the old way
+        else if (!netErr(e)) KapliErr.log(e, 'inventory');
+        invSoon(60000);
+      } finally { invBusy = false; if (invAgain) invSoon(1500); }
+    }
+    setInterval(() => { if (save.inv && save.inv.q && save.inv.q.length) invSync(); }, 90000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden && save.inv && save.inv.q && save.inv.q.length) invSync(); });
 
     // ---------- 2.6: promo codes and exclusive badges are kept by the server (SECURITY-MIGRATION.sql) ----------
     async function redeemPromo(code) {
@@ -1488,7 +1580,7 @@
       } catch (e) {}
     }
     setTimeout(errFlush, 15000); setInterval(errFlush, 5 * 60000);
-    Object.assign(Net, { boot, submitRecord: (m, v, det) => { submitRecord(m, v, det); },   /* 2.7.9: the report went missing here — only (mode, score) were passed on */ redeemPromo, walletSoon, walletSync, openAccount, pushShowcase, getShowcases, getRole, pcSocial, pcSocialClick });
+    Object.assign(Net, { boot, submitRecord: (m, v, det) => { submitRecord(m, v, det); },   /* 2.7.9: the report went missing here — only (mode, score) were passed on */ redeemPromo, walletSoon, walletSync, invSoon, invSync, invOn, openAccount, pushShowcase, getShowcases, getRole, pcSocial, pcSocialClick });
     renderChip();
   }
 

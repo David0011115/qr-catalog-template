@@ -576,7 +576,7 @@
     if (b.dataset.wsh !== undefined) {
       const W = wshState(), o = W.items[+b.dataset.wsh]; if (!o) return; const x = wshItem(o.t, o.id), price = WSH_PRICE[x.chest];
       if (wshOwned(o.t, o.id) || save.coins < price) return;
-      coinsSpend(price, 'showcase'); (o.t === 'skin' ? save.skins : o.t === 'fx' ? save.fxOwned : o.t === 'pet' ? save.pets : save.decor).push(o.id);
+      buyPaid(o.t, o.id, price, 'wsh', 0, 'showcase'); (o.t === 'skin' ? save.skins : o.t === 'fx' ? save.fxOwned : o.t === 'pet' ? save.pets : save.decor).push(o.id);
       toast(`Витрина недели: «${x.name}» теперь твой`); Sound.play('chest'); persist(); renderShop(); renderAll(); return;
     }
     if (b.dataset.wshre) {
@@ -585,7 +585,7 @@
     }
     if (b.dataset.arch) {
       const o = archiveOffers().find(x => x.id === b.dataset.arch); if (!o || save.coins < o.price || (save.archTok || 0) < ARCH_TOK[o.rar] || archBuysLeft() < 1) return;
-      coinsSpend(o.price, 'archive'); save.archTok -= ARCH_TOK[o.rar]; save.archBuys.n++; grantArchive(o); toast(`Из архива: ${offerKind(o)} «${offerName(o)}»`); Sound.play('chest');
+      buyPaid(o.kind, o.id, o.price, 'arch', 0, 'archive'); save.archTok -= ARCH_TOK[o.rar]; save.archBuys.n++; grantArchive(o); toast(`Из архива: ${offerKind(o)} «${offerName(o)}»`); Sound.play('chest');
     } else if (b.dataset.hat && evoOn() && save.hat !== b.dataset.hat) { toast(`Нельзя с «${skin().name}»: у скина свои эффекты`); return;
     } else if (b.dataset.hat) { save.hat = save.hat === b.dataset.hat ? null : b.dataset.hat; refreshSkin(); }
     else if (b.dataset.deco) { const d = decorById(b.dataset.deco), k = d.kind === 'frame' ? 'frame' : 'title'; save[k] = save[k] === d.id ? null : d.id; }
@@ -600,7 +600,7 @@
       toast(`Коллекция «${c.name}» собрана: ${colRewardName(c)} + ${c.coins} ◆`);
     } else if (b.dataset.arena) {
       const a = ARENAS.find(x => x.id === b.dataset.arena);
-      if (a.price && !save.arenas.includes(a.id)) { if (save.coins < a.price || playerLevel() < (a.lvl || 1)) return; coinsSpend(a.price, 'arena'); save.arenas.push(a.id); toast(`Арена «${a.name}» куплена и включена`); }
+      if (a.price && !save.arenas.includes(a.id)) { if (save.coins < a.price || playerLevel() < (a.lvl || 1)) return; buyPaid('arena', a.id, a.price, 'shop', 0, 'arena'); save.arenas.push(a.id); toast(`Арена «${a.name}» куплена и включена`); }
       save.arena = a.id; applyArena(); setHoliday(curHoliday);
     } else if (b.dataset.pet) {
       save.pet = save.pet === b.dataset.pet ? null : b.dataset.pet; applyPet();
@@ -608,27 +608,27 @@
       const f = FX.find(x => x.id === b.dataset.fx);
       if (!save.fxOwned.includes(f.id)) {
         if (!buyable(f) || save.coins < f.price || playerLevel() < f.lvl) return;
-        coinsSpend(f.price, 'fx'); save.fxOwned.push(f.id);
+        buyPaid('fx', f.id, f.price, 'shop', 0, 'fx'); save.fxOwned.push(f.id);
       } else if (save.fx[f.slot] === f.id) { save.fx[f.slot] = null; persist(); applyAura(); renderShop(); const again = $(b.id); if (again) again.focus(); return; }
       if (evoOn()) { toast(`Нельзя с «${skin().name}»: у скина свои след, аура и эффект поедания`); persist(); renderShop(); return; }
       save.fx[f.slot] = f.id; applyAura();
     } else if (b.dataset.abuy) {
       const a = abilById(b.dataset.abuy); if (save.abil.owned.includes(a.id) || save.coins < a.price) return;
-      coinsSpend(a.price, 'abil'); save.abil.owned.push(a.id); save.abil.bought.push(a.id);
+      buyPaid('abil', a.id, a.price, 'shop', 0, 'abil'); save.abil.owned.push(a.id); save.abil.bought.push(a.id);
       const free = save.build.indexOf(null); if (free >= 0) save.build[free] = a.id;
       toast(`Способность «${a.name}» куплена${free >= 0 ? ' и поставлена в билд' : ''}`); checkAbilAch();
     } else if (b.dataset.aup) {
       const a = abilById(b.dataset.aup), l = save.abil.lv[a.id] || 0, cost = abUpCost(a, l);
       if (!save.abil.owned.includes(a.id) || l >= ABIL_CFG.levels || save.coins < cost) return;
-      coinsSpend(cost, 'abilup'); save.abil.lv[a.id] = l + 1; toast(`«${a.name}»: уровень ${l + 1}`); checkAbilAch(); if (arsenalTitleCheck()) setTimeout(() => toast('Новый титул «Мастер оружия»: все обычные способности на 5-м уровне!'), 1600);
+      buyPaid('abup', a.id, cost, 'shop', l + 1, 'abilup'); save.abil.lv[a.id] = l + 1; toast(`«${a.name}»: уровень ${l + 1}`); checkAbilAch(); if (arsenalTitleCheck()) setTimeout(() => toast('Новый титул «Мастер оружия»: все обычные способности на 5-м уровне!'), 1600);
     } else if (b.dataset.slotclear) {
       save.build[+b.dataset.slotclear] = null;
     } else if (b.dataset.up) {
       const u = UPG.find(x => x.id === b.dataset.up), l = save.up[u.id], price = u.cost[l];
-      if (l < u.cost.length && save.coins >= price && playerLevel() >= u.lvl) { coinsSpend(price, 'upg'); save.up[u.id]++; }
+      if (l < u.cost.length && save.coins >= price && playerLevel() >= u.lvl) { buyPaid('up', u.id, price, 'shop', l + 1, 'upg'); save.up[u.id] = l + 1; }
     } else if (b.dataset.skin) {
       const s = SKINS.find(x => x.id === b.dataset.skin);
-      if (!save.skins.includes(s.id)) { if (!buyable(s) || save.coins < s.price || playerLevel() < s.lvl) return; coinsSpend(s.price, 'skin'); save.skins.push(s.id); }
+      if (!save.skins.includes(s.id)) { if (!buyable(s) || save.coins < s.price || playerLevel() < s.lvl) return; buyPaid('skin', s.id, s.price, 'shop', 0, 'skin'); save.skins.push(s.id); }
       save.skin = s.id; refreshSkin();
     }
     for (const ch of checkChallenges()) toast(`Испытание «${ch.name}»: ${rewardName(ch.reward)}`);

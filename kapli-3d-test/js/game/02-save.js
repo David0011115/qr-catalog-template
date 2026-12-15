@@ -16,6 +16,7 @@
   // (save.wal.q) with its own id; 14-net.js sends the queue and takes the server's balance. A guest has only the number here.
   const coinDev = (() => { try { let d = localStorage.getItem('kapli3d-dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('kapli3d-dev', d); } return d.replace(/[^A-Za-z0-9]/g, '').slice(1, 11) || 'x'; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 10); } })();
   let coinSeq = 0;
+  const coinOpId = () => `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`;   // the id of one operation: counted once by the server
   // 2.7.4: the server takes at most 20 000 in one earning and 250 000 a day (UTC day; 100 000 before 2.7.5). It refuses a whole piece that goes over the day,
   // so the game cuts the piece at what is left of the day: everything that fits is counted, only the rest is refused
   const WAL_DAY = 250000, utcDay = () => new Date().toISOString().slice(0, 10);
@@ -27,7 +28,7 @@
     n = Math.round(+n || 0); if (!(n > 0)) return;
     save.coins = Math.max(0, (save.coins || 0) + (k === 's' ? -n : n));
     const W = save.wal; if (!W || !W.uid || !Array.isArray(W.q)) return;
-    const push = m => W.q.push({ id: `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`, k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
+    const push = m => W.q.push({ id: coinOpId(), k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
     if (k === 's') push(n);
     else { let room = Math.max(0, WAL_DAY - walDayUsed());
       for (let left = n; left > 0;) { const m = Math.min(left, 20000, room > 0 ? room : 20000); push(m); left -= m; room = Math.max(0, room - m); } }
@@ -37,6 +38,19 @@
   const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' }); };
   function coinsAdd(n, src) { coinOp('e', n, src); }
   function coinsSpend(n, src) { coinOp('s', n, src); }
+  // 2.8 economy V2 (stage 1, sql/039-inventory-core.sql): a signed-in player's purchase is checked by the server.
+  // The game gives the item at once and keeps the purchase in save.inv.q: the server checks the price in its catalog,
+  // takes the coins from the wallet and confirms it (14-net.js inventorySync); a purchase it refuses is taken back and
+  // costs nothing. A guest, or a phone that has not had the first inventory answer for this account yet, pays as before.
+  // k: skin / fx / pet / deco / abil / arena / up / abup, i: the item, n: the price, s: shop / wsh / arch, lv: the new level, label: the wallet's source name
+  function buyPaid(k, i, n, s, lv, label) {
+    n = Math.round(+n || 0); if (!(n > 0)) return;
+    let on = false; try { on = Net.invOn(); } catch (e) {}
+    if (!on) { coinsSpend(n, label); return; }
+    save.coins = Math.max(0, (save.coins || 0) - n);
+    save.inv.q.push({ id: coinOpId(), a: 'buy', k, i, n, s, ...(lv ? { lv } : {}) });
+    try { Net.invSoon(2500); } catch (e) {}
+  }
   // the «Обзор» upgrade was removed (the camera is farther for everyone): refund what was spent on it
   if (save.up.vision) { coinsAdd(costs(25, 5).slice(0, save.up.vision).reduce((a, b) => a + b, 0), 'refund'); }
   delete save.up.vision;

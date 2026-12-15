@@ -5405,4 +5405,5 @@
   "лунная поверхность": "lunar surface",
   // the version line under Settings when it is built without T() (js/app.js uses «{v}»)
   "Версия приложения: {1}": "App version: {1}",
+  "Покупка не подтверждена сервером: {1}. Монеты не списаны": "Purchase not confirmed by the server: {1}. No coins were taken",
 };

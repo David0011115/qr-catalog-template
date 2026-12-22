@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080613">
-<title>Капли 3D — модерация</title>
+<meta name="robots" content="noindex,nofollow">
+<title>Капли 3D · Модерация</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:dark;--bg:#080613;--bg2:#0d0a1b;--panel:#140f28;--panel2:#1b1435;--line:#33255a;--line2:#4a3780;--fg:#f4f0ff;--muted:#a69ccb;--dim:#7d73a3;--pink:#ff4fd8;--cyan:#22e6ff;--gold:#ffd23f;--red:#ff5577;--green:#50e6a8;--orange:#ff9f43;--top:52px;--side:216px;--r:14px}
 *{box-sizing:border-box}
@@ -195,13 +199,13 @@ table.perm td.y{color:var(--green);font-weight:700}
   <div class="brand">КАПЛИ <span>3D</span><em>МОДЕРАЦИЯ</em></div>
   <span class="test-chip">TEST</span>
   <div class="spacer"></div>
-  <a class="back" href="./index.html">← <span class="t">В игру</span></a>
+  <button id="installBtn" class="sm hidden" title="Поставить панель на телефон как приложение">⤓ Установить</button>
   <button id="logoutBtn" class="sm ghost hidden">Выйти</button>
 </header>
 
 <section id="loginPanel" class="panel login">
   <h1>Вход для сотрудников</h1>
-  <p class="small">Используется тот же тестовый аккаунт, что и в игре. Доступ проверяется сервером по списку администраторов и модераторов.</p>
+  <p class="small">Почта и пароль те же, что в тестовой игре. Доступ проверяется сервером по списку администраторов и модераторов.</p>
   <div id="loginNotice" class="status hidden" role="status" aria-live="polite"></div>
   <form id="loginForm">
     <label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required>
@@ -351,6 +355,6 @@ table.perm td.y{color:var(--green);font-weight:700}
   </main>
 </section>
 <script src="./supabase.js"></script>
-<script src="./js/moderation.js?v=redesign-20261210"></script>
+<script src="./js/admin.js"></script>
 </body>
 </html>

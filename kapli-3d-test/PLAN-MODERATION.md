@@ -1,5 +1,7 @@
 # План проекта Kapli-3D: система модерации
 
+> С 22.12.2026 панель модерации — отдельное приложение в `kapli-admin-test/` (`index.html`, `js/admin.js`). Ниже `moderation.html` и `moderation.js` — её прежние адреса.
+
 Рабочая область: `kapli-3d-test/`, ветка `main`.
 Среда: только тестовый проект Supabase `kccwtpveezsrgwfnflhf`.
 Продакшен не изменять. Игровые данные и таблицу `player_saves` не трогать.

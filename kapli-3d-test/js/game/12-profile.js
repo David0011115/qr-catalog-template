@@ -1231,7 +1231,7 @@
     }
     const lbl = p.label;
     if (save.psSeen !== lbl) {
-      if (!first && (p.s > 0 || p.n > 0)) toast(`Престиж ${lbl}!${got.length ? ' Новая награда: ' + got.join(', ') : ''}`);
+      if (!first && (p.s > 0 || p.n > 0)) toastBig(`Престиж ${lbl}!${got.length ? ' Новая награда: ' + got.join(', ') : ''}`);
       save.psSeen = lbl; persist();
     } else if (got.length) persist();
     pbgCheck(first);
@@ -1405,7 +1405,7 @@
         `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · войди в аккаунт, чтобы получить ник и ID и показывать профиль другим'}</span>` +
         `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${lvl.into} / ${lvl.need} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
-      $('profAcct').textContent = Net.uid ? '☁ Аккаунт и сохранения' : '👤 Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }
+      $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт и сохранения' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }
     { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p;
       if (p) {
         const rwName = ([t, n, kind, id]) => kind === 'deco' ? `${decorById(id).kind === 'frame' ? 'рамка' : 'титул'} «${decorById(id).name}»` : kind === 'fx' ? `${FX.find(f => f.id === id).slot === 'trail' ? 'след' : 'эффект'} «${FX.find(f => f.id === id).name}»` : kind === 'pbg' ? `фон «${pbgById(id).name}»` : id;

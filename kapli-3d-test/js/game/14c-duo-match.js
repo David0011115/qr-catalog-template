@@ -141,7 +141,7 @@
         Duo.send({ t: 'hi', name: Net.nick || 'Игрок', skin: save.skin, pid: Net.shortId ? +Net.shortId : null });
       }
       if (!serverMode) Duo.touch(); if (TEST_MODE) console.log('duo begin ms', Math.round(performance.now() - t0));
-      toast(r === 'host' ? 'Матч начался! Ты слева' : 'Матч начался! Ты справа');
+      toastBig(r === 'host' ? 'Матч начался! Ты слева' : 'Матч начался! Ты справа');
     }
     function cleanup() {
       if (rl && rl.end) rl.end();
@@ -241,7 +241,7 @@
       if (rl && rl.lost) rl.lost(o, eater);
       const rs = rl && rl.respawnS ? rl.respawnS(o) : RESPAWN_S;
       o.respawnAt = stats.time + rs;
-      toast(o === player ? `Тебя съел ${eater.name}! Возвращение через ${Math.round(rs)} с` : `${o.name} съеден!`);
+      toastBig(o === player ? `Тебя съел ${eater.name}! Возвращение через ${Math.round(rs)} с` : `${o.name} съеден!`);
       return true;
     }
 
@@ -521,7 +521,7 @@
     }
     function linkState() { stallView(); if (on && !botMate && Duo.state !== 'ready') endMatch('Связь со вторым телефоном потеряна', false, false); }
     // the match cannot stop: the pause button opens the menu while the round goes on; «Завершить» leaves the match for both
-    function menu() { renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus(); }
+    function menu() { renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus({ preventScroll: true }); $('overlay').scrollTop = 0; }
     $('quitBtn').addEventListener('click', () => {
       if (serverMode) { window.KapliOnlineServer?.finishMatch(); return; }
       if (on) { if (role === 'host' && rl && rl.abandon) rl.abandon(); Duo.send({ t: 'end' }); cleanup(); }   // 2.7: a run left early still counts (abandon)

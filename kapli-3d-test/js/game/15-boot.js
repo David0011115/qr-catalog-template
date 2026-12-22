@@ -10,7 +10,7 @@
     document.addEventListener('click', function f(e) { if (e.target.id === 'nHcOk') { $('tutModal').hidden = true; document.removeEventListener('click', f); } });
     delete save.noticeHc; persist();
   }, 2600);
-  if (seasonNotice) { persist(); setTimeout(() => toast('Сезон завершён! Награда начислена'), 800); }
+  if (seasonNotice) { persist(); setTimeout(() => toastBig('Сезон завершён! Награда начислена'), 800); }
   if (save.recapShow) recapWatch();
   setGameUi(false);
   requestAnimationFrame(frame);

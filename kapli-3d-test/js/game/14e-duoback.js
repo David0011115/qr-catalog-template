@@ -257,7 +257,7 @@
       [...o.cells].forEach(c => { c.exp = true; removeCell(c); }); rebuildCells();
       if (TEST_MODE) TLog.ev('особый босс повержен', s.d.name);
       team.specials++; if (wv === 5 && !team.s5) team.s5 = Math.round(stats.time);
-      toast(`${s.d.name} повержен! Награда обоим`); Sound.play('bossDown');
+      toastBig(`${s.d.name} повержен! Награда обоим`); Sound.play('bossDown');
       spec = null;
     }
     function tickMeteors(dt) {
@@ -338,7 +338,7 @@
           team.bots++;
           if (!other.cells.length && other.respawnAt !== undefined) { other.respawnAt = Math.max(stats.time + .5, other.respawnAt - 1); help(1); if (other === player) toast('Напарник ускорил твоё возвращение: −1 с'); }
         } else if (o.kind === 'boss' && o.dbType && !o.dbSpec) {
-          team.bosses++; if (eater !== player) { toast(`${o.name} повержен — его съел ${eater.name}!`); Sound.play('bossDown'); }
+          team.bosses++; if (eater !== player) { toastBig(`${o.name} повержен — его съел ${eater.name}!`); Sound.play('bossDown'); }
           const om = other.cells.length ? mainOf(other) : null, bc = o.cells[0] || o.lastAt || null;
           if (om && ((o.target && o.target.owner === other) || (bc && hyp(bc.x - om.x, bc.z - om.z) < 25))) { help(3); if (eater === player) toast('Ты прикрыл напарника: +3 очка помощи'); }
           if (o.dbType === 'twins') regOwners.forEach(x => { if (x !== o && x.dbType === 'twins' && x.cells.length) x.enr = 1; });

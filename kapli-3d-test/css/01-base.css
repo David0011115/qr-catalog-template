@@ -931,12 +931,19 @@ em.ttl { font-style: normal; font-size: .7rem; font-weight: 600; }
   position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
   background: var(--panel); border: 2px solid var(--me);
 }
+/* everyday news: a small plaque at the top, under the round's numbers while a round is on */
 .toast {
-  position: fixed; z-index: 4; left: 50%; top: 30%; transform: translate(-50%, -50%);
-  font-family: var(--display); font-size: clamp(1.2rem, 4.6vw, 2.1rem);
-  color: var(--fg); text-align: center; width: max-content; max-width: calc(100% - 32px);
-  pointer-events: none; opacity: 0; transition: opacity .25s;
+  position: fixed; z-index: 4; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -8px);
+  padding: 7px 16px; border-radius: 16px; border: 1px solid rgba(34, 230, 255, .45); background: rgba(12, 8, 36, .92); box-shadow: 0 4px 22px rgba(0, 0, 0, .45), 0 0 14px -4px var(--neon-c);
+  font: 600 .86rem/1.35 var(--body); color: var(--fg); text-align: center; text-wrap: balance; width: max-content; max-width: min(460px, calc(100% - 32px)); box-sizing: border-box;
+  pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s;
 }
+.toast.hud-on { top: calc(88px + env(safe-area-inset-top, 0px)); max-width: min(420px, 48vw); }
+.toast.show { transform: translate(-50%, 0); }
+/* a boss, a milestone, the start or the end of a match: big neon letters, no frame */
+.toast.big { top: 33%; padding: 0; border: 0; background: none; box-shadow: none; transform: translate(-50%, -50%); max-width: min(620px, 54vw); font: 400 clamp(1.15rem, 2.7vw, 2rem)/1.2 var(--display); text-shadow: 0 0 12px var(--neon-m), 0 0 30px var(--neon-m), 0 2px 6px rgba(0, 0, 0, .8); }
+.toast.big.long { font-size: clamp(.95rem, 1.9vw, 1.35rem); }
+@media (max-width: 520px) { .toast.hud-on, .toast.big { max-width: calc(100% - 32px); } }
 .toast.show { opacity: 1; }
 
 .pause-btn { position: fixed; z-index: 2; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
@@ -1835,7 +1842,6 @@ body.menu-bg .menu-backdrop { display: block; }
 .fill, .chip .bar span { box-shadow: 0 0 10px var(--neon-c); }
 .act { box-shadow: 0 0 16px rgba(120, 80, 255, .35); }
 .act .in { background: rgba(10, 6, 30, .92); }
-.toast { font-weight: 400; text-shadow: 0 0 12px var(--neon-m), 0 0 30px var(--neon-m); }
 .joy { border-color: var(--neon-c); box-shadow: 0 0 20px rgba(34, 230, 255, .25); }
 .knob { box-shadow: 0 0 18px var(--neon-m); }
 /* landscape phones: ability buttons move to the bottom-right corner next to pause, so they never cover the chips on the left */

@@ -4,7 +4,7 @@
     const dl = rows => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     const BONUS_TXT = { speed: '+45% к скорости', shield: 'тебя нельзя съесть', double: 'еда даёт вдвое больше массы', magnet: 'крошки сами летят к тебе', fountain: 'сразу рассыпает вокруг тебя горсть крошек: чем ты больше, тем их больше' };
     $('infoBonus').innerHTML = dl(Object.entries(BONUS).map(([k, b]) => [`<i class="dot" style="background:${b.color}"></i>${b.name}`, b.instant ? `${BONUS_TXT[k] || ''}, сразу` : `${BONUS_TXT[k] || ''}, ${b.dur} с`]));
-    if ($('infoChars')) $('infoChars').innerHTML = dl(CHARS.map(c => [`${c.icon} ${c.name} <small>(с ${c.lvl} ур.)</small>`, `＋ ${c.plus}; − ${c.minus}`]));
+    if ($('infoChars')) $('infoChars').innerHTML = dl(CHARS.map(c => [`${uiEm(c.icon)} ${c.name} <small>(с ${c.lvl} ур.)</small>`, `＋ ${c.plus}; − ${c.minus}`]));
     $('infoEvents').innerHTML = dl(EVENTS.map(e => [`<i class="dot" style="background:${e.color}"></i>${e.name}`, e.desc]));
     $('infoBosses').innerHTML = dl([...Object.values(BOSS_TYPES), BOSS_TYPES_EXTRA.colossus].map(b => [`<i class="dot" style="background:${b.color}"></i>${b.name}`, `${b.about}. Награда: ${b.coins} ◆, ${b.xp} опыта`]));
     $('infoModes').innerHTML = dl(MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => [m.name, m.desc + (id === leagueMode() ? ' <b>· сейчас режим лиги</b>' : '')]));
@@ -159,7 +159,7 @@
     const lock = $('mode-' + id) && $('mode-' + id).disabled;
     const league = LEAGUE_ROT.includes(id) ? (id === leagueMode() ? 'сейчас' : `сезон ${nextSeasonOf(id)}`) : '—';
     el.innerHTML = `<div class="modal-card mi-card" role="dialog" aria-modal="true" aria-labelledby="miName" style="--mc:${a.c};--mc2:${a.c2}">` +
-      `<div class="mi-h"><span class="mi-art">${modeIcon(id)}</span><div><b id="miName">${m.name}</b><small>${m.duo ? '👥 вдвоём, на двух телефонах' : `Мастерство${ms.name ? ` · ${ms.name}` : ''} · ${pts} оч.`}</small></div><button class="modal-x" type="button" data-mix aria-label="Закрыть">×</button></div>` +
+      `<div class="mi-h"><span class="mi-art">${modeIcon(id)}</span><div><b id="miName">${m.name}</b><small>${m.duo ? '<ui-i n="friends"></ui-i> вдвоём, на двух телефонах' : `Мастерство${ms.name ? ` · ${ms.name}` : ''} · ${pts} оч.`}</small></div><button class="modal-x" type="button" data-mix aria-label="Закрыть">×</button></div>` +
       `<p class="mi-desc">${m.desc}</p>${modeDetail(id)}<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>` +
       (m.duo ? `<div class="mi-st">${duoLine(id, 'rec')}</div>` : `<div class="mi-st"><span>Рекорд<b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство<b>${ms.name || '—'}</b></span><span>Лига<b>${league}</b></span></div>`) +
       (lock ? '' : `<button class="btn mi-pick" type="button" data-mipick="${id}">${save.mode === id ? 'Выбран — в меню' : 'Выбрать режим'}</button>`) + '</div>';
@@ -185,10 +185,10 @@
       }); }
     const lv = playerLevel(), last = (save.charMode || {})[save.mode], sel = last !== undefined ? last : save.char, ok = c => c && lv >= c.lvl, cur = ok(charById(sel)) ? sel : '';
     const tile = c => { const lock = lv < c.lvl, on = cur === c.id;
-      return `<button type="button" class="ch-tile${on ? ' on' : ''}" data-char="${c.id}" ${lock ? 'disabled' : ''} style="--ac:${c.color}" aria-pressed="${on}"><span class="ch-ic">${c.icon}</span><b>${c.name}</b>${lock ? `<small class="ch-lock">🔒 с ${c.lvl} уровня</small>` : `<small class="ch-p">＋ ${c.plus}</small><small class="ch-m">− ${c.minus}</small>`}</button>`; };
+      return `<button type="button" class="ch-tile${on ? ' on' : ''}" data-char="${c.id}" ${lock ? 'disabled' : ''} style="--ac:${c.color}" aria-pressed="${on}"><span class="ch-ic">${uiEm(c.icon)}</span><b>${c.name}</b>${lock ? `<small class="ch-lock">🔒 с ${c.lvl} уровня</small>` : `<small class="ch-p">＋ ${c.plus}</small><small class="ch-m">− ${c.minus}</small>`}</button>`; };
     m.dataset.sel = cur; m._go = go;
     m.innerHTML = `<div class="ch-box"><button type="button" class="ch-x" data-chx aria-label="Закрыть">✕</button><h2>Характер на этот раунд</h2><p>${(MODES[save.mode] || {}).name || ''} · у каждого характера есть плюс и минус. Выбор запоминается для этого режима.</p>` +
-      `<div class="ch-grid">${CHARS.map(tile).join('')}<button type="button" class="ch-tile none${cur ? '' : ' on'}" data-char="" aria-pressed="${!cur}"><span class="ch-ic">○</span><b>Без характера</b><small class="ch-p">без плюсов и минусов</small></button></div>` +
+      `<div class="ch-grid">${CHARS.map(tile).join('')}<button type="button" class="ch-tile none${cur ? '' : ' on'}" data-char="" aria-pressed="${!cur}"><span class="ch-ic">${uiEm('○')}</span><b>Без характера</b><small class="ch-p">без плюсов и минусов</small></button></div>` +
       `<button type="button" class="btn ch-go" data-chgo>В бой</button></div>`;
     m.hidden = false; m.querySelector('[data-chgo]').focus();
   }

@@ -134,7 +134,7 @@
       a.hx = -hx; a.hz = -hz; b.hx = hx; b.hz = hz; a.vx = -hx * 18; a.vz = -hz * 18; b.vx = hx * 18; b.vz = hz * 18;
       a.mergeT = b.mergeT = 2; rebuildCells(); hcSplitDone = true; player.spawnSh = Math.max(player.spawnSh || 0, 3);   // 2.7 owner: 3 s untouchable after every split
       player.splitCd = Math.max(player.splitCd || 0, 2); stats.splits = (stats.splits || 0) + 1; stats.hcSplitAt = stats.time; stats.hcHalfPeak = [half, half];
-      if (again === 'regrow' || why === 'regrow') toast(`Снова ${SPL.toLocaleString(KAPLI_LOC)} — капля разделилась на две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else if (again) toast(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else toast(mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
+      if (again === 'regrow' || why === 'regrow') toastBig(`Снова ${SPL.toLocaleString(KAPLI_LOC)} — капля разделилась на две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else if (again) toastBig(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else toastBig(mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
       if (TEST_MODE) try { TLog.ev('деление', Math.round(mass)); } catch (e) {} Sound.play('level'); return true;
     }
     // 2.7 owner: the halves even out without fusing — mass flows from the heavier half to the lighter (10% of the gap a second, past a 10% gap)
@@ -275,7 +275,7 @@
     }
     function zoneTick(dt) {
       zt -= dt;
-      if (zph === 'hold' && zt <= 0) { zph = 'shrink'; zt = Z_SHRINK; zfrom = { x: zc.x, z: zc.z, r: zoneR }; if (zto && zto.r < zoneR) toast('Зона сужается!'); }
+      if (zph === 'hold' && zt <= 0) { zph = 'shrink'; zt = Z_SHRINK; zfrom = { x: zc.x, z: zc.z, r: zoneR }; if (zto && zto.r < zoneR) toastBig('Зона сужается!'); }
       if (zph === 'shrink') {
         const k = 1 - Math.max(0, zt) / Z_SHRINK;
         if (zto) { zc = { x: zfrom.x + (zto.x - zfrom.x) * k, z: zfrom.z + (zto.z - zfrom.z) * k }; zoneR = zfrom.r + (zto.r - zfrom.r) * k; }
@@ -357,7 +357,7 @@
             clGoalDone = true; stats.clGoal = true; stats.modeXCoins += CL_GOAL_COINS; stats.maxMass = Math.max(stats.maxMass || 0, m);
             save.special.push({ kind: 'challenge', rar: 'legendary', title: 'Две вершины' });
             if (!save.decor.includes('tt_twinpeak')) save.decor.push('tt_twinpeak');
-            persist(); toast(`🏆 Обе половины по 50 000! +${CL_GOAL_COINS} ◆, легендарный сундук и титул «Две вершины». Можно забрать награду и выйти — или играть дальше`); Sound.play('level');
+            persist(); toastBig(`🏆 Обе половины по 50 000! +${CL_GOAL_COINS} ◆, легендарный сундук и титул «Две вершины». Можно забрать награду и выйти — или играть дальше`); Sound.play('level');
             if (TEST_MODE) try { TLog.ev('цель', 'обе по 50K'); } catch (e) {}
             if (player.cells.length) { const [x, z] = centerOf(player), r = cellR(mainOf(player)); for (let k = 0; k < 8; k++) emit(x, r + 1, z, k % 2 ? '#ffd23f' : '#3dffa2', 22, 14 + k * 2, 1); wave(x, z, '#ffd23f', r, r + 40, 1); }
           }
@@ -365,11 +365,11 @@
         }
         while (mile < MILES.length && m >= MILES[mile][0]) {
           const [goal, coins] = MILES[mile++]; stats.modeXCoins += coins;
-          toast(`Веха ${goal.toLocaleString(KAPLI_LOC)}! +${coins} ◆`); Sound.play('level');
+          toastBig(`Веха ${goal.toLocaleString(KAPLI_LOC)}! +${fmtN(coins)} ◆`); Sound.play('level');
           if (goal === 30000) {   // the top: a title once, a legendary chest every time
             save.special.push({ kind: 'challenge', rar: 'legendary', title: 'Вершина' });
-            if (!save.decor.includes('tt_summit')) { save.decor.push('tt_summit'); setTimeout(() => toast('Вершина «Классики»: титул «Вершина» и легендарный сундук!'), 1400); }
-            else setTimeout(() => toast('Вершина «Классики»: легендарный сундук!'), 1400);
+            if (!save.decor.includes('tt_summit')) { save.decor.push('tt_summit'); setTimeout(() => toastBig('Вершина «Классики»: титул «Вершина» и легендарный сундук!'), 1400); }
+            else setTimeout(() => toastBig('Вершина «Классики»: легендарный сундук!'), 1400);
             persist();
           }
           if (player.cells.length) { const [x, z] = centerOf(player), r = cellR(mainOf(player)); for (let k = 0; k < 5; k++) emit(x, r + 1, z, k % 2 ? '#ffd23f' : '#22e6ff', 18, 12 + k * 2, .9); wave(x, z, '#ffd23f', r, r + 26, .8); }
@@ -379,7 +379,7 @@
       }
       if (mode === 'rbuild' && solo()) rbTick();
       if (mode === 'raid') RaidX.tick(dt);
-      if (mode === 'timed' && !rushOn && stats.time >= TIMED_LEN - RUSH_S) { rushOn = true; toast(`Финальный рывок! ${RUSH_S} секунд, крошки вдвое сытнее`); Sound.play('level'); }
+      if (mode === 'timed' && !rushOn && stats.time >= TIMED_LEN - RUSH_S) { rushOn = true; toastBig(`Финальный рывок! ${RUSH_S} секунд, крошки вдвое сытнее`); Sound.play('level'); }
       if (mode === 'timed' && stats.midRank === undefined && stats.time >= TIMED_LEN / 2) stats.midRank = rankOf();
       if (mode === 'crown') for (const o of bossOwners) for (const c of o.cells) c.mass = Math.max(20, c.mass * (1 - .008 * dt));   // the crown's bosses melt too
       if (mode === 'hardcore' && !stats.ranked) {
@@ -481,7 +481,7 @@
     function survWave() {
       if (stats.wave % 5 === 0) {
         const o = bossOwners.find(b => b.cells.length && b.wave === stats.wave);
-        if (o) { o.cells.forEach(c => c.mass *= 1.5); toast(`Особая волна ${stats.wave}: ${o.name} в полтора раза крупнее`); }
+        if (o) { o.cells.forEach(c => c.mass *= 1.5); toastBig(`Особая волна ${stats.wave}: ${o.name} в полтора раза крупнее`); }
         breakAt = stats.time + 15; return 25;
       }
       return 15;
@@ -629,7 +629,7 @@
       const pick = Math.random() < .45 ? sp[0] : list[Math.floor(Math.random() * list.length)];
       const r0 = Math.max(18, cellR(m) * 1.2);
       if (pick === 'ring') { addZone(b.x, b.z, cellR(b) + 110, 'ring', 1, 0); wave(b.x, b.z, ZC.ring, cellR(b), cellR(b) + 110, 1); }
-      else if (pick === 'charge') { const o = b.owner; o.dashT = 1.3 + .25 * phase; o.target = m; o.think = 1.5; emit(b.x, cellR(b), b.z, '#ff3d6e', 16, 10, .6); toast('⚠ Колосс несётся на тебя!'); }
+      else if (pick === 'charge') { const o = b.owner; o.dashT = 1.3 + .25 * phase; o.target = m; o.think = 1.5; emit(b.x, cellR(b), b.z, '#ff3d6e', 16, 10, .6); toastBig('⚠ Колосс несётся на тебя!'); }
       else if (pick === 'burst') aroundPlayer(1 + phase, r0, 'burst', 1.3, 0);
       else if (pick === 'minions' || pick === 'tentacles') { const n = pick === 'tentacles' ? 4 : 2 + phase; for (let k = 0; k < n; k++) { spawnMinion(b.owner); const mi = minions.filter(o => o.cells.length).pop(); if (mi) { const c = mi.cells[0]; c.mass = Math.max(c.mass, Math.min(3500, m.mass * .35)); if (pick === 'tentacles') { const a = k / n * 6.283; c.x = m.x + Math.cos(a) * (cellR(m) + 40); c.z = m.z + Math.sin(a) * (cellR(m) + 40); } } } }
       else if (pick === 'pull') { pullT = 2.5; wave(b.x, b.z, '#c2416b', cellR(b) + 140, cellR(b), 1); }
@@ -672,7 +672,7 @@
     function tick(dt) {
       if (mode !== 'raid' || !running) return;
       const dealt = stats.raidDmg || 0, ph = dealt >= tier().hp * 2 / 3 ? 3 : dealt >= tier().hp / 3 ? 2 : 1;
-      if (ph > phase) { phase = ph; atkT = Math.min(atkT, 2); toast(phase === 2 ? 'Фаза 2: колоссы злятся — атаки чаще, появляются прислужники' : 'Фаза 3: последний рывок — атаки ещё чаще, ядра появляются быстрее'); Sound.play('boss'); if (TEST_MODE) try { TLog.ev('фаза', phase); } catch (e) {} }
+      if (ph > phase) { phase = ph; atkT = Math.min(atkT, 2); toastBig(phase === 2 ? 'Фаза 2: колоссы злятся — атаки чаще, появляются прислужники' : 'Фаза 3: последний рывок — атаки ещё чаще, ядра появляются быстрее'); Sound.play('boss'); if (TEST_MODE) try { TLog.ev('фаза', phase); } catch (e) {} }
       for (const o of raidTwins) if (o.cells.length && o.dashT > 0) o.dashT -= dt;
       if (twinsAlive().length && (atkT -= dt) <= 0) { atkT = (8 - 1.8 * (phase - 1)) / tier().atk * (.85 + Math.random() * .3); attack(); }
       if ((coreT -= dt) <= 0) { coreT = phase === 3 ? 10 : 14; coreSpawn(); }

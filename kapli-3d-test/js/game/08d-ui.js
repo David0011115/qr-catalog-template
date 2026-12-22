@@ -15,6 +15,33 @@
     workshop: '<circle cx="9" cy="14" r="4.2"/><circle cx="9" cy="14" r="1.4"/><path d="M9 8.3v1.5M9 18.2v1.5M3.3 14h1.5M13.2 14h1.5M5 10l1 1M12 17l1 1M5 18l1-1M12 11l1-1"/><path d="M14.5 3.5l6 6-2 2-6-6zM15.5 8.5l-3.2 3.2"/>',
     back: '<path d="M15 5l-7 7 7 7"/>'
   };
+  // <ui-i n="chat"></ui-i>: a neon icon inside a line of text, instead of an emoji (those look different on every phone). Draws itself wherever it is put.
+  const UI_SVG = {
+    flask: '<path d="M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M7.7 15h8.6"/>',
+    swords: '<path d="M4 4l10.5 10.5M4 4h3.2M4 4v3.2M20 4L9.5 14.5M20 4h-3.2M20 4v3.2M12.5 16.5l4-4M7.5 12.5l4 4M15.5 15.5L20 20M8.5 15.5L4 20"/>',
+    share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V20h14v-7.5"/>',
+    cloud: '<path d="M7 18.5a4.3 4.3 0 0 1-.4-8.6 5.8 5.8 0 0 1 11.2 1.2 3.8 3.8 0 0 1-.6 7.4z"/>',
+    user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3.3-6.7 7.5-6.7s7.5 2.7 7.5 6.7"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/>',
+    scroll: '<path d="M6 3.5h11.5v13M6 3.5A2.5 2.5 0 0 0 3.5 6v2H8M6 3.5A2.5 2.5 0 0 1 8 6v12a2.5 2.5 0 0 0 2.5 2.5H18a2.5 2.5 0 0 0 2.5-2.5v-1.5H13V18a2.5 2.5 0 0 1-2.5 2.5M11 8h4M11 11.5h4"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+    mail: '<rect x="3" y="5.5" width="18" height="13.5" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
+    ban: '<circle cx="12" cy="12" r="8.8"/><path d="M5.8 5.8l12.4 12.4"/>',
+    send: '<path d="M21 3.5L3 10.5l6.5 3L21 3.5zM21 3.5l-6 17-5.5-7"/>',
+    ghost: '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2z"/><circle cx="9.5" cy="11" r=".9" fill="currentColor"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/>',
+    magnet: '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 7.5h4M15 7.5h4"/>',
+    ice: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
+    down: '<path d="M4 7h16l-8 11z"/>',
+    food: '<circle cx="12" cy="12" r="4"/><circle cx="4.8" cy="7" r="1.4"/><circle cx="19" cy="6" r="1.6"/><circle cx="5.5" cy="18.5" r="1.6"/><circle cx="19" cy="17.5" r="1.3"/>',
+    none: '<circle cx="12" cy="12" r="8"/>',
+  };
+  const UI_COL = { chat: '#22e6ff', shield: '#7fe8ff', friends: '#3dffa2', flask: '#b9a8ff', swords: '#ff6a8a', pad: '#22e6ff', share: '#22e6ff', cloud: '#7fe8ff', palette: '#ff4fd8', bars: '#22e6ff', medal: '#3dffa2', hex: '#ffd23f', calendar: '#ffd23f', flame: '#ff9a3d',
+    eye: '#22e6ff', compass: '#22e6ff', trophy: '#ffd23f', star: '#ffd23f', scroll: '#ffd27a', lock: '#b9a8ff', sparkle: '#ffd23f', mail: '#ffd23f', ban: '#ff5a7a', gift: '#ff9a3d', settings: '#b9a8ff', smile: '#ffd23f', info: '#22e6ff', sprout: '#3dffa2', bolt: '#ffd23f', drop: '#ff2d55', ghost: '#c9c2ff', magnet: '#ff6ad5', ice: '#9fe8ff', down: '#ff5a7a', food: '#3dffa2' };
+  const uiArt = n => UI_SVG[n] || ICON_SVG[n] || DI[n] || '';
+  // emoji that come from the game's tables (characters, buffs) -> the same icons; an unknown one stays as it is
+  const UI_EMO = { '🩸': 'drop', '🍃': 'sprout', '🛡': 'shield', '👻': 'ghost', '⚡': 'bolt', '🍽': 'food', '🧊': 'ice', '🧲': 'magnet', '🔻': 'down', '○': 'none' };
+  const uiEm = e => UI_EMO[e] ? `<ui-i n="${UI_EMO[e]}"></ui-i>` : e;
   const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_SVG[k]}</svg>`;
   document.querySelectorAll('.ic[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
   // every window gets ← in its header (landscape); it does what its own back button does, or closes an open section first
@@ -36,15 +63,17 @@
   }
   $('menuQuests').addEventListener('scroll', goalFade, { passive: true }); addEventListener('resize', () => requestAnimationFrame(goalFade));
   // a little drop for empty lists
-  function emptyHTML(text, mood = 'sad') {
+  let emptyN = 0;
+  function emptyHTML(text, mood = 'sad', retry = '') {
+    const gid = 'emg' + (++emptyN);   // each drop has its own gradient: one that sits in a hidden window does not paint the others
     const eyes = mood === 'sleep' ? '<path d="M37 47q4 3 8 0M55 47q4 3 8 0" stroke="#0b0624" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
       : '<circle cx="41" cy="47" r="4.2" fill="#0b0624"/><circle cx="59" cy="47" r="4.2" fill="#0b0624"/><circle cx="42.3" cy="45.6" r="1.4" fill="#fff"/><circle cx="60.3" cy="45.6" r="1.4" fill="#fff"/>';
     const mouth = mood === 'sad' ? '<path d="M44 62q6-5 12 0" stroke="#0b0624" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : mood === 'search' ? '<circle cx="50" cy="61" r="3" fill="#0b0624"/>' : '';
-    return `<div class="empty-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="emg" cx=".35" cy=".3"><stop offset="0" stop-color="#bff8ff"/><stop offset=".55" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a6e8a"/></radialGradient></defs>` +
-      `<path d="M50 10 C66 32 78 44 78 60 a28 28 0 0 1 -56 0 C22 44 34 32 50 10 Z" fill="url(#emg)"/><ellipse cx="40" cy="36" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(25 40 36)"/>${eyes}${mouth}` +
+    return `<div class="empty-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${gid}" cx=".35" cy=".3"><stop offset="0" stop-color="#bff8ff"/><stop offset=".55" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a6e8a"/></radialGradient></defs>` +
+      `<path d="M50 10 C66 32 78 44 78 60 a28 28 0 0 1 -56 0 C22 44 34 32 50 10 Z" fill="url(#${gid})"/><ellipse cx="40" cy="36" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(25 40 36)"/>${eyes}${mouth}` +
       (mood === 'sleep' ? '<text x="74" y="26" font-size="13" fill="#bff8ff" font-family="sans-serif" font-weight="700">z</text><text x="82" y="16" font-size="9" fill="#bff8ff" font-family="sans-serif" font-weight="700">z</text>' : '') +
       (mood === 'search' ? '<circle cx="76" cy="74" r="9" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M82.5 80.5l7 7" stroke="#ffd23f" stroke-width="3.5" stroke-linecap="round"/>' : '') +
-      `</svg><p class="empty-note">${text}</p></div>`;
+      `</svg><p class="empty-note">${text}</p>${retry ? `<button type="button" class="btn ghost empty-retry" data-retry="${retry}">Повторить</button>` : ''}</div>`;
   }
   // «new» in the shop: items your level has just opened that you have not looked at yet
   function shopNewCount() {
@@ -61,7 +90,7 @@
       MB.r = new THREE.WebGLRenderer({ canvas: $('mbCanvas'), antialias: true, alpha: true }); MB.r.setClearColor(0x000000, 0);
       MB.scene = new THREE.Scene(); MB.scene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
       const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); MB.scene.add(d);
-      MB.cam = new THREE.PerspectiveCamera(35, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
+      MB.cam = new THREE.PerspectiveCamera(30, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
     }
     if (MB.vis) MB.scene.remove(MB.vis.mesh);
     const k = skin(); MB.vis = previewBlob(k, starsOf(k), save.hat); MB.vis.look = k;
@@ -115,12 +144,12 @@
               `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString(KAPLI_LOC)}/${t.n.toLocaleString(KAPLI_LOC)}</small></span></li>`; }).join('') +
           `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${WEEK_BONUS} ◆ и 🎟`}</li>`;
     }
-    ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${save.coins} ◆`);
-    $('coins').textContent = save.coins;
+    ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${fmtN(save.coins)} ◆`);
+    $('coins').textContent = fmtN(save.coins);
     $('best').textContent = fmtBest(save.mode, save.bests[save.mode] || 0);
     { const id = save.mode, a = modeArt(id), ms = modeMastery(id), mb = $('modeBtn');
       mb.classList.add('mt'); mb.style.setProperty('--mc', a.c); mb.style.setProperty('--mc2', a.c2);
-      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '👥 Вдвоём · локально' : id === ModeX.dayMode() ? '🔥 Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
+      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · локально' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
         (isDuoMode(id) ? `<span class="ln">${duoLine(id)}</span>` : `<span class="ln"><span>Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство <b style="color:#ffd23f">${ms.name ? `«${ms.name}»` : '—'}</b></span></span>`) + `<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>`; }
     { const plv = playerLevel(), tab = modesTab();
       const ids = MODE_IDS.filter(id => !!MODES[id].duo === (tab === 'duo'));
@@ -390,7 +419,7 @@
     let label, cls = 'buy', dis = '';
     if (mode === 'own') { if (sel) { label = 'Выбран'; cls += ' sel'; dis = 'disabled'; } else label = 'Выбрать'; }
     else if (lv < (s.lvl || 1)) { label = `С ур. ${s.lvl}`; dis = 'disabled'; }
-    else { label = `${s.price} ◆`; if (save.coins < s.price) dis = 'disabled'; }
+    else { label = `${fmtN(s.price)} ◆`; if (save.coins < s.price) dis = 'disabled'; }
     const inf = ` data-info="skin:${s.id}" tabindex="0" role="button" aria-label="Предпросмотр: ${s.name}"`;
     const dna = EVO[s.id] ? `${(save.evoNew || {})[s.id] ? '<span class="evo-newmark">новое</span>' : ''}<span class="evo-dna" title="Скин с эволюцией${save.skins.includes(s.id) && evoForm(s.id) ? ` · форма ${['', 'I', 'II', 'III'][evoForm(s.id)]}` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${DI.dna}</svg>${save.skins.includes(s.id) && evoForm(s.id) ? ['', 'I', 'II', 'III'][evoForm(s.id)] : ''}</span>` : '';
     return `<div class="skin ${dis && mode !== 'own' ? 'locked' : ''}"${inf}>${dna}<div class="${swClass(s)}" style="${swatch(s)}">${headIcon(s)}</div>
@@ -401,7 +430,7 @@
     let label, cls = 'buy', dis = '';
     if (mode === 'own') { if (sel) { label = 'Снять'; cls += ' sel'; } else label = 'Выбрать'; }
     else if (lv < f.lvl) { label = `С ур. ${f.lvl}`; dis = 'disabled'; }
-    else { label = `${f.price} ◆`; if (save.coins < f.price) dis = 'disabled'; }
+    else { label = `${fmtN(f.price)} ◆`; if (save.coins < f.price) dis = 'disabled'; }
     const inf = ` data-info="fx:${f.id}" tabindex="0" role="button" aria-label="Предпросмотр: ${f.name}"`;
     return `<div class="fxrow ${f.ex || f.chest || f.season || f.craft ? 'ex' : ''}"${inf}><span class="ico thumb">${thumbImg('fx', f.id)}</span><span class="name">${f.name} ${sourceBadge(f)}</span>` +
       `<span class="desc">${f.desc}.</span><button class="${cls}" id="fx-${f.id}" data-fx="${f.id}" ${dis}>${label}</button></div>`;

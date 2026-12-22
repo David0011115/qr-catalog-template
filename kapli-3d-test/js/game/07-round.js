@@ -551,7 +551,7 @@
               stats.bosses++; stats.bossCoins += Math.round(bt.coins * wb); stats.bossXp += Math.round(bt.xp * wb);
               if (!stats.bossTypes.includes(victim.bossType)) stats.bossTypes.push(victim.bossType);
               recEv('b', total(player), bt.name);
-              toast(`${bt.name} повержен! +${bt.coins} ◆`); Sound.play('bossDown');
+              toastBig(`${bt.name} повержен! +${fmtN(bt.coins)} ◆`); Sound.play('bossDown');
               if (total(player) - lastMass * .8 < 400) stats.smallBoss = true;   // your mass before this bite
             }
           } else if (victim.kind === 'minion') { if (!victim.cells.length) stats.minions++; }
@@ -610,16 +610,19 @@
   let comboTimer = 0;
   function showCombo(n, bonus) {
     const el = $('combo');
-    el.innerHTML = `Комбо ×${n}!<small>+${bonus} ◆</small>`;
+    el.innerHTML = `Комбо ×${n}!<small>+${fmtN(bonus)} ◆</small>`;
     // 2.7 FPS: restarted by switching between two animation names — «void offsetWidth» forced a layout of the whole page in the middle of a frame at every combo
     const nx = el.classList.contains('show') ? 'show2' : 'show'; el.classList.remove('show', 'show2'); el.classList.add(nx);
     clearTimeout(comboTimer); comboTimer = setTimeout(() => el.classList.remove('show', 'show2'), 1200);
   }
   let toastTimer;
-  function toast(text) {
-    const t = $('toast'); t.textContent = text; t.classList.toggle('show', !!text);
+  // two sizes: a small plaque at the top for everyday news, big neon letters (toastBig) for bosses, milestones and match events
+  function toast(text, big) {
+    const t = $('toast'), hud = running && $('overlay').hidden; t.textContent = text;
+    t.className = 'toast' + (big ? ' big' : '') + (hud ? ' hud-on' : '') + (String(text).length > 46 ? ' long' : '') + (text ? ' show' : '');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
   }
+  const toastBig = text => toast(text, true);
   let hudT = 0, leadersLast = '';
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   // the page shows the translated words (js/i18n.js): compare with them, or a translated HUD line is rewritten every frame
@@ -628,7 +631,7 @@
   let boardOpen = false;   // in-battle leaderboard: top 3 + you, «ещё N» shows the top 6
   const meName = () => DuoM.on && Net.nick ? escHtml(keepN(Net.nick)) : 'Ты';   // matches for two: your nickname, like the other player sees it
   function updateHud(now) {
-    setText('mass', String(Math.round(total(player))));   // 2.7 FPS: the HUD is written only when it changes (it was rewritten every frame)
+    setText('mass', fmtN(total(player)));   // 2.7 FPS: the HUD is written only when it changes (it was rewritten every frame)
     if (player.cells.length) {
       let m = 0, v = 0;
       for (const c of player.cells) { m += c.mass; v += speedOf(c) * c.mass; }
@@ -659,7 +662,7 @@
     $('rank').textContent = rank > 0 ? rank : '–';
     if (running && rank > 0) {
       stats.bestRank = Math.min(stats.bestRank, rank); if (rank <= 3) stats.top3T = (stats.top3T || 0) + .25;
-      if (rank === 1 && !stats.leader) { stats.leader = 1; toast('Ты лидер арены!'); }
+      if (rank === 1 && !stats.leader) { stats.leader = 1; toastBig('Ты лидер арены!'); }
     }
     const leadersHtml = ranked.slice(0, boardOpen ? 6 : 3).map((o, i) => {
       const me = o === player;   // 2.7: online the other player is «isPlayer» too — it showed your nickname and frame

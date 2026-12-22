@@ -210,7 +210,7 @@
     if (!running || dying) return;
     if (DuoM.on && on) { DuoM.menu(); return; }   // a match for two cannot stop: the menu opens while the round goes on
     paused = on;
-    if (on) { renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus(); }
+    if (on) { toast(''); renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus({ preventScroll: true }); $('overlay').scrollTop = 0; }
     else { $('overlay').hidden = true; setGameUi(true); }
   }
   $('pauseBtn').addEventListener('click', () => setPause(true));

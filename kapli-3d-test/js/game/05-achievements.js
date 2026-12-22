@@ -71,7 +71,7 @@
       if (a.steps) continue;
       if (save.ach.includes(a.id) || !a.test(T, stats)) continue;
       save.ach.push(a.id); coinsAdd(a.coins, 'ach'); got.push(a);
-      toast(`Достижение: ${a.name} +${a.coins} ◆`);
+      toast(`Достижение: ${a.name} +${fmtN(a.coins)} ◆`);
     }
     if (pbgCheck().length) persist();
     if (got.length) persist();

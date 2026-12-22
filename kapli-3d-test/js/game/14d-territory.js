@@ -88,7 +88,7 @@
         if (stats.time >= EARLY_S && hs <= 1 - WIN_SHARE) { DuoM.result('guest', hs, 'early'); return; }
         if (stats.time < limit) return;
         if (Math.abs(hs - .5) > TIE) DuoM.result(hs > .5 ? 'host' : 'guest', hs, 'time');
-        else if (!ot) { ot = true; limit += OVERTIME_S; toast('Почти поровну! Ещё 30 секунд'); Sound.play('level'); }
+        else if (!ot) { ot = true; limit += OVERTIME_S; toastBig('Почти поровну! Ещё 30 секунд'); Sound.play('level'); }
         else DuoM.result('draw', hs, 'time');
       },
       applyServer(state) {
@@ -123,7 +123,7 @@
       },
       snap(s) { s.bx = Math.round(bx * 10) / 10; s.lim = limit; },
       apply(s) {
-        if (s.lim && s.lim !== limit) { const more = s.lim > limit && stats.time > 1; limit = s.lim; if (more && !ot) { ot = true; toast('Почти поровну! Ещё 30 секунд'); Sound.play('level'); } } if (s.bx !== undefined) { if (s.bx * pHome < bx * pHome - JUMP * R * .5 && stats.time > 3) flash = 1; bx = s.bx; } },
+        if (s.lim && s.lim !== limit) { const more = s.lim > limit && stats.time > 1; limit = s.lim; if (more && !ot) { ot = true; toastBig('Почти поровну! Ещё 30 секунд'); Sound.play('level'); } } if (s.bx !== undefined) { if (s.bx * pHome < bx * pHome - JUMP * R * .5 && stats.time > 3) flash = 1; bx = s.bx; } },
       view(dt) {
         this.cross(dt);
         bxView += (bx - bxView) * Math.min(1, dt * 6); flash = Math.max(0, flash - dt * 1.5);

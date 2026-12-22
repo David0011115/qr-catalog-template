@@ -723,10 +723,12 @@
         chatCh = sb.channel('kapli-chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kapli_chat' }, p => { if (p.new && p.new.id) chatAdd(p.new); }).subscribe();
         chatPoll = setInterval(() => chatFetch(true).catch(() => {}), 7000);
       } catch (e) {
-        list.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.'}</p>`;
+        list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
       }
     }
     function closeChat() { clearInterval(chatPoll); chatPoll = null; if (chatCh && sb) { sb.removeChannel(chatCh); chatCh = null; } showCard('menuCard'); $('chatBtn').focus(); }
+    // «Повторить» under «Нет связи»
+    $('overlay').addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (!b) return; ({ chat: () => { clearInterval(chatPoll); openChat(); }, rank: () => loadRank(rankMode), friends: () => openFriends(true) })[b.dataset.retry](); });
     let chatBusy = false;
     $('chatForm').addEventListener('submit', async e => {
       e.preventDefault(); const t = emoGuard($('chatIn').value.trim()); if (!t || !sess || chatBusy) return;
@@ -929,21 +931,21 @@
         if (Array.isArray(sys) && sys[0] && sys[0].last_id) FR.threads.unshift({ nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: sys[0].unread || 0 });
         FR.counts.requests = FR.list.filter(f => f.status === 'incoming').length; FR.counts.unread = FR.list.reduce((a, f) => a + (f.unread || 0), 0) + (FR.threads.find(x => x.system)?.unread || 0); frBadge();
         if (!$('friendsCard').hidden) frRender(); }
-      catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; throw e; }
+      catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = emptyHTML(frErr(e), 'sad', 'friends'); throw e; }
     }
     function frRender() {
       const fr = FR.list.filter(f => f.status === 'friend'), rq = FR.list.filter(f => f.status !== 'friend');
       const inc = rq.filter(f => f.status === 'incoming').length;
       const unr = FR.threads.reduce((a, t) => a + (t.unread || 0), 0) || FR.counts.unread;
-      $('frTabs').innerHTML = [['friends', `👥 Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `💬 Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `📨 Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '⛔ Чёрный список']]
+      $('frTabs').innerHTML = [['friends', `<ui-i n="friends"></ui-i> Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `<ui-i n="chat"></ui-i> Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `<ui-i n="mail"></ui-i> Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '<ui-i n="ban"></ui-i> Чёрный список']]
         .map(([k, n]) => `<button class="tab" role="tab" data-frt="${k}" aria-selected="${FR.tab === k}">${n}</button>`).join('');
       const who = f => `<span class="rk-who" data-who="${escHtml(keepN(f.nickname))}">${whoHTML(f.nickname, null)}</span>`;
       const nk = f => escHtml(keepN(f.nickname));
       let html = '';
       if (FR.tab === 'friends') html = fr.length ? fr.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` +
-          `<span class="fr-acts"><button class="fr-b" data-fa="dm" data-nick="${nk(f)}" aria-label="Написать ${nk(f)}${f.unread ? `, непрочитанных ${f.unread}` : ''}">💬${f.unread ? `<i class="fr-n">${f.unread}</i>` : ''}</button>` +
-          `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}">🎁</button></span></li>`).join('')
+          `<span class="fr-acts"><button class="fr-b" data-fa="dm" data-nick="${nk(f)}" aria-label="Написать ${nk(f)}${f.unread ? `, непрочитанных ${f.unread}` : ''}"><ui-i n="chat"></ui-i>${f.unread ? `<i class="fr-n">${f.unread}</i>` : ''}</button>` +
+          `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}"><ui-i n="gift"></ui-i></button></span></li>`).join('')
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
         : FR.threads.length ? FR.threads.map(t => t.system
@@ -1011,11 +1013,11 @@
       const rel = frRel(nick), f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), n = escHtml(keepN(nick));
       const B = (a, t, cls = 'ghost', dis) => `<button class="btn ${cls}" data-fa="${a}" data-nick="${n}" ${dis ? 'disabled' : ''}>${t}</button>`;
       box.innerHTML = (f && f.status === 'friend' ? `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` : '') + '<div class="pc-acts">' + (
-        rel === 'friend' ? B('dm', `💬 Написать${f.unread ? ` · ${f.unread}` : ''}`, '') + B('gift', f.gift_sent ? '🎁 Подарено сегодня' : '🎁 Подарить 100 ◆', 'ghost', f.gift_sent) + B('remove', 'Удалить из друзей') + B('block', '⛔ Заблокировать')
-        : rel === 'incoming' ? B('accept', '✓ Принять заявку', '') + B('decline', 'Отклонить') + B('block', '⛔ Заблокировать')
-        : rel === 'outgoing' ? B('cancel', 'Отменить заявку') + B('block', '⛔ Заблокировать')
+        rel === 'friend' ? B('dm', `<ui-i n="chat"></ui-i> Написать${f.unread ? ` · ${f.unread}` : ''}`, '') + B('gift', f.gift_sent ? '<ui-i n="gift"></ui-i> Подарено сегодня' : '<ui-i n="gift"></ui-i> Подарить 100 ◆', 'ghost', f.gift_sent) + B('remove', 'Удалить из друзей') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
+        : rel === 'incoming' ? B('accept', '✓ Принять заявку', '') + B('decline', 'Отклонить') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
+        : rel === 'outgoing' ? B('cancel', 'Отменить заявку') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
         : rel === 'blocked' ? B('unblock', 'Разблокировать')
-        : B('add', '👥 Добавить в друзья', '') + B('block', '⛔ Заблокировать')) + '</div>';
+        : B('add', '<ui-i n="friends"></ui-i> Добавить в друзья', '') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')) + '</div>';
     }
     async function pcSocialClick(e, box) {
       const b = e.target.closest('[data-fa]'); if (!b) return;
@@ -1163,7 +1165,7 @@
       renderModStatus();
       if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
       try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
-      catch (e) { $('dmList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; }
+      catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }
     function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; FR.dm = null; openFriends(true); }
@@ -1216,7 +1218,7 @@
     let rankMode = 'classic';
     let rankDiff = 0;
     $('rankModes').innerHTML = RANK_MODES.map(m => `<button type="button" data-rm="${m}" aria-pressed="false">${MODES[m].name}</button>`).join('') +
-      ['territory', 'duoback'].map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false">👥 ${MODES[m].name}</button>`).join('') +
+      ['territory', 'duoback'].map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false"><ui-i n="friends"></ui-i> ${MODES[m].name}</button>`).join('') +
       `<button type="button" data-rm="coins" class="rm-coins" aria-pressed="false">◆ Монеты</button>`;
     // 2.6: coins earned in the game since 2.6, counted by the server wallet (COINS-RATING-MIGRATION.sql)
     async function loadCoinsRank() {
@@ -1268,7 +1270,7 @@
         if (held) { const li = list.querySelector('li.me .sc'); if (li) li.insertAdjacentHTML('beforeend', '<small class="rk-held">⏳ на проверке</small>'); }
         $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves(m + ':me', [['me', row.place]]).get('me'))} из ${row.total} · ${fmtBest(m, row.score)}${held ? ' · ⏳ рекорд на проверке: другие увидят его после одобрения' : ''}` : 'У тебя пока нет рекорда в этом режиме — сыграй раунд.';
       } catch (e) {
-        list.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.'}</p>`;
+        list.innerHTML = `<li class="rk-empty">` + emptyHTML(netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.', 'sad', 'rank') + '</li>';
       }
     }
     $('rankModes').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) loadRank(b.dataset.rm); });

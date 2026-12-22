@@ -580,7 +580,7 @@
       if (W.done.length === 3 && !W.bonus) { W.bonus = true; save.shardChests += 2; coins += WEEK_BONUS; save.special.push({ kind: 'challenge', rar: WEEK_CHEST, title: 'Неделя' }); weekLine += `<li class="done"><span>📅 Все задания недели</span><span class="rw">сундук «${RARITY[WEEK_CHEST].name}» и 2 сундука осколков</span></li>`; cExtra.push(['Все задания недели', WEEK_BONUS]); coinsAdd(WEEK_BONUS, 'week'); const tk = archTokAdd(ARCH_TOK_WEEK); if (tk) weekLine += `<li class="done"><span>🎟 Жетон архива за задания недели</span><span class="rw">+${tk}</span></li>`; weekLine += `<li class="done"><span>📅 Все задания недели выполнены!</span><span class="rw">+${WEEK_BONUS} ◆</span></li>`; } }
     const skillLine = checkSkill(stats).map(k => k.all ? '<li class="done skill"><span>🎯 Все мастерские достижения! Рамка «Мастер» и скин «Виртуоз»</span><span class="rw">в гардеробе</span></li>'
       : k.ms ? `<li class="done skill"><span>🎯 ${decorById(k.ms).skillN} мастерских достижений</span><span class="rw">титул «${decorById(k.ms).name}»</span></li>`
-      : `<li class="done skill"><span>🎯 Мастерское достижение «${k.name}»</span><span class="rw">+${k.coins} ◆</span></li>`).join('');
+      : `<li class="done skill"><span>🎯 Мастерское достижение «${k.name}»</span><span class="rw">+${fmtN(k.coins)} ◆</span></li>`).join('');
     // legendary achievements
     { const G = save.legend; const add = (k, v) => G[k] = (G[k] || 0) + v;
       add('kills', stats.kills); add('coins', coins); add('bosses', stats.bosses); add('stars', stats.starKills || 0); add('wins', stats.win ? 1 : 0);
@@ -594,7 +594,7 @@
     let masteryLine = '';
     for (let k = masteryLv(mBefore); k < masteryLv(save.mastery[mode]); k++) {
       const L = MASTERY_LV[k]; let what = '';
-      if (L.coins) { coinsAdd(L.coins, 'legend'); what = `+${L.coins} ◆`; }
+      if (L.coins) { coinsAdd(L.coins, 'legend'); what = `+${fmtN(L.coins)} ◆`; }
       masteryLine += `<li class="done"><span>Мастерство «${MODES[mode].name}»: ${L.name}</span><span class="rw">${what}</span></li>`;
     }
     if (!save.decor.includes('fr_modes') && SOLO_MODE_IDS.every(id => masteryLv(save.mastery[id] || 0) >= MASTERY_LV.length)) {
@@ -665,7 +665,7 @@
       `<li class="cb-sum"><span>Итого за игру</span><span class="rw">${cBase}</span></li>` +
       cMul.map(([k, m]) => `<li><span>${k}</span><span class="rw">×${m.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}</span></li>`).join('') +
       cExtra.map(([k, v]) => `<li><span>${k}</span><span class="rw">+${v}</span></li>`).join('') +
-      `<li class="cb-sum"><span>Всего</span><span class="rw">${coins} ◆</span></li>`;
+      `<li class="cb-sum"><span>Всего</span><span class="rw">${fmtN(coins)} ◆</span></li>`;
     $('coinBreak').hidden = true;
     const upMain = stats.ranked && !stats.chaos && lgAfter > lgBefore, upChaos = chaosR && chaosOf(save.chaos.pts) > chaosOf(save.chaos.pts - chaosR.net);
     const upHTML = upMain ? (L2 => `<div class="rk-up" style="--rc:${L2.color}">${rankEmblem(lgAfter, 84)}<div class="rk-up-t"><small>Новая лига</small><b>${L2.name}</b><small>+ сундук лиги</small></div></div>`)(lgView(lgAfter, holidayOf(save.season.id)))
@@ -685,7 +685,7 @@
       (gotChest ? '<div class="rw-tile new"><span class="rw-ico">🎁</span><span class="rw-txt"><b>Выпал сундук</b><small>открой в меню «Награды»</small></span><span class="rw-tag">новое</span></div>' : '') +
       (/class="hint"/.test(lgHtml) ? `<p class="rw-note">${lgHtml.replace(/<\/?span[^>]*>/g, '')}</p>` : `<div class="rw-tile"><span class="rw-ico">🏆</span><span class="rw-txt">${lgHtml}</span></div>`);
     resCountUp();
-    $('resQuests').innerHTML = questRows + achAll.map(a => `<li class="done"><span>🏆 ${a.name}</span><span class="rw">+${a.coins} ◆</span></li>`).join('') +
+    $('resQuests').innerHTML = questRows + achAll.map(a => `<li class="done"><span>🏆 ${a.name}</span><span class="rw">+${fmtN(a.coins)} ◆</span></li>`).join('') +
       chNow.map(ch => `<li class="done"><span>★ Испытание «${ch.name}»</span><span class="rw">${ch.reward ? rewardName(ch.reward) + ' + ' : ''}сундук «${RARITY[CH_TIER[ch.id] || 'rare'].name}»</span></li>`).join('') +
       weekLine + shardGoalLine + skillLine + legendLine + raidLine + masteryLine + (gotChest ? '<li class="done"><span>Выпал сундук</span><span class="rw">открой в меню «Сундуки»</span></li>' : '') +
       (lgAfter > lgBefore ? `<li class="done"><span>Новая лига: ${lgView(lgAfter, holidayOf(save.season.id)).name} + сундук лиги</span><span class="rw">сезон ${save.season.id}</span></li>` : '');
@@ -726,7 +726,7 @@
         rebuildCells();
         const [x, z] = safeSpot(14);
         addCell(player, x, z, Math.max(START_MASS, lastMass * 0.4), freeVis.pop());
-        toast(`Второй шанс! Тебя съел ${eater.name}`);
+        toastBig(`Второй шанс! Тебя съел ${eater.name}`);
         return;
       }
       if (mode === 'royale') { stats.finalRank = bots.filter(b => b.cells.length).length + 1; stats.endTitle = `Место ${stats.finalRank} из 13`; }

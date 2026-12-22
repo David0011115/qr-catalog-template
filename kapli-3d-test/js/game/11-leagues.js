@@ -366,7 +366,7 @@
       const l = lgView(i, hk), rewards = seasonRewards(sd, i), decor = seasonDecor(sd, i);
       const addPreview = (item) => { const n = leaguePreviewItems.push(item) - 1; return n; };
       const chips = [
-        `<button type="button" class="lg-reward-chip" data-league-preview="${addPreview({kind:'coins',name:`${l.coins} ◆`,description:'Монеты за достижение этой лиги по итогам сезона.'})}">◆ ${l.coins}</button>`,
+        `<button type="button" class="lg-reward-chip" data-league-preview="${addPreview({kind:'coins',name:`${fmtN(l.coins)} ◆`,description:'Монеты за достижение этой лиги по итогам сезона.'})}">◆ ${l.coins}</button>`,
         `<button type="button" class="lg-reward-chip" data-league-preview="${addPreview({kind:'badge',name:'Значок сезона',description:`Значок с эмблемой лиги «${l.name}» и номером сезона.`,league:i})}">Значок</button>`,
         ...rewards.map(r => `<button type="button" class="lg-reward-chip" data-league-preview="${addPreview({...r,description:r.kind==='skin'?'Сезонный облик капли.':r.kind==='fx'?'Эффект оформления капли.':r.kind==='pet'?'Питомец, который сопровождает игрока.':'Награда сезона.'})}">${r.kind==='skin'?'Скин':r.kind==='fx'?'Эффект':r.kind==='pet'?'Питомец':r.name}</button>`),
         ...decor.map(id => `<button type="button" class="lg-reward-chip" data-league-preview="${addPreview({id,kind:id.startsWith('fr_')?'frame':'title',name:id.startsWith('fr_')?'Рамка сезона':'Титул сезона',description:'Дополнительная награда за высокий ранг в сезоне.'})}">${id.startsWith('fr_')?'Рамка':'Титул'}</button>`)

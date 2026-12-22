@@ -130,7 +130,7 @@
           </div>` : ''}
         ${health === 'down' ? `<div class="srv-down" role="status"><b>Сервер игры сейчас не отвечает</b>
           <span>Можно сыграть напрямую между телефонами — такой матч не попадёт в рейтинг. Или попробуй позже.</span>
-          <button id="serverDirect" type="button" class="btn ghost">👥 Играть напрямую · без рейтинга</button>
+          <button id="serverDirect" type="button" class="btn ghost"><ui-i n="friends"></ui-i> Играть напрямую · без рейтинга</button>
           <button id="serverRetry" type="button" class="link-btn">Проверить сервер ещё раз</button></div>`
           : health === 'unknown' ? '<p class="hint srv-check">Проверяю сервер игры…</p>' : ''}
         <button id="serverCreate" type="button" class="btn">Создать комнату</button>

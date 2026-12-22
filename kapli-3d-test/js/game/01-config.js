@@ -258,6 +258,9 @@
   const tok = k => css.getPropertyValue(k).trim();
   const C = k => new THREE.Color(tok(k));
   const $ = id => document.getElementById(id);
+  // 1010689 -> 1 010 689 (the separator of the chosen language); no Intl call, the HUD uses it every frame
+  const NSEP = (1234567).toLocaleString(KAPLI_LOC).replace(/\d/g, '')[0] || '\u00a0';
+  const fmtN = v => { const s = String(Math.round(v) || 0); return s.length < 4 ? s : s.replace(/\B(?=(\d{3})+$)/g, NSEP); };
   const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // ================= content =================

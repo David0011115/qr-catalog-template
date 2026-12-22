@@ -210,7 +210,7 @@
       goldRunner.position.set(g.x, 4 + Math.sin(stats.time * 6) * .6, g.z);
       if (m && player.cells.some(c => hyp(c.x - g.x, c.z - g.z) < cellR(c) + g.r)) {
         const coins = 60; stats.modeXCoins = (stats.modeXCoins || 0) + coins; ev.gold = null; goldRunner.visible = false;
-        emit(g.x, 4, g.z, '#ffd23f', 30, 12, .8); wave(g.x, g.z, '#ffd23f', 2, 30, .6); Sound.play('level'); toast(`Золотая капля поймана! +${coins} ◆`);
+        emit(g.x, 4, g.z, '#ffd23f', 30, 12, .8); wave(g.x, g.z, '#ffd23f', 2, 30, .6); Sound.play('level'); toast(`Золотая капля поймана! +${fmtN(coins)} ◆`);
       }
     }
     if (evOn('quake')) {
@@ -417,7 +417,7 @@
     o.life = b.life * (surv ? 1.5 : 1); o.think = 0; o.target = null; o.dashT = 0; o.dashCd = 3; o.hcDashWarn = 0; o.hcDashTarget = null; o.hcRole = 'pursue'; o.spawnT = 4;
     lastBoss = o.bossType;
     rebuildCells();
-    if (!want) toast(surv ? `Волна ${stats.wave}: ${b.name}` : `Босс ${b.name}: ${b.about}`); Sound.play('boss');
+    if (!want) toastBig(surv ? `Волна ${stats.wave}: ${b.name}` : `Босс ${b.name}: ${b.about}`); Sound.play('boss');
     return o;
   }
   // 2.7 «Выживание»: every 3rd wave is a «связка» — two bosses that help each other come together;
@@ -426,7 +426,7 @@
     const a = spawnBoss(cb.a); if (!a) return spawnBoss();
     const b = spawnBoss(cb.b, a.cells[0]);
     if (b) { a.mate = b; b.mate = a; }
-    toast(`Волна ${stats.wave} — связка «${cb.name}»: ${BOSS_TYPES[cb.a].name} + ${BOSS_TYPES[cb.b].name}. ${cb.how}`);
+    toastBig(`Волна ${stats.wave} — связка «${cb.name}»: ${BOSS_TYPES[cb.a].name} + ${BOSS_TYPES[cb.b].name}. ${cb.how}`);
     stats.combos = (stats.combos || 0) + 1;
     return a;
   }

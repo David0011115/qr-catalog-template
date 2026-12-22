@@ -50,7 +50,7 @@
       init: t => { t.e0 = stats.ejects; }, prog: t => stats.ejects - t.e0 },
     { title: 'Опасность!', text: t => `Красноватая на мини-карте капля больше тебя и охотится. Не дай себя съесть: убегай и используй рывок. Продержись ${Math.max(0, Math.ceil(15 - (t.surv || 0)))} с.`,
       init: t => { t.surv = 0; t.lives0 = lives; const m = Math.max(40, total(player) * 2.5); tutBot(3, m, 30, false); }, prog: t => (t.surv || 0) / 15,
-      tick: (t, dt) => { t.surv += dt; if (lives < t.lives0) { t.lives0 = lives; t.surv = 0; toast('Тебя съели! Крупных капель нужно избегать. Ещё раз'); } } },
+      tick: (t, dt) => { t.surv += dt; if (lives < t.lives0) { t.lives0 = lives; t.surv = 0; toastBig('Тебя съели! Крупных капель нужно избегать. Ещё раз'); } } },
   ];
   function tutShow() {
     const st = TUT_STEPS[tut.i];

@@ -392,21 +392,47 @@
       step('arena', 'ok', result === 'choice' ? 'Нужно выбрать сохранение' : 'Готово');
       return result;
     }
+    // Three drops run along the raven's ring, fly off it and land exactly on the drops over the game's name. Transform and opacity only: smooth while the game loads.
+    function flyDrops() {
+      const em = $('spEm').getBoundingClientRect(), cx = em.left + em.width * .5, cy = em.top + em.height * .452, R = em.width * .436, H = R * 1.36;
+      const ends = [...$('spTitle').querySelectorAll('.sp-drops i')].map(i => { const r = i.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const on = deg => { const a = deg * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
+      return [-150, -30, 90].map((from, n) => {
+        const f = [], add = (x, y, o, s) => f.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s})`, opacity: o });
+        for (let i = 0; i <= 10; i++) { const t = i / 10, [x, y] = on(from + 100 * t * t); add(x, y, Math.min(1, t * 4), .4 + .6 * Math.min(1, t * 2.5)); }
+        const a = (from + 100) * Math.PI / 180, A = on(from + 100), B = [A[0] - Math.sin(a) * H, A[1] + Math.cos(a) * H], D = ends[n], C = [D[0], D[1] - 40];
+        for (let i = 1; i <= 10; i++) { const t = i / 10, e = t * (2 - t), q = 1 - e, p = k => q * q * q * A[k] + 3 * q * q * e * B[k] + 3 * q * e * e * C[k] + e * e * e * D[k]; add(p(0), p(1), 1, 1); }
+        const el = document.createElement('i'); el.className = 'sp-fly d' + (n + 1); $('splash').append(el);
+        el.animate(f, { duration: 1750, fill: 'both' }); return el;
+      });
+    }
     async function boot() {
       let fast = false; try { fast = sessionStorage.getItem('kapliFast') === '1'; sessionStorage.removeItem('kapliFast'); } catch (e) {}
       const sp = $('splash'), logo = $('spLogo'), title = $('spTitle');
       let skip = false, wake = null; const nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); });
       $('spSkip').addEventListener('click', () => { skip = true; if (wake) wake(); });
       const prep = prepare();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let flying = null;
       if (!fast) {
-        setTimeout(() => { $('spSkip').hidden = false; }, 900);
-        requestAnimationFrame(() => logo.classList.add('on'));
-        await nap(2600); logo.classList.add('off'); if (!skip) await nap(700);
+        setTimeout(() => { $('spSkip').hidden = !logo.isConnected || logo.hidden || logo.classList.contains('off'); }, 900);
+        await Promise.race([Promise.all([...logo.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), sleep(1500)]);   // the parts of the logo appear together
+        if (!skip) {
+          title.classList.toggle('fly', !calm); logo.classList.add('on');
+          await nap(1850);
+          if (!skip && !calm) flying = flyDrops();
+          if (!skip) await nap(900);
+        }
+        logo.classList.add('off');
       }
-      logo.hidden = true; $('spSkip').hidden = true; title.classList.add('on'); title.setAttribute('aria-hidden', 'false');
+      $('spSkip').hidden = true;
+      const settle = () => { title.classList.remove('fly'); logo.hidden = true; if (flying) flying.forEach(e => e.remove()); flying = null; };
+      if (skip || !flying) settle();
+      title.classList.add('on'); title.setAttribute('aria-hidden', 'false');
+      const landed = flying ? sleep(860).then(settle) : null;
       const r = await Promise.race([prep, sleep(30000).then(() => 'slow')]);
       if (r === 'reload') return;   // the page reloads with the cloud save
-      await sleep(fast ? 150 : 600);
+      if (landed) { await landed; await sleep(500); } else await sleep(fast ? 150 : 600);
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
       if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy');

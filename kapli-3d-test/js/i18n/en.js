@@ -5213,6 +5213,7 @@
   "апелляция отклонена.": "appeal rejected.",
   "Комментарий администрации: {1}": "Administration's comment: {1}",
   "Игрок без профиля": "Player without a profile",
+  "© 2026 HUGIN Studio. Все права защищены": "© 2026 HUGIN Studio. All rights reserved",
   // ---- pages: appeal, rules, privacy ----
   "Капли 3D — апелляция": "Капли 3D — appeal",
   "КАПЛИ": "КАПЛИ",

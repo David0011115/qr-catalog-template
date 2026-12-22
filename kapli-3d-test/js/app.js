@@ -25,7 +25,7 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {}));
 }
 // version line at the bottom of Settings, so you can see which build is running
-{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: APP_LABEL }); card.appendChild(p); } }
+{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: APP_LABEL }); card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = T('© 2026 HUGIN Studio. Все права защищены'); card.appendChild(c); } }
 (function () {
   const btn = document.getElementById('installBtn'), hint = document.getElementById('iosHint');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

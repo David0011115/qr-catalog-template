@@ -146,7 +146,7 @@
     }
     ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${fmtN(save.coins)} ◆`);
     $('coins').textContent = fmtN(save.coins);
-    $('best').textContent = fmtBest(save.mode, save.bests[save.mode] || 0);
+    { const m = running ? mode : save.mode; $('best').textContent = fmtBest(m, save.bests[m] || 0); }   // in the league — the record of the mode being played
     { const id = save.mode, a = modeArt(id), ms = modeMastery(id), mb = $('modeBtn');
       mb.classList.add('mt'); mb.style.setProperty('--mc', a.c); mb.style.setProperty('--mc2', a.c2);
       mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · локально' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +

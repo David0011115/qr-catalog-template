@@ -27,12 +27,14 @@
     else { emit(x, 2, z, lk.c, 30, 4, .5); emit(x, 2, z, lk.c, 30, 13, .8); }
     Sound.play(lk.sfx);
   }
+  // an effect made for one cast leaves the scene together with its shape and material (shared shapes are kept)
+  function fxDrop(m) { scene.remove(m); m.traverse(o => { if (o.geometry && !o.isSprite && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   function abReset() {
-    owners.forEach(o => { if (o.blinkMark) { scene.remove(o.blinkMark.mesh); o.blinkMark = null; } o.freezeT = 0; o.slowT = 0; o.ccImm = 0; o.auraT = 0; o.auraImm = 0; o.auraOn = false; o.abCd = o.isPlayer || o.kind === 'bot' || o.kind === 'rival' ? {} : null; o.abT = {}; o.rs = 1; o.phase2 = 0; });
-    xfx.forEach(f => { if (f.mesh) scene.remove(f.mesh); }); xfx = [];
-    crfx.forEach(f => scene.remove(f.mesh)); crfx = []; crHist = [];
-    botDecoys.forEach(d => scene.remove(d.mesh)); botDecoys = [];
-    if (decoy) { scene.remove(decoy.mesh); decoy = null; }
+    owners.forEach(o => { if (o.blinkMark) { fxDrop(o.blinkMark.mesh); o.blinkMark = null; } o.freezeT = 0; o.slowT = 0; o.ccImm = 0; o.auraT = 0; o.auraImm = 0; o.auraOn = false; o.abCd = o.isPlayer || o.kind === 'bot' || o.kind === 'rival' ? {} : null; o.abT = {}; o.rs = 1; o.phase2 = 0; });
+    xfx.forEach(f => { if (f.mesh) fxDrop(f.mesh); }); xfx = [];
+    crfx.forEach(f => fxDrop(f.mesh)); crfx = []; crHist = [];
+    botDecoys.forEach(d => fxDrop(d.mesh)); botDecoys = [];
+    if (decoy) { fxDrop(decoy.mesh); decoy = null; }
   }
   function renderSlots() {
     runBuild.forEach((id, i) => {
@@ -61,7 +63,7 @@
   // a clone grabbed by a bigger foe crumbles into food and slows the one who grabbed it (the blink shadow just vanishes)
   function decoyCaught(d) {
     for (const x of foesOf(d.src)) for (const c of x.cells) if (cellR(c) > d.r * .9 && hyp(c.x - d.x, c.z - d.z) < cellR(c)) {
-      scene.remove(d.mesh); d.gone = true; emit(d.x, d.r, d.z, '#ffffff', 26, 9, .5);
+      fxDrop(d.mesh); d.gone = true; emit(d.x, d.r, d.z, '#ffffff', 26, 9, .5);
       if (!d.still) { burstFood(d.x, d.z, d.r + 4, 18); if (x.kind !== 'boss') ccSlow(x, 2); }
       owners.forEach(o => { if (o.target === d) o.target = null; }); return true; }
     return false;
@@ -80,14 +82,14 @@
     else if (id === 'blink' && me) {   // 2.7 «Метка»: the first press marks the spot, the second (within 10 s) jumps there
       const m = mainOf(o);
       if (!o.blinkMark) { o.blinkMark = { x: m.x, z: m.z, t: a.dur, mesh: markMesh(m.x, m.z, cellR(m), a.color) }; o.abCd[id] = .4; abFlash(id, m.x, m.z, a.color, 'bonus'); buzz(15); toast('⌖ Метка поставлена — нажми ещё раз, чтобы вернуться к ней'); return true; }
-      const mk = o.blinkMark; o.blinkMark = null; scene.remove(mk.mesh);
-      const sh = makeDecoy(o, a, 1); sh.still = true; sh.mesh.material.opacity = .35; if (decoy) scene.remove(decoy.mesh); decoy = sh;
+      const mk = o.blinkMark; o.blinkMark = null; fxDrop(mk.mesh);
+      const sh = makeDecoy(o, a, 1); sh.still = true; sh.mesh.material.opacity = .35; if (decoy) fxDrop(decoy.mesh); decoy = sh;
       owners.forEach(x => { if (x.target && x.target.owner === o) x.target = sh; });
       const dx = mk.x - m.x, dz = mk.z - m.z; for (const c of o.cells) { emit(c.x, cellR(c), c.z, a.color, 18, 10, .5); c.x += dx; c.z += dz; c.vx = c.vz = 0; clampArena(c); emit(c.x, cellR(c), c.z, a.color, 18, 10, .5); }
       wave(mk.x, mk.z, a.color, 2, cellR(m) + 10, .6);
     }
     else if (id === 'blink') { const sh = makeDecoy(o, a, 1); sh.still = true; sh.mesh.material.opacity = .35;
-      if (me) { if (decoy) scene.remove(decoy.mesh); decoy = sh; } else botDecoys.push(sh);
+      if (me) { if (decoy) fxDrop(decoy.mesh); decoy = sh; } else botDecoys.push(sh);
       owners.forEach(x => { if (x.target && x.target.owner === o) x.target = sh; }); blinkBy(o, a.dist * pw, a.color); }
     else if (id === 'slow') {
       const rad = a.radius * pw;
@@ -120,8 +122,8 @@
       emit(px, 2, pz, a.color, 70, rad, .7);
     } else if (id === 'shrink' || id === 'cloak') { o.abT[id] = a.dur * pw; if (id === 'cloak') { o.cloakBonus = true; owners.forEach(x => { if (x.target && x.target.owner === o) x.target = null; }); } }
     else if (id === 'decoy') {
-      if (me) { if (decoy) scene.remove(decoy.mesh); decoy = makeDecoy(o, a, a.dur * pw); }
-      else { botDecoys.filter(d => d.src === o).forEach(d => { scene.remove(d.mesh); d.gone = true; }); botDecoys = botDecoys.filter(d => !d.gone); botDecoys.push(makeDecoy(o, a, a.dur)); }
+      if (me) { if (decoy) fxDrop(decoy.mesh); decoy = makeDecoy(o, a, a.dur * pw); }
+      else { botDecoys.filter(d => d.src === o).forEach(d => { fxDrop(d.mesh); d.gone = true; }); botDecoys = botDecoys.filter(d => !d.gone); botDecoys.push(makeDecoy(o, a, a.dur)); }
     } else if (a.cr) { if (!castCr(id, a, px, pz, o)) return false; }
     else if (a.xa) { if (!castXa(id, a, px, pz, o)) return false; if (id === 'x_phase') { if (me) abUsed(id); return true; } }
     else if (id === 'trap') {
@@ -144,7 +146,7 @@
     if (id === 'cr_gearwall') {
       const rr = cellR(main), gr = Math.max(2.4, rr * .5), dist = rr + gr + 2, cx = px + main.hx * dist, cz = pz + main.hz * dist, nx = -main.hz, nz = main.hx;
       const gm = new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: '#b06a1a', emissiveIntensity: .8, metalness: .6, roughness: .3 }), grp = new THREE.Group(), segs = [];
-      [-1.9, 0, 1.9].forEach((k, i) => { const x = cx + nx * gr * k, z = cz + nz * gr * k; segs.push({ x, z }); const ge = new THREE.Mesh(gearGeo(gr, 12, .6), gm); ge.position.set(x, gr * .8, z); ge.rotation.order = 'YXZ'; ge.rotation.y = Math.atan2(main.hx, main.hz); ge.rotation.x = -1.05; ge.userData.dir = i % 2 ? -1 : 1; ge.add(glowSprite(a.color, gr * 2.4, .35)); grp.add(ge); emit(x, gr, z, a.color, 16, 6, .5); });
+      [-1.9, 0, 1.9].forEach((k, i) => { const x = cx + nx * gr * k, z = cz + nz * gr * k; segs.push({ x, z }); const ge = new THREE.Mesh(gearGeo(1, 12, .25), gm); ge.scale.set(gr, gr, 2.4); ge.position.set(x, gr * .8, z); ge.rotation.order = 'YXZ'; ge.rotation.y = Math.atan2(main.hx, main.hz); ge.rotation.x = -1.05; ge.userData.dir = i % 2 ? -1 : 1; ge.add(glowSprite(a.color, 2.4, .35)); grp.add(ge); emit(x, gr, z, a.color, 16, 6, .5); });
       scene.add(grp); crfx.push({ id, t: a.dur, segs, gr, o, mesh: grp, hit: new Set() }); return true;
     }
     // the cells an ability moves: after the split into two halves only the half of `c` (the bigger one), else every part
@@ -185,7 +187,7 @@
       }
       if (f.t < .4) f.mesh.scale.setScalar(Math.max(.01, f.t / .4));
     }
-    if (crfx.length) crfx = crfx.filter(f => { if (f.t > 0) return true; scene.remove(f.mesh); return false; });
+    if (crfx.length) crfx = crfx.filter(f => { if (f.t > 0) return true; fxDrop(f.mesh); return false; });
   }
   let xfx = [];   // timed world effects: hole, meteor, anchor, twin (each remembers its caster)
   // the mark on the floor for «Метка»
@@ -196,7 +198,7 @@
   function markTick(o, dt) {
     const mk = o.blinkMark; if (!mk) return;
     mk.t -= dt; mk.mesh.material.opacity = .45 + .4 * Math.abs(Math.sin(mk.t * 4));
-    if (mk.t <= 0 || !o.cells.length) { scene.remove(mk.mesh); o.blinkMark = null; if (o.abCd) o.abCd.blink = Math.max(o.abCd.blink || 0, 8); }
+    if (mk.t <= 0 || !o.cells.length) { fxDrop(mk.mesh); o.blinkMark = null; if (o.abCd) o.abCd.blink = Math.max(o.abCd.blink || 0, 8); }
   }
   function blinkBy(o, d, color) {
     const main = mainOf(o);
@@ -321,7 +323,7 @@
         emit(f.x, 1, f.z, f.a.color, 80, f.a.radius, .9); if (nearView(f.x, f.z)) Sound.play('spike');
       }
       if (f.id === 'x_twin') { if (!f.ca.gone && !f.cb.gone && f.ca.owner === f.o && f.cb.owner === f.o) { f.ca.mass += f.cb.mass; emit(f.cb.x, cellR(f.cb), f.cb.z, f.a.color, 20, 8, .5); removeCell(f.cb); f.ca.mergeT = 0; rebuildCells(); } }
-      if (f.mesh) scene.remove(f.mesh);
+      if (f.mesh) fxDrop(f.mesh);
       xfx.splice(xfx.indexOf(f), 1);
     }
     if (foodMoved) foodMesh.instanceMatrix.needsUpdate = true;
@@ -418,7 +420,7 @@
     }
     for (const d of botDecoys) {
       d.ttl -= dt;
-      if (d.ttl <= 0 || !d.src.cells.length) { scene.remove(d.mesh); d.gone = true; continue; }
+      if (d.ttl <= 0 || !d.src.cells.length) { fxDrop(d.mesh); d.gone = true; continue; }
       if (decoyCaught(d)) continue;
       const sp = d.still ? 0 : BASE_SPEED * ABIL_CFG.decoySpeed; d.x += d.hx * sp * dt; d.z += d.hz * sp * dt;
       const dc = hyp(d.x, d.z), rr = R - d.r; if (dc > rr) { d.x *= rr / dc; d.z *= rr / dc; d.hx = -d.hx; d.hz = -d.hz; }
@@ -427,7 +429,7 @@
     if (botDecoys.some(d => d.gone)) { botDecoys = botDecoys.filter(d => !d.gone); owners.forEach(o => { if (o.target && o.target.owner && o.target.owner.decoy && o.target.gone) o.target = null; }); }
     if (decoy) {
       decoy.ttl -= dt;
-      if (decoy.ttl <= 0) { scene.remove(decoy.mesh); emit(decoy.x, decoy.r, decoy.z, '#ffffff', 20, 8, .5); decoy.gone = true; decoy = null; owners.forEach(o => { if (o.target && o.target.owner && o.target.owner.decoy) o.target = null; }); }
+      if (decoy.ttl <= 0) { fxDrop(decoy.mesh); emit(decoy.x, decoy.r, decoy.z, '#ffffff', 20, 8, .5); decoy.gone = true; decoy = null; owners.forEach(o => { if (o.target && o.target.owner && o.target.owner.decoy) o.target = null; }); }
       else if (decoyCaught(decoy)) decoy = null;
       else {
         const sp = decoy.still ? 0 : BASE_SPEED * ABIL_CFG.decoySpeed;
@@ -561,7 +563,7 @@
     let score = best;
     if (mode === 'survival') score = Math.floor(stats.time);
     if (mode === 'crown') score = Math.floor(player.crownT);
-    if (mode === 'raid') score = stats.raidDmg || 0;
+    if (mode === 'raid') score = Math.round(stats.raidDmg || 0);
     if (LOWER_BETTER[mode]) score = stats.win ? Math.max(1, Math.floor(stats.time)) : 0;
     if (mode === 'team') score = prev + (stats.win ? 1 : 0);
     const record = isDuoMode(mode) ? false : mode === 'team' ? stats.win : LOWER_BETTER[mode] ? score > 0 && (!prev || score < prev) : score > prev;
@@ -603,9 +605,10 @@
       masteryLine += `<li><span>Мастерство «${MODES[mode].name}» +${mGain}</span><span class="rw">${nx ? `${save.mastery[mode]}/${nx.pts} до «${nx.name}»` : 'максимум'}</span></li>`; }
     const chNow = checkChallenges();
     const chestChance = roundChestChance(stats.time / 60, stats.maxMass, stats.win, stats.ranked);
-    const gotChest = save.pity >= CHEST_RULE[stats.ranked ? 'ranked' : 'normal'].pity - 1 || Math.random() < chestChance;
+    const fullRound = stats.time >= ROUND_MIN;   // start → exit must not bring the guaranteed chest closer
+    const gotChest = (fullRound && save.pity >= CHEST_RULE[stats.ranked ? 'ranked' : 'normal'].pity - 1) || Math.random() < chestChance;
     // 2.3: every 2nd round chest also brings a shard chest (on top, the round chest itself is never replaced)
-    if (gotChest) { save.chests++; save.chestSeq = (save.chestSeq || 0) + 1; if (save.chestSeq % 2 === 0) save.shardChests++; save.pity = 0; } else save.pity++;
+    if (gotChest) { save.chests++; save.chestSeq = (save.chestSeq || 0) + 1; if (save.chestSeq % 2 === 0) save.shardChests++; save.pity = 0; } else if (fullRound) save.pity++;
     logRoundChest(stats.ranked, stats.time, gotChest); actLog(stats.time, stats.maxMass);
     let pts = !seasonStarted ? 0 : Math.round(Math.sqrt(stats.maxMass) * .8 + stats.kills * 3 + stats.bosses * 10 + stats.minions + (stats.win ? 40 : 0) + (stats.finalRank && stats.finalRank <= 3 ? (4 - stats.finalRank) * 10 : 0));
     if (mode === 'hardcore') pts = Math.round(pts * 1.5);
@@ -657,7 +660,7 @@
     if (stats.ejects) cellsHtml.push(['Выбросов', stats.ejects]);
     if (placeBonus) cellsHtml.push(['Бонус режима', `+${placeBonus} ◆`]);
     if (mode === 'crown') cellsHtml.push(['С короной', fmtTime(player.crownT)]);
-    if (mode === 'raid') cellsHtml.push(['Урон боссу', stats.raidDmg || 0], ['Здоровье близнецов', `${Math.ceil(stats.raidLeft / (stats.raidHp || 1) * 100)}%`], ['Ступени недели', `${raidState().cleared.length} из 5`]);
+    if (mode === 'raid') cellsHtml.push(['Урон боссу', Math.round(stats.raidDmg || 0)], ['Здоровье близнецов', `${Math.ceil(stats.raidLeft / (stats.raidHp || 1) * 100)}%`], ['Ступени недели', `${raidState().cleared.length} из 5`]);
     if (mode === 'hardcore') cellsHtml.push(['Хардкор', 'монеты ×1,6']);
     $('resGrid').innerHTML = cellsHtml.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
     // tap the coins to see what they were made of
@@ -675,7 +678,7 @@
     const lvI = levelInfo(save.xp), lvPct = lvI.max ? 100 : lvI.into / lvI.need * 100;
     const duoHero = isDuoMode(mode) && stats.duoHero;   // a match for two shows its own main number (share of the field, waves…)
     const heroVal = duoHero ? duoHero.v : mode === 'raid' ? Math.round(stats.raidDmg || 0) : best, heroLbl = duoHero ? duoHero.l : mode === 'raid' ? 'урон боссу' : 'пик массы';
-    const place = isDuoMode(mode) ? 0 : stats.finalRank || (stats.bestRank > 50 ? 0 : stats.bestRank);
+    const place = isDuoMode(mode) || stats.crownShort ? 0 : stats.finalRank || (stats.bestRank > 50 ? 0 : stats.bestRank);
     $('againBtn').textContent = isDuoMode(mode) ? 'Ещё матч' : 'Ещё раунд';
     $('resHero').innerHTML = (record && mode !== 'team' ? '<span class="rh-rec">новый рекорд</span>' : '') + `<small>${heroLbl}</small><b class="rh-num" data-to="${heroVal}">0</b>` +
       `<div class="rh-chips">${place ? `<span>🏆 ${place}-е место</span>` : ''}<span>⏱ ${fmtTime(stats.time)}</span>${stats.kills ? `<span>🍴 ${stats.kills}</span>` : ''}</div>`;
@@ -684,6 +687,7 @@
       `<div class="rw-tile"><span class="rw-ico" style="color:var(--food)">✦</span><span class="rw-txt"><b style="color:var(--food)">+${xp} опыта</b><small>${lvAfter > lvBefore ? `новый уровень: ${lvAfter}!` : lvI.max ? 'максимальный уровень' : `уровень ${lvI.level} → ${lvI.level + 1} · осталось ${lvI.need - lvI.into}`}</small><i class="rw-bar"><i style="width:${lvPct.toFixed(0)}%"></i></i></span></div>` +
       (gotChest ? '<div class="rw-tile new"><span class="rw-ico">🎁</span><span class="rw-txt"><b>Выпал сундук</b><small>открой в меню «Награды»</small></span><span class="rw-tag">новое</span></div>' : '') +
       (/class="hint"/.test(lgHtml) ? `<p class="rw-note">${lgHtml.replace(/<\/?span[^>]*>/g, '')}</p>` : `<div class="rw-tile"><span class="rw-ico">🏆</span><span class="rw-txt">${lgHtml}</span></div>`);
+    if (stats.crownShort) $('rewards').innerHTML += '<p class="rw-note">Раунд короче минуты: место и победа не засчитаны</p>';
     resCountUp();
     $('resQuests').innerHTML = questRows + achAll.map(a => `<li class="done"><span>🏆 ${a.name}</span><span class="rw">+${fmtN(a.coins)} ◆</span></li>`).join('') +
       chNow.map(ch => `<li class="done"><span>★ Испытание «${ch.name}»</span><span class="rw">${ch.reward ? rewardName(ch.reward) + ' + ' : ''}сундук «${RARITY[CH_TIER[ch.id] || 'rare'].name}»</span></li>`).join('') +
@@ -732,6 +736,7 @@
       if (mode === 'royale') { stats.finalRank = bots.filter(b => b.cells.length).length + 1; stats.endTitle = `Место ${stats.finalRank} из 13`; }
       if (mode === 'crown') {
         const r = [player, ...bots].sort((a, b) => b.crownT - a.crownT).indexOf(player) + 1;
+        if (stats.time < ROUND_MIN) { stats.crownShort = true; finishRound(`Корона: ${fmtTime(player.crownT)}`, 0, false); return; }
         stats.finalRank = r;
         finishRound(`Корона: ${r} место (${fmtTime(player.crownT)})`, PLACE_BONUS[r - 1] || 0, r === 1);
         return;

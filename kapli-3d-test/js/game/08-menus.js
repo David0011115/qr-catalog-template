@@ -15,6 +15,17 @@
   $('myAbilBtn').addEventListener('click', () => openView('abilities'));
   $('backBtn').addEventListener('click', closeShop);
   $('startBtn').addEventListener('click', () => { pendingRanked = false; if (isDuoMode(save.mode)) { openDuoLobby(save.mode); return; } startRound(); });
+  // «Ещё раунд» repeats the kind of round that has just ended: the league, Chaos League or the chosen mode; modes for two go back to the room
+  function playAgain() {
+    if (isDuoMode(mode)) { openDuoLobby(mode); return; }
+    pendingRanked = !!(stats && stats.ranked); pendingChaos = pendingRanked && !!stats.chaos;
+    startRound();
+  }
+  // Enter / Space outside a round: the main button of the open card
+  function keyStart() {
+    if (document.querySelector('.modal:not([hidden]), #raidTiers:not([hidden])')) return;
+    if (!$('resultCard').hidden) playAgain(); else if (!$('menuCard').hidden) $('startBtn').click();
+  }
   // ================= tutorial for new players =================
   const TUT_COINS = 500;
   const MODE_SHORT = {

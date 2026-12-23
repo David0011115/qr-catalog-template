@@ -763,7 +763,7 @@
       return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${q.text}<span class="g-bar"><i style="width:${(v / q.goal * 100).toFixed(0)}%;background:${ok ? '#3dffa2' : 'var(--food)'}"></i></span></span>` +
         `<span class="g-rw"><b>${ok ? 'готово' : `${v.toLocaleString(KAPLI_LOC)} / ${q.goal.toLocaleString(KAPLI_LOC)}`}</b><small>+${qCoins(q)} ◆</small></span></li>`; }).join('');
     const picked = ModeX.pickedHtml(), pickTitle = mode === 'hardcore' ? 'Улучшения этого раунда' : 'Замены способностей';
-    const pickedSec = picked ? `<h3>${pickTitle}</h3><ul class="ps-picks">${picked}</ul>` : (mode === 'hardcore' ? '<h3>Улучшения этого раунда</h3><p class="ps-note">Пока ни одного: первое — на 2 000 массы.</p>' : '');
+    const pickedSec = picked ? `<h3>${pickTitle}</h3><ul class="ps-picks">${picked}</ul>` : (mode === 'hardcore' ? `<h3>Улучшения этого раунда</h3><p class="ps-note">Пока ни одного: первое — на ${ModeX.info().HC_MILES[0].toLocaleString(KAPLI_LOC)} массы.</p>` : '');
     const br = buffRows();
     const buffs = `<h3>Твои бафы</h3>` + (br.length ? `<ul class="ps-buffs">${br.map(r => `<li class="${r.bad ? 'bad' : ''}${r.name.startsWith('·') ? ' sub' : ''}"><span class="pb-n">${r.ic ? `<i>${uiEm(r.ic)}</i>` : ''}${r.name}${r.note ? `<small>${r.note}</small>` : ''}</span><b>${r.val}</b></li>`).join('')}</ul>` : '<p class="ps-note">Бафов нет.</p>');
     box.innerHTML = `<div class="ps-grid">${tiles}</div>` + pickedSec + buffs + (goals ? `<h3>Цели на сегодня</h3><ul class="goal-list">${goals}</ul>` : '<p class="ps-note">В рейтинговом бою цели дня не считаются.</p>');

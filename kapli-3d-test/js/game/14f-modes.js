@@ -427,7 +427,7 @@
     function hcPick(i) {
       if (!hcOffer) return; const o = hcOffer[i] || hcOffer[0];
       if (o.dual) { const d = HC_DUAL[o.dual]; hcDual[o.dual] = 1; Object.entries(HC_DUAL_X[o.dual]).forEach(([k, v]) => { hcX[k] = (hcX[k] || 1) * v; });
-        (stats.hcPicks = stats.hcPicks || []).push({ mile: HC_MILES[hcMile - 1], k: o.dual, r: 2, label: `${d[0]} ${d[1]}: ${d[2]}`, risk: d[3] });
+        (stats.hcPicks = stats.hcPicks || []).push({ mile: HC_MILES[hcMile - 1], k: o.dual, r: 2, label: `${d[1]}: ${d[2]}`, risk: d[3] });
         if (hcLog) hcLog.picks.push({ mile: HC_MILES[hcMile - 1], t: Math.round(stats.time), boost: 'dual:' + o.dual, rar: 'Особое', v: 0, risk: d[3], other: hcOffer.filter(x => x !== o).map(x => (x.k || x.dual) + ':' + HC_RN[x.r]).join() });
         hcOffer = null; hcPanel(null); toast(`${d[0]} ${d[1]}: ${d[2]} · 🔻 ${d[3]} — до конца раунда`); return; }
       const b = HC_BOOST[o.k], v = o.risk ? hcRiskV(o.k, o.r) : b[2][o.r];
@@ -511,7 +511,7 @@
     }
     return {
       zoneTick, get zoneC() { return zc; }, zoneDmgK: () => 1 + .35 * zst,
-      zoneChip: () => `Зона ${zst + 1} · ${zph === 'hold' ? `сужение через ${Math.ceil(Math.max(0, zt))} с` : 'сужается!'}`,
+      zoneChip: () => zst >= Z_STEPS.length - 1 ? 'Последняя зона' : `Зона ${zst + 1} · ${zph === 'hold' ? `сужение через ${Math.ceil(Math.max(0, zt))} с` : 'сужается!'}`,
       zoneMini(g, P, s) {
         const [x, y] = P(zc.x, zc.z); g.strokeStyle = '#ff3d6e'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, zoneR * s, 0, 6.29); g.stroke();
         if (zto && zto.r < zoneR - .5) { const [x2, y2] = P(zto.x, zto.z); g.save(); g.setLineDash([3, 3]); g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(x2, y2, zto.r * s, 0, 6.29); g.stroke(); g.restore(); }
@@ -524,7 +524,7 @@
       hcCurseSoon: () => { hcCurse = null; hcCurseT = 3; },
       // 2.7: the hardcore cards taken this round, for the pause screen
       pickedHtml: () => {   // 2.7: what you chose in this round — hardcore cards and «Случайный билд» swaps, for the pause screen
-        if (mode === 'hardcore' && (stats.hcPicks || []).length) return stats.hcPicks.map(p => `<li style="--rc:${RARITY[HC_R[p.r]].color}"><span class="pk-m">${p.mile.toLocaleString(KAPLI_LOC)}</span><span class="pk-ic">${HC_BOOST[p.k][0]}</span><span class="pk-t"><b>${p.label}</b><small>${HC_RN[p.r]}${p.risk ? ` · 🔻 ${p.risk}` : ''}</small></span></li>`).join('');
+        if (mode === 'hardcore' && (stats.hcPicks || []).length) return stats.hcPicks.map(p => `<li style="--rc:${RARITY[HC_R[p.r]].color}"><span class="pk-m">${p.mile.toLocaleString(KAPLI_LOC)}</span><span class="pk-ic">${(HC_BOOST[p.k] || HC_DUAL[p.k] || ["★"])[0]}</span><span class="pk-t"><b>${p.label}</b><small>${HC_DUAL[p.k] ? "Особое" : HC_RN[p.r]}${p.risk ? ` · 🔻 ${p.risk}` : ''}</small></span></li>`).join('');
         if (mode === 'rbuild' && (stats.rbSwaps || []).length) return stats.rbSwaps.map(([, old, id, r, mile]) => `<li style="--rc:${RARITY[HC_R[r ?? 0]].color}"><span class="pk-m">${(mile || 0).toLocaleString(KAPLI_LOC)}</span><span class="pk-ic">${abilById(id).icon}</span><span class="pk-t"><b>${abilById(old).name} → ${abilById(id).name}</b><small>${RB_RN[r ?? 0]} · +${(r ?? 0) + 1} ур. в раунде</small></span></li>`).join('');
         return '';
       },
@@ -658,7 +658,7 @@
     function coreHit(k) {
       const cr = cores[k]; scene.remove(cr.m); cr.m.material.dispose(); cores.splice(k, 1);
       const parts = raidTwins.flatMap(o => o.cells), tw = parts.reduce((s, c) => s + c.mass, 0); if (!tw) return;
-      const dmg = Math.min(tw * .9, Math.round(tier().hp * .05 * raidPerk().dmg));
+      const dmg = Math.round(Math.min(tw * .9, tier().hp * .05 * raidPerk().dmg));
       for (const c of parts) c.mass = Math.max(20, c.mass * (1 - dmg / tw));
       stats.raidDmg = (stats.raidDmg || 0) + dmg; stats.raidCores = (stats.raidCores || 0) + 1;
       emit(cr.x, 4, cr.z, '#ffd23f', 24, 14, .8); wave(cr.x, cr.z, '#ffd23f', 4, 40, .6); Sound.play('level'); toast(`✦ Ядро: ${dmg.toLocaleString(KAPLI_LOC)} урона`);

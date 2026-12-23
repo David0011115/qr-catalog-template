@@ -501,7 +501,7 @@
   const fmtBest = (m, v) => {
     if (!v) return LOWER_BETTER[m] ? '–' : m === 'team' ? '0 побед' : m === 'survival' || m === 'crown' ? '0:00' : '0';
     if (m === 'team') return `${v} побед`;
-    return ['survival', 'crown'].includes(m) ? fmtTime(v) : m === 'raid' ? `${v} урона` : String(v);
+    return ['survival', 'crown'].includes(m) ? fmtTime(v) : m === 'raid' ? `${Math.round(v)} урона` : String(v);
   };
   const dailyIs = id => mode === 'daily' && dailyMod.id === id;
   const bossesOn = () => !(stats && stats.tutorial) && !['team', 'royale', 'raid', 'territory', 'duoback'].includes(mode);

@@ -30,12 +30,12 @@
     if (e.code === 'Space') {
       e.preventDefault();
       if (running) useSlot(0);
-      else if (overlayOpen() && $('shopCard').hidden && !onButton) startRound();
+      else if (overlayOpen() && !onButton) keyStart();
     }
     if (e.code === 'KeyE' && running) useSlot(1);
     if (e.code === 'KeyQ' && running) useSlot(2);
     if (e.code === 'KeyP' && running && !dying) setPause(!paused);
-    if (e.code === 'Enter' && !running && $('shopCard').hidden && !onButton) startRound();
+    if (e.code === 'Enter' && !running && overlayOpen() && !onButton) keyStart();
     if (e.code === 'Escape' && !$('shopCard').hidden) closeShop();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
@@ -597,7 +597,7 @@
     }
     updateEjects(dt);
     updateViruses(dt);
-    if (mode !== 'territory' && mode !== 'raid') updateEvent(dt);   // no random arena events in «Захват территории» and «Босс-рейд» (2.7)
+    if (mode !== 'territory' && mode !== 'raid' && !stats.tutorial) updateEvent(dt);   // no random arena events in «Захват территории» and «Босс-рейд» (2.7)
     for (const c of player.cells) stats.maxPart = Math.max(stats.maxPart, c.mass);
     stats.maxParts = Math.max(stats.maxParts, player.cells.length);
     const tm = total(player);

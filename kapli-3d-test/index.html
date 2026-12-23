@@ -570,7 +570,7 @@
       <h3 class="info-h">Телефон</h3>
       <dl class="keys">
         <dt>Движение</dt><dd>коснись экрана и веди пальцем: появится джойстик</dd>
-        <dt>Рывок, деление, выброс</dt><dd>круглые кнопки над мини-картой</dd>
+        <dt>Рывок, деление, выброс</dt><dd>круглые кнопки справа внизу, рядом с паузой</dd>
         <dt>Пауза</dt><dd>кнопка ❚❚ в правом нижнем углу. Игра сама встаёт на паузу, если свернуть приложение</dd>
         <dt>Джойстик и мини-карта</dt><dd>размер и прозрачность меняются в «Настройках»</dd>
         <dt>Тормозит?</dt><dd>в «Настройках» включи «Авто-качество» или выбери «Низкое»; «Показывать FPS» покажет скорость игры</dd>
@@ -729,7 +729,7 @@
       <ul class="info-list">
         <li>Каждый понедельник — 3 новых задания: лёгкое, среднее и сложное. Прогресс копится по всем раундам недели.</li>
         <li>Награда — за все три задания сразу: эпический сундук, +1 000 ◆, 2 сундука осколков и жетон архива 🎟.</li>
-        <li>Смотри «Испытания» → «Неделя». Счётчик выполненных — в меню под заданиями.</li>
+        <li>Смотри «Цели» → «На неделю». Сколько выполнено, видно на плитке «Цели» в меню.</li>
       </ul>
     </details>
     <details><summary>Мастерские достижения</summary>
@@ -889,9 +889,9 @@
 </div>
 <div class="tour" id="tour" hidden>
   <div class="tour-hole" id="tourHole"></div>
-  <div class="tour-tip" id="tourTip" role="dialog" aria-live="polite">
+  <div class="tour-tip" id="tourTip" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" aria-live="polite">
     <small id="tourStep"></small><b id="tourTitle"></b><p id="tourText"></p>
-    <div class="tour-acts"><button class="btn ghost" id="tourSkip">Пропустить</button><button class="btn" id="tourNext">Далее</button></div>
+    <div class="tour-acts"><button class="btn ghost" id="tourSkip" type="button">Пропустить</button><button class="btn ghost" id="tourBack" type="button" aria-label="Назад">‹</button><button class="btn" id="tourNext" type="button">Далее</button></div>
   </div>
 </div>
 <div class="gfx-bar" id="gfxBar" role="alert" hidden><span>Графика сбоила. Если капли пропали — перезагрузи её.</span><button class="btn" id="gfxBarDo" type="button">Перезагрузить</button><button class="modal-x" id="gfxBarX" type="button" aria-label="Скрыть">×</button></div>

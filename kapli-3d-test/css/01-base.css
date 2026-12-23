@@ -1292,8 +1292,9 @@ em.ttl { font-style: normal; font-size: .7rem; font-weight: 600; }
 .tour-tip small { color: var(--food); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; }
 .tour-tip b { font-family: var(--display); font-weight: 400; font-size: 1.1rem; }
 .tour-tip p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.45; }
-.tour-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-.tour-acts .btn { width: auto; margin: 0; padding: 8px 14px; font-size: .88rem; }
+.tour-acts { display: flex; gap: 8px; margin-top: 6px; }
+.tour-acts .btn { width: auto; margin: 0; min-height: 44px; padding: 8px 14px; font-size: .88rem; }
+#tourSkip { margin-right: auto; padding-inline: 10px; } #tourBack { min-width: 44px; padding: 0; font-size: 1.3rem; } .tour-acts .btn[hidden] { display: none; } #tourSkip[hidden] + #tourBack { margin-left: auto; } #tourSkip[hidden] + #tourBack[hidden] + #tourNext { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-tip { transition: none; } }
 .mc-hubs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mc-hubs #wsBtn { grid-column: 1 / -1; } #wsX { color: #ffd27a; text-shadow: 0 0 8px #ffd27a; }   /* 2.3: the fifth tile takes a full row in two columns */
@@ -1752,7 +1753,7 @@ body.menu-bg .menu-backdrop { display: block; }
 .tab-info-btn { display: block; width: 100%; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid rgba(34, 230, 255, .35); background: rgba(34, 230, 255, .08); color: var(--food); font: inherit; font-size: .82rem; font-weight: 600; text-align: left; cursor: pointer; }
 .tab-info-btn:focus-visible { outline: 2px solid var(--food); outline-offset: 2px; }
 .tut-reward { display: flex; gap: 12px; align-items: center; background: var(--row); border-radius: var(--r-md); padding: 10px; margin-bottom: 10px; }
-.tut-reward div { display: grid; gap: 2px; } .tut-reward small { color: var(--muted); }
+.tut-reward div { display: grid; gap: 2px; } .tut-reward small { color: var(--muted); } .tut-reward > .btn { flex: none; width: auto; margin: 0 0 0 auto; min-height: 44px; padding: 6px 16px; }
 #tutMBody p { margin: 0 0 8px; } #tutMBody ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .ti-body .ti-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
 .ti-body .keys { margin: 0; } .ti-h { margin: 0 0 8px; font-size: .9rem; } .ti-body > .hint { margin: 10px 0 0; text-align: left; }

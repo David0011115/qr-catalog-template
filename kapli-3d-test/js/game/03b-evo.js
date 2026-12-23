@@ -519,7 +519,7 @@
   let rwOpen = false;
   function rwShowQueue() {
     if (rwOpen || evoWin || running || !(save.rwQ || []).length || (save.evoQ || []).length) return;
-    if ([...document.querySelectorAll('.modal')].some(m => !m.hidden && m.id !== 'rwModal')) { clearTimeout(rwShowQueue.t); rwShowQueue.t = setTimeout(rwShowQueue, 900); return; }
+    if ([...document.querySelectorAll('.modal')].some(m => !m.hidden && m.id !== 'rwModal') || !$('tour').hidden) { clearTimeout(rwShowQueue.t); rwShowQueue.t = setTimeout(rwShowQueue, 900); return; }
     const r = save.rwQ.shift(); persist(); if (!HC_RW[r.kind] || !HC_RW[r.kind][r.id]) return rwShowQueue();
     let m = document.getElementById('rwModal'); if (!m) { m = document.createElement('div'); m.id = 'rwModal'; m.className = 'modal'; m.hidden = true; document.body.appendChild(m); }
     const rd = rwRaid(r); m.style.setProperty('--ec', rd ? '#ff2d75' : '#ff2d2d'); m.style.setProperty('--ec2', rd ? '#ffd23f' : '#ffd27a');
@@ -549,7 +549,7 @@
   let evoWin = null;
   function evoShowQueue() {
     if (evoWin || running || !(save.evoQ || []).length) { if (!evoWin && !running) setTimeout(rwShowQueue, 300); return; }
-    if ([...document.querySelectorAll('.modal')].some(m => !m.hidden && m.id !== 'evoModal')) { clearTimeout(evoShowQueue.t); evoShowQueue.t = setTimeout(evoShowQueue, 900); return; }   // another window is open: wait for it
+    if ([...document.querySelectorAll('.modal')].some(m => !m.hidden && m.id !== 'evoModal') || !$('tour').hidden) { clearTimeout(evoShowQueue.t); evoShowQueue.t = setTimeout(evoShowQueue, 900); return; }   // another window is open: wait for it
     const ev = save.evoQ.shift(); persist(); const k = SKINS.find(x => x.id === ev.id), E = EVO[ev.id]; if (!k || !E) return evoShowQueue();
     let m = document.getElementById('evoModal');
     if (!m) { m = document.createElement('div'); m.id = 'evoModal'; m.className = 'modal'; m.hidden = true; document.body.appendChild(m); }

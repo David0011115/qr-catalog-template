@@ -432,8 +432,6 @@
   // the holiday window: once per edition; with an account it leads straight to the box, a guest is offered to sign in
   function giftModal() {
     const ev = GIFT_EVENTS.find(e => giftActive(e) && !(save.giftSeen || []).includes(e.id) && !(save.gifts || []).includes(e.id)); if (!ev) return;
-    // wait until the loading screen is gone and no other window (tutorial, news) is open
-    const sp = $('splash'); if ((sp && !sp.classList.contains('out')) || document.querySelector('.modal:not([hidden]):not(#birthdayModal)') || running || $('overlay').hidden) { setTimeout(giftModal, 1500); return; }
     const signed = !!Net.uid || TEST_MODE, modal = $('birthdayModal');
     modal.querySelector('.bday-cake').textContent = ev.cake; $('birthdayTitle').textContent = ev.title;
     $('birthdayText').textContent = ev.text + (signed ? ' Она уже лежит в «Сундуках».' : ' Войди в аккаунт, и коробка появится в «Сундуках».');
@@ -445,7 +443,7 @@
     modal.onclick = e => { if (e.target === modal) done(); };
     modal.hidden = false; $('birthdayClose').focus();
   }
-  setTimeout(() => { if (TEST_MODE) giftCheck(true); giftModal(); }, 1800);
+  setTimeout(() => { if (TEST_MODE) giftCheck(true); whenFree(giftModal, 9); }, 1800);   // the last in the queue: never under the tour or over another window
   function openGiftBox(id) {
     const ev = GIFT_EVENTS.find(e => e.id === id); if (!ev || chestBusy || !(save.giftBoxes || []).includes(id)) return;
     chestBusy = true;

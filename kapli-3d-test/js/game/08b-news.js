@@ -600,8 +600,8 @@
     if (id === 'rsYes') return resetProgress();
     save.resetOffer170 = true; persist(); $('tutModal').hidden = true; showNewsNow();
   });
-  if (save.totals && save.totals.rounds && !save.resetOffer170 && !TEST_MODE) setTimeout(offerReset, 250);
-  else { if (!save.resetOffer170) { save.resetOffer170 = true; persist(); } if (save.totals && save.totals.rounds && newsUnseen().length) setTimeout(showNewsNow, 250); }
+  if (save.totals && save.totals.rounds && !save.resetOffer170 && !TEST_MODE) whenFree(offerReset, 2);
+  else { if (!save.resetOffer170) { save.resetOffer170 = true; persist(); } if (save.totals && save.totals.rounds && newsUnseen().length) whenFree(showNewsNow, 2); }
   if (!(save.totals && save.totals.rounds) && !save.newsSeen) { save.newsSeen = NEWS[0].id; persist(); newsRefresh(); }
   $('againBtn').addEventListener('click', playAgain);
   $('resDrawer').addEventListener('toggle', () => { if ($('resDrawer').open) requestAnimationFrame(drawGraph); });

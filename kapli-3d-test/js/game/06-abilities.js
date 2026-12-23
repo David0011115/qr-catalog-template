@@ -452,7 +452,7 @@
     if (id === 'eject') { const can = running && player.cells.some(c => c.mass >= EJECT_MIN); return { ready: can ? 1 : 0, sub: can ? null : `нужно ${EJECT_MIN}`, off: !can }; }
     if (id === 'split') {
       const maxParts = playerMaxParts(), n = player.cells.length, cd = player.splitCd, heavy = player.cells.some(c => c.mass >= 20), can = n > 0 && n < maxParts && heavy && cd <= 0;
-      return { ready: cd > 0 ? 1 - cd / playerSplitCd() : can ? 1 : 0, off: !can, sub: cd > 0 ? `${cd.toFixed(1)} с` : n >= maxParts ? `${n}/${maxParts} макс.` : !heavy ? 'нужно 20' : n > 1 ? `${n}/${maxParts}` : null };
+      return { ready: cd > 0 ? 1 - cd / playerSplitCd() : can ? 1 : 0, off: !can, sub: cd > 0 ? `${cd.toFixed(1)} с` : n >= maxParts ? `${n}/${maxParts} макс.` : !heavy ? 'с массы 20' : n > 1 ? `${n}/${maxParts}` : null };
     }
     if (id === 'blink' && player.blinkMark) return { ready: 1, off: false, sub: `к метке · ${Math.ceil(player.blinkMark.t)} с` };
     if (id === 'x_phase' && player.phase2 > 0) return { ready: 1, off: false, sub: `ещё раз ${player.phase2.toFixed(1)} с` };

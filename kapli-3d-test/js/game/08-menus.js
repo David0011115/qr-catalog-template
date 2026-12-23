@@ -146,12 +146,12 @@
     if (done) {
       title = 'Обучение пройдено!';
       const k = SKINS.find(x => x.id === 'tut_student');
-      body = (first ? `<div class="tut-reward"><span class="${swClass(k)}" style="${swatch(k)};width:56px;height:56px">${headIcon(k)}</span><div><b>Награда: +${TUT_COINS} ◆ и скин «Ученик»</b><small>Скин уже в гардеробе.</small></div></div>` : '<p>Награда уже была получена раньше.</p>') +
+      body = (first ? `<div class="tut-reward"><span class="${swClass(k)}" style="${swatch(k)};width:56px;height:56px">${headIcon(k)}</span><div><b>Награда: +${TUT_COINS} ◆ и скин «Ученик»</b><small>Скин лежит в «Коллекции».</small></div><button type="button" class="btn ghost" id="tutWear">Надеть</button></div>` : '<p>Награда уже была получена раньше.</p>') +
         '<ul><li>В настоящем бою жизнь одна. Начни с крошек и мелких капель.</li><li>Через 20 секунд выходит босс ☠ — держись от него подальше.</li><li>Зелёный шар с шипами разрывает крупную каплю на части.</li>' +
         (save.build[2] ? '' : '<li>Третья кнопка пустая: способность для неё покупается в «Магазине».</li>') + '</ul>';
     } else { title = 'Обучение прервано'; body = '<p>Его можно пройти в любой момент: «Информация» → «Пройти обучение».' + '</p>' + (save.tutDone ? '' : '<p>За прохождение — монеты и скин «Ученик».</p>'); }
     persist(); renderAll();
-    tutModal(title, body, done && !save.tourSeen ? [['tourGo', 'Дальше: тур по меню', 'btn'], ['tutOk', 'Пропустить тур', 'btn ghost']] : [['tutOk', 'В меню', 'btn']]);
+    tutModal(title, body, done && !save.tourSeen ? [['tourGo', 'Дальше: тур по меню', 'btn'], ['tourNo', 'Пропустить тур', 'btn ghost']] : [['tutOk', 'В меню', 'btn']]);
   }
   // 2.7 release: the modes for two are closed while they move to the full online
   function duoSoon() {
@@ -164,51 +164,120 @@
     $('tutMActs').innerHTML = btns.map(([id, t, cls]) => `<button class="${cls}" id="${id}">${t}</button>`).join('');
     $('tutModal').hidden = false; $(btns[0][0]).focus({ preventScroll: true }); $('tutModal').querySelector('.modal-card').scrollTop = 0;   // the title stays in view (a long text on a landscape phone)
   }
-  // ---- menu tour: shown once after the first finished tutorial, repeatable from «Информация» ----
+  // ---- windows that open by themselves (welcome, news, gifts…) come one at a time, only over the free main menu ----
+  const menuFree = () => { const sp = $('splash'); return (!sp || sp.hidden || sp.classList.contains('out')) && !document.querySelector('.lang-pick, .modal:not([hidden]), #raidTiers:not([hidden])') &&
+    $('tour').hidden && !running && !dying && !paused && !$('overlay').hidden && !$('menuCard').hidden; };
+  const freeQ = []; let freeT = 0;
+  function whenFree(fn, order) {   // a smaller order goes first
+    freeQ.push({ fn, order }); freeQ.sort((a, b) => a.order - b.order);
+    if (!freeT) freeT = setInterval(() => { if (!freeQ.length) { clearInterval(freeT); freeT = 0; } else if (menuFree()) freeQ.shift().fn(); }, 250);
+  }
+  // Tab stays inside the window
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || $('tutModal').hidden) return;
+    const L = [...$('tutModal').querySelectorAll('button, a[href], input, summary')].filter(x => x.offsetWidth && !x.disabled); if (!L.length) return;
+    const k = L.indexOf(document.activeElement), n = e.shiftKey ? (k <= 0 ? L.length - 1 : k - 1) : (k + 1) % L.length;
+    e.preventDefault(); L[n].focus();
+  });
+  // ---- menu tour: the main buttons first, the rest on request; offered after the tutorial or the first battle, repeatable from «Информация» ----
   const TOUR = [
-    ['startBtn', 'Играть', 'Начни раунд в выбранном режиме. Режим и рекорд меняются в кнопке «Режим».'],
-    ['goalsBtn', 'Цели', 'Три цели на раунд и три задания на неделю: за них монеты, опыт и сундуки. Нажми, чтобы увидеть список.'],
+    ['startBtn', 'Играть', 'Начинает бой в выбранном режиме.'],
+    ['modeBtn', 'Режим', 'Здесь выбираешь, во что играть. На плитке видно выбранный режим и твой рекорд в нём.'],
+    ['goalsBtn', 'Цели', 'Три цели на сегодня и три на неделю. За них дают монеты, опыт и сундуки.'],
+    ['hubRewBtn', 'Награды', 'Каждый день здесь ждёт бесплатный сундук. Тут же достижения.'],
+    ['shopBtn', 'Магазин', 'За монеты: улучшения и способности для боя, скины, эффекты и арены.'],
+    ['hubColBtn', 'Коллекция', 'Всё, что у тебя есть: гардероб, питомцы и способности. За собранные коллекции — награды.'],
+    ['acctChip', 'Профиль', 'Статистика и рекорды. Здесь же вход в аккаунт, чтобы не потерять прогресс.'],
     ['hubLeagueBtn', 'Лиги', 'Рейтинговые бои: очки, ступени и награды сезона. С 25-го уровня открывается Хаос-лига.'],
-    ['hubColBtn', 'Коллекция', 'Гардероб, питомцы, коллекции и твой билд способностей.'],
-    ['hubRewBtn', 'Награды', 'Сундуки и достижения — здесь забираешь всё заработанное.'],
-    ['shopBtn', 'Магазин', 'Монеты тратятся на скины, эффекты, арены, улучшения и способности.'],
-    ['wsBtn', 'Мастерская', 'Предметы, которых нет ни в магазине, ни в сундуках: они создаются из осколков. Осколки дают сундуки осколков — их приносит каждый 2-й сундук за раунды, три цели за день и все задания недели. Предметы разбиты на серии, у каждой своя тема.'],
-    ['infoBtn', 'Информация', 'Справка по всем темам. Здесь же можно повторить обучение и этот тур.'],
-    ['newsBtn', 'Обновления', 'Что изменилось в игре. Красная точка — есть новое.'],
+    ['wsBtn', 'Мастерская', 'Создавай из осколков предметы, которых нет ни в магазине, ни в сундуках.'],
     ['chatBtn', 'Чат', 'Общий чат игроков. Писать можно с аккаунтом, читать — всем.'],
-    ['rankBtn', 'Рейтинг', 'Лучшие рекорды игроков по каждому режиму и твоё место.'],
-    ['setBtn', 'Настройки', 'Графика, звук, управление, промокоды и прогресс.'],
-    ['acctChip', 'Профиль', 'Твой профиль: статистика, рекорды, значки и оформление. Там же — вход в аккаунт, облачные сохранения и перенос прогресса.'],
+    ['frBtn', 'Друзья', 'Список друзей и личные сообщения. Нужен аккаунт.'],
+    ['rankBtn', 'Рейтинг', 'Лучшие рекорды игроков по каждому режиму. С аккаунтом видно и твоё место.'],
+    ['newsBtn', 'Обновления', 'Что изменилось в игре. Красная точка — есть новое.'],
+    ['infoBtn', 'Информация', 'Справка по всем темам. Здесь же можно повторить обучение и этот тур.'],
+    ['setBtn', 'Настройки', 'Графика, звук, управление, язык, поддержка и промокоды.'],
   ];
-  let tourI = -1;
-  function tourPlace() {
+  const TOUR_MAIN = 7;
+  let tourI = -1, tourEnd = TOUR_MAIN;
+  function tourPlace(again) {
     if (tourI < 0) return;
-    const el = $(TOUR[tourI][0]), r = el.getBoundingClientRect(), pad = 6, hole = $('tourHole'), tip = $('tourTip');
+    const el = $(TOUR[tourI][0]), r = el.getBoundingClientRect(), pad = 6, hole = $('tourHole'), tip = $('tourTip'); if (!(again > 1)) tip.style.width = '';
     Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
     const tw = tip.offsetWidth, th = tip.offsetHeight, W = innerWidth, H = innerHeight;
     let x = r.left + r.width / 2 - tw / 2, y = r.bottom + 14;
-    if (y + th > H - 8) y = r.top - th - 14;                       // no room below: above
-    if (y < 8) { y = Math.max(8, Math.min(H - th - 8, r.top + r.height / 2 - th / 2)); x = r.right + 14 > W - tw - 8 ? r.left - tw - 14 : r.right + 14; }   // no room above either: to the side
-    tip.style.left = Math.max(8, Math.min(W - tw - 8, x)) + 'px'; tip.style.top = y + 'px';
+    if (el.closest('.menu-icons') && r.right + 14 + tw < W - 8) { x = r.right + 14; y = Math.max(8, Math.min(H - th - 8, r.top + r.height / 2 - th / 2)); }   // the icon column: beside it, so its other buttons stay in view
+    else {
+      if (y + th > H - 8) y = r.top - th - 14;                       // no room below: above
+      if (y < 8) { y = Math.max(8, Math.min(H - th - 8, r.top + r.height / 2 - th / 2)); x = r.right + 14 > W - tw - 8 ? r.left - tw - 14 : r.right + 14; }   // no room above either: to the side
+    }
+    x = Math.max(8, Math.min(W - tw - 8, x));
+    if (!(again > 1) && x < r.right && x + tw > r.left && y < r.bottom && y + th > r.top) {   // the tip would lie on the button
+      const side = Math.max(r.left, W - r.right) - 22;
+      if (side >= 264) { tip.style.width = side + 'px'; return tourPlace(2); }          // a middle button of a low screen: a narrower tip beside it
+      if (!again) { el.scrollIntoView({ block: 'start' }); return tourPlace(1); }       // a wide one: move it to the top edge, the tip goes under it
+    }
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   function tourShow(i) {
-    tourI = i; const [id, t, txt] = TOUR[i];
-    $('tourStep').textContent = `${i + 1} из ${TOUR.length}`; $('tourTitle').textContent = t; $('tourText').textContent = txt;
-    $('tourNext').textContent = i === TOUR.length - 1 ? 'Готово' : 'Далее';
-    $(id).scrollIntoView({ block: 'nearest' }); requestAnimationFrame(tourPlace); $('tourNext').focus();
+    tourI = i; const [id, t, txt] = TOUR[i], last = i === tourEnd - 1, first = tourEnd === TOUR_MAIN ? 0 : TOUR_MAIN;
+    $('tourStep').textContent = `${i - first + 1} из ${tourEnd - first}`; $('tourTitle').textContent = t; $('tourText').textContent = txt;
+    $('tourNext').textContent = last ? 'Готово' : 'Далее';
+    $('tourSkip').hidden = last && first > 0; $('tourSkip').textContent = last ? 'Остальные кнопки' : 'Пропустить';
+    $('tourBack').hidden = i === 0;
+    $(id).scrollIntoView({ block: 'nearest' }); requestAnimationFrame(() => tourPlace()); $('tourNext').focus();
   }
-  function startTour() { $('tutModal').hidden = true; $('overlay').hidden = false; showCard('menuCard'); $('tour').hidden = false; tourShow(0); }
-  function endTour() { $('tour').hidden = true; tourI = -1; save.tourSeen = true; persist(); $('startBtn').focus(); }
-  $('tourNext').addEventListener('click', () => { if (tourI < TOUR.length - 1) tourShow(tourI + 1); else endTour(); });
-  $('tourSkip').addEventListener('click', endTour);
-  addEventListener('resize', () => requestAnimationFrame(tourPlace));
-  document.addEventListener('keydown', e => { if (tourI >= 0 && e.key === 'Escape') endTour(); });
+  const tourNext = () => { if (tourI < tourEnd - 1) tourShow(tourI + 1); else endTour(); };
+  const tourBack = () => { if (tourI > 0) { if (tourI === TOUR_MAIN) tourEnd = TOUR_MAIN; tourShow(tourI - 1); } };
+  function startTour() {
+    $('tutModal').hidden = true; $('overlay').hidden = false; showCard('menuCard'); $('tour').hidden = false; $('overlay').inert = true;   // the menu under the tour takes no keys and is not read aloud
+    if (!(window.history.state && window.history.state.kapliTour)) try { window.history.pushState({ kapliTour: 1 }, ''); } catch (e) {}   // the phone's «back» closes the tour, not the game
+    tourEnd = TOUR_MAIN; tourShow(0);
+  }
+  function endTour(early) {
+    $('tour').hidden = true; $('overlay').inert = false; tourI = -1; save.tourSeen = true; persist(); $('startBtn').focus();
+    if (early === true) toast('Тур можно повторить в «Информации»');
+    if (window.history.state && window.history.state.kapliTour) window.history.back();
+  }
+  addEventListener('popstate', () => { if (tourI >= 0) endTour(true); });
+  $('tourNext').addEventListener('click', tourNext);
+  $('tourBack').addEventListener('click', tourBack);
+  $('tourSkip').addEventListener('click', () => { if (tourI === tourEnd - 1) { tourEnd = TOUR.length; tourShow(TOUR_MAIN); } else endTour(true); });
+  // a tap on the lit button goes on, a tap on the dark does nothing
+  $('tour').addEventListener('click', e => {
+    if ($('tourTip').contains(e.target)) return;
+    const r = $('tourHole').getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) tourNext(); else $('tourNext').focus();
+  });
+  addEventListener('resize', () => requestAnimationFrame(() => tourPlace()));
+  document.addEventListener('keydown', e => {
+    if (tourI < 0) return;
+    e.stopPropagation();   // the game under the tour hears nothing
+    const k = e.key, on = $('tourTip').contains(document.activeElement);
+    if (k === 'Escape') { e.preventDefault(); endTour(true); }
+    else if (k === 'ArrowRight' || ((k === 'Enter' || k === ' ') && !on)) { e.preventDefault(); if (!e.repeat) tourNext(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); tourBack(); }
+    else if (k === 'Tab') {
+      const L = [...$('tourTip').querySelectorAll('button')].filter(b => !b.hidden), n = L.indexOf(document.activeElement);
+      e.preventDefault(); L[(n + (e.shiftKey ? L.length - 1 : 1) + (n < 0 && e.shiftKey ? 1 : 0)) % L.length].focus();
+    }
+  }, true);
+  // whoever skipped the tutorial or left the tour in the middle gets one offer: after the first battle or at the next start
+  const tourDue = () => !save.tourSeen && !save.tourAsked && save.tutSeen && (save.totals.rounds > 0 || save.tutDone) && save.totals.rounds <= 5;
+  function tourOffer() {
+    if (!tourDue()) return;
+    save.tourAsked = true; persist();
+    tutModal('Показать, что где в меню?', `<p>Короткий тур: ${TOUR_MAIN} кнопок, меньше минуты. Повторить его можно в «Информации».</p>`, [['tourGo', 'Показать', 'btn'], ['tourNo', 'Не нужно', 'btn ghost']]);
+  }
+  if (tourDue()) whenFree(tourOffer, 4);
+  $('menuBtn').addEventListener('click', () => { if (tourDue()) whenFree(tourOffer, 4); });
   $('tourStartBtn').addEventListener('click', startTour);
   function startTutorial() { $('tutModal').hidden = true; pendingRanked = false; pendingTut = true; startRound(); }
   $('tutModal').addEventListener('click', e => {
     const id = e.target.id;
     if (id === 'tutGo') startTutorial();
     else if (id === 'tourGo') startTour();
+    else if (id === 'tourNo') { save.tourSeen = true; persist(); $('tutModal').hidden = true; $('startBtn').focus(); }
+    else if (id === 'tutAcct') { $('tutModal').hidden = true; whenFree(welcome, 1); Net.openAccount(); }
+    else if (id === 'tutWear') { save.skin = 'tut_student'; persist(); refreshSkin(); renderAll(); e.target.disabled = true; e.target.textContent = 'Надето ✓'; $('tutMActs').querySelector('button').focus(); }
     else if (id === 'tutOk') { $('tutModal').hidden = true; $('startBtn').focus(); }
     else if (id === 'tutNo') { save.tutSeen = true; persist(); $('tutModal').hidden = true; $('startBtn').focus(); }
   });
@@ -222,7 +291,12 @@
     return true;
   }
   $('tutModal').addEventListener('click', e => { if (e.target.id === 'guestAcct') { $('tutModal').hidden = true; Net.openAccount(null, 'shopCard'); } else if (e.target.id === 'guestOk') $('tutModal').hidden = true; });
-  // first launch: offer the tutorial to a new player
-  if (!save.tutSeen && !save.totals.rounds) setTimeout(() => tutModal('Добро пожаловать в «Капли 3D»!',
-    `<p>Ты — неоновая капля. Ешь тех, кто меньше, и убегай от тех, кто больше. Короткое обучение покажет всё за пару минут.</p><p>За прохождение: <b>+${TUT_COINS} ◆ и скин «Ученик»</b>.</p><p class="guest-warn">⚠ ${GUEST_WARN}</p>`,
-    [['tutGo', 'Пройти обучение', 'btn'], ['tutNo', 'Пропустить', 'btn ghost']]), 600);
+  // first launch: offer the tutorial to a new player; back from the account window without signing in — offer it again
+  function welcome() {
+    if (save.tutSeen || save.totals.rounds) return;
+    tutModal('Добро пожаловать в «Капли 3D»!',
+      `<p>Ты — неоновая капля. Ешь тех, кто меньше, и убегай от тех, кто больше.</p><p>Короткое обучение займёт пару минут. За него дают <b>+${TUT_COINS} ◆ и скин «Ученик»</b>.</p>` +
+      (Net.uid ? '' : '<p class="guest-warn">Сейчас ты гость: прогресс хранится только на этом устройстве.</p>'),
+      [['tutGo', 'Пройти обучение', 'btn'], ['tutNo', 'Пропустить', 'btn ghost'], ...(Net.uid ? [] : [['tutAcct', 'У меня есть аккаунт', 'btn ghost']])]);
+  }
+  if (!save.tutSeen && !save.totals.rounds) whenFree(welcome, 1);

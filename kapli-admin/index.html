@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f3ebdf" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1d1a38" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3ebdf">
+<script>/* the theme before the first paint: the chosen one, else the phone's */
+function kaTheme(t) { document.documentElement.classList.toggle('dark', t === 'dark'); document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#1d1a38' : '#f3ebdf'; }
+{ let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} kaTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'calm')); }</script>
 <meta name="robots" content="noindex,nofollow">
 <title>Капли Админ</title>
 <link rel="manifest" href="manifest.json">
@@ -27,6 +29,8 @@
     <a class="tile" href="https://claude.ai/artifact/9vJ6Cksdd7XbsS2WuxhcQB" target="_blank" rel="noopener"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small>Выбор, черновик, архив</small></a>
     <a class="tile" href="#plans"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small>Отложенное и идеи</small><small class="v" id="vPlans"></small></a>
   </div>
+  <h2>Оформление</h2>
+  <div class="theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
 </main>
 <main id="plans" hidden>
   <header><a class="back" href="#" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><b>Планы</b></header>

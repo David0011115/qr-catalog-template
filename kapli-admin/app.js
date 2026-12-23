@@ -16,6 +16,10 @@
   }
   $('plansDate').textContent = 'Обновлено ' + window.PLANS.date + '. Чтобы добавить или убрать, напиши Claude в чат.';
   $('vPlans').textContent = 'Пунктов: ' + n;
+  const themes = document.querySelectorAll('.theme button');
+  const mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'dark') === document.documentElement.classList.contains('dark')));
+  themes.forEach(b => b.onclick = () => { kaTheme(b.dataset.t); try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} mark(); });
+  mark();
   const route = () => { const p = location.hash === '#plans'; $('home').hidden = p; $('plans').hidden = !p; scrollTo(0, 0); };
   addEventListener('hashchange', route); route();
   versions(); addEventListener('pageshow', e => { if (e.persisted) versions(); });

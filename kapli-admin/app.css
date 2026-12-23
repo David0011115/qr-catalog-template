@@ -1,5 +1,5 @@
-:root { color-scheme: light dark; --bg: #f3ebdf; --card: #fdfaf4; --ink: #33261a; --mut: #6f5943; --line: #e2d3bb; --act: #a5523a; --teal: #3f716a; }
-@media (prefers-color-scheme: dark) { :root { --bg: #1d1a38; --card: #2b2752; --ink: #f3efff; --mut: #c3bbe6; --line: #4a4480; --act: #c96f50; --teal: #3d8a84; } }
+:root { color-scheme: light; --bg: #f3ebdf; --card: #fdfaf4; --ink: #33261a; --mut: #6f5943; --line: #e2d3bb; --act: #a5523a; --teal: #3f716a; }
+:root.dark { color-scheme: dark; --bg: #1d1a38; --card: #2b2752; --ink: #f3efff; --mut: #c3bbe6; --line: #4a4480; --act: #c96f50; --teal: #3d8a84; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 Roboto, Inter, system-ui, sans-serif; }
@@ -9,7 +9,7 @@ header img { border-radius: 11px; }
 h1 { font-size: 32px; line-height: 1.1; margin: 0; }
 h2 { font-size: 16px; font-weight: 600; color: var(--mut); margin: 24px 2px 10px; }
 p { margin: 0; color: var(--mut); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 158px; padding: 16px 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; color: var(--ink); text-decoration: none; text-align: center; transition: transform .12s; }
 .tile:active { transform: scale(.97); }
 .tile b { font-size: 17px; margin-top: 8px; }
@@ -25,4 +25,7 @@ svg { width: 34px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: ro
 .list b { display: block; } .list span { color: var(--mut); font-size: 15px; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+.theme { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 360px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.theme button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 10px; background: none; color: var(--mut); font: 600 16px/1 Roboto, Inter, system-ui, sans-serif; }
+.theme [aria-pressed="true"] { background: var(--act); color: #fff; } .dark .theme [aria-pressed="true"] { background: #a5523a; }
 .tile { position: relative; } .tag { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 9px; background: #ffd23f; color: #3a2a00; font: 700 13px/1.4 Roboto, Inter, sans-serif; }

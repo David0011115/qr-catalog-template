@@ -21,7 +21,10 @@ union all select 'banned_players (037)', exists(select 1 from pg_proc where pron
 union all select 'защита сотрудников (038)', exists(select 1 from pg_proc where proname='kapli_mod_sanction_self_revoke_guard')
 union all select 'потолок мута (041)',   exists(select 1 from pg_proc where proname='kapli_mod_mute_limit_guard')
 union all select 'статистика (042)',     exists(select 1 from pg_proc where proname='kapli_mod_admin_stats')
-union all select 'мут администратора (043)', exists(select 1 from pg_proc where proname='kapli_mod_admin_mute_guard');
+union all select 'мут администратора (043)', exists(select 1 from pg_proc where proname='kapli_mod_admin_mute_guard')
+union all select 'передача дел (044)',  exists(select 1 from pg_proc where proname='kapli_mod_admin_release_case')
+union all select 'заметки (045)',       exists(select 1 from pg_proc where proname='kapli_mod_admin_add_note')
+union all select 'уведомления (046)',   exists(select 1 from pg_proc where proname='kapli_mod_push_subscribe');
 ```
 
 ## 2. Инвентарь на сервере (пункт Б, этап 1)
@@ -59,11 +62,24 @@ union all select 'мут администратора (043)', exists(select 1 fr
 - [ ] `sql/042-moderation-stats.sql` — «Статистика». Чем раньше запустить, тем раньше начнётся график посещений: прошлые дни восстановить нельзя.
 - [ ] Открыть в панели «Ещё» → «Статистика» и проверить, что числа появились.
 
-## 6. Панель модерации: что ещё потребует базы (не срочно, SQL не написан)
+## 6. Панель модерации: передача дел, заметки, уведомления
+
+SQL проверен на локальной базе. Повторный запуск ничего не портит. Нужна 036 (раздел 3), порядок с 038, 041–043 не важен.
+
+- [ ] `sql/044-case-handover.sql` — «Передать администратору» и «Вернуть в новые».
+- [ ] `sql/045-player-notes.sql` — заметки об игроке, их видят только сотрудники.
+- [ ] Уведомления на телефон, строго по порядку:
+  1. `sql/046-push-notifications.sql` — после 044.
+  2. Supabase → Edge Functions → Deploy a new function → Via Editor. Имя: `mod-push`. Вставить весь файл `server/mod-push/index.ts`, нажать Deploy.
+  3. В настройках функции `mod-push` выключить проверку JWT («Verify JWT»). Функция сама проверяет вызывающего: база приходит со своим секретом, сотрудник со своим входом.
+  4. На телефоне открыть панель: «Ещё» → «Уведомления» → «Включить на этом телефоне» → «Прислать пробное», свернуть панель и дождаться. На iPhone сначала добавить панель на экран «Домой».
+  5. Отправить из игры жалобу со второго аккаунта, пока панель закрыта: должно прийти «Новое дело».
+
+Ключи уведомлений функция создаёт сама и хранит в закрытой таблице, вводить их нигде не нужно.
+
+## 7. Панель модерации: что ещё потребует базы (не срочно, SQL не написан)
 
 Защита сотрудников от наказаний уже есть в 038 (раздел 3). До запуска 038 её на сервере нет: панель не даёт наказать себя, но модератор может выдать мут администратору.
 
-- [ ] Уведомления на телефон о новых делах, когда панель закрыта.
 - [ ] Полная история игрока: сейчас сервер отдаёт последние 200 записей.
-- [ ] Кнопка «Передать администратору».
 - [ ] Кто и когда закрыл дело (сейчас в «Решённых» видно, кто вёл, и дата жалобы).

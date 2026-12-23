@@ -131,6 +131,11 @@ h3 { color: #cfc6ee; font-size: .92rem; } h3.n { display: flex; align-items: cen
 .bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .94rem; } .bar i { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background: #3987e5; }
 .warn-t { color: #ffbe8a; } #sheets h2 { font-size: 1.2rem; } .sheet .in > .block + .block { margin-top: 12px; }
 
+/* talk around a message, switches */
+.talk { display: grid; gap: 6px; } .talk p { background: var(--card); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 8px 12px; display: grid; gap: 1px; margin-right: 26px; } .talk span { overflow-wrap: anywhere; } .talk .his { border-color: #7a5fd0; background: #251d49; } .talk .it { border: 2px solid var(--cyan); background: #0f2b3a; margin-right: 0; }
+.sub-h { margin-top: 6px; } .note-b { overflow-wrap: anywhere; white-space: pre-wrap; } .link.center { justify-content: center; width: 100%; padding: 4px 0; } .card .link { padding: 0; }
+.switch { width: 50px; height: 30px; flex: none; border-radius: 30px; background: #3a3260; position: relative; transition: background .15s; } .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #cfc6ee; transition: transform .15s; } [aria-checked=true] .switch { background: #1f9e75; } [aria-checked=true] .switch::after { transform: translateX(20px); background: #fff; }
+
 /* sign-in */
 #login { max-width: 420px; margin: 0 auto; padding: calc(var(--safe-t) + 9vh) 18px 30px; display: grid; gap: 16px; }
 #login img { width: 84px; height: 84px; border-radius: 22px; } #login form { display: grid; gap: 14px; }

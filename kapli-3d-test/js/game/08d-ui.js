@@ -87,7 +87,7 @@
     if (!MB.r) {
       MB.r = new THREE.WebGLRenderer({ canvas: $('mbCanvas'), antialias: true, alpha: true }); MB.r.setClearColor(0x000000, 0);
       MB.scene = new THREE.Scene(); MB.scene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-      const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); MB.scene.add(d);
+      const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); MB.scene.add(d);
       MB.cam = new THREE.PerspectiveCamera(30, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
     }
     if (MB.vis) MB.scene.remove(MB.vis.mesh);
@@ -216,6 +216,7 @@
     crystal: 'conic-gradient(from 30deg, rgba(255,255,255,.45), transparent 15%, rgba(255,255,255,.25) 30%, transparent 45%, rgba(255,255,255,.4) 60%, transparent 75%, rgba(255,255,255,.2) 90%), ',
     rim: '', magma: '', matte: '' };
   function swatch(s) {
+    if (SW_3D.has(s.id)) try { return `background:url(${skinThumb(s)}) center/cover;box-shadow:0 0 12px ${s.accent || s.color};`; } catch (e) { KapliErr.report && KapliErr.report(e); }
     if (EVO_SW[s.id]) return EVO_SW[s.id];
     if (s.sw) return s.sw;   // 2.8: shader bodies carry their own swatch
     if ((s.pattern && !OLD_PAT.includes(s.pattern)) || s.mat) {
@@ -257,8 +258,8 @@
     thumbR = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     thumbR.setPixelRatio(1); thumbR.setSize(112, 112, false); thumbR.setClearColor('#160c36', 1);
     thumbScene = new THREE.Scene();
-    thumbScene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-    const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); thumbScene.add(d);
+    thumbScene.add(new THREE.HemisphereLight(0xb4a8ff, 0x0e0624, .9));
+    const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); thumbScene.add(d);
     thumbCam = new THREE.PerspectiveCamera(35, 1, .1, 60);
   }
   function render3D(key, obj, dist, y) {
@@ -276,11 +277,33 @@
   }
   function auraThumb(f) {
     const key = 'aura_' + f.id + '_' + save.skin; if (thumbCache[key]) return thumbCache[key];
-    const holder = new THREE.Group(), sc = new THREE.Color(skin().color);
-    const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: .4, roughness: .3 }));
-    holder.add(sph); const aura = buildAura(f.id); sph.add(aura);
-    animateAura({ aura, mesh: sph }, 1700);
-    return render3D(key, holder, 6.2, .35);
+    const { holder, sph } = thumbDrop(), aura = buildAura(f.id); sph.add(aura);
+    animateAura({ aura, mesh: sph }, f.id === 'moonAura' ? 6200 : 1700);
+    const url = render3D(key, holder, auraDist(f.id, aura, 6.2), .35); sph.remove(aura); return url;
+  }
+  // how far the camera stands so that the whole aura fits (moons, twin stars and beams were cut off)
+  const AURA_R = {};
+  function auraDist(id, aura, base) {
+    if (!AURA_R[id]) { let m = 1; const p = new THREE.Vector3(), b = new THREE.Box3(), top = aura.parent; aura.updateWorldMatrix(true, true); const o = new THREE.Vector3().setFromMatrixPosition(aura.matrixWorld);
+      aura.traverse(q => { if (!q.visible) return; if (q.isSprite) { p.setFromMatrixPosition(q.matrixWorld); if (p.y < -90) return; m = Math.max(m, p.distanceTo(o) + (q.material.map === glowTex ? .22 : .4) * q.scale.x); }
+        else if (q.isMesh && q.geometry) { b.setFromObject(q); if (!isFinite(b.min.x) || b.min.y < -90) return; m = Math.max(m, Math.abs(b.max.x - o.x), Math.abs(b.min.x - o.x), Math.abs(b.max.y - o.y) * .9, Math.abs(b.max.z - o.z), Math.abs(b.min.z - o.z)); } });
+      AURA_R[id] = Math.min(m, 3.6); void top; }
+    return Math.max(base, AURA_R[id] * 3.5 + 1);   // 35° lens: half a frame is .315 of the distance
+  }
+  // the drop on the effect tiles: the worn skin itself (a light skin was a flat white circle)
+  let thDrop = null;
+  function thumbDrop() {
+    const k = skin(), key = k.id + '|' + QUALITY; if (thDrop && thDrop.key === key) { thDrop.sph.position.set(0, 0, 0); return thDrop; }
+    const v = previewBlob(k, 0, null), holder = new THREE.Group(); holder.add(v.mesh); v.mesh.rotation.y = .5; if (v.evoTick) evoTick(v, 1700); animateHead(v, 1700); animateLook(v, 1700, null); v.glow.material.opacity *= .55;
+    if (v.head && !k.premium) v.head.visible = false;   // the effect is the subject here, tall hats were cut off
+    return (thDrop = { key, holder, sph: v.mesh });
+  }
+  // skins whose look is in the things around the body (a mask, a dragon, rings): their tile is a picture of the real drop
+  const SW_3D = new Set(['sk_virtuoso', 'raid_q4', 'pr_dragon', 'pr_samurai', 'pr_akaoni', 'pr_aooni', 'pr_hannya']);
+  function skinThumb(s) {
+    const key = 'skin_' + s.id; if (thumbCache[key]) return thumbCache[key];
+    const v = previewBlob(s, 0, null), g = new THREE.Group(); g.add(v.mesh); v.mesh.rotation.y = .35; if (v.evoTick) evoTick(v, 1700); animateHead(v, 1700); animateLook(v, 1700, null); v.glow.material.opacity *= .6;
+    const [dist, y] = { sk_virtuoso: [6.6, .6], pr_dragon: [6.2, .15], raid_q4: [5.8, .1], pr_samurai: [5.4, .3], pr_aooni: [5.4, .3], pr_akaoni: [5.2, .25] }[s.id] || [5, .2]; return render3D(key, g, dist, y);
   }
   const RAINBOW = ['#ff4fd8', '#ffd23f', '#3dffa2', '#22e6ff', '#7b3dff'];
   const FX_COLS = { sparksTrail: null, bubbleTrail: ['#7fe8ff', '#ffffff'], starTrail: ['#ffd23f', '#fff6a0'], fireTrail: ['#ff3d00', '#ff9a3d', '#ffd23f'],
@@ -340,13 +363,13 @@
   }
   // ---- 3D previews of trails and eat effects (item window and list thumbnails), drawn by the same effect code as in battle ----
   let fxTarget = null;   // when set, emit / emitIcons / wave / trailIcon draw into a preview scene instead of the arena
-  function makePreviewFx(sc, pSize = .4) {
+  function makePreviewFx(sc, pSize = .4, cam = null) {
     const N = 600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), data = Array.from({ length: N }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, r: 0, g: 0, b: 0 }));
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: pSize, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pts.frustumCulled = false; sc.add(pts);
     const icons = Array.from({ length: 40 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.visible = false; sc.add(sp); return { sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }; });
     const wv = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; sc.add(m); return { m, life: 0, max: 1, r0: 1, r1: 3 }; });
-    let pn = 0, inx = 0, wn = 0, hal = null, halT = 0, bm = null; const rib = {};   // 2.8: ribbons, a halo, beams
+    let pn = 0, inx = 0, wn = 0, hal = null, halT = 0, bm = null, dials = null, frozen = null; const rib = {};   // 2.8: ribbons, a halo, beams
     const T = { scale: 1, yOff: -1, eatY: 1.4,
       emit(x, y, z, color, n, speed, life) { tmpCol.set(color); for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; const a = Math.random() * 6.283, sp = speed * (.35 + Math.random() * .8) * T.scale;
         d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp; d.vy = (Math.random() * .8 + .2) * sp * .5; pos[k] = x; pos[k + 1] = y + T.yOff; pos[k + 2] = z; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; d.life = d.max = life * (.6 + Math.random() * .6); } },
@@ -357,9 +380,11 @@
       ribbon(style, x, y, z, w, now) { const R = rib[style] || (rib[style] = makeRibbon(sc, style)); ribbonAdd(R, x, y + T.yOff, z, w, now); return true; },
       halo(x, y, z, size, color) { if (!hal) { hal = new THREE.Sprite(new THREE.SpriteMaterial({ map: ICONS.halo, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sc.add(hal); } hal.visible = true; hal.position.set(x, y + T.yOff, z); hal.scale.set(size, size, 1); hal.material.color.set(color); halT = performance.now(); },
       beam(x, y0, z, h, color, life, w) { if (!bm) bm = makeBeams(sc, 3); bm.fire(x, y0 + T.yOff, z, h * T.scale, color, life, w * T.scale); },
+      dial(x, y, z) { if (!dials) dials = makeDials(sc, 1); const d = dials[0]; d.g.position.set(x, y + T.yOff, z); d.g.scale.setScalar(1.5); d.life = 1.1; d.g.visible = true; },
+      freeze(x, y, z) { if (!frozen) frozen = makeFrozen(sc, 1); const d = frozen[0]; d.m.position.set(x, y + T.yOff + .5, z); d.m.scale.setScalar(.85); d.r = .85; d.k = 3; d.life = .55; d.done = false; d.m.visible = true; },
       swirl(x, y, z, color, n, rad, life) { tmpCol.set(color); const tmp = [0, 0, 0]; for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; swirlInto(d, tmp, x, y + T.yOff, z, rad * T.scale, life); pos[k] = tmp[0]; pos[k + 1] = tmp[1]; pos[k + 2] = tmp[2]; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; } },
       update(dt) {
-        for (const k in rib) ribbonDecay(rib[k]); if (bm) bm.tick(dt); if (hal && performance.now() - halT > 200) hal.visible = false;
+        for (const k in rib) ribbonDecay(rib[k]); if (bm) bm.tick(dt); if (dials || frozen) crShowTick(dt, dials || [], frozen || [], cam || camera, (x, y, z, col, n, sp, life) => T.emit(x, y - T.yOff, z, col, n, sp, life)); if (hal && performance.now() - halT > 200) hal.visible = false;
         const drag = Math.exp(-3 * dt);
         for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; pos[k + 1] = -1e4; continue; }   // 2.8: a dead particle still wrote its alpha into a transparent canvas (dark blotches around auras) — move it out of sight
           d.life -= dt; pos[k] += d.vx * dt; pos[k + 1] += d.vy * dt; pos[k + 2] += d.vz * dt; d.vx *= drag; d.vy = d.vy * drag - 6 * T.scale * dt; d.vz *= drag;
@@ -368,8 +393,8 @@
         for (const d of icons) { if (!d.sp.visible) continue; d.life -= dt; if (d.life <= 0) { d.sp.visible = false; continue; }
           d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); if (d.spin) d.sp.material.rotation += d.spin * dt; }
         for (const w of wv) { if (!w.m.visible) continue; w.life -= dt; if (w.life <= 0) { w.m.visible = false; continue; } const f = w.life / w.max; w.m.scale.setScalar(w.r0 + (w.r1 - w.r0) * (1 - f)); w.m.material.opacity = f; } },
-      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; data.forEach(d => d.life = 0); col.fill(0); for (let k = 1; k < pos.length; k += 3) pos[k] = -1e4; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
-      dispose() { for (const k in rib) sc.remove(rib[k].m); if (bm) bm.dispose(); if (hal) sc.remove(hal); sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
+      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; (dials || []).forEach(d => { d.g.visible = false; d.life = 0; }); (frozen || []).forEach(d => { d.m.visible = false; d.life = 0; }); data.forEach(d => d.life = 0); col.fill(0); for (let k = 1; k < pos.length; k += 3) pos[k] = -1e4; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
+      dispose() { for (const k in rib) sc.remove(rib[k].m); if (bm) bm.dispose(); if (hal) sc.remove(hal); (dials || []).forEach(d => sc.remove(d.g)); (frozen || []).forEach(d => sc.remove(d.m)); sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
     return T;
   }
   // a fake one-cell owner so the trail code can run in a preview
@@ -380,14 +405,13 @@
   function fxThumb3D(f) {
     const key = 'fx3_' + f.id + '_' + save.skin; if (thumbCache[key]) return thumbCache[key];
     if (!thumbR) thumbInit();
-    if (!thumbFx) thumbFx = makePreviewFx(thumbScene, .75);
+    if (!thumbFx) thumbFx = makePreviewFx(thumbScene, .75, thumbCam);
     thumbFx.clear();
-    const holder = new THREE.Group(), sc = new THREE.Color(skin().color);
-    const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: .4, roughness: .3 })); holder.add(sph);
+    const { holder, sph } = thumbDrop(), sc = new THREE.Color(skin().glowCol || skin().color);
     const vis = { glow: { material: { color: sc } } };
     if (f.slot === 'trail') { const o = pvOwner(f.id, vis); let now = 1000;
-      for (let t = 0; t < 1.3; t += .02) { const x = -3.2 + t * 3.4; pvTrailStep(thumbFx, f.id, o, x, 0, 1, 0, now += 20); thumbFx.update(.02); }
-      sph.position.x = .2; }
+      for (let i = 0; i < 65; i++) { const x = -3.4 + i * .068; now += 20; if (i % 2) pvTrailStep(thumbFx, f.id, o, x, 0, 1, 0, now); thumbFx.update(.02); }   // the battle pace — twice as often burned it out to white
+      sph.position.x = 1; }   // the drop stands at the end of its trail (it covered most of it)
     else { pvEat(thumbFx, f.id, 0, 1.2, '#' + sc.getHexString()); for (let t = 0; t < .32; t += .02) thumbFx.update(.02); }
     const url = render3D(key, holder, f.slot === 'trail' ? 6.4 : 5.6, .2);
     thumbFx.clear();

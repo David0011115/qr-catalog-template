@@ -5,8 +5,8 @@
     imR = new THREE.WebGLRenderer({ canvas: $('imCanvas'), antialias: true, alpha: true });
     imR.setPixelRatio(1); imR.setSize(480, 480, false); imR.setClearColor(0x000000, 0);
     imScene = new THREE.Scene();
-    imScene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-    const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); imScene.add(d);
+    imScene.add(new THREE.HemisphereLight(0xb4a8ff, 0x0e0624, .9));
+    const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); imScene.add(d);
     imCam = new THREE.PerspectiveCamera(35, 1, .1, 80);
   }
   // a blob like the in-game one, built for the preview only
@@ -157,8 +157,8 @@
     $('imActions').innerHTML = act + '<button class="btn ghost" id="imOk">Закрыть</button>';
     $('imFlat').innerHTML = flat; $('imFlat').hidden = !flat; $('imCanvas').hidden = !!flat; if (flat) pbgMount($('imFlat'));
     if (imObj) imScene.add(imObj);
-    const big = kind === 'pet' ? 3.6 : imFxSlot === 'trail' ? 12.5 : imFxSlot ? 10 : imVis && imVis.aura ? 7.4 : imVis && imVis.evo ? 8.4 : 6.4, y = kind === 'pet' ? 0 : imFxSlot ? .4 : .6;
-    if (imFxSlot && !imFx) imFx = makePreviewFx(imScene, 1);
+    const big = kind === 'pet' ? 3.6 : imFxSlot === 'trail' ? 12.5 : imFxSlot ? 10 : imVis && imVis.aura ? auraDist(imVis.aura.userData.type, imVis.aura, 7.4) : imVis && imVis.evo ? 8.4 : 6.4, y = kind === 'pet' ? 0 : imFxSlot ? .4 : .6;
+    if (imFxSlot && !imFx) imFx = makePreviewFx(imScene, 1, imCam);
     imR.setClearColor(imFxSlot ? '#160c36' : 0x000000, imFxSlot ? 1 : 0);   // glowing particles need a dark backdrop
     { const bgId = kind === 'skin' && SKINS.find(k => k.id === id)?.premium ? id : null; let bc = $('imBg');   // 2.8: a premium skin's own card backdrop behind the 3D view
       if (bgId && !bc) { bc = document.createElement('canvas'); bc.id = 'imBg'; bc.width = bc.height = 480; $('imCanvas').before(bc); }

@@ -36,7 +36,7 @@
       vec3 c=mix(vec3(.02,.05,.2),vec3(.05,.16,.45),fbm(vP*2.)*.8+.2*q.y); c+=fine*vec3(.2,.45,.9)*.28+bold*vec3(.4,.75,1.)*.6+hatch*vec3(.35,.6,1.);
       vec3 gold=vec3(1.,.78,.25); c+=(dia*.8+dia2*.55)*gold*(.6+run*1.6)+(arc1+arc2*.8+ticks)*gold*(.9+run2*1.5)+node*vec3(1.,.95,.7)*(1.2+.6*sin(t*3.+uv.x));
       ${LIT} gl_FragColor=vec4(c*l+f*vec3(1.,.8,.35)*.9,1.);`),
-    duo_const: () => evoStd(0x0a1030, { roughness: .3, metalness: .4, emissive: 0x0a1440, emissiveIntensity: .7 }),
+    duo_const: () => evoStd(0x101a52, { roughness: .3, metalness: .4, emissive: 0x14226a, emissiveIntensity: .8 }),
   };
   // forms II–III of the black hole glow a warm gold, brighter (as in the reference): [colour from form II, strength I, strength II–III]
   const EVO_RIM2 = { lg_worlds: ['#ffb070', 1.5, 2.2] };
@@ -135,9 +135,9 @@
       return (t, dt) => { disk.rotation.z += dt * .6; if (d2) d2.rotation.z -= dt * .45; jets.forEach((j, i) => { j.material.opacity = .25 + .15 * Math.sin(t * 7 + i); }); };
     },
     lg_tycoon(g, F, full) {
-      const coinGeo = new THREE.CylinderGeometry(.07, .07, .014, 20), coinMat = evoStd(0xffcc33, { metalness: .9, roughness: .25, emissive: 0x6a4a00, emissiveIntensity: .5 });
+      const coinGeo = new THREE.CylinderGeometry(.12, .12, .024, 20), coinMat = evoStd(0xffcc33, { metalness: .9, roughness: .25, emissive: 0x6a4a00, emissiveIntensity: .5 });
       let rain = []; if (F >= 2 && full) for (let i = 0; i < 12; i++) { const c = new THREE.Mesh(coinGeo, coinMat); c.userData = { a: Math.random() * 6.283, r: 1.3 + Math.random() * .6, y: Math.random() * 3 - 1.5, v: .6 + Math.random() * .6 }; g.add(c); rain.push(c); }
-      if (F >= 2) { const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.11, 0), evoStd(0xff2d55, { emissive: 0xff2d55, emissiveIntensity: .7 })); gem.position.y = 1.65; g.add(gem); }
+      if (F >= 2) { const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.2, 0), evoStd(0xff2d55, { emissive: 0xff2d55, emissiveIntensity: .9 })); gem.position.y = 1.65; g.add(gem); const band = ring(1.32, .035, 0xffd23f, .8); band.rotation.x = 1.5708; g.add(band); }
       let bars = []; let dia = null; if (F >= 3) { const barGeo = new THREE.BoxGeometry(.26, .1, .13), barMat = evoStd(0xffd700, { metalness: 1, roughness: .2, emissive: 0x5a3c00, emissiveIntensity: .6 }); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(barGeo, barMat); g.add(b); bars.push(b); } bars = instancify(bars);
         dia = new THREE.Mesh(new THREE.OctahedronGeometry(.22, 0), new THREE.MeshStandardMaterial({ color: 0xbff6ff, roughness: 0, emissive: 0x4ad7ff, emissiveIntensity: .8, transparent: true, opacity: .9 })); dia.scale.y = 1.4; dia.position.y = 2.05; g.add(dia); }
       rain = instancify(rain); const orb = orbitOf(bars, 1.75, .6, 0, .15);
@@ -219,15 +219,16 @@
       return (t, dt) => { orb(t); plates.forEach(p => { p.lookAt(0, p.position.y, 0); p.rotateX(1.57); }); if (dome) { dome.rotation.y += dt * .15; dome.material.opacity = .22 + .18 * Math.max(0, Math.sin(t * 2.2)); } };
     },
     duo_const(g, F, full) {
-      const con = (n, R, seed) => { let s = seed; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280), pts = [];
+      const con = (n, R, seed, ps = .09, op = .7) => { let s = seed; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280), pts = [];
         for (let i = 0; i < n; i++) { const a = rnd() * 6.283, b = Math.acos(2 * rnd() - 1); pts.push(new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)).multiplyScalar(R)); }
-        const c = new THREE.Group(); c.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: 0xffffff, size: .09, transparent: true, blending: THREE.AdditiveBlending })));
+        const c = new THREE.Group(); c.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: 0xffffff, map: dotTex, size: ps, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
         const seg = []; pts.forEach((p, i) => { let best = 0, bd = 9; pts.forEach((q, j) => { if (j !== i && p.distanceTo(q) < bd) { bd = p.distanceTo(q); best = j; } }); seg.push(p, pts[best]); });
-        c.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: 0x9ab8ff, transparent: true, opacity: .7, blending: THREE.AdditiveBlending }))); g.add(c); return c; };
-      const body = con(22, 1.01, 7), outer = F >= 2 ? con(full ? 22 : 12, 1.85, 31) : null;
+        c.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: 0x9ab8ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending }))); g.add(c); return c; };
+      const body = con(22, 1.02, 7, .2, .95), outer = F >= 2 ? con(full ? 22 : 12, 1.85, 31, .34, 1) : null;
       const crown = []; let aur = null; if (F >= 3) { for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.07, 0), evoGlow(i % 3 ? 0xffffff : 0xffe08a, 1)); g.add(m); crown.push(m); } if (full) { aur = ring(1.35, .12, 0x6affd0, .35); aur.rotation.x = 1.4; g.add(aur); } }
       const orb = orbitOf(crown, .6, .6, 1.3, .05);
-      return (t, dt) => { body.rotation.y += dt * .1; if (outer) outer.rotation.y -= dt * .12; orb(t); if (aur) aur.material.color.setHSL((.42 + .1 * Math.sin(t * .5)) % 1, .9, .6); };
+      const star = (c, ps) => { if (c && g.parent) c.children[0].material.size = ps * g.parent.scale.x; };   // points are measured in world units — without this the stars stayed tiny on a big drop
+      return (t, dt) => { star(body, .2); star(outer, .34); body.rotation.y += dt * .1; if (outer) outer.rotation.y -= dt * .12; orb(t); if (aur) aur.material.color.setHSL((.42 + .1 * Math.sin(t * .5)) % 1, .9, .6); };
     },
     // the creator's skin «Архитектор»: I — a blueprint; II — the gold frame of faces is built around it (the edges draw themselves in);
     // III — a golden core lights the drop from inside and mini drops — the worlds it made — circle on three tilted orbits
@@ -274,12 +275,15 @@
       const gm = new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: '#b06a1a', emissiveIntensity: .9, metalness: .6, roughness: .3 });
       const gears = [];
       const gear = (x, y, z, r, n, sp) => { const ge = new THREE.Mesh(gearGeo(r, n, .07), gm); ge.position.set(x, y, z); ge.rotation.x = Math.PI / 2; ge.userData.sp = sp; g.add(ge); gears.push(ge); return ge; };
-      let balance = null, cage = null, glow = null; const rubies = [];
+      let balance = null, cage = null, glow = null, bez = null; const rubies = [];
       if (F >= 2) {
         gear(-.42, -.3, -.12, .22, 8, 2.6); gear(.05, -.5, .2, .18, 7, -3.1); if (full) gear(.48, .02, .2, .16, 6, 3.4);
         balance = new THREE.Mesh(new THREE.TorusGeometry(.24, .025, 6, 32), gm); balance.position.set(.05, .1, .32); g.add(balance);
         const rm = new THREE.MeshStandardMaterial({ color: '#ff3d6e', emissive: '#ff1a4a', emissiveIntensity: 1.2, roughness: .2 });
         [[-.55, .35, .25], [.6, -.3, .1], [0, .6, .2]].forEach(([x, y, z]) => { const rb = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), rm); rb.position.set(x, y, z); g.add(rb); rubies.push(rb); });
+        // seen from the battle camera: a brass bezel with rubies around the case (form III: two of them)
+        bez = new THREE.Group(); g.add(bez); for (let k = 0; k < F - 1; k++) { const b = new THREE.Mesh(new THREE.TorusGeometry(1.24 + k * .2, .045, 8, 64), gm); b.rotation.x = Math.PI / 2; bez.add(b); }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, rb = new THREE.Mesh(new THREE.OctahedronGeometry(.1, 0), rm); rb.position.set(Math.cos(a) * 1.24, 0, Math.sin(a) * 1.24); bez.add(rb); }
       }
       if (F >= 3) {
         cage = new THREE.Group(); const tilt = new THREE.Group(); tilt.rotation.x = -1.15; tilt.position.y = .32; tilt.add(cage); g.add(tilt);   // lies under the glass facing the camera, not standing up like a halo
@@ -293,7 +297,7 @@
         gears.forEach(o => { o.rotation.z += dt * o.userData.sp * (F >= 3 ? 1.5 : 1); });
         if (balance) balance.rotation.z = Math.sin(t * 9) * .9;   // the balance wheel swings back and forth like in a real watch
         rubies.forEach((o, i) => { o.material.emissiveIntensity = .9 + .6 * Math.sin(t * 3 + i * 2); });
-        if (cage) cage.rotation.z += dt * .9;
+        if (bez) bez.rotation.y += dt * .5; if (cage) cage.rotation.z += dt * .9;
         if (glow) glow.material.opacity = .32 + .18 * Math.sin(t * 2);
       };
     },
@@ -356,7 +360,8 @@
     const g = new THREE.Group(); g.userData.F = F;
     vis.evoBody = !!EVO_BODY[s.id]; vis.evoHid = false;
     if (EVO_BODY[s.id]) { g.add(new THREE.Mesh(sphereGeo, evoMat(s.id, EVO_BODY[s.id]))); vis.mesh.material.visible = false; }
-    if (EVO_RIM[s.id]) { const R2 = EVO_RIM2[s.id], rim = new THREE.Mesh(sphereGeo, evoMat('rim' + s.id + F, () => R2 ? evoRim(F >= 2 ? R2[0] : EVO_RIM[s.id], F >= 2 ? R2[2] : R2[1]) : evoRim(EVO_RIM[s.id], F >= 2 ? 1.6 : 1.1))); rim.scale.setScalar(1.12); g.add(rim); }   // only the rim is bigger (g.add() returns the group — scaling it buried the eyes)
+    if (EVO_RIM[s.id]) { const R2 = EVO_RIM2[s.id], rim = new THREE.Mesh(sphereGeo, evoMat('rim' + s.id + F, () => R2 ? evoRim(F >= 2 ? R2[0] : EVO_RIM[s.id], F >= 2 ? R2[2] : R2[1]) : evoRim(EVO_RIM[s.id], (F >= 2 ? 1.6 : 1.1) * (SKIN_LIFT[s.id] ? 1.7 : 1)))); rim.scale.setScalar(1.12); g.add(rim); }
+    if (SKIN_LIFT[s.id]) { const lf = new THREE.Mesh(sphereGeo, evoMat('lift' + s.id, () => rimMat(SKIN_LIFT[s.id]))); lf.scale.setScalar(1.03); g.add(lf); }   // only the rim is bigger (g.add() returns the group — scaling it buried the eyes)
     if (mine && EVO_EXTRA[s.id]) vis.evoTick = EVO_EXTRA[s.id](g, F, full);
     vis.evo = g; vis.mesh.add(g);
     if (vis.shine) vis.shine.visible = false;   // the old legend gleam (a lightning bolt) is not part of the evolved look
@@ -365,34 +370,53 @@
   function evoTick(vis, now) { EVO_T.value = now / 1000; if (vis.evoTick) vis.evoTick(now / 1000, Math.min(.05, (now - (vis.evoLast || now)) / 1000)); vis.evoLast = now; if (vis.evo) instSync(vis.evo); }
 
   // ---- the skin's own trail and eat effect, both grow with the form ----
+  // Each skin draws with its own things: a picture that flies out behind, sparks of its two colours, and a third sign from form III.
+  // [icon, colours, size, fall, spin]; the sizes grow with the drop and the camera in trailBrush.
+  const EVO_ICON = {
+    lg_worlds: ['halo', ['#ff6a3d', '#ffd27a'], .9, 0, 0], lg_tycoon: ['coin', ['#ffd23f', '#fff3a0'], 1, .5, 7], lg_supernova: ['star', ['#ffffff', '#ff9adf'], .95, .3, 3],
+    lg_eternal: ['leaf', ['#9fd8ff', '#ffe9a0'], 1, .4, 3], sk_virtuoso: ['bolt', ['#22e6ff', '#ff4fd8'], 1, .3, 0], cs_q4: ['twinkle', ['#ff4fd8', '#22e6ff'], .9, .1, 5],
+    cv_skin: ['square', ['#ff2dd8', '#22e6ff'], .7, .5, 9], hc_berserk: ['drop', ['#ff2d2d', '#ff6a3d'], .8, -.1, 0], duo_twin: ['bubble', ['#3dff9a', '#22e6ff'], .8, .4, 0],
+    duo_shield: ['hexa', ['#5affc8', '#2ab8a0'], 1, .1, 1], cr_skeleton: ['gear', ['#ffd27a', '#e8b05a'], 1, .2, 4], cr_architect: ['square', ['#ffd23f', '#6ab8ff'], .6, .4, 2], duo_const: ['twinkle', ['#ffffff', '#ffe08a'], 1, 0, 0],
+  };
   function evoTrail(now) {
-    const s = skin(), F = Math.max(1, evoForm(s.id)), E = EVO[s.id]; if (!E || !player.cells.length) return;
-    const c = player.cells.reduce((a, b) => a.mass >= b.mass ? a : b), r = cellR(c), sp = hyp(c.vx || 0, c.vz || 0);
-    if (Math.random() > .55) return;
-    const back = (k = 1) => [c.x - (c.hx || 0) * r * k, c.z - (c.hz || 0) * r * k];
-    const [x, z] = back(.9);
-    emit(x, r * .4, z, E.c, F, 2 + F, .5 + F * .15);
-    if (F >= 2) emit(x, r * .5, z, E.c2, 1, 3, .7);
-    if (F >= 3 && Math.random() < .35) { const [x2, z2] = back(1.4); waveP(x2, z2, E.c, r * .3, r * .9, .5); }
-    void sp; void now;
+    const s = skin(), F = Math.max(1, evoForm(s.id)), E = EVO[s.id], I = EVO_ICON[s.id]; if (!E || !I || !player.cells.length) return;
+    const c = player.cells.reduce((a, b) => a.mass >= b.mass ? a : b), r = cellR(c), way = trailWay(c, now), p = trailBrush(c), id = s.id;
+    const back = (k, side = 0) => [c.x - (c.hx || 0) * r * k - (c.hz || 0) * r * side, c.z - (c.hz || 0) * r * k + (c.hx || 0) * r * side];
+    const [x, z] = back(.85), rnd = Math.random, face = Math.atan2(c.hx || 0, c.hz || 0);
+    // signs left on the floor: a step of the way each
+    const step = k => { c._evD = (c._evD || 0) + way; if (c._evD < r * k + 1.2) return false; c._evD = 0; c._evN = (c._evN || 0) + 1; return true; };
+    if (id === 'duo_twin') { const w = .5 * Math.sin(now / 160); [[w, E.c], [-w, E.c2]].forEach(([q, col]) => { const [a, b] = back(.8, q); p.emit(a, r * .5, b, col, F > 1 ? 2 : 1, .5, .9); }); }   // two strands twist around each other
+    else p.emit(x, r * .45, z, rnd() < .65 ? E.c : E.c2, F, 1.4 + F * .5, .6 + F * .1);
+    if (rnd() < .1 + F * .06) { const d = p.icon(x, r * .6, z, I[0], I[1][rnd() < .6 ? 0 : 1], I[2] * (.85 + F * .12), I[3]); if (d && d.sp) { d.spin = I[4] * (rnd() < .5 ? -1 : 1); if (id === 'duo_const' || id === 'lg_worlds') { d.vx *= .2; d.vz *= .2; d.g = .01; } if (id === 'duo_shield' || id === 'lg_worlds') d.sp.material.rotation = 0; } }
+    if (id === 'hc_berserk' && step(1.5)) crMark(x, z, 'quake', 1.3 + r * .7, face, c._evN % 2 ? '#ff2d2d' : '#ff6a3d', p.L);   // heavy steps crack the floor
+    if (id === 'cr_architect' && step(1.2)) crMark(x, z, 'pixgrid', 1.2 + r * .55, face, c._evN % 2 ? '#6ab8ff' : '#ffd23f', p.L);   // a blueprint sheet by sheet
+    if (id === 'duo_const' && step(1.1)) { const sd = c._evN % 2 ? .45 : -.45, [a, b] = back(.7, sd); crMark(a, b, 'twinkle', 1.3 + r * .4, 0, '#ffe08a', p.L); }
+    if (F >= 3 && rnd() < .05) { const [a, b] = back(1.2);
+      if (id === 'lg_worlds' || id === 'cs_q4') p.wave(a, b, E.c, r * 1.1, r * .15, .6);   // the black hole and the singularity pull in, the others send a ring out
+      else p.wave(a, b, E.c, r * .3, r * .95, .5); }
   }
   function evoEat(x, z, r) {
-    const s = skin(), F = Math.max(1, evoForm(s.id)), E = EVO[s.id]; if (!E) return;
-    const y = r * .6;
-    if (s.id === 'lg_worlds') {   // the black hole pulls the drop in along a spiral, then a flash
-      for (let k = 0; k < 3 + F * 2; k++) emitP(x + Math.cos(k * 1.3) * r * 1.6, y, z + Math.sin(k * 1.3) * r * 1.6, k % 2 ? E.c : E.c2, 4, -6 - F * 2, .45, true);
-      if (F >= 2) waveP(x, z, '#ffb070', r * 2.2, r * .3, .45); if (F >= 3) waveP(x, z, '#ffffff', r * .5, r * 3.2, .6);
-      return;
-    }
-    if (s.id === 'hc_berserk') {   // a heartbeat: a red burst and a double shock
-      emitP(x, y, z, E.c, 10 + F * 6, 9 + F * 2, .55, true); waveP(x, z, E.c, r * .5, r * (1.6 + F * .4), .45);
-      if (F >= 2) setTimeout(() => waveP(x, z, '#ff6a3d', r * .5, r * 2.2, .4), 160); if (F >= 3) emitP(x, y, z, '#ffd27a', 12, 14, .7, true);
-      return;
-    }
-    emitP(x, y, z, E.c, 8 + F * 6, 8 + F * 2, .55, true);
-    if (F >= 2) emitP(x, y, z, E.c2, 6 + F * 3, 11, .7, true);
-    waveP(x, z, E.c, r * .5, r * (1.4 + F * .5), .5);
-    if (F >= 3) setTimeout(() => waveP(x, z, E.c2, r * .4, r * 2.8, .55), 120);
+    const s = skin(), F = Math.max(1, evoForm(s.id)), E = EVO[s.id], I = EVO_ICON[s.id], id = s.id; if (!E || !I) return;
+    // drawn over the eater and as big as the camera asks, like the bought effects
+    const S = Math.max(1, fxViewK * .85), big = player.cells.length ? Math.max(...player.cells.map(c => cellR(c))) : r; r = Math.max(r, 1);
+    const y = big * 1.95 + .8, em = (col, n, sp, life) => emitP(x, y, z, col, n, sp * S, life, true), wv = (col, a, b, life) => waveP(x, z, col, a * S, b * S, life);
+    const ic = (icon, col, n, size) => emitIconsP(x, y, z, icon, col, n, size * S);
+    if (id === 'lg_worlds') {   // the black hole pulls the drop in along a spiral, then a flash
+      [E.c, E.c2, '#ff3d6e'].slice(0, F).forEach((col, k) => emitSwirl(x, y, z, col, 22 + F * 6, (r * (2.2 + k * .4) + 2.4) * S, .6 + k * .1)); wv('#ffb070', r * 2.6 + 2.6, r * .3, .5); if (F >= 3) setTimeout(() => wv('#ffffff', r * .4, r * 3.4 + 2.4, .5), 480); return; }
+    if (id === 'cs_q4') { emitSwirl(x, y, z, E.c, 26 + F * 6, (r * 2.4 + 2.6) * S, .6); if (F >= 2) emitSwirl(x, y, z, E.c2, 20, (r * 3 + 3) * S, .7); setTimeout(() => { em('#ffffff', 14 + F * 5, 12, .5); wv(E.c, r * .3, r * 2.6 + 2.6, .5); if (F >= 3) wv(E.c2, r * .2, r * 3.8 + 3.4, .6); }, 420); return; }   // in, then out
+    if (id === 'hc_berserk') {   // a heartbeat: a red burst and a double shock
+      em(E.c, 14 + F * 8, 9 + F * 2, .7); ic('drop', '#ff2d2d', 2 + F, 1.6); wv(E.c, r * .5, r * (1.6 + F * .4) + 2, .5); setTimeout(() => wv('#ff6a3d', r * .5, r * 2.2 + 2.6, .45), 170); if (F >= 3) { em('#ffd27a', 14, 14, .8); setTimeout(() => wv('#ffd27a', r * .5, r * 3 + 3.4, .45), 340); } return; }
+    em(E.c, 18 + F * 7, 9 + F * 2, .8); if (F >= 2) em(E.c2, 8 + F * 4, 11, .8);
+    ic(I[0], I[1][0], 4 + F * 2, 2.2 + F * .2); if (F >= 2) ic(I[0], I[1][1], 2 + F, 2);
+    if (id === 'lg_supernova') { em('#ffffff', 26, 18, .45); wv('#9ff0ff', r * .4, r * 3 + 3, .5); }
+    if (id === 'sk_virtuoso') beam(x, 0, z, (r * 3 + 7) * S, '#22e6ff', .5, (r * .3 + .35) * S);
+    if (id === 'cv_skin') [['#ff2dd8', -.6], ['#22e6ff', .6]].forEach(([col, dx]) => waveP(x + dx * S, z, col, r * .4 * S, (r * 2.4 + 2) * S, .5));   // split into two colours
+    if (id === 'duo_twin') [[-1.1, E.c], [1.1, E.c2]].forEach(([dx, col]) => waveP(x + dx * S, z, col, r * .3 * S, (r * 1.8 + 1.6) * S, .55));   // two rings side by side
+    if (id === 'cr_skeleton') ic('r12', '#ffd27a', 1, 2.4);
+    if (id === 'duo_shield') ic('hexa', '#ffffff', 1, 2.6);
+    if (id === 'lg_eternal') ic('halo', '#ffffff', 1 + (F > 2), 2.2);
+    wv(E.c, r * .5, r * (1.4 + F * .5) + 2, .55);
+    if (F >= 3) setTimeout(() => wv(E.c2, r * .4, r * 2.8 + 3, .55), 120);
   }
 
   // the skins you earn here: given when form I opens, the next forms are announced

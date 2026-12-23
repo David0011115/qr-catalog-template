@@ -323,7 +323,7 @@
     { id: 'iceEat',        slot: 'eat',   name: 'Ледяной взрыв',    desc: 'Осколки льда и холодная волна',                chest: 'rare' },
     { id: 'pixelTrail',    slot: 'trail', name: 'Пиксели',          desc: 'Рассыпающиеся пиксели в духе ретро-игр',       chest: 'epic' },
     { id: 'snowglobeAura', slot: 'aura',  name: 'Снежный шар',      desc: 'Стеклянная сфера, внутри идёт снег',           chest: 'epic' },
-    { id: 'miniholeEat',   slot: 'eat',   name: 'Мини-дыра',        desc: 'Добыча исчезает в тёмном вихре',               chest: 'epic' },
+    { id: 'miniholeEat',   slot: 'eat',   name: 'Тёмный вихрь',     desc: 'Добычу по спирали затягивает в тёмную воронку',               chest: 'epic' },
     { id: 'raysAura',      slot: 'aura',  name: 'Солнечная корона', desc: 'Вращающиеся золотые лучи и протуберанцы',      chest: 'legendary' },
     // league seasons (Diamond of even seasons)
     { id: 'sf_2',  slot: 'trail', name: 'Кибер-закат',        desc: 'Ретро-полосы заката тянутся за каплей',  season: 2 },
@@ -352,7 +352,7 @@
     { id: 'electricAura', slot: 'aura',  name: 'Искрящаяся аура', desc: 'По капле бегают разряды',         ch: 'rare' },
     { id: 'supernova',    slot: 'eat',   name: 'Взрыв звезды',    desc: 'Яркий взрыв и две ударные волны', ch: 'epic' },
     // legendary achievements
-    { id: 'lg_titanTrail', slot: 'trail', name: 'Тропа титанов',   desc: 'Золотые и алые кольца остаются за каплей', colors: ['#ffd23f', '#ff2d55', '#ffffff'], style: 'rings', legend: 'bosses' },
+    { id: 'lg_titanTrail', slot: 'trail', name: 'Тропа титанов',   desc: 'За каплей остаются тяжёлые золотые и алые следы с трещинами', colors: ['#ffd23f', '#ff2d55', '#ffffff'], style: 'rings', legend: 'bosses' },
     { id: 'lg_crownAura',  slot: 'aura',  name: 'Звёздная корона', desc: 'Два кольца золотых и розовых звёзд вращаются навстречу', legend: 'stars3' },
     { id: 'lg_moneyAura',  slot: 'aura',  name: 'Денежный дождь',  desc: 'Золотые монеты кружат и сыплются вокруг капли', legend: 'coins2' },
     { id: 'lg_burstEat',   slot: 'eat',   name: 'Взрыв легенды',   desc: 'Золотая волна, звёзды и радужные искры', legend: 'combo' },
@@ -365,7 +365,7 @@
     { id: 'neonAura', slot: 'aura', name: 'Неоновые кольца', desc: 'Три неоновых кольца пульсируют вокруг капли', special: 'league' },
     // 2.1.0 prestige rewards (not sold, not in chests)
     { id: 'psDust', slot: 'trail', name: 'Звёздная пыль', desc: 'Шлейф белых, розовых и голубых искр', prestige: '✦5' },
-    { id: 'psNova', slot: 'eat', name: 'Звёздный взрыв', desc: 'Вспышка звезды и кольцо искр', prestige: '✦10' },
+    { id: 'psNova', slot: 'eat', name: 'Вспышка новой', desc: 'Вспышка звезды и кольцо искр', prestige: '✦10' },
     // 2.3 workshop «Хронос» (craft only)
     { id: 'cr_cogs',     slot: 'trail', name: 'Шестерёнки',       desc: 'За каплей катятся и исчезают крупные шестерёнки', craft: 'rare' },
     { id: 'cr_tick',     slot: 'eat',   name: 'Тик-так',          desc: 'На месте добычи вспыхивает циферблат, стрелка делает круг, и он гаснет', craft: 'rare' },

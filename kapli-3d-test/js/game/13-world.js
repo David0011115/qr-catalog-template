@@ -325,19 +325,21 @@
     const g = petObj.g;
     if (!player.cells.length) { g.visible = false; return; }
     const c = player.cells.reduce((a, b) => a.mass >= b.mass ? a : b), r = visualCellR(c), a = now / 1300;
-    const tx = c.x + Math.cos(a) * (r + 2.2), tz = c.z + Math.sin(a) * (r + 2.2), ty = r * .9 + 1.3 + Math.sin(now / 280) * .3;
+    // the pet keeps its size on screen when the camera backs off, and flies up over the drop when it is behind it
+    const ps = Math.max(1 + Math.min(3, r * .12), 1 + (fxViewK - 1) * 1.7), orb = r + 1.2 + ps, behind = Math.max(0, -Math.sin(a));
+    const tx = c.x + Math.cos(a) * orb, tz = c.z + Math.sin(a) * orb, ty = r * .9 + 1.3 * Math.sqrt(ps) + behind * (r * .5 + ps * .8) + Math.sin(now / 280) * .3 * ps;
     const k = Math.min(1, dt * 6), px = petObj.x, pz = petObj.z;
     petObj.x += (tx - petObj.x) * k; petObj.z += (tz - petObj.z) * k; petObj.y += (ty - petObj.y) * k;
     g.position.set(petObj.x, petObj.y, petObj.z); g.visible = true;
-    g.scale.setScalar(1 + Math.min(3, r * .12));
+    g.scale.setScalar(ps);
     if (Math.abs(petObj.x - px) + Math.abs(petObj.z - pz) > .001) g.rotation.y = Math.atan2(petObj.x - px, petObj.z - pz);
     g.children.forEach(o => { if (o.userData.wing) o.rotation.x = Math.sin(now / 90) * .5; });
     animatePetLook(g, now);
     // «Обжора» collects crumbs around itself
     petT -= dt;
     if (running && petT <= 0 && petObj.pt.bonus === 'eater' && petLv('eater')) {
-      petT = .5; const rr = 2 + petObj.pt.lv, rr2 = rr * rr;
-      for (let i = 0; i < FOOD; i++) { const f = foods[i]; if ((f.x - petObj.x) ** 2 + (f.z - petObj.z) ** 2 < rr2) { c.mass += 1; placeFood(i); } }
+      petT = .5; const rr = 2 + petObj.pt.lv, rr2 = rr * rr, kx = (r + 2.2) / orb, ex = c.x + (petObj.x - c.x) * kx, ez = c.z + (petObj.z - c.z) * kx;   // crumbs are taken where they always were, whatever the pet's drawn size
+      for (let i = 0; i < FOOD; i++) { const f = foods[i]; if ((f.x - ex) ** 2 + (f.z - ez) ** 2 < rr2) { c.mass += 1; placeFood(i); } }
     }
     if (running) crPetTick(dt, c, now);
   }

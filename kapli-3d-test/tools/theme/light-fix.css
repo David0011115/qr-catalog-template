@@ -11,7 +11,7 @@ html, body { background: radial-gradient(60% 70% at 12% 10%, rgba(244,205,180,.4
 .menu-backdrop { opacity: .15; } .mb-dots { opacity: .3; }
 .card { background: rgba(255,255,255,.77); border-color: rgba(112,84,235,.2); }
 h1, h2 { text-shadow: none !important; }
-.modal { background: rgba(48,34,120,.5); } .modal .modal-card { background: #fbfaff; }
+.modal { background: rgba(70,48,26,.55); } .modal .modal-card { background: #fbfaff; }
 
 /* main menu: icons on coloured tiles */
 #menuCard .icon-btn, #menuCard .hub-live, #menuCard .goals-btn, #menuCard .mc-me { background: #fff !important; border-color: rgba(112,84,235,.24) !important; }
@@ -39,8 +39,8 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 .btn:not(.ghost) ui-i, .btn:not(.ghost) [style^="color:#"], ui-i ui-i, [style^="color:#"] ui-i { filter: none; }
 
 /* mode cards */
-.mcard .art { filter: saturate(1.9) brightness(.82); } .mcard .art svg { stroke: #fff; opacity: 1; filter: drop-shadow(0 1px 3px rgba(40,20,120,.8)); }
-.mcard .tg i { color: color-mix(in srgb, var(--mc) 45%, #2e1f12); }
+.mcard .art { filter: saturate(1.15) brightness(.84); } .mcard .art svg { stroke: #fff; opacity: 1; filter: drop-shadow(0 1px 3px rgba(40,20,120,.8)); }
+.mcard .tg i { color: color-mix(in srgb, var(--mc) 40%, #2e1f12); }
 
 /* chat: white bubbles; a chosen scene stays as it is */
 .chat-list li { background: rgba(255,255,255,.95) !important; border-color: rgba(112,84,235,.3) !important; box-shadow: 0 4px 14px -4px rgba(70,40,160,.35) !important; color: #1c1642; }
@@ -71,3 +71,6 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 .theme-full-preview .btn.ghost { background: rgba(20,12,52,.72); color: #fff; border-color: rgba(255,255,255,.35); }
 .pcard [style^="color:#"], .pcard ui-i, .pcard .ic { filter: none; }
 .nw-mini > i { filter: saturate(1.7) brightness(.55); }
+.modes-tabs button[aria-selected="true"] { background: #a85c42; color: #fff; }
+#hubLeague .chaos-btn .lg-ttl { background: none; color: #8a3a5c; }
+.modes-tabs button[aria-selected="true"] :is(ui-i, .ic, svg) { color: #fff !important; stroke: #fff; filter: none !important; }

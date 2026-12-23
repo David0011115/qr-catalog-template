@@ -75,6 +75,7 @@ function walk(node) {
       if (/^background/.test(d.prop)) d.value = d.value.replace(/var\(--(gold|food|prey)\)/g, (m, v) => FILL[v]);
       // text in the colour of a league, rarity, mode…: the variable is set by the code, so it is darkened here
       if (d.prop === 'color' && /^var\(--[\w-]+/.test(d.value) && !PALETTE.test(d.value)) d.value = `color-mix(in srgb, ${d.value} 50%, #2e1f12)`;
+      if (d.prop === 'color' && !PALETTE.test(d.value)) d.value = d.value.replace(/(color-mix\(in srgb, var\(--[\w-]+\)) [5-9]\d%/, '$1 42%');
       d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : map(m, k));
     }
     if (!n.nodes.length) n.remove();

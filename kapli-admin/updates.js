@@ -14,11 +14,14 @@
   const on = x => !!(x.lock || (S.on[x.id] ?? x.on)), prio = x => S.p[x.id] || x.p || 2, note = x => (S.my[x.id] || '').trim();
   const isOk = (x, s) => s.u ? (S.tick[x.id] ?? !!s.ok) : !!s.ok;
   const done = x => x.steps.filter(s => isOk(x, s)).length, stat = x => done(x) === x.steps.length ? 'ready' : x.st || 'plan';
-  const pct = (d, n) => n ? (d === n ? 100 : Math.min(99, Math.round(d / n * 100))) : 0, ip = x => pct(done(x), x.steps.length);
+  const pct = (d, n) => n ? (d === n ? 100 : Math.min(99, Math.round(d / n * 100))) : 0, ip = x => pct(got(x), pts(x));
   const chosen = () => items.filter(on), rest = () => items.filter(x => !on(x)), early = () => chosen().filter(x => ['plan', 'work'].includes(stat(x)));
-  const total = () => { const y = chosen(), m = U.steps; return pct(y.reduce((n, x) => n + done(x), 0) + m.filter(s => s.ok).length, y.reduce((n, x) => n + x.steps.length, 0) + m.length); };
+  // Progress is counted in points: what to look at on the phone and whatever else is left. Work that every section in the test has behind it (made, translated, in the test) is not counted: it made all sections look alike.
+  const BASE_STEPS = ['Сделано', 'Переведено на английский', 'В тестовой версии'], phoneOk = x => x.steps.some(s => s.u && isOk(x, s)), lookN = x => (x.look || [0, 0]).length, lookOk = x => phoneOk(x) ? lookN(x) : Math.min(lookN(x), (S.look[x.id] || []).length), inTest = x => x.st === 'test' && x.steps.some(s => s.u);
+  const rest1 = x => x.steps.filter(s => !s.u && !(s.ok && BASE_STEPS.includes(s.t))), pts = x => inTest(x) ? lookN(x) + rest1(x).length : x.steps.length, got = x => inTest(x) ? lookOk(x) + rest1(x).filter(s => s.ok).length : done(x);
+  const sum = () => { const y = chosen(), m = U.steps; return [y.reduce((n, x) => n + got(x), 0) + m.filter(s => s.ok).length, y.reduce((n, x) => n + pts(x), 0) + m.length]; }, total = () => pct(...sum());
   const phone = () => chosen().filter(x => x.steps.some(s => s.u && !isOk(x, s))), seen = () => chosen().filter(x => x.steps.some(s => s.u && isOk(x, s)));
-  const pairs = () => chosen().flatMap(x => (x.pair || []).filter(p => by(p.id) && !on(by(p.id))).map(p => ({ x, m: p.m, s: p.s })));
+  const pairs = () => chosen().flatMap(x => (x.pair || []).filter(p => by(p.id) && !on(by(p.id))).map(p => ({ x, to: by(p.id), m: p.m, s: p.s })));
   const sqlOf = a => a.flatMap(x => (x.sqls || []).map(q => ({ ...q, x }))).sort((a, b) => a.n - b.n);
   const count = n => { const a = n % 10, b = n % 100; return n + (a === 1 && b !== 11 ? ' раздел' : a > 1 && a < 5 && (b < 12 || b > 14) ? ' раздела' : ' разделов'); };
   const low = t => /^.[а-яё]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
@@ -29,7 +32,7 @@
   const mine = x => x.steps.find(s => s.u), bad = x => S.bad[x.id], testable = x => x.st === 'test' && !!mine(x), toCheck = () => chosen().filter(x => testable(x) && !isOk(x, mine(x)) && !bad(x)), bads = () => items.filter(bad);
   const LEFT = [['bad', 'Есть проблема'], ['check', 'Осталось проверить'], ['work', 'Дорабатывается'], ['plan', 'Запланировано'], ['ready', 'Готово']], hold = x => bad(x) ? 'bad' : stat(x) === 'ready' ? 'ready' : testable(x) && !isOk(x, mine(x)) ? 'check' : stat(x) === 'plan' ? 'plan' : 'work';
   const linked = x => pairs().filter(p => p.x === x), others = x => x.steps.some(s => !s.u && !isOk(x, s));
-  const says = x => bad(x) ? (bad(x).sent ? 'Отправлено: ' : 'Проблема: ') + bad(x).t : hold(x) === 'ready' ? 'Всё готово' : linked(x).length ? linked(x)[0].s || linked(x)[0].m : others(x) && x.left ? x.left : 'Осталась проверка на телефоне';
+  const says = x => bad(x) ? (bad(x).sent ? 'Отправлено: ' : 'Проблема: ') + bad(x).t : hold(x) === 'ready' ? 'Всё готово' : others(x) && x.left ? x.left : lookOk(x) === lookN(x) ? 'Всё посмотрено, осталось нажать «Всё хорошо»' : `Проверить на телефоне: ${lookOk(x)} из ${lookN(x)}`;
   let ver = { main: '', test: '' };
   const read = (url, re) => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (t.match(re) || [])[1] || '').catch(() => '');
   const versions = () => Promise.all([read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/), read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/)]).then(([main, test]) => { ver = { main: main || ver.main, test: test || ver.test }; });
@@ -44,12 +47,12 @@
     toast(`«${x.t}»${more ? ` и ещё ${more}` : ''}: ${v ? 'войдёт в обновление' : 'на потом'}`, 'Вернуть', () => { S.on = old; save(); draw(); });
   }
   function row(x) {
-    const d = el('span', 'dt'); x.steps.forEach((s, i) => d.append(el('i', i < done(x) ? 'on' : ''))); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `сделано ${done(x)} из ${x.steps.length}`);
-    const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), d, note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const d = el('span', 'dt'); for (let i = 0; i < pts(x); i++) d.append(el('i', i < got(x) ? 'on' : '')); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `сделано ${got(x)} из ${pts(x)}`);
+    const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), d, ...linked(x).map(p => el('small', 'lk', I('link'), `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : sw(x, () => flip(x)));
   }
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };
-  const looks = x => { const u = el('ul', 'rows chk'), L = S.look[x.id] || []; (x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно']).forEach((t, i) => { const b = btn('', () => { const a = new Set(S.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); S.look[x.id] = [...a]; save(); b.setAttribute('aria-checked', a.has(i)); }, el('i', '', I('yes')), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', L.includes(i)); u.append(el('li', '', b)); }); return block('Что посмотреть', u); };
+  const looks = (x, seen) => { const u = el('ul', 'rows chk'), L = S.look[x.id] || []; (x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно']).forEach((t, i) => { const b = btn('', () => { const a = new Set(S.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); S.look[x.id] = [...a]; save(); b.setAttribute('aria-checked', a.has(i)); if (seen) seen(); }, el('i', '', I('yes')), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', L.includes(i)); u.append(el('li', '', b)); }); return block('Что посмотреть', u); };
   const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; return a; };
   // «Всё хорошо» or «Есть проблема»: the same buttons in a section and in the check one by one
   function verdict(x, s, next, skip) {
@@ -63,10 +66,18 @@
   const openItem = (x, keep) => sheet(x.t, s => {
     mem({ item: x.id });
     const m = mine(x), u = m && isOk(x, m), again = () => { save(); draw(); s.draw(); }, big = x.lock ? pill('Всегда') : sw(x, () => { toggle(x, !on(x)); again(); s.body.querySelector('.switch').focus(); });
-    s.body.append(el('div', 'who c-' + x.c, tile(x.i, 1), el('div', 'g', el('b', '', on(x) ? 'Войдёт' : 'На потом'), el('small', '', `Сделано ${done(x)} из ${x.steps.length}`)), big), el('p', '', x.d));
+    const cnt = el('small'), tell = () => { cnt.textContent = inTest(x) && !u ? `Проверено ${lookOk(x)} из ${lookN(x)}` : `Сделано ${got(x)} из ${pts(x)}`; }; tell();
+    s.body.append(el('div', 'who c-' + x.c, tile(x.i, 1), el('div', 'g', el('b', '', on(x) ? 'Войдёт' : 'На потом'), cnt), big), el('p', '', x.d));
     if (bad(x)) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', bad(x).sent ? 'Проблема отправлена. ' : 'Проблема. '), bad(x).t)));
-    if (x.w) s.body.append(el('p', 'note', I('info'), el('span', '', x.w))); linked(x).forEach(p => s.body.append(el('p', 'note rep', I('link'), el('span', '', p.m)))); if (x.need) s.body.append(el('p', 'note', I('link'), el('span', '', 'Включается вместе с: ' + names(x.need.map(by).filter(Boolean)))));
-    if (testable(x) && !u) s.body.append(looks(x), game());
+    if (x.w) s.body.append(el('p', 'note', I('info'), el('span', '', x.w))); 
+    // what it is tied to, by name, both ways: from here the other section opens or joins the update
+    const go = y => { x = y; mem({ item: y.id }); s.h.textContent = y.t; s.h.closest('.sheet').setAttribute('aria-label', y.t); s.draw(); s.body.scrollTop = 0; s.h.focus(); };
+    [...(x.pair || []).map(p => [by(p.id), p.m]), ...items.flatMap(y => (y.pair || []).filter(p => p.id === x.id).map(p => [y, p.m]))].filter(p => p[0]).forEach(([y, m]) => {
+      const warn = linked(x).some(p => p.to === y) || linked(y).some(p => p.to === x);
+      s.body.append(el('div', 'tie' + (warn ? ' warn' : ''), el('div', 'row', I('link'), el('span', 'g', el('small', '', 'Связан с разделом'), el('b', '', y.t))), el('p', '', warn ? m : on(x) && on(y) ? 'Оба войдут в обновление, всё в порядке.' : on(y) ? 'Он войдёт в обновление, а этот раздел на потом.' : 'Сейчас на потом.'), warn && !on(y) && stat(y) !== 'test' && y.left ? el('p', '', `Что с ним: ${low(y.left)}.`) : '', el('div', 'tags', btn('b s', () => go(y), 'Открыть его'), warn && !on(y) ? btn('b s', () => { toggle(y, true); again(); toast(`«${y.t}»: войдёт в обновление`); }, 'Включить тоже') : '')));
+    });
+    if (x.need) s.body.append(el('p', 'note', I('link'), el('span', '', 'Включается вместе с: ' + names(x.need.map(by).filter(Boolean)))));
+    if (testable(x) && !u) s.body.append(looks(x, tell), game());
     const ul = el('ul', 'rows'); x.steps.forEach(q => ul.append(el('li', '', el('span', '', q.t), isOk(x, q) ? pill('✓ Да', 'good') : pill('Ещё нет', 'warn')))); s.body.append(block('Шаги', ul));
     if (x.sqls) { const l = el('ul', 'rows'); x.sqls.forEach(q => l.append(el('li', '', el('span', '', q.r || q.f), pill(!q.p && q.t !== 'ok' ? 'Нет файла' : sqlAt(q) === 'done' ? 'Запущен' : 'Ждёт', sqlAt(q) === 'done' ? 'good' : 'warn')))); s.body.append(block('SQL', l)); }
     const c = el('div', 'chips third'); [[1, 'Низкая'], [2, 'Обычная'], [3, 'Высокая']].forEach(([k, t]) => c.append(press(btn('', () => { S.p[x.id] = k; again(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, t), prio(x) === k))); s.body.append(block('Важность', c));
@@ -98,7 +109,7 @@
   function hero() {
     const c = toCheck(), fresh = bads().filter(x => !bad(x).sent), sent = bads().filter(x => bad(x).sent), r = el('span', 'ring c-t', el('span', '', el('b', '', total() + '%'))); r.style.setProperty('--n', total() + '%');
     const [t, name, f] = fresh.length && !c.length ? [`Отправить проблемы: ${fresh.length}`, 'Отправить', sendBad] : c.length ? [`Проверить на телефоне: ${count(c.length)}`, chosen().some(x => testable(x) && isOk(x, mine(x))) || fresh.length ? 'Дальше' : 'Начать', () => start(c)] : sent.length ? [`Проверить исправленное: ${sent.length}`, 'Проверить', () => start(sent)] : ['Посмотреть итог и запустить', 'Итог', launch];
-    const b = btn('b main s', f, name); b.id = 'next'; return el('div', 'hero', el('div', 'row', r, el('span', 'g', el('b', 'big', 'Следующее обновление'), el('small', '', `Войдёт ${chosen().length}, на потом ${rest().length}`))), el('div', 'nx', el('span', 'g', el('small', '', 'Твой следующий шаг'), el('b', '', t)), b));
+    const b = btn('b main s', f, name); b.id = 'next'; return el('div', 'hero', el('div', 'row', r, el('span', 'g', el('b', 'big', 'Следующее обновление'), el('small', '', `Сделано ${sum()[0]} из ${sum()[1]} пунктов до выхода`))), el('div', 'nx', el('span', 'g', el('small', '', 'Твой следующий шаг'), el('b', '', t)), b));
   }
   function now(A) {
     A.append(hero()); if (S.last) A.append(el('p', 'small said-at', `Команда скопирована ${when(S.last.at)}, ${count(S.last.n)}. Как идёт работа, видно в чате.`));
@@ -144,9 +155,9 @@
   // ---------- the launch ----------
   let id = '';
   function command() {
-    const y = chosen(), n = rest(), q = sqlOf(y), w = (S.wish || '').trim(), row = x => `• ${x.t} [${x.id}]: ${ip(x)}%, ${ST[stat(x)].replace('✓ ', '').toLowerCase()}` + (S.p[x.id] && S.p[x.id] !== x.p ? `, важность: ${PR[prio(x)].toLowerCase()}` : '') + (note(x) ? `\n  Заметка: ${note(x)}` : '');
+    const y = chosen(), n = rest(), q = sqlOf(y), w = (S.wish || '').trim(), row = x => `• ${x.t} [${x.id}]: ${inTest(x) ? 'проверено' : 'сделано'} ${inTest(x) ? lookOk(x) : got(x)} из ${inTest(x) ? lookN(x) : pts(x)}, ${ST[stat(x)].replace('✓ ', '').toLowerCase()}` + (S.p[x.id] && S.p[x.id] !== x.p ? `, важность: ${PR[prio(x)].toLowerCase()}` : '') + (note(x) ? `\n  Заметка: ${note(x)}` : '');
     const part = (h, a) => a.length ? `\n\n${h}\n${a.join('\n')}` : '';
-    return `Готовь обновление «Капли 3D». Запуск ${id}.\nСейчас в основной: ${ver.main || 'не прочиталось'}. Беру из теста: сборка ${ver.test || 'не прочиталась'}. Список от ${U.date}.\nГотовность: ${total()}%.`
+    return `Готовь обновление «Капли 3D». Запуск ${id}.\nСейчас в основной: ${ver.main || 'не прочиталось'}. Беру из теста: сборка ${ver.test || 'не прочиталась'}. Список от ${U.date}.\nГотовность: ${sum().join(' из ')} пунктов.`
       + part(`ВХОДИТ (${y.length}):`, y.map(row)) + part(`НА ПОТОМ, выключить (${n.length}):`, n.map(x => `• ${x.t} [${x.id}]` + (note(x) ? `\n  Заметка: ${note(x)}` : '')))
       + part('СНАЧАЛА ДОДЕЛАТЬ:', early().map(x => `• ${x.t}: ${x.steps.filter(s => !isOk(x, s)).map(s => low(s.t)).join('; ')}`)) + part('ПРОБЛЕМЫ, исправить сначала:', bads().map(x => `• ${x.t} [${x.id}]: ${bad(x).t}${bad(x).sent ? ' (уже отправлено)' : ''}`)) + part('СВЯЗКИ, обрати внимание:', pairs().map(p => '• ' + p.m))
       + part('SQL В ОСНОВНОЙ БАЗЕ, по порядку:', q.length ? q.map((s, i) => `${i + 1}. ${s.f}, ${s.w === 'after' ? 'после' : 'до'} заливки. Тестовая: ${word(s, 't')}, основная: ${word(s, 'm')}`) : ['не нужен'])
@@ -157,7 +168,7 @@
     const d = new Date(), z = n => String(n).padStart(2, '0'); id = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; let ack = false;
     const y = chosen(), w = early(), q = sqlOf(y), ph = phone().length, pre = el('pre'), more = el('details', 'card', el('summary', '', 'Что уйдёт в чат'), el('div', '', pre)), say = el('span'), preview = () => { pre.textContent = command(); };
     const s = sheet('Итог перед запуском', s => {
-      const T = el('div', 'g', el('b', '', 'Войдёт ' + count(y.length)), el('small', '', `готово на ${total()}%`)), r = el('span', 'ring', el('span', '', tile('pick'))); r.style.setProperty('--n', total() + '%'); s.body.append(el('div', 'who c-t', r, T));
+      const T = el('div', 'g', el('b', '', 'Войдёт ' + count(y.length)), el('small', '', `Сделано ${sum().join(' из ')} пунктов`)), r = el('span', 'ring', el('span', '', tile('pick'))); r.style.setProperty('--n', total() + '%'); s.body.append(el('div', 'who c-t', r, T));
       if (w.length) s.body.append(el('p', 'note rep', I('info'), el('span', '', 'Ещё не готово, сначала доделать: ' + names(w) + '.'))); if (bads().length) s.body.append(el('p', 'note bad', I('flag'), el('span', '', 'С проблемой: ' + names(bads()) + '. Уйдёт вместе с командой.'))); pairs().forEach(p => s.body.append(el('p', 'note rep', I('link'), el('span', '', p.m))));
       [['before', 'SQL до заливки'], ['after', 'SQL после заливки']].forEach(([k, h]) => { const a = q.filter(v => v.w === k); if (a.length) s.body.append(block(h, ...a.map(v => el('div', 'card', el('b', '', `${q.indexOf(v) + 1}. ${v.r || v.f}`), v.d ? el('p', 'small', v.d) : '', links(v))))); });
       const ul = el('ul', 'rows'); if (!q.length) ul.append(el('li', '', 'SQL в основной базе', pill('Не нужен', 'good'))); ul.append(el('li', '', 'Проверено на телефоне', pill(`${y.length - ph} из ${y.length}`, ph ? 'warn' : 'good'))); s.body.append(block('Готовность к выходу', ul), block('Войдёт', el('p', '', names(y))), block('Останется на потом', el('p', '', names(rest()) || 'Ничего')));

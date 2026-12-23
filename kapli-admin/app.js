@@ -8,14 +8,7 @@
     read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; });
     read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; });
   };
-  let n = 0;
-  for (const [title, items] of window.PLANS.groups) {
-    const ul = el('ul'); ul.className = 'list';
-    for (const [name, note] of items) { const li = el('li'); li.append(el('b', name), el('span', note)); ul.append(li); n++; }
-    $('plansList').append(el('h2', title), ul);
-  }
-  $('plansDate').textContent = 'Обновлено ' + window.PLANS.date + '. Чтобы добавить или убрать, напиши Claude в чат.';
-  $('vPlans').textContent = 'Пунктов: ' + n;
+  $('vPlans').textContent = 'Пунктов: ' + window.PLANS.groups.reduce((n, g) => n + g[3].length, 0);
   const themes = document.querySelectorAll('.theme button');
   const mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'dark') === document.documentElement.classList.contains('dark')));
   themes.forEach(b => b.onclick = () => { kaTheme(b.dataset.t); try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} mark(); });
@@ -29,8 +22,6 @@
     b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); $('logoHint').hidden = false; }; $('logos').append(b);
   }
   markLogo();
-  const route = () => { const p = location.hash === '#plans'; $('home').hidden = p; $('plans').hidden = !p; scrollTo(0, 0); };
-  addEventListener('hashchange', route); route();
+  if (location.hash === '#plans') location.replace('plans.html');
   versions(); addEventListener('pageshow', e => { if (e.persisted) versions(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

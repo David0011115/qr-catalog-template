@@ -38,63 +38,117 @@
   const modesTab = () => modesTabPick || (isDuoMode(save.mode) ? 'duo' : 'solo');
   const GUEST_WARN = 'Режим гостя: прогресс хранится только на этом телефоне. Если удалить игру, очистить данные браузера или потерять телефон, восстановить его мы не сможем. Войди в аккаунт — и прогресс, монеты и покупки сохранятся на сервере.';
   const pCenter = () => { const m = total(player) || 1; return player.cells.reduce((a, c) => [a[0] + c.x * c.mass / m, a[1] + c.z * c.mass / m], [0, 0]); };
-  function tutBot(i, mass, dist, still) {
+  // a bot of the tutorial at a given distance; the angle is chosen so that it lands inside the arena
+  function tutBot(i, mass, dist, ang) {
     const o = bots[i]; if (!o) return null;
     [...o.cells].forEach(removeCell); dressBot(o);
-    const [px, pz] = pCenter(), a = Math.random() * Math.PI * 2;
+    const [px, pz] = pCenter(), a0 = ang === undefined ? Math.random() * Math.PI * 2 : ang; let a = a0;
+    for (let k = 0; k < 24; k++) { a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12; if (hyp(px + Math.cos(a) * dist, pz + Math.sin(a) * dist) < R - 8) break; }
     addCell(o, px + Math.cos(a) * dist, pz + Math.sin(a) * dist, mass, o.free.pop());
-    o.tx = o.cells[0].x; o.tz = o.cells[0].z; o.target = null; o.think = still ? 1e9 : 0;
+    o.tx = o.cells[0].x; o.tz = o.cells[0].z; o.target = null; o.think = 1e9;   // stands still: the steps move it themselves
     rebuildCells(); return o;
   }
+  const tutPath = t => { const [x, z] = pCenter(), d = hyp(x - t.px, z - t.pz); t.px = x; t.pz = z; return d < 6 ? d : 0; };
+  // the player steers right now: a finger on the joystick, a key, or a mouse moved since the step began
+  function tutSteers(t) {
+    if (joy.id !== null && joy.mag > .15) return true;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => keys[k])) return true;
+    return pointerActive && (t.mouse = t.mouse || hyp(pointer.x - t.mx, pointer.y - t.my) > .15);
+  }
+  const tutHeavy = m => { const c = mainOf(player); if (c && c.mass < m) c.mass = m; };
+  // three drops to eat: 45% of the biggest part, so at least that part can swallow them
+  function tutPrey() { const m = Math.max(3, mainOf(player).mass * .45), a = Math.random() * 6.283; [12, 16, 20].forEach((d, i) => tutBot(i, m, d, a + i * 2.1)); }
+  function tutBonus() {
+    bonuses.forEach(b => scene.remove(b.mesh)); bonuses = [];
+    const [px, pz] = pCenter(), a = Math.random() * 6.283;
+    ['speed', 'magnet', 'double'].forEach((type, i) => { let x = px + Math.cos(a + i * 2.1) * 18, z = pz + Math.sin(a + i * 2.1) * 18; const d = hyp(x, z), k = d > R - 10 ? (R - 10) / d : 1; spawnBonus(type, [x * k, z * k]); });
+  }
+  // the hunter of the last step: first it stands and lets you read, then it chases you all the time
+  const TUT_READ = 5, TUT_AGAIN = 4, TUT_RUN = 15, TUT_EASY = 8;
+  function tutHunter(t, read) {
+    t.prep = read; t.surv = 0; t.run = t.deaths >= 3 ? TUT_EASY : TUT_RUN;   // after three tries: a shorter chase; a heavier hunter is also slower
+    tutBot(3, Math.max(40, total(player) * (2.5 + .75 * Math.min(6, t.deaths))), 44, Math.PI + Math.random() * .4);   // on the left and a bit up: the hint covers the right side, the minimap the lower left
+  }
   const TUT_STEPS = [
-    { title: 'Движение', text: () => finePointer ? 'Веди мышью — капля плывёт за курсором. Можно и клавишами WASD или стрелками. Проплыви немного.' : 'Коснись экрана и веди пальцем — появится джойстик. Проплыви немного.',
-      init: t => { t.p0 = pCenter(); }, prog: t => { const [x, z] = pCenter(); return hyp(x - t.p0[0], z - t.p0[1]) / 25; } },
+    { title: 'Движение', text: () => finePointer ? 'Веди мышью — капля плывёт за курсором. Можно и клавишами WASD или стрелками. Проплыви немного.' : 'Коснись экрана и веди пальцем — появится джойстик. Не отпускай палец и проплыви немного.',
+      init: t => { [t.px, t.pz] = pCenter(); t.way = 0; t.mouse = false; t.mx = pointer.x; t.my = pointer.y; },
+      tick: t => { const d = tutPath(t); if (tutSteers(t)) t.way += d; }, prog: t => t.way / 30 },
     { title: 'Крошки', text: () => 'Светящиеся точки на полу — крошки. Каждая делает тебя чуть тяжелее. Съешь 15 крошек.',
       init: t => { t.c0 = stats.crumbs; }, prog: t => (stats.crumbs - t.c0) / 15 },
-    { title: 'Съешь каплю', text: () => 'Рядом появились маленькие капли. Съесть можно того, кто хотя бы на 25% легче тебя: подплыви и накрой её.',
-      init: t => { t.k0 = stats.kills; const m = Math.max(3, total(player) * .45); tutBot(0, m, 12, true); tutBot(1, m, 16, true); tutBot(2, m, 20, true); }, prog: t => stats.kills - t.k0 },
-    { title: 'Рывок', text: () => `Рывок даёт короткое ускорение — чтобы догнать или убежать. Нажми ${finePointer ? 'Пробел' : 'кнопку «Рывок»'}.`,
+    { title: 'Съешь каплю', text: () => 'Рядом появились маленькие капли. Зелёное кольцо — можно съесть: ты тяжелее хотя бы на 25%. Подплыви и накрой любую.',
+      init: t => { t.k0 = stats.kills; tutPrey(); }, prog: t => stats.kills - t.k0,
+      tick: t => { if (stats.kills > t.k0) return; const m = mainOf(player); if (!bots.some(o => o.cells.some(c => canEat(m, c) && hyp(c.x - m.x, c.z - m.z) < 50))) tutPrey(); } },   // none left within reach: bring new ones
+    { title: 'Рывок', use: 'dash', text: () => `Рывок даёт короткое ускорение — чтобы догнать или убежать. Нажми ${finePointer ? 'Пробел' : 'кнопку «Рывок»'}.`,
       init: t => { t.d0 = stats.dashes || 0; }, prog: t => (stats.dashes || 0) - t.d0 },
-    { title: 'Деление', text: () => `Деление разбивает каплю на две и бросает половину вперёд — так ловят убегающих. Части потом сольются обратно. Нажми ${finePointer ? 'E' : 'кнопку «Деление»'}.`,
-      init: t => { t.s0 = stats.splits; }, prog: t => stats.splits - t.s0 },
-    { title: 'Выброс массы', text: () => `Выброс отдаёт кусочек массы: так можно стать легче или покормить союзника. Нажми ${finePointer ? 'Q' : 'кнопку «Выброс»'}. Выброс и другие способности покупаются в магазине и ставятся в билд.`,
-      init: t => { t.e0 = stats.ejects; }, prog: t => stats.ejects - t.e0 },
-    { title: 'Опасность!', text: t => `Красноватая на мини-карте капля больше тебя и охотится. Не дай себя съесть: убегай и используй рывок. Продержись ${Math.max(0, Math.ceil(15 - (t.surv || 0)))} с.`,
-      init: t => { t.surv = 0; t.lives0 = lives; const m = Math.max(40, total(player) * 2.5); tutBot(3, m, 30, false); }, prog: t => (t.surv || 0) / 15,
-      tick: (t, dt) => { t.surv += dt; if (lives < t.lives0) { t.lives0 = lives; t.surv = 0; toastBig('Тебя съели! Крупных капель нужно избегать. Ещё раз'); } } },
+    { title: 'Деление', use: 'split', text: () => `Деление разбивает каплю на две и бросает половину вперёд — так ловят убегающих. Части потом сольются обратно. Нажми ${finePointer ? 'E' : 'кнопку «Деление»'}.`,
+      init: t => { t.s0 = stats.splits; tutHeavy(30); }, tick: t => { if (stats.splits === t.s0) tutHeavy(24); }, prog: t => stats.splits - t.s0 },   // a split needs a mass of 20
+    { title: 'Бонусы', text: () => 'Яркие кристаллы в кольце — бонусы: ускорение, неуязвимость, магнит, двойная еда. Действуют несколько секунд. Подбери любой.',
+      init: t => { t.b0 = stats.bonuses; tutBonus(); }, prog: t => stats.bonuses - t.b0,
+      tick: t => { const [x, z] = pCenter(); if (stats.bonuses === t.b0 && !bonuses.some(b => hyp(b.x - x, b.z - z) < 50)) tutBonus(); } },
+    { title: 'Опасность!', use: 'dash', text: t => t.prep > 0
+        ? (t.deaths ? `Тебя съели, но капля вернулась. Держись дальше от красного кольца и жми «Рывок». Ещё раз через ${Math.ceil(t.prep)} с.`
+          : `Красное кольцо — эта капля больше и может тебя съесть. Она нападёт через ${Math.ceil(t.prep)} с. Приготовься убегать.`)
+        : `Она гонится за тобой! Плыви прочь и жми «Рывок». Продержись ${Math.max(0, Math.ceil(t.run - t.surv))} с.`,
+      init: t => { t.deaths = 0; t.lives0 = lives; bonuses.forEach(b => scene.remove(b.mesh)); bonuses = []; for (const k in effects) effects[k] = 0; tutHunter(t, TUT_READ); },
+      prog: t => t.surv / t.run,
+      tick: (t, dt) => {
+        if (lives < t.lives0) { t.lives0 = lives; t.deaths++; tutHunter(t, TUT_AGAIN); return; }
+        const o = bots[3], h = o.cells[0]; if (!h) { tutHunter(t, TUT_AGAIN); return; }
+        if (t.prep > 0) { t.prep -= dt; o.tx = h.x; o.tz = h.z; return; }
+        const min = mainOf(player).mass * 1.8; if (h.mass < min) h.mass = min;   // always able to eat you
+        const near = player.cells.reduce((a, c) => hyp(a.x - h.x, a.z - h.z) <= hyp(c.x - h.x, c.z - h.z) ? a : c);
+        o.target = null; o.tx = near.x; o.tz = near.z; t.surv += dt;   // straight at you: with a target it aims ahead and misses a drop that stands
+      } },
   ];
+  // an ability is asleep until its own step, so nothing is spent before it is explained
+  const tutLocked = id => !!tut && TUT_STEPS.findIndex(s => s.use === id) > tut.i;
   function tutShow() {
     const st = TUT_STEPS[tut.i];
-    $('tutStep').textContent = `Обучение · шаг ${tut.i + 1} из ${TUT_STEPS.length}`;
-    $('tutTitle').textContent = st.title; $('tutText').textContent = st.text(tut);
+    setText('tutStep', `Обучение · шаг ${tut.i + 1} из ${TUT_STEPS.length}`);
+    setText('tutTitle', st.title); setText('tutText', st.text(tut));
     $('tutFill').style.width = Math.min(100, Math.max(0, st.prog(tut)) * 100).toFixed(0) + '%';
+    tutFocus(tut.wait > 0 || tut.prep > 0 ? null : st.use);
+    $('tutBox').classList.toggle('warn', tut.deaths > 0 && tut.prep > 0);
   }
+  // the button of the step pulses
+  function tutFocus(id) { runBuild.forEach((a, i) => $(ABIL_CFG.slotBtn[i]).classList.toggle('tut-focus', !!id && a === id)); }
   function tutBegin() {
     tut = { i: 0, wait: 0 }; TUT_STEPS[0].init(tut);
-    $('tutBox').hidden = false; $('tutBox').classList.remove('done'); $('board').hidden = true; tutShow();
+    [...viruses].forEach(removeVirus); virusRespawn = [];   // spikes come in real rounds
+    $('tutBox').hidden = false; $('tutBox').classList.remove('done', 'warn'); $('board').hidden = true; tutShow();
+  }
+  // the reward is given at the «Отлично!» of the last step: closing the game right after it loses nothing
+  function tutReward() {
+    if (save.tutDone) return false;
+    save.tutDone = today; save.tutSeen = true; coinsAdd(TUT_COINS, 'tut'); save.legend.coins = (save.legend.coins || 0) + TUT_COINS;
+    if (!save.skins.includes('tut_student')) save.skins.push('tut_student');
+    persist(); return true;
   }
   function tutTick(dt) {
     if (!tut) return false;
     if (tut.wait > 0) { tut.wait -= dt; if (tut.wait <= 0) { tut.i++; if (tut.i >= TUT_STEPS.length) { tutExit(true); return true; } $('tutBox').classList.remove('done'); TUT_STEPS[tut.i].init(tut); } else return false; }
     const st = TUT_STEPS[tut.i]; if (st.tick) st.tick(tut, dt);
     tutShow();
-    if (st.prog(tut) >= 1) { tut.wait = 1.2; $('tutBox').classList.add('done'); $('tutText').textContent = 'Отлично! ✓'; Sound.play('level'); }
+    if (st.prog(tut) >= 1) {
+      tut.wait = 1.2; tutFocus(null); $('tutBox').classList.add('done'); setText('tutText', 'Отлично! ✓'); Sound.play('level');
+      if (tut.i === TUT_STEPS.length - 1) { tut.first = tutReward(); const h = bots[3]; if (h.cells[0]) { h.target = null; h.tx = h.cells[0].x; h.tz = h.cells[0].z; } effects.shield = 3; }
+    }
     return false;
   }
   function tutExit(done) {
-    running = false; dying = false; tut = null; $('tutBox').hidden = true;
+    const first = !!(tut && tut.first); tutFocus(null);
+    running = false; dying = false; tut = null; bonuses.forEach(b => scene.remove(b.mesh)); bonuses = []; $('tutBox').hidden = true;
     [...player.cells].forEach(removeCell); bots.forEach(o => { [...o.cells].forEach(removeCell); o.disabled = false; }); rebuildCells();
     setGameUi(false); $('overlay').hidden = false; showCard('menuCard');
     save.tutSeen = true;
     let body = '', title;
     if (done) {
       title = 'Обучение пройдено!';
-      const first = !save.tutDone;
-      if (first) { save.tutDone = today; coinsAdd(TUT_COINS, 'tut'); save.legend.coins = (save.legend.coins || 0) + TUT_COINS; if (!save.skins.includes('tut_student')) save.skins.push('tut_student'); }
       const k = SKINS.find(x => x.id === 'tut_student');
       body = (first ? `<div class="tut-reward"><span class="${swClass(k)}" style="${swatch(k)};width:56px;height:56px">${headIcon(k)}</span><div><b>Награда: +${TUT_COINS} ◆ и скин «Ученик»</b><small>Скин уже в гардеробе.</small></div></div>` : '<p>Награда уже была получена раньше.</p>') +
-        '<ul><li>Монеты трать в «Магазине» на улучшения и способности: щит, скачок, маскировку и другие. Выброс массы из обучения тоже покупается там.</li><li>Задания под кнопкой «Играть» и задания недели дают монеты и сундуки.</li><li>С «Лиги» начинаются рейтинговые бои и сезонные награды.</li><li>Всё об игре — в «Информации», а в каждой вкладке есть кнопка ⓘ.</li></ul>';
-    } else { title = 'Обучение прервано'; body = '<p>Его можно пройти в любой момент: «Информация» → «Пройти обучение». За прохождение — монеты и скин «Ученик».</p>'; }
+        '<ul><li>В настоящем бою жизнь одна. Начни с крошек и мелких капель.</li><li>Через 20 секунд выходит босс ☠ — держись от него подальше.</li><li>Зелёный шар с шипами разрывает крупную каплю на части.</li>' +
+        (save.build[2] ? '' : '<li>Третья кнопка пустая: способность для неё покупается в «Магазине».</li>') + '</ul>';
+    } else { title = 'Обучение прервано'; body = '<p>Его можно пройти в любой момент: «Информация» → «Пройти обучение».' + '</p>' + (save.tutDone ? '' : '<p>За прохождение — монеты и скин «Ученик».</p>'); }
     persist(); renderAll();
     tutModal(title, body, done && !save.tourSeen ? [['tourGo', 'Дальше: тур по меню', 'btn'], ['tutOk', 'Пропустить тур', 'btn ghost']] : [['tutOk', 'В меню', 'btn']]);
   }
@@ -158,7 +212,7 @@
     else if (id === 'tutNo') { save.tutSeen = true; persist(); $('tutModal').hidden = true; $('startBtn').focus(); }
   });
   $('tutStartBtn').addEventListener('click', () => { showCard('menuCard'); startTutorial(); });
-  $('tutSkip').addEventListener('click', () => { if (running && stats.tutorial) tutExit(false); });
+  $('tutSkip').addEventListener('click', () => { if (running && stats.tutorial) setPause(true); });   // the pause window says what is lost and asks
   // 2.6: a guest's coins and purchases live only on this phone — said once before the first purchase (the next tap buys)
   function guestBuyWarn(b) {
     if (Net.uid || save.guestBuyWarned || !['abuy', 'arch', 'aup', 'up', 'skin', 'fx', 'arena', 'wsh'].some(k => k in b.dataset) || !b.textContent.includes('◆')) return false;

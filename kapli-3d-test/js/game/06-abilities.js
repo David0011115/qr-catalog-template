@@ -51,6 +51,7 @@
     if (DuoM.guest) { if (running && !dying) DuoM.act('slot', i); return; }
     const id = runBuild[i];
     if (!id || !running || paused || dying || slotBlocked(id)) return;
+    if (tutLocked(id)) { toast('Эта кнопка понадобится чуть позже'); return; }
     if (id === 'dash') dash(); else if (id === 'split') split(); else if (id === 'eject') eject(); else castAbility(id);
   }
   function pCenterXZ() { const m = total(player) || 1; return player.cells.reduce((a, c) => [a[0] + c.x * c.mass / m, a[1] + c.z * c.mass / m], [0, 0]); }
@@ -446,6 +447,7 @@
       (viruses.some(v => v.trap && v.trap.owner === player) ? `<div class="chip"><i style="background:${abilById('trap').color}"></i>Ловушки: ${viruses.filter(v => v.trap && v.trap.owner === player).length}</div>` : '');
   }
   function slotView(id) {
+    if (tutLocked(id)) return { ready: 0, sub: 'позже', off: true };
     if (id === 'dash') return { ready: 1 - player.dashCd / dashCdBase, sub: player.dashCd > 0 ? `${player.dashCd.toFixed(1)} с` : null, off: false };
     if (id === 'eject') { const can = running && player.cells.some(c => c.mass >= EJECT_MIN); return { ready: can ? 1 : 0, sub: can ? null : `нужно ${EJECT_MIN}`, off: !can }; }
     if (id === 'split') {
@@ -730,7 +732,7 @@
         rebuildCells();
         const [x, z] = safeSpot(14);
         addCell(player, x, z, Math.max(START_MASS, lastMass * 0.4), freeVis.pop());
-        toastBig(`Второй шанс! Тебя съел ${eater.name}`);
+        if (!stats.tutorial) toastBig(`Второй шанс! Тебя съел ${eater.name}`);   // the tutorial says it in its own hint
         return;
       }
       if (mode === 'royale') { stats.finalRank = bots.filter(b => b.cells.length).length + 1; stats.endTitle = `Место ${stats.finalRank} из 13`; }

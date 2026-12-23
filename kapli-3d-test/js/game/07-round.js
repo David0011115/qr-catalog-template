@@ -3,16 +3,16 @@
   const bonusRing = new THREE.TorusGeometry(1.1, 0.08, 8, 32);
   // the mass limit of an ordinary boss (per drop) in this mode; 2.7: «Спина к спине» sets its own one that follows the pair (it used to stop at 12 000)
   const bossMassCap = () => mode === 'survival' ? SURV_BOSS_CAP : mode === 'raid' ? RAID_BOSS_CAP : mode === 'hardcore' ? HC_BOSS_MASS_CAP : mode === 'classic' ? CL_BOSS_MASS_CAP : (DuoM.bossCap && DuoM.bossCap()) || BOSS_MASS_CAP;
-  function spawnBonus() {
+  function spawnBonus(only, at) {   // only, at: the tutorial puts a chosen bonus at a chosen place
     if (mode === 'hardcore') return;
     if (bonuses.length >= MAX_BONUS) return;
-    const types = Object.keys(BONUS), type = (TEST_MODE && testOnlyBonus) || types[Math.floor(Math.random() * types.length)];
+    const types = Object.keys(BONUS), type = only || (TEST_MODE && testOnlyBonus) || types[Math.floor(Math.random() * types.length)];
     const col = new THREE.Color(BONUS[type].color);
     const mesh = new THREE.Group();
     mesh.add(new THREE.Mesh(bonusCore, new THREE.MeshBasicMaterial({ color: col })));
     mesh.add(new THREE.Mesh(bonusRing, new THREE.MeshBasicMaterial({ color: col })));
     mesh.add(glowSprite(col, 5, .7));
-    const near = TEST_MODE && testOnlyBonus && player.cells.length ? (() => { const [cx, cz] = centerOf(player), a = Math.random() * 6.283, d = cellR(mainOf(player)) * .5; return [cx + Math.cos(a) * d, cz + Math.sin(a) * d]; })() : null;   // test: under the drop, picked up at once
+    const near = at || (TEST_MODE && testOnlyBonus && player.cells.length ? (() => { const [cx, cz] = centerOf(player), a = Math.random() * 6.283, d = cellR(mainOf(player)) * .5; return [cx + Math.cos(a) * d, cz + Math.sin(a) * d]; })() : null);   // test: under the drop, picked up at once
     const [x, z] = near || owlNext || randInArena(8); owlNext = null; owlMark.visible = false;
     mesh.position.set(x, 1.2, z);
     scene.add(mesh);
@@ -564,7 +564,7 @@
           }
           // combo: several drops eaten within 3 seconds of each other
           stats.combo = stats.time - (stats.comboT ?? -9) < 3 ? (stats.combo || 1) + 1 : 1; stats.comboT = stats.time;
-          if (stats.combo >= 2) {
+          if (stats.combo >= 2 && !stats.tutorial) {
             const bonus = 2 * (stats.combo - 1);
             stats.comboCoins = (stats.comboCoins || 0) + bonus * (arenaIs('retro') ? 2 : 1); stats.bestCombo = Math.max(stats.bestCombo || 0, stats.combo);
             showCombo(stats.combo, bonus); Sound.play('combo', stats.combo);
@@ -662,7 +662,7 @@
     $('rank').textContent = rank > 0 ? rank : '–';
     if (running && rank > 0) {
       stats.bestRank = Math.min(stats.bestRank, rank); if (rank <= 3) stats.top3T = (stats.top3T || 0) + .25;
-      if (rank === 1 && !stats.leader) { stats.leader = 1; toastBig('Ты лидер арены!'); }
+      if (rank === 1 && !stats.leader && !stats.tutorial) { stats.leader = 1; toastBig('Ты лидер арены!'); }
     }
     const leadersHtml = ranked.slice(0, boardOpen ? 6 : 3).map((o, i) => {
       const me = o === player;   // 2.7: online the other player is «isPlayer» too — it showed your nickname and frame
@@ -712,7 +712,7 @@
     $('effects').innerHTML = (running && stats.ranked ? `<div class="chip"><i style="background:${stats.chaos ? '#ff4fd8' : 'var(--gold)'}"></i>${stats.chaos ? 'Хаос-лига' : 'Рейтинг'} · монеты ×1,5</div>` : '') +
       (modeChip ? `<div class="chip"><i style="background:var(--gold)"></i>${modeChip}</div>` : '') +
       (badges.length ? `<div class="eb-row">${badges.join('')}</div>` : '');
-    if (running) {
+    if (running && !stats.tutorial) {   // nothing counts in the tutorial, so nothing is announced
       for (const id of save.quests) {
         const q = QUESTS.find(x => x.id === id);
         if (!doneQuests.has(id) && (stats[q.stat] || 0) >= q.goal) { doneQuests.add(id); toast(`Задание выполнено: ${q.text}`); }
@@ -749,7 +749,7 @@
     if (mode === 'territory' && DuoM.on) DuoM.rules.territory.mini(mctx, size, s);
     if (mode === 'crown' && running) ModeX.crownMini(mctx, P);
     if (mode === 'royale' && running) ModeX.zoneMini(mctx, P, s);
-    mctx.fillStyle = VIRUS_COLOR; for (const v of viruses) { const x = size / 2 + v.x * s, y = size / 2 + v.z * s; mctx.beginPath(); mctx.arc(x, y, 2.2, 0, Math.PI * 2); mctx.fill(); }
+    mctx.fillStyle = VIRUS_COLOR; for (const v of viruses) { const x = size / 2 + v.x * s, y = size / 2 + v.z * s; mctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? 1.4 : 3.6; mctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } mctx.fill(); }   // a small star: a round green dot is a drop you can eat
     if (ev.active === 'starfall' || ev.warn === 'starfall') { const [x, y] = P(ev.x, ev.z); mctx.strokeStyle = '#ffd23f'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, 40 * s, 0, Math.PI * 2); mctx.stroke(); }
     if (ev.active === 'rift') { const [x, y] = P(ev.x, ev.z); mctx.strokeStyle = '#b26bff'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, RIFT_R * s, 0, Math.PI * 2); mctx.stroke(); mctx.fillStyle = '#000'; mctx.beginPath(); mctx.arc(x, y, 3, 0, Math.PI * 2); mctx.fill(); }
     if (ev.active === 'quake') { mctx.strokeStyle = '#ff6a00'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(size / 2, size / 2, R * QUAKE_K * s, 0, Math.PI * 2); mctx.stroke(); }

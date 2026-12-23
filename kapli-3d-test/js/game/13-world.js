@@ -715,7 +715,7 @@
     if (!player.cells.length) return 1;
     const c = mainOf(player), dash = player.dashT; player.dashT = 0;
     const real = speedOf(c); player.dashT = dash;
-    const bare = BASE_SPEED * Math.pow(Math.min(c.mass, PLAYER_SPEED_MASS_CAP) / START_MASS, -0.15);
+    const bare = BASE_SPEED * botSkill().speed * Math.pow(Math.min(c.mass, PLAYER_SPEED_MASS_CAP) / START_MASS, -0.15);   // the common ×0.92 of all drops is not a debuff (it read «бафы −8%» all the time)
     return bare > 0 ? real / bare : 1;
   }
   const buffPct = k => `${k >= 1 ? '+' : '−'}${Math.round(Math.abs(k - 1) * 100)}%`;
@@ -756,7 +756,13 @@
   }
   function renderPauseInfo() {
     const box = $('pauseInfo'); if (!box || !stats) return;
-    $('quitBtn').textContent = ModeX.quitLabel();
+    $('quitBtn').textContent = stats.tutorial ? 'Выйти из обучения' : ModeX.quitLabel();
+    if (stats.tutorial && tut) {
+      const st = TUT_STEPS[tut.i];
+      box.innerHTML = `<div class="ps-tut"><h3>Обучение · шаг ${tut.i + 1} из ${TUT_STEPS.length}</h3><p><b>${st.title}</b></p><p>${st.text(tut)}</p>` +
+        `<p class="ps-note">${save.tutDone ? 'Награда за обучение уже получена, выйти можно спокойно.' : `Если выйти сейчас, награды не будет: +${TUT_COINS} ◆ и скин «Ученик» дают за все шаги. Пройти заново можно в «Информации».`}</p></div>`;
+      return;
+    }
     const now = Math.round(total(player)), cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
     const tiles = [cell(now.toLocaleString(KAPLI_LOC), 'масса сейчас'), cell(Math.round(stats.maxMass || 0).toLocaleString(KAPLI_LOC), 'лучшая за раунд'), cell($('rank').textContent || '–', 'место'),
       cell((stats.kills || 0).toLocaleString(KAPLI_LOC), 'съедено капель'), cell(fmtTime(stats.time || 0), 'в раунде'), cell((stats.bosses || 0).toLocaleString(KAPLI_LOC), 'боссов')].join('');

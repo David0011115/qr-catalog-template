@@ -112,7 +112,7 @@
     const isTut = pendingTut; pendingTut = false; tut = null;
     const isChaos = pendingChaos && pendingRanked; pendingChaos = false;
     const isRb = !isTut && !isChaos && !pendingRanked && save.mode === 'rbuild';
-    runBuild = isTut ? [...ABIL_CFG.oldBuild] : isChaos ? chaosDraw() : pendingRanked ? [...ABIL_CFG.rankedBuild] : isRb ? rbuildDraw() : [...save.build];
+    runBuild = isTut ? [...ABIL_CFG.newBuild] : isChaos ? chaosDraw() : pendingRanked ? [...ABIL_CFG.rankedBuild] : isRb ? rbuildDraw() : [...save.build];
     abReset();
     bots.forEach(o => { o.build = isTut ? [] : botBuild(isChaos, pendingRanked && !isChaos); o.dashT = 0; });
     U = pendingRanked || isTut ? ZERO_UP : save.up;
@@ -172,7 +172,7 @@
     if (stats.arena && stats.arena !== 'default') setTimeout(() => { if (running) toast(`Арена «${arenaDef().name}»: ${ARENA_FX[stats.arena]}`); }, 2600);
   }
   function setGameUi(on) {
-    $('board').hidden = $('miniWrap').hidden = $('effects').hidden = $('actions').hidden = $('pauseBtn').hidden = !on; if (!on) $('modeTimer').hidden = true;
+    $('board').hidden = $('miniWrap').hidden = $('effects').hidden = $('actions').hidden = $('pauseBtn').hidden = !on; if (on && tut) $('board').hidden = true; if (!on) $('modeTimer').hidden = true;
     document.body.classList.toggle('ui-off', !on);   // the cards of «Хардкор» and «Случайный билд» wait under the pause window
     if (on) renderSlots();
   }

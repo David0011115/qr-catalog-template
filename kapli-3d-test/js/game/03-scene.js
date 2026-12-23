@@ -1273,7 +1273,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     if (stars >= 3) { if (!vis.starGlow) { vis.starGlow = glowSprite('#ffffff', 4.6, .5); vis.mesh.add(vis.starGlow); } vis.starGlow.material.color.set(s.accent || s.color); vis.starGlow.visible = true; }
     else if (vis.starGlow) vis.starGlow.visible = false;
     applyLook(vis, s);
-    vis.ring.material.color.set(0xffffff);
+    vis.ring.material.color.set(0xffffff); vis._ringTone = vis._mergeTone = undefined;   // forget the remembered tone, or a dangerous drop keeps a white ring after it is dressed again
     evoApply(vis, s, !!vis.mine);
   }
   // items above the head for epic and legendary skins (the crown stays for the others)

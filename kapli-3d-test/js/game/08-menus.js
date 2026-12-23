@@ -94,7 +94,8 @@
       tick: (t, dt) => {
         if (lives < t.lives0) { t.lives0 = lives; t.deaths++; tutHunter(t, TUT_AGAIN); return; }
         const o = bots[3], h = o.cells[0]; if (!h) { tutHunter(t, TUT_AGAIN); return; }
-        if (t.prep > 0) { t.prep -= dt; o.tx = h.x; o.tz = h.z; return; }
+        if (t.prep > 0) { t.prep -= dt; effects.shield = 0;   // under a shield the ring is not red, and the hint speaks of a red ring
+          o.tx = h.x; o.tz = h.z; return; }
         const min = mainOf(player).mass * 1.8; if (h.mass < min) h.mass = min;   // always able to eat you
         const near = player.cells.reduce((a, c) => hyp(a.x - h.x, a.z - h.z) <= hyp(c.x - h.x, c.z - h.z) ? a : c);
         o.target = null; o.tx = near.x; o.tz = near.z; t.surv += dt;   // straight at you: with a target it aims ahead and misses a drop that stands

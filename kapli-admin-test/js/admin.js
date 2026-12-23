@@ -13,6 +13,8 @@
   const cnt = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
   const date = v => v ? new Date(v).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—';
   const span = min => min < 60 ? cnt(min, 'минута', 'минуты', 'минут') : min < 1440 ? cnt(Math.round(min / 60), 'час', 'часа', 'часов') : cnt(Math.round(min / 1440), 'день', 'дня', 'дней');
+  // an exact length in the accusative: «1 час 30 минут», «1 минуту»
+  const dur = min => { const d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60; return [d && cnt(d, 'день', 'дня', 'дней'), h && cnt(h, 'час', 'часа', 'часов'), m && cnt(m, 'минуту', 'минуты', 'минут')].filter(Boolean).join(' '); };
   const ago = v => { const m = Math.floor((Date.now() - new Date(v)) / 60000); return m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.floor(m / 60) + ' ч назад' : m < 10080 ? cnt(Math.floor(m / 1440), 'день', 'дня', 'дней') + ' назад' : date(v); };
   const clock = s => { const n = Math.max(0, Math.floor(Number(s) || 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
   const num = v => Number(v || 0).toLocaleString('ru-RU');
@@ -21,11 +23,13 @@
     log: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.5 2"/>', more: '<path d="M4 7h16M4 12h16M4 17h16"/>', back: '<path d="M15 5l-7 7 7 7"/>', go: '<path d="M9 5l7 7-7 7"/>', sync: '<path d="M20 11a8 8 0 00-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0014.3 4L20 15M20 20v-5h-5"/>',
     ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5v.1M18 14v.1"/>', shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>',
-    out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
+    out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', hand: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', mute: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 8l5 5M14.5 8l-5 5"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="M5.8 5.800l12.4 12.4"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
   const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
   const pill = (t, c = '') => `<span class="pill ${c}">${t}</span>`;
   const after = t => `<p class="after">${I('info')}<span>${t}</span></p>`;
   const dl = rows => { const r = rows.filter(x => x && x[1] !== '' && x[1] !== null && x[1] !== undefined); return r.length ? `<dl>${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : ''; };
+  const wait = '<div class="list" aria-label="Загружаем"><div class="card ghost"></div><div class="card ghost"></div></div>';
   const empty = (t, s) => `<div class="empty">${I('ok')}<b>${t}</b><span>${s}</span></div>`;
   const tech = o => `<details><summary>Технические данные</summary><div><pre>${esc(typeof o === 'string' ? o : JSON.stringify(o, null, 2))}</pre></div></details>`;
 
@@ -45,11 +49,11 @@
     if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
     return 'Не получилось: ' + m;
   }
-  function toast(t, bad) { const el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' err' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500); }
+  function toast(t, bad) { undo = null; const el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' err' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500); }
 
   // ---------- state ----------
   let me = null, admin = false, myNick = '', bootedFor = null, tab = 'cases', view = 'new', timer = 0, busy = false;
-  let cases = null, casesErr = '', done = null, known = null, players = null, found = null, query = '', pview = 'now', log = null, logView = 'all';
+  let cases = null, casesErr = '', done = null, known = null, players = null, found = null, query = '', pview = 'now', undo = null, log = null, logView = 'all', logQ = '', ctype = 'all', recent = [], recentAt = 0;
 
   // ---------- cases: complaints, appeals and anti-cheat signals in one list ----------
   const COL = { low: '#7f8bab', medium: '#e3b341', high: '#ff9f43', critical: '#ff6b84' };
@@ -66,7 +70,7 @@
   function fromAppeal(x) {
     const ban = x.sanction_kind !== 'mute';
     return { key: 'a' + x.id, src: 'a', id: x.id, raw: x, uid: x.user_id, nick: x.nickname || 'Игрок', at: x.created_at, status: x.status, who: x.assigned_to, whoNick: x.assigned_nickname, weight: ban ? 65 : 45, color: '#22e6ff', ban,
-      kind: 'Просьба снять ' + (x.sanction_kind === 'mute' ? 'мут' : 'бан'), said: x.body, result: x.status === 'accepted' ? ['Наказание снято', 'good'] : x.status === 'rejected' ? ['Оставлено в силе', ''] : null };
+      kind: 'Апелляция: снять ' + (x.sanction_kind === 'mute' ? 'мут' : 'бан'), said: x.body, result: x.status === 'accepted' ? ['Наказание снято', 'good'] : x.status === 'rejected' ? ['Оставлено в силе', ''] : null };
   }
   function fromEvent(x) {
     const sure = x.server_verified === true && x.evidence_source === 'server_verified', ev = x.evidence && typeof x.evidence === 'object' ? x.evidence : {};
@@ -78,15 +82,17 @@
   const pick = v => (cases || []).filter(v === 'new' ? isNew : v === 'mine' ? isMine : c => c.status === 'in_review' && c.who !== me.id);
   const order = L => L.sort((a, b) => b.weight - a.weight || new Date(a.at) - new Date(b.at));
 
+  // sanctions of everyone, for the «Повторно» mark; they change rarely, so not with every check
+  async function loadRecent() { if (Date.now() - recentAt < 60000) return; recentAt = Date.now(); try { recent = await rpc('kapli_mod_admin_sanctions', { p_user_id: null }) || []; } catch (_) {} }
   async function loadCases(quiet) {
-    if (!me || busy) return; busy = true;
+    if (!me || busy) return; busy = true; await loadRecent();
     try {
       const calls = [rpc('kapli_mod_admin_queue', { p_status: 'pending' }), rpc('kapli_mod_admin_queue', { p_status: 'in_review' }), rpc('kapli_mod_staff_appeals', { p_status: 'pending' }), rpc('kapli_mod_staff_appeals', { p_status: 'in_review' })];
       if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'new' }), rpc('kapli_mod_admin_events', { p_status: 'reviewing' }));
       const [q1, q2, a1, a2, e1, e2] = await Promise.all(calls);
       cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)]); casesErr = '';
       const ids = new Set(pick('new').map(c => c.key)), add = known ? [...ids].filter(k => !known.has(k)).length : 0;
-      if (quiet && add) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
+      if (quiet && add && !undo) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
       known = ids;
     } catch (e) { casesErr = errText(e); }
     busy = false; if (!me) return;
@@ -102,35 +108,48 @@
     } catch (e) { done = []; toast(errText(e), true); }
     if (tab === 'cases') draw();
   }
-  const caseCard = c => `<article class="card case" style="--c:${c.color}"><button class="open" data-do="case" data-v="${c.key}"><span class="row"><span class="kind g">${esc(c.kind)}</span><small>${ago(c.at)}</small></span>
-    <span class="nick">${esc(c.nick)}</span>${c.said ? `<span class="said">${esc(c.said)}</span>` : ''}
-    <span class="row" style="flex-wrap:wrap">${c.result ? pill(c.result[0], c.result[1]) : c.level ? pill(T.severity[c.level], c.level === 'critical' ? 'bad' : c.level === 'high' ? 'warn' : '') : ''}${c.src === 'e' && !c.result ? pill(c.sure ? 'Данные сервера' : 'Только сигнал', c.sure ? 'warn' : '') : ''}${c.count > 1 ? pill(cnt(c.count, 'жалоба', 'жалобы', 'жалоб')) : ''}${c.whoNick && c.who !== me.id && !c.result ? pill('Ведёт ' + esc(c.whoNick)) : ''}</span></button>
-    ${isNew(c) ? `<button class="b main" data-do="take" data-v="${c.key}">Взять в работу</button>` : isMine(c) ? `<button class="b main" data-do="case" data-v="${c.key}">Решить</button>` : ''}</article>`;
+  const icon = c => c.src === 'a' ? 'hand' : c.src === 'e' ? 'shield' : c.match ? 'pad' : c.doubt ? 'find' : 'chat';
+  const ava = (nick, cls = '') => { const n = String(nick || '?'); let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) % 360; return `<span class="ava ${cls}" style="--h:${h}" aria-hidden="true">${esc([...n][0].toUpperCase())}</span>`; };
+  const caseCard = c => {
+    const rep = c.src !== 'a' && !c.result ? repeats(recent.filter(s => s.user_id === c.uid)).length : 0;
+    const tags = [c.result ? pill(c.result[0], c.result[1]) : c.level ? pill(T.severity[c.level], c.level === 'critical' ? 'bad' : c.level === 'high' ? 'warn' : '') : '', c.src === 'e' && !c.result ? pill(c.sure ? 'Данные сервера' : 'Только сигнал', c.sure ? 'warn' : '') : '', rep ? pill('Уже наказывали', 'rep') : '', c.count > 1 ? pill(cnt(c.count, 'жалоба', 'жалобы', 'жалоб')) : '', c.whoNick && c.who !== me.id && !c.result ? pill('Ведёт ' + esc(c.whoNick)) : ''].join('');
+    return `<article class="card case" style="--c:${c.color}"><button class="open" data-do="case" data-v="${c.key}"><span class="row"><span class="tile">${I(icon(c))}</span><span class="g two-l"><span class="nick">${esc(c.nick)}</span><span class="kind">${esc(c.kind)}</span></span><small class="when">${ago(c.at)}</small></span>
+    ${c.said ? `<span class="said">${esc(c.said)}</span>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}</button>
+    ${isNew(c) ? `<button class="b act" data-do="take" data-v="${c.key}">Взять в работу</button>` : isMine(c) ? `<button class="b main" data-do="case" data-v="${c.key}">Решить</button>` : ''}</article>`;
+  };
+  const TYPES = [['all', 'Все'], ['q', 'Жалобы'], ['a', 'Апелляции'], ['e', 'Античит']];
   function casesHtml() {
     const seg = [['new', 'Новые'], ['mine', 'Мои'], ['done', 'Решённые']].map(([k, t]) => { const n = k === 'done' ? 0 : pick(k).length; return `<button data-do="view" data-v="${k}" aria-pressed="${view === k}">${t}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
+    const all = view === 'done' ? done || [] : [...pick(view), ...(view === 'mine' ? pick('others') : [])], ok = c => ctype === 'all' || c.src === ctype;
+    const kinds = TYPES.filter(([k]) => k === 'all' || k === ctype || all.some(c => c.src === k));
+    const filter = kinds.length > 2 || ctype !== 'all' ? `<div class="chips filter" role="group" aria-label="Что показывать">${kinds.map(([k, t]) => `<button data-do="ctype" data-v="${k}" aria-pressed="${ctype === k}">${t} <span>${k === 'all' ? all.length : all.filter(c => c.src === k).length}</span></button>`).join('')}</div>` : '';
+    const none = (t, d) => ctype === 'all' ? empty(t, d) : empty('Таких дел здесь нет', 'Нажмите «Все», чтобы убрать фильтр.');
     let body;
-    if (view === 'done') body = done === null ? '<p class="small">Загружаем…</p>' : done.length ? `<div class="list">${done.map(caseCard).join('')}</div>` : empty('Решённых дел пока нет', 'Здесь появятся закрытые жалобы и просьбы.');
-    else if (!cases) body = casesErr ? '' : '<p class="small">Загружаем…</p>';
+    if (view === 'done') { const L = all.filter(ok); body = done === null ? wait : L.length ? `<div class="list">${L.map(caseCard).join('')}</div>` : none('Решённых дел пока нет', 'Здесь появятся закрытые жалобы и апелляции.'); }
+    else if (!cases) body = casesErr ? '' : wait;
     else {
-      const L = pick(view), others = view === 'mine' ? pick('others') : [];
-      body = L.length ? `<div class="list">${L.map(caseCard).join('')}</div>` : view === 'new' ? empty('Новых дел нет', 'Когда придёт жалоба, она появится здесь сама.') : empty('У вас нет дел в работе', 'Возьмите дело в «Новых».');
+      const L = pick(view).filter(ok), others = view === 'mine' ? pick('others').filter(ok) : [];
+      body = L.length ? `<div class="list">${L.map(caseCard).join('')}</div>` : others.length ? '<p class="small">У вас нет дел в работе.</p>' : view === 'new' ? none('Новых дел нет', 'Когда придёт жалоба, она появится здесь сама.') : none('У вас нет дел в работе', 'Возьмите дело в «Новых».');
       if (others.length) body += `<h3 class="day">В работе у коллег</h3><div class="list">${others.map(caseCard).join('')}</div>`;
     }
-    return `<div class="seg">${seg}</div>${casesErr ? `<p class="card err">${esc(casesErr)}</p>` : ''}${body}`;
+    return `<div class="seg">${seg}</div>${filter}${casesErr ? `<p class="card err">${esc(casesErr)}</p>` : ''}${body}`;
   }
 
   // ---------- sanctions ----------
   const active = s => !s.revoked_at && (s.kind === 'ban' || new Date(s.ends_at) > new Date());
+  const reasonOf = s => (T.reasonMatch.find(([, re]) => re.test(s.reason || '')) || T.reasonMatch.find(([, , v]) => (Array.isArray(s.evidence) ? s.evidence : []).some(e => e.violation_type === v)) || [''])[0];
+  // earlier sanctions that count as a repeat: not cancelled, not too old; with a reason, only the same one
+  const repeats = (L, reason) => L.filter(s => !s.revoked_at && Date.now() - new Date(s.created_at) < T.repeatDays * 864e5 && (!reason || reasonOf(s) === reason));
   const byWhom = s => s.issuer_role === 'arbiter' || s.source === 'automatic' ? 'Арбитр чата, автоматически' : s.issuer_nickname ? esc(s.issuer_nickname) : s.source === 'admin' ? 'Сотрудник' : 'Система';
   const until = s => s.revoked_at ? 'снят' : s.kind === 'ban' ? 'навсегда' : active(s) ? 'до ' + date(s.ends_at) : 'срок прошёл';
-  const sanctionLi = s => `<button class="li" data-do="sanction" data-v="${s.id}"><span class="g"><b>${T.kinds[s.kind]}${active(s) ? '' : ' · ' + (s.revoked_at ? 'снят' : 'закончился')}</b><small>${esc(s.reason)} · ${date(s.created_at)}</small></span>${active(s) ? pill(s.kind === 'ban' ? 'навсегда' : 'действует', 'bad') : ''}<span class="go">${I('go')}</span></button>`;
+  const sanctionLi = s => `<button class="li" data-do="sanction" data-v="${s.id}"><span class="tile ${active(s) ? 'red' : 'off'}">${I(s.kind === 'mute' ? 'mute' : 'ban')}</span><span class="g"><b>${T.kinds[s.kind]}${active(s) ? '' : ' · ' + (s.revoked_at ? 'снят' : 'закончился')}</b><small>${esc(s.reason)} · ${date(s.created_at)}</small></span>${active(s) ? pill(s.kind === 'ban' ? 'навсегда' : 'действует', 'bad') : ''}<span class="go">${I('go')}</span></button>`;
   function sanctionSheet(s, nick, done) {
     const ev = Array.isArray(s.evidence) ? s.evidence : [], can = active(s) && (s.kind === 'mute' || admin);
     sheet(() => ({ title: T.kinds[s.kind] + ' · ' + esc(nick), body: dl([['Состояние', active(s) ? pill('действует', 'bad') : until(s)], ['Срок', s.kind === 'ban' ? 'навсегда' : 'до ' + date(s.ends_at)], ['Причина', esc(s.reason)], ['Выдан', date(s.created_at)], ['Кто выдал', byWhom(s)], ['Снял', s.revoked_at ? esc(s.revoked_by_nickname || '') : ''], ['Почему снят', esc(s.revoke_reason || '')]]) +
       (ev.length ? `<div class="block"><h3>За что</h3>${ev.map(x => `<p class="quote">${esc(x.body_snapshot || 'Пустое сообщение')}</p>`).join('')}</div>` : ''),
       foot: can ? '<button class="b good wide" data-do="revoke">Снять наказание</button>' : active(s) ? after('Снять бан может только администратор.') : '',
-      on: { revoke: () => ask({ title: s.kind === 'mute' ? 'Снять мут?' : 'Снять бан?', text: `${esc(nick)} ${s.kind === 'mute' ? 'сразу снова сможет писать в чат и личные сообщения' : 'сразу снова сможет войти в игру'}. Запись останется в журнале.`, field: 'Почему снимаете', need: s.kind !== 'mute', ok: 'Снять', cls: 'good',
-        go: async why => { const r = await rpc(s.kind === 'mute' ? 'kapli_mod_admin_revoke_sanction' : 'kapli_mod_admin_revoke_ban', { p_sanction_id: s.id, p_reason: why }); toast(r === false ? 'Наказание уже было снято' : 'Наказание снято'); closeSheet(); closeSheet(); refreshAll(); if (done) done(); } }) } }));
+      on: { revoke: () => ask({ title: s.kind === 'mute' ? 'Снять мут?' : 'Снять бан?', text: `${esc(nick)} ${s.kind === 'mute' ? 'сразу снова сможет писать в чат и личные сообщения' : 'сразу снова сможет войти в игру'}. Запись останется в журнале.`, field: 'Почему снимаете', tpl: 'revoke', need: s.kind !== 'mute', ok: 'Снять', cls: 'good',
+        go: async why => { const r = await rpc(s.kind === 'mute' ? 'kapli_mod_admin_revoke_sanction' : 'kapli_mod_admin_revoke_ban', { p_sanction_id: s.id, p_reason: why }); toast(r === false ? 'Наказание уже было снято' : 'Наказание снято'); closeSheet(); closeSheet(); recentAt = 0; refreshAll(); if (done) done(); } }) } }));
   }
 
   // ---------- screens over the list ----------
@@ -154,10 +173,13 @@
   const shade = () => { $('app').inert = $('nav').inert = stack.length > 0; stack.forEach((s, i) => { s.el.inert = i < stack.length - 1; }); document.body.style.overflow = stack.length ? 'hidden' : ''; };
   addEventListener('popstate', () => { guard = false; if (stack.length) { closeSheet(); if (stack.length) { guard = true; history.pushState({ sheet: 1 }, ''); } } });
   // a decision: what will happen, an optional comment, one button
+  const tplChips = (k, name, now) => k && T.replies[k] ? `<div class="chips tpl" role="group" aria-label="Готовые фразы">${T.replies[k].map(([t, v]) => `<button type="button" data-do="tpl" data-v="${esc(name + '|' + v)}" aria-pressed="${now === v}">${esc(t)}</button>`).join('')}</div>` : '';
+  // a ready answer replaces another ready one, a second tap removes it, and words typed by hand are kept
+  const setTpl = (st, v) => { const i = v.indexOf('|'), n = v.slice(0, i), t = v.slice(i + 1), old = st[n].trim(), ready = Object.values(T.replies).flat().some(x => x[1] === old); st[n] = old === t ? '' : !old || ready ? t : old.includes(t) ? old : old + ' ' + t; };
   function ask(o) {
     const st = { text: o.value || '' };
-    const s = sheet(() => ({ title: o.title, body: after(o.text) + (o.field ? `<label class="f">${o.field}${o.need ? '' : ' (можно не писать)'}<textarea name="text" maxlength="${o.max || 500}">${esc(st.text)}</textarea></label>` : ''), foot: `<button class="b ${o.cls || 'main'} wide" data-do="ok">${o.ok}</button>`,
-      on: { ok: async () => { const v = st.text.trim(); if (o.need && v.length < 3) { toast('Напишите причину, хотя бы 3 знака', true); s.el.querySelector('textarea').focus(); return; } await o.go(v); if (s.open) closeSheet(); } } }));
+    const s = sheet(() => ({ title: o.title, body: after(o.text) + (o.field ? `<div class="block"><label class="f">${o.field}${o.need ? '' : ' (можно не писать)'}<textarea name="text" maxlength="${o.max || 500}">${esc(st.text)}</textarea></label>${tplChips(o.tpl, 'text', st.text)}</div>` : ''), foot: `<button class="b ${o.cls || 'main'} wide" data-do="ok">${o.ok}</button>`,
+      on: { tpl: v => { setTpl(st, v); s.draw(); }, ok: async () => { const v = st.text.trim(); if (o.need && v.length < 3) { toast('Напишите причину, хотя бы 3 знака', true); s.el.querySelector('textarea').focus(); return; } await o.go(v); if (s.open) closeSheet(); } } }));
     s.input = (n, v) => { st[n] = v; };
   }
 
@@ -176,28 +198,30 @@
     if ((rows || []).some(x => x.id === c.id && (c.src === 'e' || x.assigned_to === me.id))) return true;
     closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return false;
   }
-  const finish = async t => { closeAll(); toast(t); done = null; await refreshAll(); };
+  const finish = async t => { closeAll(); if (t) toast(t); done = null; await refreshAll(); };
   function decide(c, status) {   // close a complaint without a sanction
     const yes = status === 'resolved';
-    ask({ title: yes ? 'Нарушение без наказания' : 'Нарушения нет', field: c.hasReporter ? 'Комментарий для того, кто пожаловался' : 'Заметка для коллег', max: 600, ok: 'Закрыть дело',
+    ask({ title: yes ? 'Нарушение без наказания' : 'Нарушения нет', field: c.hasReporter ? 'Комментарий для того, кто пожаловался' : 'Заметка для коллег', max: 600, tpl: c.hasReporter ? (yes ? 'soft' : 'no') : yes ? '' : 'staff', ok: 'Закрыть дело',
       text: (c.hasReporter ? `${c.reports.length > 1 ? 'Все, кто пожаловался, получат' : 'Игрок, который пожаловался, получит'} в игре ответ: «Жалоба ${yes ? 'удовлетворена' : 'отклонена'}». ` : 'Дело создала автоматическая проверка, поэтому уведомлений никто не получит. ') + `${esc(c.nick)} ничего не узнает и наказан не будет.`,
       go: async note => { if (!await stillMine(c)) return; const ok = await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: status, p_note: note }); if (ok === false) throw new Error('дело уже закрыто'); await finish('Дело закрыто'); } });
   }
   function decideAppeal(c, yes) {
     const mute = c.raw.sanction_kind === 'mute';
-    ask({ title: yes ? 'Снять наказание?' : 'Оставить в силе?', field: 'Комментарий игроку', max: 600, ok: yes ? 'Снять наказание' : 'Оставить в силе', cls: yes ? 'good' : 'main',
+    ask({ title: yes ? 'Снять наказание?' : 'Оставить в силе?', field: 'Комментарий игроку', max: 600, tpl: yes ? 'free' : 'keep', ok: yes ? 'Снять наказание' : 'Оставить в силе', cls: yes ? 'good' : 'main',
       text: yes ? `${esc(c.nick)} сразу ${mute ? 'сможет писать в чат' : 'сможет войти в игру'} и получит сообщение «Апелляция удовлетворена».` : `Наказание продолжится. ${esc(c.nick)} получит сообщение «Апелляция отклонена». Комментарий поможет понять почему.`,
-      go: async note => { if (!await stillMine(c)) return; const ok = await rpc('kapli_mod_admin_review_appeal', { p_appeal_id: c.id, p_decision: yes ? 'accepted' : 'rejected', p_note: note }); if (ok === false) throw new Error('просьбу уже рассмотрели'); await finish(yes ? 'Наказание снято' : 'Решение отправлено игроку'); } });
+      go: async note => { if (!await stillMine(c)) return; const ok = await rpc('kapli_mod_admin_review_appeal', { p_appeal_id: c.id, p_decision: yes ? 'accepted' : 'rejected', p_note: note }); if (ok === false) throw new Error('апелляцию уже рассмотрели'); await finish(yes ? 'Наказание снято' : 'Решение отправлено игроку'); } });
   }
   function clearEvent(c) {
-    ask({ title: 'Не подтвердилось', field: 'Что проверили', max: 600, ok: 'Закрыть дело', text: 'Игрок ничего не узнает. Дело попадёт в «Решённые».', go: async note => { if (!await stillMine(c)) return; await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'cleared', p_note: note }); await finish('Дело закрыто'); } });
+    ask({ title: 'Не подтвердилось', field: 'Что проверили', max: 600, tpl: 'clear', ok: 'Закрыть дело', text: 'Игрок ничего не узнает. Дело попадёт в «Решённые».', go: async note => { if (!await stillMine(c)) return; await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'cleared', p_note: note }); await finish('Дело закрыто'); } });
   }
   const history1 = L => { const n = k => L.filter(s => s.kind === k).length, a = n('mute'), b = n('temp_ban') + n('ban'); return a || b ? [a && cnt(a, 'мут', 'мута', 'мутов'), b && cnt(b, 'бан', 'бана', 'банов')].filter(Boolean).join(', ') : 'наказаний не было'; };
   function caseSheet(key) {
     let past = null; const c0 = findCase(key); if (!c0) return;
     const s = sheet(() => {
       const c = findCase(key) || c0, mine = isMine(c), own = c.uid === me.id, x = c.raw;
-      let body = `<button class="li" data-do="player" data-v="${esc(c.uid || '')}" ${c.uid ? '' : 'disabled'}>${I('players')}<span class="g"><b>${esc(c.nick)}</b><small>${past ? 'Раньше: ' + history1(past.filter(p => !(c.src === 'a' && p.id === x.sanction_id))) : past === null ? 'Смотрим историю…' : 'История недоступна'}</small></span><span class="go">${I('go')}</span></button>`;
+      let body = `<button class="li" data-do="player" data-v="${esc(c.uid || '')}" ${c.uid ? '' : 'disabled'}>${ava(c.nick)}<span class="g"><b>${esc(c.nick)}</b><small>${past ? 'Раньше: ' + history1(past.filter(p => !(c.src === 'a' && p.id === x.sanction_id))) : past === null ? 'Смотрим историю…' : 'История недоступна'}</small></span><span class="go">${I('go')}</span></button>`;
+      const rp = past && c.src !== 'a' && !c.result ? repeats(past) : [];
+      if (rp.length) body += `<p class="note rep">${I('log')}<span><b>Уже наказывали.</b> За ${T.repeatDays} дней: ${history1(rp)}. Последнее: ${esc(rp[0].reason)}, ${ago(rp[0].created_at)}.</span></p>`;
       if (own) body += `<p class="card err">Это дело о вас. Его должен решить коллега.</p>`;
       if (c.src === 'q') {
         const ev = c.ev;
@@ -225,7 +249,7 @@
       body += tech({ дело: c.key, игрок: c.uid, ...(c.ev || {}) });
       let foot = '';
       if (!own && isNew(c)) foot = '<button class="b main wide" data-do="take">Взять в работу</button>';
-      else if (!own && mine) foot = c.src === 'q' ? '<button class="b bad wide" data-do="punish">Наказать</button><div class="two"><button class="b" data-do="soft">Нарушение без наказания</button><button class="b" data-do="no">Нарушения нет</button></div>'
+      else if (!own && mine) foot = c.src === 'q' ? `<button class="b bad wide" data-do="punish">${I('ban')}Наказать</button><div class="two"><button class="b" data-do="soft">Нарушение без наказания</button><button class="b" data-do="no">Нарушения нет</button></div>`
         : c.src === 'a' ? (c.ban && !admin ? after('Снять бан может только администратор. Вы можете оставить его в силе.') : '') + `<div class="${c.ban && !admin ? '' : 'two'}">${c.ban && !admin ? '' : '<button class="b good" data-do="free">Снять наказание</button>'}<button class="b ${c.ban && !admin ? 'wide' : ''}" data-do="keep">Оставить в силе</button></div>`
         : '<div class="two"><button class="b bad" data-do="punish">Подтвердилось</button><button class="b" data-do="clear">Не подтвердилось</button></div>';
       return { title: esc(c.kind), body, foot, on: { player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, soft: () => decide(c, 'resolved'), no: () => decide(c, 'dismissed'), free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
@@ -239,35 +263,60 @@
   function punish(uid, nick, o = {}) {
     if (!uid) { toast('Профиль игрока не найден, наказать нельзя', true); return; }
     if (uid === me.id) { toast('Наказать самого себя нельзя', true); return; }
-    const R = T.punishReasons, st = { kind: 'mute', min: 60, reason: R.includes(o.reason) ? o.reason : '', text: '', note: '', sure: false }, c = o.c, now = (o.past || []).filter(active);
+    const R = T.punishReasons, st = { kind: 'mute', min: 60, reason: R.includes(o.reason) ? o.reason : '', text: '', note: '', sure: false, own: false, num: '30', unit: '1', hand: false }, c = o.c; let past = o.past || null;
+    const adv = () => { const A = T.advice[st.reason]; if (!A || !past) return null; const n = repeats(past, st.reason).length; return { n, v: A[Math.min(n, 2)] }; };
+    const suggest = () => { const a = adv(); if (a && !st.hand && st.kind === 'mute' && typeof a.v === 'number') { st.min = a.v; st.own = false; } };   // never over a term picked by hand
+    const minutes = () => st.kind === 'ban' ? null : st.own && st.kind === 'mute' ? (/^\d+$/.test(st.num.trim()) ? Number(st.num) * Number(st.unit) : 0) : st.min;
+    const good = () => { const m = minutes(); return st.kind === 'ban' || (m >= 1 && m <= 43200); };
+    const word = () => st.kind === 'ban' ? 'навсегда' : 'на ' + dur(minutes());
+    const okText = () => !good() ? 'Укажите срок до 30 дней' : st.kind === 'ban' ? (st.sure ? 'Точно забанить навсегда' : 'Забанить навсегда') : (st.kind === 'mute' ? 'Выдать мут ' : 'Забанить ') + word();
+    const what = () => !good() ? 'Мут может длиться от 1 минуты до 30 дней.' : (st.kind === 'mute' ? `<b>${esc(nick)}</b> не сможет писать в общий чат и личные сообщения ${dur(minutes())}. Играть сможет.` : `<b>${esc(nick)}</b> не сможет войти в игру${st.kind === 'ban' ? ', пока администратор не снимет бан' : ' ' + dur(minutes())}.`) +
+      (c ? ' Дело закроется' + (c.src === 'q' && c.hasReporter ? `, а ${c.reports.length > 1 ? 'все, кто пожаловался, получат' : 'игрок, который пожаловался, получит'} ответ «Жалоба удовлетворена».` : '.') : '');
+    const advText = () => {
+      const a = adv(); if (!a) return '';
+      const before = a.n ? `За ${T.repeatDays} дней уже наказан за это: ${cnt(a.n, 'раз', 'раза', 'раз')}.` : `За ${T.repeatDays} дней за это не наказан.`;
+      return `<p class="note ${a.n ? 'rep' : 'adv'}">${I(a.n ? 'log' : 'book')}<span>${before} ${a.v === 'admin' ? (admin ? 'По памятке срок или бан выбираете вы.' : 'По памятке решает администратор. Покажите дело ему.') : `По памятке: <b>мут на ${dur(a.v)}</b>.`}</span></p>`;
+    };
     const s = sheet(() => {
-      const times = st.kind === 'mute' ? T.muteTimes : T.banTimes, word = st.kind === 'ban' ? 'навсегда' : 'на ' + span(st.min).replace('минута', 'минуту');
-      const chip = (g, v, t, on) => `<button data-do="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
-      const what = st.kind === 'mute' ? `${esc(nick)} не сможет писать в общий чат и личные сообщения ${span(st.min).replace('минута', 'минуту')}. Играть сможет.` : `${esc(nick)} не сможет войти в игру ${st.kind === 'ban' ? 'никогда, пока администратор не снимет бан' : span(st.min)}.`;
+      const times = st.kind === 'mute' ? T.muteTimes : T.banTimes, a = adv(), now = (past || []).filter(active);
+      const chip = (g, v, t, on, tip) => `<button data-do="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}${tip ? '<small>по памятке</small>' : ''}</button>`;
       return { title: 'Наказать ' + esc(nick),
-        body: (now.length ? `<p class="card info">Уже действует: ${now.map(n => `${T.kinds[n.kind].toLowerCase()} ${until(n)}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</p>` : '') +
-          `<div class="block"><h3>Наказание</h3>${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p>Мут. Если нужен бан, попросите администратора.</p>'}</div>` +
-          (st.kind === 'ban' ? '' : `<div class="block"><h3>На сколько</h3><div class="chips">${times.map(([t, m]) => chip('min', m, t, st.min === m)).join('')}</div></div>`) +
-          `<div class="block"><h3>Причина (её увидит игрок)</h3><div class="chips">${R.map(r => chip('reason', r, r, st.reason === r)).join('')}</div><label class="f">Пояснение (можно не писать)<input name="text" maxlength="300" value="${esc(st.text)}"></label></div>` +
-          (c && c.src === 'q' && c.hasReporter ? `<label class="f">Ответ тому, кто пожаловался (можно не писать)<input name="note" maxlength="600" value="${esc(st.note)}"></label>` : '') +
-          after(what + (c ? ' Дело закроется' + (c.src === 'q' && c.hasReporter ? ', а игрок, который пожаловался, получит ответ «Жалоба удовлетворена».' : '.') : '')),
-        foot: `<button class="b bad wide" data-do="ok">${st.kind === 'ban' ? (st.sure ? 'Точно забанить навсегда' : 'Забанить навсегда') : (st.kind === 'mute' ? 'Выдать мут ' : 'Забанить ') + word}</button>`,
-        on: { kind: v => { st.kind = v; st.min = v === 'mute' ? 60 : 4320; st.sure = false; s.draw(); }, min: v => { st.min = Number(v); s.draw(); }, reason: v => { st.reason = v; s.draw(); },
+        body: (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => `${T.kinds[n.kind].toLowerCase()} ${until(n)}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</span></p>` : '') +
+          `<div class="block"><h3 class="n"><i>1</i>За что</h3><div class="chips half">${R.map(r => chip('reason', r, r, st.reason === r)).join('')}</div><label class="f">Пояснение, его увидит игрок (можно не писать)<input name="text" maxlength="300" value="${esc(st.text)}"></label></div>` +
+          `<div class="block"><h3 class="n"><i>2</i>Наказание</h3>${advText()}${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p class="small">Вам доступен мут. Бан выдаёт администратор.</p>'}` +
+          (st.kind === 'ban' ? '' : `<div class="chips third">${times.map(([t, m]) => chip('min', m, t, !(st.own && st.kind === 'mute') && st.min === m, st.kind === 'mute' && a && a.v === m)).join('')}${st.kind === 'mute' ? chip('own', '1', 'Свой срок', st.own) : ''}</div>`) +
+          (st.own && st.kind === 'mute' ? `<div class="own"><input name="num" inputmode="numeric" maxlength="5" aria-label="Сколько" value="${esc(st.num)}"><div class="seg" style="margin:0">${[['1', 'минут'], ['60', 'часов'], ['1440', 'дней']].map(([k, t]) => chip('unit', k, t, st.unit === k)).join('')}</div></div>` : '') + '</div>' +
+          (c && c.src === 'q' && c.hasReporter ? `<div class="block"><h3 class="n"><i>3</i>Ответ тому, кто пожаловался</h3><label class="f">Можно не писать<input name="note" maxlength="600" value="${esc(st.note)}"></label>${tplChips('punish', 'note', st.note)}</div>` : '') +
+          `<p class="after">${I('info')}<span data-live="what">${what()}</span></p>`,
+        foot: `<button class="b bad wide" data-do="ok"><span data-live="ok">${okText()}</span></button>`,
+        on: { tpl: v => { setTpl(st, v); s.draw(); }, kind: v => { st.kind = v; st.hand = st.own = false; st.min = v === 'mute' ? 60 : 4320; st.sure = false; suggest(); s.draw(); }, min: v => { st.min = Number(v); st.own = false; st.hand = true; s.draw(); }, reason: v => { st.reason = v; suggest(); s.draw(); },
+          own: () => { st.own = st.hand = true; s.draw(); const n = s.el.querySelector('[name=num]'); n.focus(); n.select(); }, unit: v => { st.unit = v; s.draw(); },
           ok: async () => {
-            const reason = [st.reason, st.text.trim()].filter(Boolean).join(': '); if (reason.length < 3) { toast('Выберите причину', true); return; }
+            const reason = [st.reason, st.text.trim()].filter(Boolean).join(': '); if (reason.length < 3) { toast('Выберите, за что наказываете', true); s.el.querySelector('.in').scrollTop = 0; return; }
+            if (!good()) { toast('Мут может длиться от 1 минуты до 30 дней', true); s.el.querySelector('[name=num]')?.focus(); return; }
             if (st.kind === 'ban' && !st.sure) { st.sure = true; s.draw(); return; }
+            const had = (past || []).some(active), kind = st.kind, w = word(), min = minutes();
             if (c && !await stillMine(c)) return;
-            await rpc('kapli_mod_admin_set_sanction', { p_user_id: uid, p_kind: st.kind, p_minutes: st.kind === 'ban' ? null : st.min, p_reason: reason });
-            const text = `${st.kind === 'mute' ? 'Мут выдан' : 'Бан выдан'} ${word}`;
+            const id = await rpc('kapli_mod_admin_set_sanction', { p_user_id: uid, p_kind: kind, p_minutes: min, p_reason: reason }); recentAt = 0;
+            const text = `${kind === 'mute' ? 'Мут выдан' : 'Бан выдан'} ${w}`, back = { id, kind, nick, had, closed: !!c, done: o.done };
             if (c) {   // the sanction is in force already; if closing the case fails, say exactly that
               try { const ok = c.src === 'q' ? await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: 'resolved', p_note: st.note.trim() }) : await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'confirmed', p_note: reason }); if (ok === false) throw 0; }
               catch (_) { closeAll(); refreshAll(); toast(text + ', но дело не закрылось. Закройте его как «Нарушение без наказания»: второй раз наказывать не нужно', true); return; }
-              await finish(text + ', дело закрыто'); return;
+              await finish(''); offerUndo(text + ', дело закрыто', back); return;
             }
-            closeSheet(); toast(text); refreshAll(); if (o.done) o.done();
+            closeSheet(); offerUndo(text, back); refreshAll(); if (o.done) o.done();
           } } };
     });
-    s.input = (n, v) => { st[n] = v; };
+    s.input = (n, v) => { st[n] = v; const q = k => s.el.querySelector(`[data-live=${k}]`); q('what').innerHTML = what(); q('ok').textContent = okText(); };
+    suggest(); s.draw();
+    if (!past) rpc('kapli_mod_admin_sanctions', { p_user_id: uid }).then(x => { past = x || []; suggest(); s.draw(); }, () => {});
+  }
+  // a wrong term or a wrong player: ten seconds to take the sanction back
+  function offerUndo(text, u) { if (!u.id) { toast(text); return; } undo = u; const el = $('toast'); el.innerHTML = `<span>${esc(text)}</span><button data-do="undo">Отменить</button>`; el.className = 'toast'; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; undo = null; }, 10000); }
+  async function undoLast() {
+    const u = undo; if (!u) return; undo = null; $('toast').hidden = true;
+    const r = await rpc(u.kind === 'mute' ? 'kapli_mod_admin_revoke_sanction' : 'kapli_mod_admin_revoke_ban', { p_sanction_id: u.id, p_reason: 'Выдано по ошибке, отменено сразу' }); recentAt = 0;
+    toast(r === false ? 'Наказание уже снято' : `${u.kind === 'mute' ? 'Мут отменён' : 'Бан отменён'}${u.closed ? '. Дело осталось закрытым' : ''}${u.had ? '. Прежнее наказание действует дальше' : ''}`); refreshAll(); if (u.done && stack.length) u.done();
   }
 
   // ---------- a player ----------
@@ -277,19 +326,21 @@
       .then(r => { const v = i => r[i].status === 'fulfilled' ? r[i].value || [] : null; d.p = (v(0) || [])[0]; d.s = v(1); d.q = (v(2) || []).filter(x => x.reported_user_id === uid).map(fromQueue); d.a = (v(3) || []).filter(x => x.user_id === uid).map(fromAppeal); d.mod = (v(4) || []).some(m => m.user_id === uid); d.ok = true; d.err = r.find(x => x.status === 'rejected')?.reason; s.draw(); });
     const s = sheet(() => {
       const name = d.p?.nickname || nick || 'Игрок', now = (d.s || []).filter(active), self = uid === me.id;
-      const body = !d.ok ? '<p class="small">Загружаем…</p>' : (d.err ? `<p class="card err">${esc(errText(d.err))}</p>` : '') +
-        (now.length ? now.map(n => `<div class="card err"><b>${T.kinds[n.kind]} ${until(n)}</b><span>${esc(n.reason)}</span></div>`).join('') : `<div class="card"><span class="row">${pill('Без наказаний', 'good')}</span></div>`) +
-        dl([['Номер игрока', esc(d.p?.public_id ?? '—')], ['В игре с', d.p?.created_at ? new Date(d.p.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'], ['Роль', d.mod ? 'Модератор' : ''], ['Всего наказаний', d.s ? history1(d.s).replace('наказаний не было', 'не было') : '—']]) +
+      const body = !d.ok ? wait : (d.err ? `<p class="card err">${esc(errText(d.err))}</p>` : '') +
+        `<div class="who">${ava(name, 'big')}<div><b>${esc(name)}</b><small>Номер ${esc(d.p?.public_id ?? '—')}${d.mod ? ' · модератор' : ''}</small></div></div>` +
+        (now.length ? now.map(n => `<p class="note rep">${I(n.kind === 'mute' ? 'mute' : 'ban')}<span><b>${T.kinds[n.kind]} ${until(n)}</b><br>${esc(n.reason)}</span></p>`).join('') : `<p class="note good">${I('ok')}<span>Сейчас не наказан</span></p>`) +
+        `<div class="stats">${[[d.s ? d.s.filter(x => x.kind === 'mute').length : '—', 'мут', 'мута', 'мутов'], [d.s ? d.s.filter(x => x.kind !== 'mute').length : '—', 'бан', 'бана', 'банов'], [d.q.length, 'жалоба', 'жалобы', 'жалоб']].map(([n, ...w]) => `<div><b>${n}</b><small>${plural(Number(n) || 0, ...w)}</small></div>`).join('')}</div>` +
+        dl([['В игре с', d.p?.created_at ? new Date(d.p.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'],]) +
         (d.s?.length ? `<div class="block"><h3>Наказания</h3>${d.s.map(sanctionLi).join('')}</div>` : '') +
         (d.q.length ? `<div class="block"><h3>Жалобы на игрока</h3>${d.q.map(c => `<div class="card case" style="--c:${c.color}"><span class="row"><b class="g">${esc(c.kind)}</b><small>${ago(c.at)}</small></span><span class="said">${esc(c.said)}</span><span class="row">${c.result ? pill(...c.result) : pill('Не решена', 'warn')}</span></div>`).join('')}</div>` : '') +
-        (d.a.length ? `<div class="block"><h3>Просьбы снять наказание</h3>${d.a.map(c => `<div class="card"><span class="said">${esc(c.said)}</span><span class="row"><span class="g">${c.result ? pill(...c.result) : pill('Не решена', 'warn')}</span><small>${ago(c.at)}</small></span></div>`).join('')}</div>` : '') +
+        (d.a.length ? `<div class="block"><h3>Апелляции</h3>${d.a.map(c => `<div class="card"><span class="said">${esc(c.said)}</span><span class="row"><span class="g">${c.result ? pill(...c.result) : pill('Не решена', 'warn')}</span><small>${ago(c.at)}</small></span></div>`).join('')}</div>` : '') +
         (admin && !self ? `<button class="link" data-do="role">${d.mod ? 'Снять роль модератора' : 'Назначить модератором'}</button>` : '') + tech('UUID: ' + uid);
-      return { title: esc(name), body, foot: d.ok && !self ? '<button class="b bad wide" data-do="punish">Наказать</button>' : '',
+      return { title: 'Карточка игрока', body, foot: d.ok && !self ? '<button class="b bad wide" data-do="punish">Наказать</button>' : '',
         on: { punish: () => punish(uid, name, { past: d.s, done: load }), sanction: v => { const x = d.s.find(y => String(y.id) === v); if (x) sanctionSheet(x, name, load); }, role: () => role(uid, name, !d.mod, load) } };
     });
     load();
   }
-  const role = (uid, name, on, then) => ask({ title: on ? 'Назначить модератором?' : 'Снять роль?', ok: on ? 'Назначить' : 'Снять роль', cls: on ? 'main' : 'bad', text: on ? `${esc(name)} получит доступ к этой панели: сможет разбирать жалобы и просьбы, выдавать и снимать муты. Баны и настройки останутся у администратора.` : `${esc(name)} больше не сможет войти в панель. Уже принятые решения останутся.`,
+  const role = (uid, name, on, then) => ask({ title: on ? 'Назначить модератором?' : 'Снять роль?', ok: on ? 'Назначить' : 'Снять роль', cls: on ? 'main' : 'bad', text: on ? `${esc(name)} получит доступ к этой панели: сможет разбирать жалобы и апелляции, выдавать и снимать муты. Баны и настройки останутся у администратора.` : `${esc(name)} больше не сможет войти в панель. Уже принятые решения останутся.`,
     go: async () => { await rpc('kapli_mod_admin_set_moderator', { p_user_id: uid, p_on: on }); toast(on ? 'Модератор назначен' : 'Роль снята'); if (then) then(); } });
 
   // ---------- section «Игроки» ----------
@@ -302,10 +353,10 @@
   }
   function playersHtml() {
     const L = (players || []).filter(active), M = L.filter(s => s.kind === 'mute'), B = L.filter(s => s.kind !== 'mute'), list = pview === 'mute' ? M : B;
-    const item = s => `<button class="li" data-do="player" data-v="${esc(s.user_id)}" data-n="${esc(s.nickname || '')}"><span class="g"><b>${esc(s.nickname || 'Без профиля')}</b><small>${esc(s.reason)}</small></span>${pill(s.kind === 'ban' ? 'навсегда' : 'ещё ' + span(Math.max(1, Math.ceil((new Date(s.ends_at) - Date.now()) / 60000))), 'bad')}</button>`;
-    return `<form id="find" class="row" style="margin-bottom:14px"><input name="q" class="g" type="search" enterkeyhint="search" placeholder="Ник или номер игрока" aria-label="Ник или номер игрока" value="${esc(query)}"><button class="b main" type="submit">Найти</button></form>` +
-      (found ? `<div class="list">${found.length ? found.map(p => `<button class="li" data-do="player" data-v="${esc(p.user_id)}" data-n="${esc(p.nickname)}"><span class="g"><b>${esc(p.nickname)}</b><small>Номер ${esc(p.public_id)}</small></span><span class="go">${I('go')}</span></button>`).join('') : '<p class="card">Никого не нашли. Проверьте ник или введите номер из профиля игрока.</p>'}<button class="link" data-do="clear">Очистить поиск</button></div>`
-        : `<h3 style="margin-bottom:8px">Наказаны сейчас</h3><div class="seg">${[['mute', 'Муты', M], ['now', 'Баны', B]].map(([k, t, a]) => `<button data-do="pview" data-v="${k}" aria-pressed="${(pview === 'mute') === (k === 'mute')}">${t}${a.length ? `<b>${a.length}</b>` : ''}</button>`).join('')}</div>` + (!players ? '<p class="small">Загружаем…</p>' : list.length ? `<div class="list">${list.map(item).join('')}</div>` : empty(pview === 'mute' ? 'Мутов нет' : 'Банов нет', 'Чтобы открыть карточку игрока, найдите его по нику.')));
+    const item = s => `<button class="li" data-do="player" data-v="${esc(s.user_id)}" data-n="${esc(s.nickname || '')}">${ava(s.nickname)}<span class="g"><b>${esc(s.nickname || 'Без профиля')}</b><small>${esc(s.reason)}</small></span>${pill(s.kind === 'ban' ? 'навсегда' : 'ещё ' + span(Math.max(1, Math.ceil((new Date(s.ends_at) - Date.now()) / 60000))), 'bad')}</button>`;
+    return `<form id="find" class="row" style="margin-bottom:14px"><input name="q" class="g" type="search" enterkeyhint="search" placeholder="Ник или номер" aria-label="Ник или номер игрока" value="${esc(query)}"><button class="b main" type="submit">Найти</button></form>` +
+      (found ? `<div class="list">${found.length ? found.map(p => `<button class="li" data-do="player" data-v="${esc(p.user_id)}" data-n="${esc(p.nickname)}">${ava(p.nickname)}<span class="g"><b>${esc(p.nickname)}</b><small>Номер ${esc(p.public_id)}</small></span><span class="go">${I('go')}</span></button>`).join('') : '<p class="card">Никого не нашли. Проверьте ник или введите номер из профиля игрока.</p>'}<button class="link" data-do="clear">Очистить поиск</button></div>`
+        : `<h3 style="margin-bottom:8px">Наказаны сейчас</h3><div class="seg">${[['mute', 'Муты', M], ['now', 'Баны', B]].map(([k, t, a]) => `<button data-do="pview" data-v="${k}" aria-pressed="${(pview === 'mute') === (k === 'mute')}">${t}${a.length ? `<b>${a.length}</b>` : ''}</button>`).join('')}</div>` + (!players ? wait : list.length ? `<div class="list">${list.map(item).join('')}</div>` : empty(pview === 'mute' ? 'Мутов нет' : 'Банов нет', 'Чтобы открыть карточку игрока, найдите его по нику.')));
   }
   async function search(q) {
     query = q.trim(); if (query.length < 2) { toast('Введите хотя бы 2 знака', true); return; }
@@ -314,22 +365,26 @@
 
   // ---------- section «Журнал» ----------
   async function loadLog() { try { log = await rpc('kapli_mod_admin_actions') || []; } catch (e) { log = []; toast(errText(e), true); } if (tab === 'log') draw(); }
+  function logList() {
+    const q = logQ.trim().toLowerCase(), has = x => !q || [x.target_nickname, x.actor_role === 'arbiter' ? 'арбитр чата' : x.actor_nickname, x.reason].some(t => String(t || '').toLowerCase().includes(q));
+    const L = (log || []).filter(x => (logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')) && has(x)); let day = '';
+    const verb = x => { const k = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return x.action === 'sanction_revoked' ? 'Снят ' + k : x.action === 'appeal_sanction_revoked' ? `Снят ${k} по апелляции` : 'Выдан ' + k; };
+    const rows = L.map(x => { const d = new Date(x.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), h = d === day ? '' : `<h3 class="day">${day = d}</h3>`, off = /revoked/.test(x.action);
+      return h + `<button class="li top-a" data-do="player" data-v="${esc(x.target_user_id || '')}" data-n="${esc(x.target_nickname || '')}"><span class="tile ${off ? 'green' : 'red'}">${I(off ? 'ok' : x.sanction_kind === 'mute' ? 'mute' : 'ban')}</span><span class="g"><b>${esc(x.target_nickname || 'Игрок без профиля')}</b><span>${verb(x)}${x.reason ? ': ' + esc(x.reason) : ''}</span><small>${x.actor_role === 'arbiter' ? 'Арбитр чата, автоматически' : esc(x.actor_nickname || 'Сотрудник') + (x.actor_role === 'admin' ? ', администратор' : '')}</small></span><small class="when">${new Date(x.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small></button>`; }).join('');
+    return !log ? wait : L.length ? `<div class="list">${rows}</div>` : q ? empty('Ничего не нашли', 'Поиск идёт по нику, сотруднику и причине в последних 200 записях.') : empty('Записей нет', 'Здесь видно, кто и кого наказал или простил.');
+  }
   function logHtml() {
     const seg = [['all', 'Все'], ['staff', 'Сотрудники'], ['arbiter', 'Арбитр чата']].map(([k, t]) => `<button data-do="lview" data-v="${k}" aria-pressed="${logView === k}">${t}</button>`).join('');
-    const L = (log || []).filter(x => logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')); let day = '';
-    const verb = x => { const k = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return x.action === 'sanction_revoked' ? 'Снят ' + k : x.action === 'appeal_sanction_revoked' ? `Снят ${k} по просьбе игрока` : 'Выдан ' + k; };
-    const rows = L.map(x => { const d = new Date(x.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), h = d === day ? '' : `<h3 class="day">${day = d}</h3>`;
-      return h + `<button class="li" data-do="player" data-v="${esc(x.target_user_id || '')}" data-n="${esc(x.target_nickname || '')}"><span class="g"><b>${verb(x)}: ${esc(x.target_nickname || 'игрок без профиля')}</b><small>${esc(x.reason || 'причина не указана')}</small><small>${x.actor_role === 'arbiter' ? 'Арбитр чата, автоматически' : esc(x.actor_nickname || 'Сотрудник') + (x.actor_role === 'admin' ? ', администратор' : '')} · ${new Date(x.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small></span></button>`; }).join('');
-    return `<div class="seg">${seg}</div>` + (!log ? '<p class="small">Загружаем…</p>' : L.length ? `<div class="list">${rows}</div>` : empty('Записей нет', 'Здесь видно, кто и кого наказал или простил.'));
+    return `<label class="search">${I('find')}<input id="logq" name="logq" type="search" enterkeyhint="search" placeholder="Игрок, сотрудник или причина" aria-label="Поиск по журналу" value="${esc(logQ)}"></label><div class="seg">${seg}</div><div id="loglist">${logList()}</div>`;
   }
 
   // ---------- section «Ещё» ----------
   let installEvent = null;
   function moreHtml() {
-    const li = (ic, k, t, sub) => `<button class="li" data-do="${k}">${I(ic)}<span class="g"><b>${t}</b><small>${sub}</small></span><span class="go">${I('go')}</span></button>`;
-    return `<div class="card" style="margin-bottom:12px"><b>${esc(myNick || me.email || '')}</b><span>${admin ? 'Администратор' : 'Модератор'}</span></div><div class="list">` + li('book', 'memo', 'Памятка модератора', 'Как разбирать дела и какой срок выбрать') + li('shield', 'rights', 'Кто что может', 'Права модератора и администратора') +
+    const li = (ic, k, t, sub) => `<button class="li" data-do="${k}"><span class="tile">${I(ic)}</span><span class="g"><b>${t}</b><small>${sub}</small></span><span class="go">${I('go')}</span></button>`;
+    return `<div class="who">${ava(myNick || me.email)}<div><b>${esc(myNick || me.email || '')}</b><small>${admin ? 'Администратор' : 'Модератор'}</small></div></div><h3 class="day">Помощь</h3><div class="list">` + li('book', 'memo', 'Памятка модератора', 'Как разбирать дела и какой срок выбрать') + li('shield', 'rights', 'Кто что может', 'Права модератора и администратора') + '</div><h3 class="day">Управление</h3><div class="list">' +
       (admin ? li('players', 'mods', 'Модераторы', 'Список, назначить, снять') + li('pad', 'matches', 'Матчи вдвоём', 'Как шёл бой по данным сервера') : '') + li('gear', 'settings', 'Настройки', admin ? 'Срок автоматического мута, срочность дел' : 'Посмотреть, менять может администратор') +
-      (installEvent ? li('down', 'install', 'Установить на телефон', 'Панель откроется как приложение') : '') + li('out', 'logout', 'Выйти', 'Игра останется открытой в своём аккаунте') + '</div>';
+      '</div><h3 class="day">Приложение</h3><div class="list">' + (installEvent ? li('down', 'install', 'Установить на телефон', 'Панель откроется как приложение') : '') + li('out', 'logout', 'Выйти', 'Игра останется открытой в своём аккаунте') + '</div>';
   }
   const memoBody = () => `<div class="block">${T.memo.steps.map(([a, b], i) => `<div class="step"><i>${i + 1}</i><div><b>${a}</b><p class="small">${b}</p></div></div>`).join('')}</div><div class="block"><h2>Какой срок выбрать</h2><p class="small">Это ориентир. Смотрите на смысл и на прошлые наказания.</p><table><tr><th>Нарушение</th><th>Первый раз</th><th>Снова</th></tr>${T.memo.table.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>` +
     after('Мат и флуд ловит Арбитр чата: он сам выдаёт короткий мут, и с каждым нарушением за день срок растёт.') + `<div class="block"><h2>Чего не делать</h2>${T.memo.never.map(x => `<p class="card">${x}</p>`).join('')}</div>`;
@@ -337,7 +392,7 @@
   const rightsSheet = () => sheet(() => ({ title: 'Кто что может', body: `<table><tr><th>Действие</th><th>Модератор</th><th>Админ</th></tr>${T.rights.map(([t, a, b]) => `<tr><td>${t}</td>${[a, b].map(v => `<td class="${v ? 'y' : 'n'}">${v ? 'Да' : 'Нет'}</td>`).join('')}</tr>`).join('')}</table>` + after('<b>Арбитр чата</b> — программа: сама находит мат и флуд и выдаёт короткий мут.<br><b>Арбитр Суда</b> — имя, от которого игроки получают ваши решения. Сообщение видно в игре 48 часов.') }));
   function modsSheet() {
     let L = null, err = ''; const load = () => rpc('kapli_mod_admin_list_moderators').then(r => { L = r || []; }, e => { err = errText(e); }).then(() => s.draw());
-    const s = sheet(() => ({ title: 'Модераторы', body: (err ? `<p class="card err">${esc(err)}</p>` : !L ? '<p class="small">Загружаем…</p>' : L.length ? L.map(m => `<button class="li" data-do="player" data-v="${esc(m.user_id)}" data-n="${esc(m.nickname || '')}">${I('shield')}<span class="g"><b>${esc(m.nickname || 'Без профиля')}</b><small>Назначен ${date(m.granted_at)}</small></span><span class="go">${I('go')}</span></button>`).join('') : '<p>Модераторов пока нет.</p>') + after('Чтобы назначить модератора, найдите его в разделе «Игроки», откройте карточку и нажмите «Назначить модератором» внизу. Там же роль снимается.'), foot: '<button class="b main wide" data-do="goPlayers">Найти игрока</button>', on: { goPlayers: () => { closeAll(); go('players'); $('app').querySelector('input').focus(); } } }));
+    const s = sheet(() => ({ title: 'Модераторы', body: (err ? `<p class="card err">${esc(err)}</p>` : !L ? wait : L.length ? L.map(m => `<button class="li" data-do="player" data-v="${esc(m.user_id)}" data-n="${esc(m.nickname || '')}">${I('shield')}<span class="g"><b>${esc(m.nickname || 'Без профиля')}</b><small>Назначен ${date(m.granted_at)}</small></span><span class="go">${I('go')}</span></button>`).join('') : '<p>Модераторов пока нет.</p>') + after('Чтобы назначить модератора, найдите его в разделе «Игроки», откройте карточку и нажмите «Назначить модератором» внизу. Там же роль снимается.'), foot: '<button class="b main wide" data-do="goPlayers">Найти игрока</button>', on: { goPlayers: () => { closeAll(); go('players'); $('app').querySelector('input').focus(); } } }));
     load();
   }
   function settingsSheet() {
@@ -346,7 +401,7 @@
     const s = sheet(() => {
       const can = admin && d?.editable === true, f = k => `<label class="f">${F[k]}<input name="${k}" type="number" inputmode="numeric" min="1" max="100" value="${esc(st[k])}" ${can ? '' : 'disabled'}></label>`, n = Number(st.mute_step_minutes) || 5;
       const diff = a => K.filter(k => (a.settings_before || {})[k] !== (a.settings_after || {})[k]).map(k => `${F[k]}: ${esc((a.settings_before || {})[k] ?? '—')} → ${esc((a.settings_after || {})[k] ?? '—')}`).join('<br>') || 'Без изменений';
-      return { title: 'Настройки', body: err ? `<p class="card err">${esc(err)}</p>` : !d ? '<p class="small">Загружаем…</p>' : `<div class="block"><h2>Арбитр чата</h2>${f(K[0])}<p class="small">Первое нарушение за день: ${span(n)}, второе: ${span(n * 2)}, третье: ${span(n * 3)} и так далее.</p></div><div class="block"><h2>Срочность жалоб</h2><p class="small">У каждой жалобы есть оценка от 0 до 100. Чем она выше, тем раньше дело стоит в списке.</p>${K.slice(1).map(f).join('')}</div>` + (can ? after('Новые числа изменят только порядок дел. Уже выданные наказания останутся как есть.') : after('Менять настройки может только администратор.')) +
+      return { title: 'Настройки', body: err ? `<p class="card err">${esc(err)}</p>` : !d ? wait : `<div class="block"><h2>Арбитр чата</h2>${f(K[0])}<p class="small">Первое нарушение за день: ${span(n)}, второе: ${span(n * 2)}, третье: ${span(n * 3)} и так далее.</p></div><div class="block"><h2>Срочность жалоб</h2><p class="small">У каждой жалобы есть оценка от 0 до 100. Чем она выше, тем раньше дело стоит в списке.</p>${K.slice(1).map(f).join('')}</div>` + (can ? after('Новые числа изменят только порядок дел. Уже выданные наказания останутся как есть.') : after('Менять настройки может только администратор.')) +
         (Array.isArray(d.audit) && d.audit.length ? `<details><summary>История изменений</summary><div>${d.audit.map(a => `<div><small>${date(a.created_at)}</small><p>${diff(a)}</p></div>`).join('')}</div></details>` : ''), foot: can ? '<button class="b main wide" data-do="save">Сохранить</button>' : '',
         on: { save: async () => { const v = K.map(k => Number(st[k])); if (v.some(x => !Number.isInteger(x)) || v[0] < 1 || v[0] > 60 || v[1] < 1 || v[1] >= v[2] || v[2] >= v[3] || v[3] > 100) { toast('Проверьте числа: шаг от 1 до 60, пороги по возрастанию до 100', true); return; } await rpc('kapli_mod_admin_update_settings', { p_mute_step_minutes: v[0], p_severity_medium_min: v[1], p_severity_high_min: v[2], p_severity_critical_min: v[3] }); toast('Настройки сохранены'); await load(); loadCases(); } } };
     });
@@ -356,13 +411,13 @@
   const winner = m => { const r = m.result || {}; return m.match_mode === 'territory' ? (r.winner === 'host' ? 'Победа: ' + roleNick(m, 'host') : r.winner === 'guest' ? 'Победа: ' + roleNick(m, 'guest') : 'Ничья') : r.won ? 'Команда победила' : 'Команда не дошла до конца'; };
   function matchSheet(id) {
     let m, err = '';
-    const s = sheet(() => ({ title: 'Матч', body: err ? `<p class="card err">${esc(err)}</p>` : m === undefined ? '<p class="small">Загружаем…</p>' : !m ? '<p class="card">Записи этого матча на сервере нет. Она сохраняется, только если матч дошёл до конца.</p>' : `<div class="card"><b>${esc(roleNick(m, 'host'))} ${m.match_mode === 'territory' ? 'против' : 'и'} ${esc(roleNick(m, 'guest'))}</b><span>${esc(T.modes[m.match_mode] || m.match_mode)}, ${clock(m.duration_seconds)}</span><span>${esc(winner(m))}</span><small>${date(m.started_at)}</small></div>` + after('Сервер записывает бой примерно каждые 5 секунд. Ищите резкие скачки массы между строками.') +
+    const s = sheet(() => ({ title: 'Матч', body: err ? `<p class="card err">${esc(err)}</p>` : m === undefined ? wait : !m ? '<p class="card">Записи этого матча на сервере нет. Она сохраняется, только если матч дошёл до конца.</p>' : `<div class="card"><b>${esc(roleNick(m, 'host'))} ${m.match_mode === 'territory' ? 'против' : 'и'} ${esc(roleNick(m, 'guest'))}</b><span>${esc(T.modes[m.match_mode] || m.match_mode)}, ${clock(m.duration_seconds)}</span><span>${esc(winner(m))}</span><small>${date(m.started_at)}</small></div>` + after('Сервер записывает бой примерно каждые 5 секунд. Ищите резкие скачки массы между строками.') +
       (Array.isArray(m.timeline) && m.timeline.length ? `<table><tr><th>Время</th><th>${esc(roleNick(m, 'host'))}</th><th>${esc(roleNick(m, 'guest'))}</th><th>${m.match_mode === 'territory' ? 'Поле' : 'Волна'}</th></tr>${m.timeline.map(t => { const P = t.players || [], q = r => { const p = P.find(x => x.role === r) || P[r === 'host' ? 0 : 1]; return p ? num(Math.round(p.mass)) : '—'; }, z = t.modeState || {}; return `<tr><td>${clock(t.elapsedSeconds)}</td><td>${q('host')}</td><td>${q('guest')}</td><td>${m.match_mode === 'territory' ? z.share == null ? '—' : Math.round(z.share * 100) + '%' : z.wave || 0}</td></tr>`; }).join('')}</table>` : '<p>Хода боя в записи нет.</p>') + tech({ match_id: m.match_id, source: m.evidence_source, result: m.result, summary: m.summary }) }));
     rpc('kapli_mod_admin_match_evidence', { p_match_id: id, p_limit: 1 }).then(r => { m = (r || [])[0] || null; }, e => { err = errText(e); }).then(() => s.draw());
   }
   function matchesSheet() {
     let L = null, err = '';
-    const s = sheet(() => ({ title: 'Матчи вдвоём', body: err ? `<p class="card err">${esc(err)}</p>` : !L ? '<p class="small">Загружаем…</p>' : L.length ? L.map(m => `<button class="li" data-do="match" data-v="${esc(m.match_id)}"><span class="g"><b>${esc(roleNick(m, 'host'))} ${m.match_mode === 'territory' ? 'против' : 'и'} ${esc(roleNick(m, 'guest'))}</b><small>${esc(T.modes[m.match_mode] || m.match_mode)}, ${clock(m.duration_seconds)} · ${ago(m.started_at)}</small></span><span class="go">${I('go')}</span></button>`).join('') : empty('Матчей пока нет', 'Запись появится, когда двое доиграют бой через сервер.'), on: { match: matchSheet } }));
+    const s = sheet(() => ({ title: 'Матчи вдвоём', body: err ? `<p class="card err">${esc(err)}</p>` : !L ? wait : L.length ? L.map(m => `<button class="li" data-do="match" data-v="${esc(m.match_id)}"><span class="g"><b>${esc(roleNick(m, 'host'))} ${m.match_mode === 'territory' ? 'против' : 'и'} ${esc(roleNick(m, 'guest'))}</b><small>${esc(T.modes[m.match_mode] || m.match_mode)}, ${clock(m.duration_seconds)} · ${ago(m.started_at)}</small></span><span class="go">${I('go')}</span></button>`).join('') : empty('Матчей пока нет', 'Запись появится, когда двое доиграют бой через сервер.'), on: { match: matchSheet } }));
     rpc('kapli_mod_admin_match_evidence', { p_match_id: null, p_limit: 30 }).then(r => { L = r || []; }, e => { err = errText(e); }).then(() => s.draw());
   }
 
@@ -371,7 +426,7 @@
   let drawn = '';
   function draw() {
     if (!me) return; const [t, f] = TABS[tab], html = `<div class="top"><h1>${t}</h1><span class="test">Тест</span>${tab === 'more' ? '' : `<button class="icon" data-do="refresh" aria-label="Обновить">${I('sync')}</button>`}</div>${f()}`;
-    if (html === drawn) return; const a = document.activeElement, typed = $('find')?.q.value, k = $('app').contains(a) ? [a.dataset.do, a.dataset.v, a.name] : null;
+    if (html === drawn && !(tab === 'log' && logQ)) return; const a = document.activeElement, typed = $('find')?.q.value, k = $('app').contains(a) ? [a.dataset.do, a.dataset.v, a.name] : null;
     $('app').innerHTML = drawn = html; if (typed !== undefined && $('find') && !found) $('find').q.value = typed;
     if (k) [...$('app').querySelectorAll('[data-do],input')].find(b => b.dataset.do === k[0] && b.dataset.v === k[1] && b.name === k[2])?.focus({ preventScroll: true });
   }
@@ -381,9 +436,9 @@
     document.title = (n ? `(${n}) ` : '') + 'Капли 3D · Модерация'; try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch (_) {}
   }
   function go(t) { tab = t; drawNav(); draw(); scrollTo(0, 0); if (t === 'cases') { loadCases(); if (view === 'done') loadDone(); } if (t === 'players') loadPlayers(); if (t === 'log') loadLog(); }
-  async function refreshAll() { await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0]); }
+  async function refreshAll() { recentAt = 0; await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0]); }
   const ON = {
-    tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, clear: () => { found = null; query = ''; draw(); },
+    tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, ctype: v => { ctype = v; draw(); }, undo: undoLast, clear: () => { found = null; query = ''; draw(); },
     refresh: async (_, b) => { b.classList.add('spin'); await refreshAll(); b.classList.remove('spin'); $('app').querySelector('.icon')?.classList.remove('spin'); if (!casesErr) toast('Обновлено'); }, back: closeSheet,
     memo: () => memoSheet(), rights: rightsSheet, mods: modsSheet, matches: matchesSheet, settings: settingsSheet, install: async () => { const e = installEvent; if (!e) return; e.prompt(); await e.userChoice; installEvent = null; draw(); },
     logout: () => ask({ title: 'Выйти из панели?', text: 'Чтобы вернуться, понадобятся почта и пароль.', ok: 'Выйти', go: async () => { await client.auth.signOut({ scope: 'local' }); loggedOut(); } }),
@@ -393,13 +448,13 @@
     const top = stack.at(-1), f = (top && top.el.contains(b) && top.on[b.dataset.do]) || ON[b.dataset.do]; if (!f) return;
     let r; try { r = f(b.dataset.v, b); if (r && r.then) { b.disabled = true; await r; } } catch (err) { toast(errText(err), true); } finally { if (r && r.then) b.disabled = false; }
   });
-  document.addEventListener('input', e => { const s = stack.at(-1); if (s?.input && s.el.contains(e.target) && e.target.name) s.input(e.target.name, e.target.value); });
+  document.addEventListener('input', e => { if (e.target.id === 'logq') { logQ = e.target.value; $('loglist').innerHTML = logList(); return; } const s = stack.at(-1); if (s?.input && s.el.contains(e.target) && e.target.name) s.input(e.target.name, e.target.value); });
   document.addEventListener('submit', async e => { if (e.target.id !== 'find') return; e.preventDefault(); try { await search(e.target.q.value); } catch (err) { toast(errText(err), true); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) { e.preventDefault(); closeSheet(); } });
 
   // ---------- sign-in ----------
   function loginNote(t, bad) { const n = $('loginNote'); n.textContent = t; n.className = 'card ' + (bad ? 'err' : 'info'); n.hidden = !t; }
-  function loggedOut() { clearInterval(timer); closeAll(); bootedFor = me = null; admin = false; myNick = drawn = ''; cases = done = known = players = found = log = null; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
+  function loggedOut() { clearInterval(timer); closeAll(); bootedFor = me = null; admin = false; myNick = drawn = ''; cases = done = known = players = found = log = undo = null; recent = []; recentAt = 0; logQ = ''; ctype = 'all'; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
   async function boot(session) {
     if (!session?.user) { loggedOut(); return; }
     if (bootedFor === session.user.id) return;   // a refreshed token or a return to the tab is not a new sign-in: keep the open screen and the typed text

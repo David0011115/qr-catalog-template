@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3ebdf" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1a38" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex,nofollow">
+<title>Капли Админ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="home">
+  <header><img src="icon-192.png" alt="" width="40" height="40"><b>Капли Админ</b></header>
+  <h1>Приложения</h1>
+  <h2>Игра</h2>
+  <div class="grid">
+    <a class="tile" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small>Новое, ещё не вышло</small><small class="v" id="vTest"></small></a>
+    <a class="tile" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small>Основная игра</small><small class="v" id="vMain"></small></a>
+  </div>
+  <h2>Управление</h2>
+  <div class="grid">
+    <a class="tile" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small>Дела, игроки, журнал</small></a>
+    <a class="tile" href="https://claude.ai/artifact/9vJ6Cksdd7XbsS2WuxhcQB" target="_blank" rel="noopener"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small>Выбор, черновик, архив</small></a>
+    <a class="tile" href="#plans"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small>Отложенное и идеи</small><small class="v" id="vPlans"></small></a>
+  </div>
+</main>
+<main id="plans" hidden>
+  <header><a class="back" href="#" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><b>Планы</b></header>
+  <p id="plansDate"></p>
+  <div id="plansList"></div>
+</main>
+<script src="plans.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

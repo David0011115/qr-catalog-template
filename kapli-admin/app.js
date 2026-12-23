@@ -1,0 +1,23 @@
+'use strict';
+{
+  const $ = id => document.getElementById(id);
+  const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  // the versions are read from the games' own files, so the tiles are never out of date
+  const read = (url, re) => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (t.match(re) || [])[1] || '').catch(() => '');
+  const versions = () => {
+    read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; });
+    read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; });
+  };
+  let n = 0;
+  for (const [title, items] of window.PLANS.groups) {
+    const ul = el('ul'); ul.className = 'list';
+    for (const [name, note] of items) { const li = el('li'); li.append(el('b', name), el('span', note)); ul.append(li); n++; }
+    $('plansList').append(el('h2', title), ul);
+  }
+  $('plansDate').textContent = 'Обновлено ' + window.PLANS.date + '. Чтобы добавить или убрать, напиши Claude в чат.';
+  $('vPlans').textContent = 'Пунктов: ' + n;
+  const route = () => { const p = location.hash === '#plans'; $('home').hidden = p; $('plans').hidden = !p; scrollTo(0, 0); };
+  addEventListener('hashchange', route); route();
+  versions(); addEventListener('pageshow', e => { if (e.persisted) versions(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}

@@ -18,7 +18,10 @@ union all select 'match_evidence (033)', to_regclass('public.kapli_match_evidenc
 union all select 'match_reports (034)',  to_regclass('public.kapli_match_player_reports') is not null
 union all select 'claim_appeal (036)',   exists(select 1 from pg_proc where proname='kapli_mod_admin_claim_appeal')
 union all select 'banned_players (037)', exists(select 1 from pg_proc where proname='kapli_mod_admin_banned_players')
-union all select 'защита сотрудников (038)', exists(select 1 from pg_proc where proname='kapli_mod_sanction_self_revoke_guard');
+union all select 'защита сотрудников (038)', exists(select 1 from pg_proc where proname='kapli_mod_sanction_self_revoke_guard')
+union all select 'потолок мута (041)',   exists(select 1 from pg_proc where proname='kapli_mod_mute_limit_guard')
+union all select 'статистика (042)',     exists(select 1 from pg_proc where proname='kapli_mod_admin_stats')
+union all select 'мут администратора (043)', exists(select 1 from pg_proc where proname='kapli_mod_admin_mute_guard');
 ```
 
 ## 2. Инвентарь на сервере (пункт Б, этап 1)
@@ -49,9 +52,10 @@ union all select 'защита сотрудников (038)', exists(select 1 fr
 
 ## 5. Панель модерации: потолок мута и статистика
 
-Оба файла проверены на локальной базе, можно запускать до или после 038.
+Файлы проверены на локальной базе. Порядок между собой и с 038 не важен, повторный запуск ничего не портит.
 
 - [ ] `sql/041-moderator-mute-limit.sql` — модератор выдаёт мут не дольше 1 дня.
+- [ ] `sql/043-admin-mute-protection.sql` — мут, выданный администратором, снимает только администратор, в том числе по апелляции.
 - [ ] `sql/042-moderation-stats.sql` — «Статистика». Чем раньше запустить, тем раньше начнётся график посещений: прошлые дни восстановить нельзя.
 - [ ] Открыть в панели «Ещё» → «Статистика» и проверить, что числа появились.
 

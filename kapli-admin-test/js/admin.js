@@ -41,6 +41,7 @@
     if (has('staff_protected')) return 'Модератора может наказать только администратор.';
     if (has('self_revoke')) return 'Снять наказание с себя нельзя. Это решает администратор.';
     if (has('moderator_mute_limit')) return 'Модератор может выдать мут не дольше 1 дня. Дольше — решает администратор.';
+    if (has('admin_mute_protected')) return 'Этот мут выдал администратор. Снять его может только администратор.';
     if (has('staff_only')) return 'У этого аккаунта нет доступа к модерации. Попросите администратора назначить вас.';
     if (has('admin_ban_only') || has('admin_only')) return 'Это может сделать только администратор.';
     if (has('reason_required') || has('unban_reason_required')) return 'Напишите причину: от 3 до 500 знаков.';
@@ -144,11 +145,12 @@
   const byWhom = s => s.issuer_role === 'arbiter' || s.source === 'automatic' ? 'Арбитр чата, автоматически' : s.issuer_nickname ? esc(s.issuer_nickname) : s.source === 'admin' ? 'Сотрудник' : 'Система';
   const until = s => s.revoked_at ? 'снят' : s.kind === 'ban' ? 'навсегда' : active(s) ? 'до ' + date(s.ends_at) : 'срок прошёл';
   const sanctionLi = s => `<button class="li" data-do="sanction" data-v="${s.id}"><span class="tile ${active(s) ? 'red' : 'off'}">${I(s.kind === 'mute' ? 'mute' : 'ban')}</span><span class="g"><b>${T.kinds[s.kind]}${active(s) ? '' : ' · ' + (s.revoked_at ? 'снят' : 'закончился')}</b><small>${esc(s.reason)} · ${date(s.created_at)}</small></span>${active(s) ? pill(s.kind === 'ban' ? 'навсегда' : 'действует', 'bad') : ''}<span class="go">${I('go')}</span></button>`;
+  const mayLift = s => admin || (s.kind === 'mute' && s.issuer_role !== 'admin');
   function sanctionSheet(s, nick, done) {
-    const ev = Array.isArray(s.evidence) ? s.evidence : [], can = active(s) && (s.kind === 'mute' || admin);
+    const ev = Array.isArray(s.evidence) ? s.evidence : [], can = active(s) && mayLift(s);
     sheet(() => ({ title: T.kinds[s.kind] + ' · ' + esc(nick), body: dl([['Состояние', active(s) ? pill('действует', 'bad') : until(s)], ['Срок', s.kind === 'ban' ? 'навсегда' : 'до ' + date(s.ends_at)], ['Причина', esc(s.reason)], ['Выдан', date(s.created_at)], ['Кто выдал', byWhom(s)], ['Снял', s.revoked_at ? esc(s.revoked_by_nickname || '') : ''], ['Почему снят', esc(s.revoke_reason || '')]]) +
       (ev.length ? `<div class="block"><h3>За что</h3>${ev.map(x => `<p class="quote">${esc(x.body_snapshot || 'Пустое сообщение')}</p>`).join('')}</div>` : ''),
-      foot: can ? '<button class="b good wide" data-do="revoke">Снять наказание</button>' : active(s) ? after('Снять бан может только администратор.') : '',
+      foot: can ? '<button class="b good wide" data-do="revoke">Снять наказание</button>' : active(s) ? after(s.kind === 'mute' ? 'Этот мут выдал администратор. Снять его может только администратор.' : 'Снять бан может только администратор.') : '',
       on: { revoke: () => ask({ title: s.kind === 'mute' ? 'Снять мут?' : 'Снять бан?', text: `${esc(nick)} ${s.kind === 'mute' ? 'сразу снова сможет писать в чат и личные сообщения' : 'сразу снова сможет войти в игру'}. Запись останется в журнале.`, field: 'Почему снимаете', tpl: 'revoke', need: s.kind !== 'mute', ok: 'Снять', cls: 'good',
         go: async why => { const r = await rpc(s.kind === 'mute' ? 'kapli_mod_admin_revoke_sanction' : 'kapli_mod_admin_revoke_ban', { p_sanction_id: s.id, p_reason: why }); toast(r === false ? 'Наказание уже было снято' : 'Наказание снято'); closeSheet(); closeSheet(); recentAt = 0; refreshAll(); if (done) done(); } }) } }));
   }
@@ -250,10 +252,11 @@
       if (c.result) body += `<div class="card info"><b>${c.result[0]}</b>${c.whoNick ? `<span>Решил: ${esc(c.whoNick)}</span>` : ''}${x.resolution || x.review_note ? `<span>${esc(x.resolution || x.review_note)}</span>` : ''}</div>`;
       else if (!mine && !isNew(c)) body += `<p class="card info">Дело ведёт ${esc(c.whoNick || 'коллега')}.</p>`;
       body += tech({ дело: c.key, игрок: c.uid, ...(c.ev || {}) });
+      const lock = c.src === 'a' && !admin && (c.ban || (past || []).some(p => p.id === x.sanction_id && !mayLift(p)));
       let foot = '';
       if (!own && isNew(c)) foot = '<button class="b main wide" data-do="take">Взять в работу</button>';
       else if (!own && mine) foot = c.src === 'q' ? `<button class="b bad wide" data-do="punish">${I('ban')}Наказать</button><div class="two"><button class="b" data-do="soft">Нарушение без наказания</button><button class="b" data-do="no">Нарушения нет</button></div>`
-        : c.src === 'a' ? (c.ban && !admin ? after('Снять бан может только администратор. Вы можете оставить его в силе.') : '') + `<div class="${c.ban && !admin ? '' : 'two'}">${c.ban && !admin ? '' : '<button class="b good" data-do="free">Снять наказание</button>'}<button class="b ${c.ban && !admin ? 'wide' : ''}" data-do="keep">Оставить в силе</button></div>`
+        : c.src === 'a' ? (lock ? after(c.ban ? 'Снять бан может только администратор. Вы можете оставить его в силе.' : 'Этот мут выдал администратор, снять его может только он. Вы можете оставить мут в силе.') : '') + `<div class="${lock ? '' : 'two'}">${lock ? '' : '<button class="b good" data-do="free">Снять наказание</button>'}<button class="b ${lock ? 'wide' : ''}" data-do="keep">Оставить в силе</button></div>`
         : '<div class="two"><button class="b bad" data-do="punish">Подтвердилось</button><button class="b" data-do="clear">Не подтвердилось</button></div>';
       return { title: esc(c.kind), body, foot, on: { player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, soft: () => decide(c, 'resolved'), no: () => decide(c, 'dismissed'), free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
         punish: () => punish(c.uid, c.nick, { c, past, reason: c.src === 'e' ? 'Нечестная игра' : ({ insult: 'Оскорбления', harassment: 'Угрозы или травля', cheating: 'Нечестная игра' })[c.ev.reason_category || c.reports[0]?.reason_category] || T.reasons[c.ev.reason_category || c.reports[0]?.reason_category] || '' }) } };

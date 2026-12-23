@@ -95,14 +95,25 @@
     if (MB.vis) MB.scene.remove(MB.vis.mesh);
     const k = skin(); MB.vis = previewBlob(k, starsOf(k), save.hat); MB.vis.look = k;
     const au = save.fx && save.fx.aura; if (au && !evoOn()) setAura(MB.vis, au, k.color);
-    MB.scene.add(MB.vis.mesh); $('mbName').textContent = k.name;
+    MB.scene.add(MB.vis.mesh); $('mbName').textContent = k.name; mbFit();
+  }
+  // the canvas is larger than its place (06-fit.css, .mc-blob canvas): the drop is as big as its hat allows, and never smaller than it was
+  const MB_BIG = 1.42;
+  function mbFit() {
+    const o = MB.vis.mesh, box = new THREE.Box3(), one = new THREE.Box3(), top = new THREE.Vector3();
+    o.updateWorldMatrix(true, true); MB.cam.zoom = 1; MB.cam.updateProjectionMatrix(); MB.cam.updateMatrixWorld();
+    o.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(one.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); });
+    const y = top.set(0, Math.max(1, box.max.y) + .08, 0).project(MB.cam).y;
+    const side = $('menuBlob').clientWidth * .97 / (($('mbCanvas').clientHeight || 1) * .56) || 1;   // a narrow phone: not wider than its place
+    MB.cam.zoom = Math.max(1 / MB_BIG, Math.min(1, side, .6 / Math.max(.01, y))); MB.cam.updateProjectionMatrix();
+    const free = Math.max(0, Math.min(1, (.6 / Math.max(.01, y) - .7) / .3)); $('mbCanvas').style.setProperty('--mb-y', (-48 - 6 * free).toFixed(1) + '%');   // no hat: a little higher, off its name; a tall hat keeps the room above
   }
   function mbRefresh() { try { const k = JSON.stringify([save.skin, save.hat, save.fx && save.fx.aura, starsOf(skin()), EVO[save.skin] ? evoForm(save.skin) : 0]); if (k !== MB.key) { MB.key = k; mbBuild(); } } catch (e) { try { MB.key = ''; } catch (e2) {} } }   // too early at start-up: try again on the next render
   (function mbLoop(now) {
     requestAnimationFrame(mbLoop);
     const el = $('menuBlob'); if (!MB.on || !MB.vis || running || $('overlay').hidden || $('menuCard').hidden || document.hidden || !el.offsetParent) return;
     const c = $('mbCanvas'), w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!w) return;
-    if (w !== MB.w) { MB.w = w; MB.r.setPixelRatio(1); MB.r.setSize(w, w, false); }
+    if (w !== MB.w) { MB.w = w; MB.r.setPixelRatio(1); MB.r.setSize(w, w, false); mbFit(); }
     const v = MB.vis, m = v.mesh.material, lk = v.look;
     v.mesh.rotation.y = .4 + Math.sin(now / 1900) * .7; v.mesh.position.y = Math.sin(now / 700) * .08;
     animateHead(v, now); if (v.aura) animateAura(v, now);

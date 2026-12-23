@@ -138,3 +138,11 @@
 .fr-row .rk-l2 .ttl { font-size: .58rem; padding: 0 6px 0 2px; gap: 3px; }
 #menuCard .menu-icons .icon-btn small { letter-spacing: -.02em; }
 #tutModal .modal-card, #tutModal.nw-wide .modal-card { box-sizing: border-box; max-height: calc(100dvh - 20px); }
+
+/* the menu: a bigger drop; its aura and wings stop at the neighbours' edges */
+@media (orientation: landscape) and (min-width: 700px) {
+  #panePlay .mc-blob { overflow: visible; clip-path: inset(-6px -10px -5px); }
+  #panePlay .mc-blob:focus-visible { outline-offset: -2px; }
+  #panePlay .mc-blob canvas { height: 142%; max-height: 454px; max-width: none; pointer-events: none; transform: translate(-50%, var(--mb-y, -54%)); }
+  #panePlay .mc-blob small { z-index: 1; text-shadow: 0 1px 3px #0b0620, 0 0 6px #0b0620, 0 0 10px #0b0620; }
+}

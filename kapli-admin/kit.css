@@ -1,7 +1,7 @@
 /* «Обновления» и «Планы»: the look of the moderation panel (kapli-admin-test/css), dark by default, .calm is beige. A new colour needs both values. */
 :root {
   color-scheme: dark; --bg: #0a0817; --glow: #2a1c5c; --topbg: #150f30; --card: #15112b; --card2: #1d1838; --field: #0e0b20; --bar: #100d22; --line: #2f2752; --line2: #4a3f78;
-  --fg: #f4f1ff; --mut: #b3a9d6; --dim: #9d93c4; --main: linear-gradient(100deg, #c22fa5, #6447dc); --acc: #ff4fd8; --seg: #3a2f66; --segbg: #15112b; --segfg: #fff; --num: #ffd23f; --soft: #ffffff12;
+  --fg: #f4f1ff; --mut: #b3a9d6; --dim: #9d93c4; --main: linear-gradient(100deg, #c22fa5, #6447dc); --acc: #ff4fd8; --stepb: #4a3b8c; --seg: #3a2f66; --segbg: #15112b; --segfg: #fff; --num: #ffd23f; --soft: #ffffff12;
   --pick: #113446; --pickl: #22e6ff; --pickf: #dffaff; --goodb: #14795a; --sw: #3a3260; --swon: #1f9e75;
   --o: #ffa34d; --t: #22e6ff; --g: #ffd23f; --v: #c58bff; --r: #ff6b84; --k: #55e6aa; --b: #7db4ff;
   --p-bad: #4a1b2b; --p-badf: #ffb3c0; --p-good: #12382d; --p-goodf: #9df3cf; --p-warn: #43340e; --p-warnf: #ffe08a; --p-rep: #46210f; --p-repf: #ffbe8a; --infob: #0f2331; --infof: #cfeffb;
@@ -9,7 +9,7 @@
 }
 :root.calm {
   color-scheme: light; --bg: #f3ebdf; --glow: #f3ebdf; --topbg: #f3ebdf; --card: #fdfaf4; --card2: #f7efe2; --field: #fffdf9; --bar: #faf4ea; --line: #e2d3bd; --line2: #cbb595;
-  --fg: #33261a; --mut: #6a543e; --dim: #705a43; --main: #a5523a; --acc: #a5523a; --seg: #fdfaf4; --segbg: #ebdfcd; --segfg: #33261a; --num: #7d5506; --soft: #efe3d0;
+  --fg: #33261a; --mut: #6a543e; --dim: #705a43; --main: #a5523a; --acc: #a5523a; --stepb: #a5523a; --seg: #fdfaf4; --segbg: #ebdfcd; --segfg: #33261a; --num: #7d5506; --soft: #efe3d0;
   --pick: #dcebe6; --pickl: #27706a; --pickf: #17514b; --goodb: #2f7a58; --sw: #c4b299; --swon: #2f7a58;
   --o: #a14f12; --t: #27706a; --g: #845a08; --v: #7447a3; --r: #b03348; --k: #2b7050; --b: #2c5f95;
   --p-bad: #f6dcdf; --p-badf: #8f2236; --p-good: #d9ebdf; --p-goodf: #1f5a3f; --p-warn: #f6e6bf; --p-warnf: #6d4a05; --p-rep: #f8dfca; --p-repf: #86400c; --infob: #e2eeea; --infof: #1f4c47;
@@ -54,6 +54,9 @@ textarea { width: 100%; min-height: 84px; padding: 11px 14px; border-radius: 12p
 .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .block > ul:not(.rows), .block > ol, .card ul { padding-left: 20px; }
 details.card { padding: 0; } summary { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; cursor: pointer; list-style: none; font-weight: 650; } summary::-webkit-details-marker { display: none; } summary::after { content: ""; width: 9px; height: 9px; margin: -4px 4px 0 auto; flex: none; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg); } details[open] > summary::after { transform: rotate(225deg); margin-top: 4px; } details > div { padding: 0 14px 14px; display: grid; gap: 8px; }
 pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .88rem/1.5 system-ui, Roboto, sans-serif; user-select: text; } .foot-note { margin-top: 18px; }
+
+.steps { gap: 14px; } .step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; } .step i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--stepb); color: #fff; font-weight: 700; font-size: .88rem; } .step b { font-weight: 650; }
+.tagrows li { justify-content: flex-start; } .tagrows .pill { flex: none; } .li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); text-align: left; } .li b { font-weight: 650; }
 
 /* the bar with the launch and the menu */
 .nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bar); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }

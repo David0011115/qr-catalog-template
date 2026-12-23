@@ -2,7 +2,7 @@
 {
   // The list comes from updates-data.js (Claude keeps it). The owner's choice, notes and ticks stay on this device.
   // A launch is a text: it is copied here and pasted into the chat by the owner, so the page holds no keys.
-  const U = window.UPDATES, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet } = KIT;
+  const U = window.UPDATES, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo } = KIT;
   let lost = false, S = { on: {}, my: {}, p: {}, tick: {}, view: { v: 'all', f: 'any', s: 'g' }, wish: '', last: null };
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') for (const k in S) if (v[k] && typeof v[k] === typeof (S[k] ?? {})) S[k] = v[k]; } catch (e) {} };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } };
@@ -71,7 +71,7 @@
   }
   const PAGES = {
     now: ['Выбор', 'pick', now], draft: ['Новость', 'news', A => { const t = el('textarea'); t.readOnly = true; t.rows = 14; t.value = draft(); t.setAttribute('aria-label', 'Черновик новости'); A.append(el('p', 'small', 'Черновик из включённых разделов. Перед выходом Claude его допишет.'), el('div', 'foot-note', t)); }],
-    sql: ['SQL', 'db', A => { A.append(el('p', 'small', 'По порядку, сначала в тестовой базе: открой файл, скопируй текст, вставь в базу, нажми Run. Потом запусти проверку.')); sqlOf(items).forEach((q, i) => A.append(el('article', 'card', el('div', 'row c-' + q.x.c, tile(q.x.i), el('div', 'g', el('b', '', `${i + 1}. ${q.f}`), el('small', '', q.x.t))), el('div', 'tags', pill(q.w === 'after' ? 'После заливки' : 'До заливки'), pill('Тестовая: ' + (QS[q.t] || QS.no), q.t === 'ok' ? 'good' : 'warn'), pill('Основная: ' + (q.go ? QS[q.m] || QS.no : 'пока нельзя'), q.m === 'ok' ? 'good' : 'warn')), q.d ? el('p', 'small', q.d) : '', links(q, 1)))); }],
+    sql: ['SQL', 'db', A => { A.append(btn('li', () => memo('sql'), el('span', 'tile c-t', I('book')), el('span', 'g', el('b', '', 'Как запускать SQL'), el('small', '', 'Шесть шагов, метки и чего не делать'))), el('p', 'note foot-note', I('info'), el('span', '', 'Сейчас ничего запускать не обязательно. Файл понадобится, когда включишь его раздел в обновление.'))); sqlOf(items).forEach((q, i) => A.append(el('article', 'card', el('div', 'row c-' + q.x.c, tile(q.x.i), el('div', 'g', el('b', '', `${i + 1}. ${q.f}`), el('small', '', q.x.t))), el('div', 'tags', pill(q.w === 'after' ? 'После заливки' : 'До заливки'), pill('Тестовая: ' + (QS[q.t] || QS.no), q.t === 'ok' ? 'good' : 'warn'), pill('Основная: ' + (q.go ? QS[q.m] || QS.no : 'пока нельзя'), q.m === 'ok' ? 'good' : 'warn')), q.d ? el('p', 'small', q.d) : '', links(q, 1)))); }],
     archive: ['Архив', 'box', A => { A.append(el('p', 'small', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card', el('summary', '', el('b', '', r.ver), el('small', '', r.date)), b); d.open = !k; A.append(d); }); }],
   };
 
@@ -111,7 +111,7 @@
   function draw() {
     const p = page(), A = $('app'), back = el('a', 'icon', I('back')), T = el('div', 'top', back, el('h1', '', p === 'now' ? 'Обновления' : PAGES[p][0])), x = document.querySelector('.filter')?.scrollLeft; back.href = './'; back.setAttribute('aria-label', 'Назад');
     if (p === 'now') { const q = el('select'); FS.forEach(f => q.append(new Option(f[1], f[0]))); q.value = S.view.s; q.setAttribute('aria-label', 'Порядок'); q.onchange = () => { S.view.s = q.value; save(); draw(); }; T.append(el('span', 'icon', I('sort'), q)); }
-    A.replaceChildren(T); PAGES[p][2](A); if (x) document.querySelector('.filter')?.scrollTo(x, 0);
+    T.append(ask(p)); A.replaceChildren(T); PAGES[p][2](A); if (x) document.querySelector('.filter')?.scrollTo(x, 0);
     const n = sqlOf(items).filter(q => q.p && q.m !== 'ok').length; $('nav').replaceChildren(...Object.entries(PAGES).map(([k, [t, i]]) => { const a = el('a', '', I(i), el('span', '', t)); a.href = '#' + k; if (k === p) a.setAttribute('aria-current', 'page'); if (k === 'sql' && n) { const d = el('span', 'dot', n); d.setAttribute('aria-label', 'ждут запуска: ' + n); a.append(d); } a.onclick = e => { e.preventDefault(); history.replaceState(null, '', '#' + k); draw(); scrollTo(0, 0); $('nav').querySelector('[aria-current]').focus(); }; return a; }));
     const L = $('launch'); L.hidden = p !== 'now' && p !== 'draft'; L.replaceChildren(); if (p === 'now') { const g = btn('b main', launch, 'Итог и запуск'); g.id = 'sum'; L.append(el('span', '', el('b', '', count(chosen().length)), el('small', '', `готово на ${total()}%`)), g); } else if (p === 'draft') { const m = el('small', '', 'Для новостей игры'); L.append(m, btn('b main', async () => { m.textContent = await copy(draft()) ? 'Скопировано' : 'Не скопировалось'; }, 'Скопировать новость')); }
   }

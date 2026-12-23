@@ -1,6 +1,6 @@
 /* Капли Админ: the tiles open without a network. Raise CACHE on every change of this folder. */
-const CACHE = "kapliadmin-v7";
-const CORE = ["./", "index.html", "app.css", "app.js", "plans.js", "plans.html", "plans-page.js", "kit.css", "kit.js", "fresh.js", "updates.html", "updates.js", "updates-data.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "manifest-gear.json", "manifest-crown.json", "manifest-tiles.json", "logo/gear/icon-192.png", "logo/crown/icon-192.png", "logo/tiles/icon-192.png", "../kapli-3d-test/icon-192.png", "../kapli-3d/icon-192.png", "../kapli-admin-test/icon-192.png"];
+const CACHE = "kapliadmin-v8";
+const CORE = ["./", "index.html", "app.css", "app.js", "plans.js", "plans.html", "plans-page.js", "kit.css", "kit.js", "help.js", "fresh.js", "updates.html", "updates.js", "updates-data.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "manifest-gear.json", "manifest-crown.json", "manifest-tiles.json", "logo/gear/icon-192.png", "logo/crown/icon-192.png", "logo/tiles/icon-192.png", "../kapli-3d-test/icon-192.png", "../kapli-3d/icon-192.png", "../kapli-admin-test/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("kapliadmin-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

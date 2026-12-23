@@ -7,7 +7,7 @@ window.KIT = (() => {
     drop: '<path d="M12 4c4 5 6 8 6 10.5a6 6 0 01-12 0C6 12 8 9 12 4z"/>', wind: '<path d="M4 9h10a2.5 2.5 0 10-2.5-2.5M4 13h14a2.5 2.5 0 11-2.5 2.5M4 17h6"/>', chest: '<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M4 12h16M12 10v4"/>', shield: '<path d="M12 4l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V7z"/>', mail: '<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',
     cart: '<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="16" cy="19" r="1"/>', grid: '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>', tool: '<path d="M14.5 6.5a4 4 0 00-5 5L4 17l3 3 5.5-5.5a4 4 0 005-5L15 12l-3-3z"/>', chat: '<path d="M5 5h14v10H10l-5 4z"/>', filter: '<path d="M4 6h16l-6 7v5l-4 2v-7z"/>', user: '<circle cx="12" cy="9" r="4"/><path d="M5 20c1-4 4-5 7-5s6 1 7 5"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
     bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21.5h4"/>', trash: '<path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/>', doc: '<path d="M7 4h7l4 4v12H7zM14 4v4h4M10 13h5M10 16h5"/>', web: '<path d="M4 5h16v14H4zM4 9h16M7 7v.1"/>', chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
-    pick: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/>', news: '<path d="M5 5h14v14H5zM8 9h8M8 12h8M8 15h5"/>', db: '<path d="M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0"/>', box: '<path d="M4 5h16v4H4zM6 9v10h12V9M10 13h4"/>', back: '<path d="M15 5l-7 7 7 7"/>', yes: '<path d="M6 12.5l4 4 8-9"/>', sort: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', link: '<path d="M10 14l4-4M8 11l-2 2a3.5 3.5 0 005 5l2-2M16 13l2-2a3.5 3.5 0 00-5-5l-2 2"/>', info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.1"/>'
+    pick: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/>', news: '<path d="M5 5h14v14H5zM8 9h8M8 12h8M8 15h5"/>', db: '<path d="M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0"/>', box: '<path d="M4 5h16v4H4zM6 9v10h12V9M10 13h4"/>', back: '<path d="M15 5l-7 7 7 7"/>', yes: '<path d="M6 12.5l4 4 8-9"/>', sort: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', link: '<path d="M10 14l4-4M8 11l-2 2a3.5 3.5 0 005 5l2-2M16 13l2-2a3.5 3.5 0 00-5-5l-2 2"/>', ask: '<path d="M8.5 9a3.5 3.5 0 117 0c0 2.4-3.5 2.6-3.5 5M12 18v.1"/>', info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.1"/>'
   };
   const $ = i => document.getElementById(i);
   const el = (t, c, ...x) => { const e = document.createElement(t); if (c) e.className = c; e.append(...x.filter(v => v != null && v !== '')); return e; };
@@ -27,5 +27,15 @@ window.KIT = (() => {
   if (history.state && history.state.sheet) history.replaceState(null, '');
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur) history.back(); });
   addEventListener('storage', e => { if (e.key === 'kapliadmin:theme') kitTheme(); });
-  return { $, el, I, btn, pill, tile, block, link, sheet, busy: () => !!cur };
+  // the «?» of a tab: the same memo as in the moderation panel
+  const step = ([a, b], i) => el('div', 'step', el('i', '', String(i + 1)), el('div', '', el('b', '', a), el('p', 'small', b)));
+  const memo = k => { const h = window.HELP[k]; sheet(h.t, s => {
+    s.body.append(el('p', '', h.lead), el('div', 'block steps', ...h.steps.map(step)));
+    if (h.warn) s.body.append(el('p', 'note rep', I('shield'), el('span', '', h.warn)));
+    if (h.tags) { const u = el('ul', 'rows tagrows'); h.tags.forEach(([t, c, d]) => u.append(el('li', '', pill(t, c), el('span', 'small', d)))); s.body.append(block('Что значат метки', u)); }
+    if (h.more) s.body.append(block('Коротко о другом', ...h.more.map(([q, a]) => el('div', '', el('b', '', q), el('p', 'small', a)))));
+    s.foot.append(btn('b main wide', () => history.back(), 'Понятно'));
+  }); };
+  const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
+  return { memo, ask, $, el, I, btn, pill, tile, block, link, sheet, busy: () => !!cur };
 })();

@@ -98,6 +98,8 @@
   }
   let charChosen = false;
   function startRound() {
+    // the first time in a mode: 1–3 lines on what to do there, before the character window (also in the leagues)
+    if (!pendingTut && !charChosen && !DuoM.on && modeHint(pendingChaos && pendingRanked ? seasonMode(save.chaos.id) : pendingRanked ? leagueMode() : save.mode, pendingRanked, startRound, () => { pendingRanked = pendingChaos = false; })) return;
     // 2.7: a solo round (not the league, Chaos League, tutorial or a match for two) starts with the character window
     if (!pendingRanked && !pendingTut && !isDuoMode(save.mode) && !charChosen) { charPick(() => { charChosen = true; startRound(); }); return; }
     fixModeForLeague();

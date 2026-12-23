@@ -14,7 +14,7 @@
   $('colBtn').addEventListener('click', () => openView('collections'));
   $('myAbilBtn').addEventListener('click', () => openView('abilities'));
   $('backBtn').addEventListener('click', closeShop);
-  $('startBtn').addEventListener('click', () => { pendingRanked = false; if (isDuoMode(save.mode)) { openDuoLobby(save.mode); return; } startRound(); });
+  $('startBtn').addEventListener('click', () => { pendingRanked = false; if (isDuoMode(save.mode)) { const id = save.mode; if (!modeHint(id, false, () => openDuoLobby(id))) openDuoLobby(id); return; } startRound(); });
   // «Ещё раунд» repeats the kind of round that has just ended: the league, Chaos League or the chosen mode; modes for two go back to the room
   function playAgain() {
     if (isDuoMode(mode)) { openDuoLobby(mode); return; }

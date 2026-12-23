@@ -20,6 +20,13 @@
   const mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'dark') === document.documentElement.classList.contains('dark')));
   themes.forEach(b => b.onclick = () => { kaTheme(b.dataset.t); try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} mark(); });
   mark();
+  let logo = 'panel'; try { logo = localStorage.getItem('kapliadmin:logo') || logo; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel';
+  const markLogo = () => { $('logo').src = kaLogo(logo); $('logos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === logo)); };
+  for (const [k, name] of Object.entries(KA_LOGOS)) {
+    const b = el('button'), i = el('img'); b.type = 'button'; b.dataset.k = k; b.title = name; b.setAttribute('aria-label', name); i.alt = ''; i.src = (k === 'panel' ? '' : 'logo/' + k + '/') + 'icon-192.png'; b.append(i);
+    b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); $('logoHint').hidden = false; }; $('logos').append(b);
+  }
+  markLogo();
   const route = () => { const p = location.hash === '#plans'; $('home').hidden = p; $('plans').hidden = !p; scrollTo(0, 0); };
   addEventListener('hashchange', route); route();
   versions(); addEventListener('pageshow', e => { if (e.persisted) versions(); });

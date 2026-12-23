@@ -12,11 +12,15 @@ function kaTheme(t) { document.documentElement.classList.toggle('dark', t === 'd
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>/* the chosen logo: every logo has its own manifest with the same id, so it stays one app */
+const KA_LOGOS = { panel: 'Капля-пульт', gear: 'Капля в шестерёнке', crown: 'Капля с короной', tiles: 'Плитки и капля' };
+function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/' + k + '/' : ''; document.querySelector('link[rel=manifest]').href = own ? 'manifest-' + k + '.json' : 'manifest.json'; document.querySelector('link[rel=icon]').href = d + 'icon-192.png'; document.querySelector('link[rel=apple-touch-icon]').href = d + 'apple-touch-icon.png'; return d + 'icon-192.png'; }
+{ let k = null; try { k = localStorage.getItem('kapliadmin:logo'); } catch (e) {} if (k) kaLogo(k); }</script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <main id="home">
-  <header><img src="icon-192.png" alt="" width="40" height="40"><b>Капли Админ</b></header>
+  <header><img id="logo" src="icon-192.png" alt="" width="40" height="40"><b>Капли Админ</b></header>
   <h1>Приложения</h1>
   <h2>Игра</h2>
   <div class="grid">
@@ -31,6 +35,9 @@ function kaTheme(t) { document.documentElement.classList.toggle('dark', t === 'd
   </div>
   <h2>Оформление</h2>
   <div class="theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
+  <h2>Логотип</h2>
+  <div class="logos" id="logos" role="group" aria-label="Логотип"></div>
+  <p class="hint" id="logoHint" role="status" hidden>Здесь логотип уже сменился. Значок на экране телефона может обновиться не сразу. Быстрее удалить значок и добавить приложение заново.</p>
 </main>
 <main id="plans" hidden>
   <header><a class="back" href="#" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><b>Планы</b></header>

@@ -29,3 +29,6 @@ svg { width: 34px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: ro
 .theme button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 10px; background: none; color: var(--mut); font: 600 16px/1 Roboto, Inter, system-ui, sans-serif; }
 .theme [aria-pressed="true"] { background: var(--act); color: #fff; } .dark .theme [aria-pressed="true"] { background: #a5523a; }
 .tile { position: relative; } .tag { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 9px; background: #ffd23f; color: #3a2a00; font: 700 13px/1.4 Roboto, Inter, sans-serif; }
+.logos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 360px; }
+.logos button { padding: 6px; border: 3px solid transparent; border-radius: 22px; background: none; cursor: pointer; } .logos img { display: block; width: 100%; aspect-ratio: 1; }
+.logos [aria-pressed="true"] { border-color: var(--act); background: var(--card); } .hint { margin-top: 10px; font-size: 15px; max-width: 420px; }

@@ -1,5 +1,5 @@
 /* Капли Админ: the tiles open without a network. Raise CACHE on every change of this folder. */
-const CACHE = "kapliadmin-v2";
+const CACHE = "kapliadmin-v3";
 const CORE = ["./", "index.html", "app.css", "app.js", "plans.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "../kapli-3d-test/icon-192.png", "../kapli-3d/icon-192.png", "../kapli-admin-test/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("kapliadmin-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

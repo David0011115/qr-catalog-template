@@ -21,7 +21,7 @@
   { const mo = new MutationObserver(themeSync); ['overlay', 'resultCard', 'pauseCard'].forEach(id => mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] })); }
   function themeSet(v) {
     const put = () => { save.settings.menuTheme = v; persist(); renderSettings(); themeSync(); };
-    if (v === 'light') themeLoad(ok => ok ? put() : toast('Не удалось загрузить белый неон. Проверь интернет и попробуй ещё раз.')); else put();
+    if (v === 'light') themeLoad(ok => ok ? put() : toast('Не удалось загрузить спокойную тему. Проверь интернет и попробуй ещё раз.')); else put();
   }
   if (save.settings.menuTheme === 'light') themeLoad(ok => { if (ok) themeSync(); });
   // changing the theme asks first: only the menu changes, the game map does not
@@ -30,9 +30,9 @@
   $('setTheme').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.dataset.v === (save.settings.menuTheme === 'light' ? 'light' : 'dark')) return;
     themeAsk = b.dataset.v; const lt = themeAsk === 'light';
-    $('thTitle').textContent = lt ? 'Включить белый неон?' : 'Вернуть тёмный неон?';
+    $('thTitle').textContent = lt ? 'Включить спокойную тему?' : 'Вернуть тёмную тему?';
     $('thWhat').textContent = lt ? 'Станет светлым' : 'Станет тёмным'; $('thStay').textContent = lt ? 'Останется тёмным' : 'Останется как есть';
-    $('thNo').textContent = lt ? 'Оставить тёмный' : 'Оставить белый'; $('thYes').textContent = lt ? 'Включить белый' : 'Включить тёмный';
+    $('thNo').textContent = lt ? 'Оставить тёмную' : 'Оставить спокойную'; $('thYes').textContent = lt ? 'Включить спокойную' : 'Включить тёмную';
     $('thMenuPic').src = `theme/menu-${themeAsk}.webp`;
     $('themeModal').hidden = false; $('thYes').focus({ preventScroll: true });
   });

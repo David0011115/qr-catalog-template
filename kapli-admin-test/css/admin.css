@@ -117,9 +117,19 @@ h3 { color: #cfc6ee; font-size: .92rem; } h3.n { display: flex; align-items: cen
 .day { margin: 18px 2px 8px; } .list .day { margin: 10px 2px 0; } .top-a { align-items: flex-start; } .top-a .g > span { font-size: .94rem; color: #ddd5f7; overflow-wrap: anywhere; } .li small, .li b { overflow-wrap: anywhere; }
 .search { position: relative; display: block; margin-bottom: 12px; color: var(--dim); } .search svg { position: absolute; left: 14px; top: 13px; } .search input { padding-left: 46px; }
 .ghost { height: 128px; background: linear-gradient(100deg, var(--card) 35%, #231c45 50%, var(--card) 65%) 0 / 300% 100%; animation: ghost 1.3s linear infinite; } @keyframes ghost { from { background-position: 100% 0; } to { background-position: 0 0; } }
-/* above the menu on a section, under the header on an opened screen: it must not cover the tabs or the decision buttons */
-.toast { display: flex; align-items: center; gap: 14px; top: auto; bottom: calc(var(--nav) + var(--safe-b) + 12px); pointer-events: none; } .toast button { pointer-events: auto; } #sheets:not(:empty) ~ .toast { bottom: auto; top: calc(var(--safe-t) + 66px); } .toast button { min-height: 44px; margin: -6px -10px -6px 0; padding: 0 16px; border: 0; border-radius: 10px; background: #4b34b8; color: #fff; font-weight: 700; }
+/* above the menu on a section, under the header on an opened screen: messages must not cover the tabs or the decision buttons */
+.notes { position: fixed; z-index: 40; left: 14px; right: 14px; bottom: calc(var(--nav) + var(--safe-b) + 12px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center; pointer-events: none; } #sheets:not(:empty) ~ .notes { bottom: auto; top: calc(var(--safe-t) + 66px); }
+.toast { position: static; transform: none; max-width: 100%; overflow-wrap: anywhere; display: flex; align-items: center; gap: 14px; } .toast button { pointer-events: auto; } #job { border: 2px solid var(--gold); } #job small { display: block; color: #51497a; } #job i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .toast button { min-height: 44px; margin: -6px -10px -6px 0; padding: 0 16px; border: 0; border-radius: 10px; background: #4b34b8; color: #fff; font-weight: 700; }
 .nav button[aria-current]::before { content: ""; position: absolute; top: 0; width: 36px; height: 3px; border-radius: 0 0 4px 4px; background: var(--pink); }
+
+/* statistics: one colour for data, words stay in text colours */
+.live { display: flex; align-items: baseline; gap: 10px; padding: 4px 2px; } .live b { font-size: 2.6rem; line-height: 1; } .live i { width: 11px; height: 11px; align-self: center; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #55e6aa33; } .live span { color: var(--muted); }
+.stats b { text-align: center; overflow-wrap: anywhere; } .stats small { text-align: center; line-height: 1.25; } .stats .sub { color: var(--dim); font-size: .78rem; } .stats.two-c { grid-template-columns: 1fr 1fr; } .card .stats div { background: #ffffff08; } .card .stats b { font-size: 1.12rem; }
+.plot { gap: 10px; } .read { font-size: .9rem; color: var(--muted); } .read b { color: var(--fg); } .axis { margin-top: -6px; }
+.cols { position: relative; height: 116px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-bottom: 1px solid var(--line2); border-top: 1px solid #ffffff12; margin-top: 12px; } .cols .max { position: absolute; top: -20px; right: 0; font-size: .76rem; color: var(--dim); }
+.cols button { height: 100%; border: 0; padding: 0; background: none; display: grid; align-items: end; justify-items: center; } .cols i { display: block; width: min(24px, calc(100% - 2px)); border-radius: 4px 4px 0 0; background: #3987e5; opacity: .72; } .cols [aria-pressed=true] i, .cols button:hover i { opacity: 1; } .cols [aria-pressed=true] { background: #ffffff0d; }
+.bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .94rem; } .bar i { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background: #3987e5; }
+.warn-t { color: #ffbe8a; } #sheets h2 { font-size: 1.2rem; } .sheet .in > .block + .block { margin-top: 12px; }
 
 /* sign-in */
 #login { max-width: 420px; margin: 0 auto; padding: calc(var(--safe-t) + 9vh) 18px 30px; display: grid; gap: 16px; }

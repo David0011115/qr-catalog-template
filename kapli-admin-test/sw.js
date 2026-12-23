@@ -1,5 +1,5 @@
 /* Капли 3D, панель модерации: the shell opens without a network, the data always comes from the server and is never stored here. */
-const CACHE = "kapliadmintest-v3";
+const CACHE = "kapliadmintest-v4";
 const CORE = ["./", "index.html", "css/admin.css", "js/texts.js", "js/admin.js", "supabase.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("kapliadmintest-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

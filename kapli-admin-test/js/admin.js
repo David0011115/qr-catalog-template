@@ -24,7 +24,7 @@
     ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5v.1M18 14v.1"/>', shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>',
     out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', hand: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', mute: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 8l5 5M14.5 8l-5 5"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="M5.8 5.800l12.4 12.4"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
-    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
+    chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
   const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
   const pill = (t, c = '') => `<span class="pill ${c}">${t}</span>`;
   const after = t => `<p class="after">${I('info')}<span>${t}</span></p>`;
@@ -40,6 +40,7 @@
     if (has('admin_protected')) return 'Администратора наказать нельзя.';
     if (has('staff_protected')) return 'Модератора может наказать только администратор.';
     if (has('self_revoke')) return 'Снять наказание с себя нельзя. Это решает администратор.';
+    if (has('moderator_mute_limit')) return 'Модератор может выдать мут не дольше 1 дня. Дольше — решает администратор.';
     if (has('staff_only')) return 'У этого аккаунта нет доступа к модерации. Попросите администратора назначить вас.';
     if (has('admin_ban_only') || has('admin_only')) return 'Это может сделать только администратор.';
     if (has('reason_required') || has('unban_reason_required')) return 'Напишите причину: от 3 до 500 знаков.';
@@ -49,11 +50,11 @@
     if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
     return 'Не получилось: ' + m;
   }
-  function toast(t, bad) { undo = null; const el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' err' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500); }
+  function toast(t, bad) { const el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' err' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500); }
 
   // ---------- state ----------
   let me = null, admin = false, myNick = '', bootedFor = null, tab = 'cases', view = 'new', timer = 0, busy = false;
-  let cases = null, casesErr = '', done = null, known = null, players = null, found = null, query = '', pview = 'now', undo = null, log = null, logView = 'all', logQ = '', ctype = 'all', recent = [], recentAt = 0;
+  let cases = null, casesErr = '', done = null, known = null, players = null, found = null, query = '', pview = 'now', log = null, logView = 'all', logQ = '', ctype = 'all', recent = [], recentAt = 0;
 
   // ---------- cases: complaints, appeals and anti-cheat signals in one list ----------
   const COL = { low: '#7f8bab', medium: '#e3b341', high: '#ff9f43', critical: '#ff6b84' };
@@ -92,7 +93,7 @@
       const [q1, q2, a1, a2, e1, e2] = await Promise.all(calls);
       cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)]); casesErr = '';
       const ids = new Set(pick('new').map(c => c.key)), add = known ? [...ids].filter(k => !known.has(k)).length : 0;
-      if (quiet && add && !undo) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
+      if (quiet && add) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
       known = ids;
     } catch (e) { casesErr = errText(e); }
     busy = false; if (!me) return;
@@ -115,7 +116,7 @@
     const tags = [c.result ? pill(c.result[0], c.result[1]) : c.level ? pill(T.severity[c.level], c.level === 'critical' ? 'bad' : c.level === 'high' ? 'warn' : '') : '', c.src === 'e' && !c.result ? pill(c.sure ? 'Данные сервера' : 'Только сигнал', c.sure ? 'warn' : '') : '', rep ? pill('Уже наказывали', 'rep') : '', c.count > 1 ? pill(cnt(c.count, 'жалоба', 'жалобы', 'жалоб')) : '', c.whoNick && c.who !== me.id && !c.result ? pill('Ведёт ' + esc(c.whoNick)) : ''].join('');
     return `<article class="card case" style="--c:${c.color}"><button class="open" data-do="case" data-v="${c.key}"><span class="row"><span class="tile">${I(icon(c))}</span><span class="g two-l"><span class="nick">${esc(c.nick)}</span><span class="kind">${esc(c.kind)}</span></span><small class="when">${ago(c.at)}</small></span>
     ${c.said ? `<span class="said">${esc(c.said)}</span>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}</button>
-    ${isNew(c) ? `<button class="b act" data-do="take" data-v="${c.key}">Взять в работу</button>` : isMine(c) ? `<button class="b main" data-do="case" data-v="${c.key}">Решить</button>` : ''}</article>`;
+    ${job?.c?.key === c.key ? '<p class="small">Наказание отправляется…</p>' : isNew(c) ? `<button class="b act" data-do="take" data-v="${c.key}">Взять в работу</button>` : isMine(c) ? `<button class="b main" data-do="case" data-v="${c.key}">Решить</button>` : ''}</article>`;
   };
   const TYPES = [['all', 'Все'], ['q', 'Жалобы'], ['a', 'Апелляции'], ['e', 'Античит']];
   function casesHtml() {
@@ -193,11 +194,12 @@
     view = 'mine'; draw(); caseSheet(c.key);
   }
   // the server closes a case for anyone; make sure it is still open and mine before a decision
-  async function stillMine(c) {
+  async function openMine(c) {
     const rows = c.src === 'q' ? await rpc('kapli_mod_admin_queue', { p_status: 'in_review' }) : c.src === 'a' ? await rpc('kapli_mod_staff_appeals', { p_status: 'in_review' }) : await rpc('kapli_mod_admin_events', { p_status: 'reviewing' });
     if ((rows || []).some(x => x.id === c.id && (c.src === 'e' || x.assigned_to === me.id))) return true;
-    closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return false;
+    return false;
   }
+  async function stillMine(c) { if (await openMine(c)) return true; closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return false; }
   const finish = async t => { closeAll(); if (t) toast(t); done = null; await refreshAll(); };
   function decide(c, status) {   // close a complaint without a sanction
     const yes = status === 'resolved';
@@ -216,6 +218,7 @@
   }
   const history1 = L => { const n = k => L.filter(s => s.kind === k).length, a = n('mute'), b = n('temp_ban') + n('ban'); return a || b ? [a && cnt(a, 'мут', 'мута', 'мутов'), b && cnt(b, 'бан', 'бана', 'банов')].filter(Boolean).join(', ') : 'наказаний не было'; };
   function caseSheet(key) {
+    if (job?.c?.key === key) { toast('По этому делу уже отправляется наказание'); return; }
     let past = null; const c0 = findCase(key); if (!c0) return;
     const s = sheet(() => {
       const c = findCase(key) || c0, mine = isMine(c), own = c.uid === me.id, x = c.raw;
@@ -267,10 +270,11 @@
     const adv = () => { const A = T.advice[st.reason]; if (!A || !past) return null; const n = repeats(past, st.reason).length; return { n, v: A[Math.min(n, 2)] }; };
     const suggest = () => { const a = adv(); if (a && !st.hand && st.kind === 'mute' && typeof a.v === 'number') { st.min = a.v; st.own = false; } };   // never over a term picked by hand
     const minutes = () => st.kind === 'ban' ? null : st.own && st.kind === 'mute' ? (/^\d+$/.test(st.num.trim()) ? Number(st.num) * Number(st.unit) : 0) : st.min;
-    const good = () => { const m = minutes(); return st.kind === 'ban' || (m >= 1 && m <= 43200); };
+    const top = admin ? 43200 : 1440, topText = admin ? '30 дней' : '1 дня';
+    const good = () => { const m = minutes(); return st.kind === 'ban' || (m >= 1 && m <= top); };
     const word = () => st.kind === 'ban' ? 'навсегда' : 'на ' + dur(minutes());
-    const okText = () => !good() ? 'Укажите срок до 30 дней' : st.kind === 'ban' ? (st.sure ? 'Точно забанить навсегда' : 'Забанить навсегда') : (st.kind === 'mute' ? 'Выдать мут ' : 'Забанить ') + word();
-    const what = () => !good() ? 'Мут может длиться от 1 минуты до 30 дней.' : (st.kind === 'mute' ? `<b>${esc(nick)}</b> не сможет писать в общий чат и личные сообщения ${dur(minutes())}. Играть сможет.` : `<b>${esc(nick)}</b> не сможет войти в игру${st.kind === 'ban' ? ', пока администратор не снимет бан' : ' ' + dur(minutes())}.`) +
+    const okText = () => !good() ? 'Укажите срок до ' + topText : st.kind === 'ban' ? (st.sure ? 'Точно забанить навсегда' : 'Забанить навсегда') : (st.kind === 'mute' ? 'Выдать мут ' : 'Забанить ') + word();
+    const what = () => !good() ? `Мут может длиться от 1 минуты до ${topText}.` : (st.kind === 'mute' ? `<b>${esc(nick)}</b> не сможет писать в общий чат и личные сообщения ${dur(minutes())}. Играть сможет.` : `<b>${esc(nick)}</b> не сможет войти в игру${st.kind === 'ban' ? ', пока администратор не снимет бан' : ' ' + dur(minutes())}.`) +
       (c ? ' Дело закроется' + (c.src === 'q' && c.hasReporter ? `, а ${c.reports.length > 1 ? 'все, кто пожаловался, получат' : 'игрок, который пожаловался, получит'} ответ «Жалоба удовлетворена».` : '.') : '');
     const advText = () => {
       const a = adv(); if (!a) return '';
@@ -278,14 +282,14 @@
       return `<p class="note ${a.n ? 'rep' : 'adv'}">${I(a.n ? 'log' : 'book')}<span>${before} ${a.v === 'admin' ? (admin ? 'По памятке срок или бан выбираете вы.' : 'По памятке решает администратор. Покажите дело ему.') : `По памятке: <b>мут на ${dur(a.v)}</b>.`}</span></p>`;
     };
     const s = sheet(() => {
-      const times = st.kind === 'mute' ? T.muteTimes : T.banTimes, a = adv(), now = (past || []).filter(active);
+      const times = st.kind === 'mute' ? T.muteTimes.filter(t => t[1] <= top) : T.banTimes, a = adv(), now = (past || []).filter(active);
       const chip = (g, v, t, on, tip) => `<button data-do="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}${tip ? '<small>по памятке</small>' : ''}</button>`;
       return { title: 'Наказать ' + esc(nick),
         body: (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => `${T.kinds[n.kind].toLowerCase()} ${until(n)}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</span></p>` : '') +
           `<div class="block"><h3 class="n"><i>1</i>За что</h3><div class="chips half">${R.map(r => chip('reason', r, r, st.reason === r)).join('')}</div><label class="f">Пояснение, его увидит игрок (можно не писать)<input name="text" maxlength="300" value="${esc(st.text)}"></label></div>` +
-          `<div class="block"><h3 class="n"><i>2</i>Наказание</h3>${advText()}${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p class="small">Вам доступен мут. Бан выдаёт администратор.</p>'}` +
+          `<div class="block"><h3 class="n"><i>2</i>Наказание</h3>${advText()}${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p class="small">Вам доступен мут до 1 дня. Дольше или бан — решает администратор.</p>'}` +
           (st.kind === 'ban' ? '' : `<div class="chips third">${times.map(([t, m]) => chip('min', m, t, !(st.own && st.kind === 'mute') && st.min === m, st.kind === 'mute' && a && a.v === m)).join('')}${st.kind === 'mute' ? chip('own', '1', 'Свой срок', st.own) : ''}</div>`) +
-          (st.own && st.kind === 'mute' ? `<div class="own"><input name="num" inputmode="numeric" maxlength="5" aria-label="Сколько" value="${esc(st.num)}"><div class="seg" style="margin:0">${[['1', 'минут'], ['60', 'часов'], ['1440', 'дней']].map(([k, t]) => chip('unit', k, t, st.unit === k)).join('')}</div></div>` : '') + '</div>' +
+          (st.own && st.kind === 'mute' ? `<div class="own"><input name="num" inputmode="numeric" maxlength="5" aria-label="Сколько" value="${esc(st.num)}"><div class="seg" style="margin:0">${[['1', 'минут'], ['60', 'часов'], ...(admin ? [['1440', 'дней']] : [])].map(([k, t]) => chip('unit', k, t, st.unit === k)).join('')}</div></div>` : '') + '</div>' +
           (c && c.src === 'q' && c.hasReporter ? `<div class="block"><h3 class="n"><i>3</i>Ответ тому, кто пожаловался</h3><label class="f">Можно не писать<input name="note" maxlength="600" value="${esc(st.note)}"></label>${tplChips('punish', 'note', st.note)}</div>` : '') +
           `<p class="after">${I('info')}<span data-live="what">${what()}</span></p>`,
         foot: `<button class="b bad wide" data-do="ok"><span data-live="ok">${okText()}</span></button>`,
@@ -293,30 +297,41 @@
           own: () => { st.own = st.hand = true; s.draw(); const n = s.el.querySelector('[name=num]'); n.focus(); n.select(); }, unit: v => { st.unit = v; s.draw(); },
           ok: async () => {
             const reason = [st.reason, st.text.trim()].filter(Boolean).join(': '); if (reason.length < 3) { toast('Выберите, за что наказываете', true); s.el.querySelector('.in').scrollTop = 0; return; }
-            if (!good()) { toast('Мут может длиться от 1 минуты до 30 дней', true); s.el.querySelector('[name=num]')?.focus(); return; }
+            if (!good()) { toast(`Мут может длиться от 1 минуты до ${topText}`, true); s.el.querySelector('[name=num]')?.focus(); return; }
             if (st.kind === 'ban' && !st.sure) { st.sure = true; s.draw(); return; }
-            const had = (past || []).some(active), kind = st.kind, w = word(), min = minutes();
-            if (c && !await stillMine(c)) return;
-            const id = await rpc('kapli_mod_admin_set_sanction', { p_user_id: uid, p_kind: kind, p_minutes: min, p_reason: reason }); recentAt = 0;
-            const text = `${kind === 'mute' ? 'Мут выдан' : 'Бан выдан'} ${w}`, back = { id, kind, nick, had, closed: !!c, done: o.done };
-            if (c) {   // the sanction is in force already; if closing the case fails, say exactly that
-              try { const ok = c.src === 'q' ? await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: 'resolved', p_note: st.note.trim() }) : await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'confirmed', p_note: reason }); if (ok === false) throw 0; }
-              catch (_) { closeAll(); refreshAll(); toast(text + ', но дело не закрылось. Закройте его как «Нарушение без наказания»: второй раз наказывать не нужно', true); return; }
-              await finish(''); offerUndo(text + ', дело закрыто', back); return;
-            }
-            closeSheet(); offerUndo(text, back); refreshAll(); if (o.done) o.done();
+            const name = `${st.kind === 'mute' ? 'мут' : 'бан'} ${word()}`, j = { uid, nick, name, c, reason, kind: st.kind, min: minutes(), note: st.note.trim(), done: o.done };
+            if (c) { if (!await stillMine(c)) return; closeAll(); } else closeSheet();
+            await queueJob(j);
           } } };
     });
     s.input = (n, v) => { st[n] = v; const q = k => s.el.querySelector(`[data-live=${k}]`); q('what').innerHTML = what(); q('ok').textContent = okText(); };
     suggest(); s.draw();
     if (!past) rpc('kapli_mod_admin_sanctions', { p_user_id: uid }).then(x => { past = x || []; suggest(); s.draw(); }, () => {});
   }
-  // a wrong term or a wrong player: ten seconds to take the sanction back
-  function offerUndo(text, u) { if (!u.id) { toast(text); return; } undo = u; const el = $('toast'); el.innerHTML = `<span>${esc(text)}</span><button data-do="undo">Отменить</button>`; el.className = 'toast'; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; undo = null; }, 10000); }
-  async function undoLast() {
-    const u = undo; if (!u) return; undo = null; $('toast').hidden = true;
-    const r = await rpc(u.kind === 'mute' ? 'kapli_mod_admin_revoke_sanction' : 'kapli_mod_admin_revoke_ban', { p_sanction_id: u.id, p_reason: 'Выдано по ошибке, отменено сразу' }); recentAt = 0;
-    toast(r === false ? 'Наказание уже снято' : `${u.kind === 'mute' ? 'Мут отменён' : 'Бан отменён'}${u.closed ? '. Дело осталось закрытым' : ''}${u.had ? '. Прежнее наказание действует дальше' : ''}`); refreshAll(); if (u.done && stack.length) u.done();
+  // A sanction waits here for ten seconds before it goes to the server: the game asks for sanctions every ten seconds,
+  // so one taken back later would already have been seen by the player and written to the log.
+  const WAIT = 10; let job = null, jobTimer = 0;
+  const jobBox = html => { const el = $('job'); el.innerHTML = html; el.hidden = !html; };
+  const keepJob = t => { try { t ? localStorage.setItem('kapliAdminJob', t) : localStorage.removeItem('kapliAdminJob'); } catch (_) {} };
+  async function queueJob(j) {
+    if (job) await sendJob();
+    job = { ...j, left: WAIT }; keepJob(`${j.nick}: ${j.name}`);
+    jobBox(`<span><b>${esc(j.nick)}: ${esc(j.name)}</b><small aria-hidden="true">Отправим через <i id="jobLeft">${WAIT}</i> с</small></span><button data-do="undo">Отменить</button>`);
+    clearInterval(jobTimer); jobTimer = setInterval(() => { if (!job) return; job.left--; const n = $('jobLeft'); if (n) n.textContent = Math.max(0, job.left); if (job.left <= 0) sendJob(); }, 1000);
+    draw();
+  }
+  const dropJob = () => { clearInterval(jobTimer); const j = job; job = null; jobBox(''); return j; };
+  function undoJob() { const j = dropJob(); if (!j) return; keepJob(''); draw(); toast('Отменено. Игрок ничего не узнает'); if (j.c && !stack.length) caseSheet(j.c.key); }
+  async function sendJob() {
+    const j = dropJob(); if (!j) return; const c = j.c, fail = t => { draw(); toast(`${j.nick}: ${t}`, true); };
+    try {
+      if (c && !await openMine(c)) { keepJob(''); await loadCases(); fail('наказание не отправлено. Дело уже закрыто или его ведёт коллега'); return; }
+      await rpc('kapli_mod_admin_set_sanction', { p_user_id: j.uid, p_kind: j.kind, p_minutes: j.min, p_reason: j.reason }); keepJob('');
+    } catch (e) { keepJob(''); fail('наказание не отправлено. ' + errText(e)); return; }
+    let closed = true;
+    if (c) try { const ok = c.src === 'q' ? await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: 'resolved', p_note: j.note }) : await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'confirmed', p_note: j.reason }); closed = ok !== false; } catch (_) { closed = false; }
+    if (!me) return; await refreshAll(); if (j.done) j.done();
+    closed ? toast(`${j.nick}: ${j.name}. ${c ? 'Дело закрыто' : 'Отправлено'}`) : toast(`${j.nick}: ${j.name}, но дело не закрылось. Закройте его как «Нарушение без наказания»: второй раз наказывать не нужно`, true);
   }
 
   // ---------- a player ----------
@@ -383,7 +398,7 @@
   function moreHtml() {
     const li = (ic, k, t, sub) => `<button class="li" data-do="${k}"><span class="tile">${I(ic)}</span><span class="g"><b>${t}</b><small>${sub}</small></span><span class="go">${I('go')}</span></button>`;
     return `<div class="who">${ava(myNick || me.email)}<div><b>${esc(myNick || me.email || '')}</b><small>${admin ? 'Администратор' : 'Модератор'}</small></div></div><h3 class="day">Помощь</h3><div class="list">` + li('book', 'memo', 'Памятка модератора', 'Как разбирать дела и какой срок выбрать') + li('shield', 'rights', 'Кто что может', 'Права модератора и администратора') + '</div><h3 class="day">Управление</h3><div class="list">' +
-      (admin ? li('players', 'mods', 'Модераторы', 'Список, назначить, снять') + li('pad', 'matches', 'Матчи вдвоём', 'Как шёл бой по данным сервера') : '') + li('gear', 'settings', 'Настройки', admin ? 'Срок автоматического мута, срочность дел' : 'Посмотреть, менять может администратор') +
+      (admin ? li('chart', 'stats', 'Статистика', 'Игроки, жалобы, наказания, работа команды') + li('players', 'mods', 'Модераторы', 'Список, назначить, снять') + li('pad', 'matches', 'Матчи вдвоём', 'Как шёл бой по данным сервера') : li('chart', 'stats', 'Моя статистика', 'Сколько дел вы закрыли и как быстро')) + li('gear', 'settings', 'Настройки', admin ? 'Срок автоматического мута, срочность дел' : 'Посмотреть, менять может администратор') +
       '</div><h3 class="day">Приложение</h3><div class="list">' + (installEvent ? li('down', 'install', 'Установить на телефон', 'Панель откроется как приложение') : '') + li('out', 'logout', 'Выйти', 'Игра останется открытой в своём аккаунте') + '</div>';
   }
   const memoBody = () => `<div class="block">${T.memo.steps.map(([a, b], i) => `<div class="step"><i>${i + 1}</i><div><b>${a}</b><p class="small">${b}</p></div></div>`).join('')}</div><div class="block"><h2>Какой срок выбрать</h2><p class="small">Это ориентир. Смотрите на смысл и на прошлые наказания.</p><table><tr><th>Нарушение</th><th>Первый раз</th><th>Снова</th></tr>${T.memo.table.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>` +
@@ -393,6 +408,34 @@
   function modsSheet() {
     let L = null, err = ''; const load = () => rpc('kapli_mod_admin_list_moderators').then(r => { L = r || []; }, e => { err = errText(e); }).then(() => s.draw());
     const s = sheet(() => ({ title: 'Модераторы', body: (err ? `<p class="card err">${esc(err)}</p>` : !L ? wait : L.length ? L.map(m => `<button class="li" data-do="player" data-v="${esc(m.user_id)}" data-n="${esc(m.nickname || '')}">${I('shield')}<span class="g"><b>${esc(m.nickname || 'Без профиля')}</b><small>Назначен ${date(m.granted_at)}</small></span><span class="go">${I('go')}</span></button>`).join('') : '<p>Модераторов пока нет.</p>') + after('Чтобы назначить модератора, найдите его в разделе «Игроки», откройте карточку и нажмите «Назначить модератором» внизу. Там же роль снимается.'), foot: '<button class="b main wide" data-do="goPlayers">Найти игрока</button>', on: { goPlayers: () => { closeAll(); go('players'); $('app').querySelector('input').focus(); } } }));
+    load();
+  }
+  // ---------- «Статистика» ----------
+  const mins = m => m === null || m === undefined ? '—' : m < 1 ? 'меньше минуты' : m < 90 ? cnt(Math.round(m), 'минута', 'минуты', 'минут') : m < 2880 ? cnt(Math.round(m / 60), 'час', 'часа', 'часов') : cnt(Math.round(m / 1440), 'день', 'дня', 'дней');
+  function statsSheet() {
+    let d = null, err = '', n = 7, off = false; const at = { active: null, new: null };
+    const load = () => { d = null; err = ''; s.draw(); const want = n; return rpc('kapli_mod_admin_stats', { p_days: n }).then(r => { if (want === n) d = r; }, e => { off = /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)); err = off ? 'off' : errText(e); }).then(() => s.draw()); };
+    const tile = (v, t, sub) => `<div><b>${v}</b><small>${t}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</div>`;
+    const was = (now, before) => before === undefined || before === null ? '' : `до этого ${num(before)}`;
+    const day = v => new Date(v + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    // one row of columns, one colour; a tap on a column says its day and number
+    const columns = (k, title, D) => {
+      const seen = D.filter(x => x[k] !== null), max = Math.max(1, ...seen.map(x => x[k])), i = at[k] === null ? D.length - 1 : at[k], x = D[i];
+      return `<div class="card plot"><div class="row"><b class="g">${title}</b><span class="read">${i === D.length - 1 ? 'сегодня' : day(x.day)}: <b>${x[k] === null ? 'нет данных' : num(x[k])}</b></span></div><div class="cols" style="--n:${D.length}"><span class="max">${num(max)}</span>${D.map((q, j) => `<button data-do="col" data-v="${k}|${j}" aria-pressed="${j === i}" aria-label="${day(q.day)}: ${q[k] === null ? 'нет данных' : q[k]}"><i style="height:${q[k] ? Math.max(3, q[k] / max * 100) : 0}%"></i></button>`).join('')}</div><div class="row axis"><small class="g">${day(D[0].day)}</small><small>сегодня</small></div></div>`;
+    };
+    const bars = (title, L) => { if (!L.length) return ''; const max = Math.max(...L.map(x => x[1])); return `<div class="card"><b>${title}</b>${L.map(([t, v]) => `<div class="bar"><span>${esc(t)}</span><b>${num(v)}</b><i style="width:${v / max * 100}%"></i></div>`).join('')}</div>`; };
+    const person = x => `<div class="card"><div class="row">${ava(x.nickname)}<span class="g two-l"><b class="nick">${esc(x.nickname)}</b><small>${{ admin: 'Администратор', moderator: 'Модератор' }[x.role] || 'Больше не в команде'}</small></span></div><div class="stats">${tile(num(x.cases + x.appeals), 'закрыто дел')}${tile(mins(x.minutes), 'решает дело')}${tile(num(x.in_work), 'в работе')}</div><p class="small">Наказания: ${history0(x)}.${x.overturned ? ` <b class="warn-t">Снято по апелляции: ${x.overturned}</b>` : x.mutes + x.bans ? ' По апелляции ничего не снято.' : ''}</p></div>`;
+    const history0 = x => [x.mutes && cnt(x.mutes, 'мут', 'мута', 'мутов'), x.bans && cnt(x.bans, 'бан', 'бана', 'банов')].filter(Boolean).join(', ') || 'не было';
+    const all = () => {
+      const p = d.players, c = d.cases, z = d.sanctions, a = d.appeals, D = d.daily || [], names = { auto: 'Автоматическая проверка' };
+      const table = `<details><summary>Числа по дням</summary><div><table><tr><th>День</th><th>Заходили</th><th>Новые</th></tr>${[...D].reverse().map(x => `<tr><td>${day(x.day)}</td><td>${x.active === null ? '—' : num(x.active)}</td><td>${num(x.new)}</td></tr>`).join('')}</table></div></details>`;
+      return `<div class="block"><h2>Игроки</h2><div class="live"><i></i><b>${num(p.online)}</b><span>${plural(p.online, 'играет', 'играют', 'играют')} сейчас</span></div><div class="stats">${tile(num(p.day), 'за 24 часа')}${tile(num(p.week), 'за 7 дней')}${tile(num(p.month), 'за 30 дней')}</div>${columns('active', 'Заходили в игру', D)}${columns('new', 'Новые аккаунты', D)}${dl([['Новых за период', `${num(p.new)}, ${was(p.new, p.new_before)}`], ['Всего аккаунтов', num(p.total)]])}${p.since && D.some(x => x.active === null) ? `<p class="small">Посещения по дням записываются с ${day(p.since).replace(/\.$/, '')}.</p>` : ''}${table}<p class="small">Считаются только игроки, вошедшие в аккаунт. Гостей сервер не видит.</p></div>` +
+        `<div class="block"><h2>Жалобы</h2>${c.waiting ? `<p class="note ${Date.now() - new Date(c.oldest) > 864e5 ? 'rep' : 'info'}">${I('log')}<span><b>${cnt(c.waiting, 'дело ждёт', 'дела ждут', 'дел ждут')} решения.</b> Самое старое пришло ${ago(c.oldest)}.</span></p>` : `<p class="note good">${I('ok')}<span>Новых дел без ответа нет</span></p>`}<div class="stats">${tile(num(c.received), 'пришло', was(c.received, c.received_before))}${tile(num(c.confirmed), 'подтвердились')}${tile(num(c.dismissed), 'отклонены')}</div>${dl([['Сейчас в работе', num(c.in_work)], ['Обычно до решения', mins(c.minutes)], ['Апелляции', `${num(a.received)}: снято ${num(a.accepted)}, оставлено ${num(a.rejected)}`]])}${bars('На что жалуются', c.reasons.map(x => [names[x.key] || T.reasons[x.key] || T.reasons.other, x.count]))}</div>` +
+        `<div class="block"><h2>Наказания</h2><div class="stats two-c">${tile(num(z.auto_mutes), 'муты Арбитра чата')}${tile(num(z.mutes), 'муты сотрудников')}${tile(num(z.temp_bans), 'баны на срок')}${tile(num(z.bans), 'баны навсегда')}</div>${bars('За что наказывают', z.reasons.map(x => [x.key, x.count]))}</div>` +
+        `<div class="block"><h2>Команда</h2>${d.staff.map(person).join('')}<p class="small">Много закрытых дел — не всегда хорошо. Смотрите и на то, сколько наказаний сняли по апелляции.</p></div>`;
+    };
+    const s = sheet(() => ({ title: admin ? 'Статистика' : 'Моя статистика', body: `<div class="seg" style="margin:0">${[[7, '7 дней'], [30, '30 дней'], [90, '90 дней']].map(([k, t]) => `<button data-do="period" data-v="${k}" aria-pressed="${n === k}">${t}</button>`).join('')}</div>` + (off ? empty('Статистика ещё не подключена', 'Нужно один раз запустить файл 042 в тестовой базе.') : err ? `<p class="card err">${esc(err)}</p>` : !d ? wait : d.admin ? all() : (d.staff || []).map(person).join('') + after('«Решает дело» — обычное время от «Взять в работу» до решения.')),
+      on: { period: v => { n = Number(v); at.active = at.new = null; load(); }, col: v => { const [k, j] = v.split('|'); at[k] = Number(j); s.draw(); } } }));
     load();
   }
   function settingsSheet() {
@@ -438,10 +481,10 @@
   function go(t) { tab = t; drawNav(); draw(); scrollTo(0, 0); if (t === 'cases') { loadCases(); if (view === 'done') loadDone(); } if (t === 'players') loadPlayers(); if (t === 'log') loadLog(); }
   async function refreshAll() { recentAt = 0; await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0]); }
   const ON = {
-    tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, ctype: v => { ctype = v; draw(); }, undo: undoLast, clear: () => { found = null; query = ''; draw(); },
+    tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, ctype: v => { ctype = v; draw(); }, undo: undoJob, stats: statsSheet, clear: () => { found = null; query = ''; draw(); },
     refresh: async (_, b) => { b.classList.add('spin'); await refreshAll(); b.classList.remove('spin'); $('app').querySelector('.icon')?.classList.remove('spin'); if (!casesErr) toast('Обновлено'); }, back: closeSheet,
     memo: () => memoSheet(), rights: rightsSheet, mods: modsSheet, matches: matchesSheet, settings: settingsSheet, install: async () => { const e = installEvent; if (!e) return; e.prompt(); await e.userChoice; installEvent = null; draw(); },
-    logout: () => ask({ title: 'Выйти из панели?', text: 'Чтобы вернуться, понадобятся почта и пароль.', ok: 'Выйти', go: async () => { await client.auth.signOut({ scope: 'local' }); loggedOut(); } }),
+    logout: () => ask({ title: 'Выйти из панели?', text: 'Чтобы вернуться, понадобятся почта и пароль.', ok: 'Выйти', go: async () => { await sendJob(); await client.auth.signOut({ scope: 'local' }); loggedOut(); } }),
   };
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
@@ -454,7 +497,7 @@
 
   // ---------- sign-in ----------
   function loginNote(t, bad) { const n = $('loginNote'); n.textContent = t; n.className = 'card ' + (bad ? 'err' : 'info'); n.hidden = !t; }
-  function loggedOut() { clearInterval(timer); closeAll(); bootedFor = me = null; admin = false; myNick = drawn = ''; cases = done = known = players = found = log = undo = null; recent = []; recentAt = 0; logQ = ''; ctype = 'all'; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
+  function loggedOut() { clearInterval(timer); closeAll(); bootedFor = me = null; admin = false; myNick = drawn = ''; cases = done = known = players = found = log = null; dropJob(); recent = []; recentAt = 0; logQ = ''; ctype = 'all'; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
   async function boot(session) {
     if (!session?.user) { loggedOut(); return; }
     if (bootedFor === session.user.id) return;   // a refreshed token or a return to the tab is not a new sign-in: keep the open screen and the typed text
@@ -466,6 +509,7 @@
       rpc('kapli_mod_admin_find_players', { p_query: me.id }).then(x => { myNick = (x || [])[0]?.nickname || ''; if (tab === 'more') draw(); }, () => {});
       await loadCases(); clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') loadCases(true); }, 10000);
       const m = new URLSearchParams(location.search).get('match_id'); let seen = true; try { seen = localStorage.kapliAdminMemo; localStorage.kapliAdminMemo = 1; } catch (_) {}
+      let lost = ''; try { lost = localStorage.getItem('kapliAdminJob') || ''; } catch (_) {} if (lost && !job) { keepJob(''); toast(`Проверьте, дошло ли наказание. ${lost}`, true); }
       if (m && admin) matchSheet(m); else if (!seen) memoSheet(true);
     } catch (e) { bootedFor = me = null; $('login').hidden = false; $('app').hidden = $('nav').hidden = true; loginNote(errText(e), true); }
   }
@@ -475,6 +519,9 @@
   });
   client.auth.getSession().then(({ data }) => boot(data.session)).catch(loggedOut);
   client.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_OUT') loggedOut(); else if (session) setTimeout(() => boot(session), 0); });
+  // leaving the panel means «send it now»: a hidden page may never get its ten seconds
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendJob(); });
+  addEventListener('pagehide', () => { sendJob(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadCases(true); });
 
   // the panel is an app of its own: it opens without a network and can be put on the phone

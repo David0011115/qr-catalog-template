@@ -9,7 +9,7 @@
   };
   $('top').append(ask('home'));
 
-  // ---------- «Сегодня»: what waits for the owner, from every page ----------
+  // ---------- «Ждёт тебя»: what waits for the owner, from every page ----------
   function today() {
     const u = X.updates(), a = X.after(), S = P.mine(), sent = S.sent || {}, q = X.unsent(), n = X.size(q), T = $('today'), rows = [], sec = k => X.n3(k, 'раздел', 'раздела', 'разделов'), names = l => l.slice(0, 2).map(x => x.t).join(', ') + (l.length > 2 ? ` и ещё ${l.length - 2}` : '');
     // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
@@ -20,7 +20,7 @@
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
     const you = X.all.filter(x => x.g[0] === 'you' && x.st !== 'work' && !sent[x.id]); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
-    const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Сегодня, начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Сегодня')));
+    const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Новых дел нет')));
     const cells = rest.map(r => { const o = go(r, '', el('b', '', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });
     if (n) { const b = btn('', async () => { if (await X.send()) draw(); }, el('b', '', String(n)), el('small', '', 'Отправить')); b.id = 'all'; b.setAttribute('aria-label', `Отправить всё новое: ${X.what(q)}`); b.title = X.what(q); cells.push(b); }
     if (cells.length) box.append(el('div', 'cells', ...cells));

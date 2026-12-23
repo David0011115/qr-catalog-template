@@ -317,7 +317,7 @@
     if (job) await sendJob();
     job = { ...j, left: WAIT }; keepJob(`${j.nick}: ${j.name}`);
     jobBox(`<span><b>${esc(j.nick)}: ${esc(j.name)}</b><small aria-hidden="true">Отправим через <i id="jobLeft">${WAIT}</i> с</small></span><button data-do="undo">Отменить</button>`);
-    clearInterval(jobTimer); jobTimer = setInterval(() => { if (!job) return; job.left--; const n = $('jobLeft'); if (n) n.textContent = Math.max(0, job.left); if (job.left <= 0) sendJob(); }, 1000);
+    $('toast').hidden = true; clearInterval(jobTimer); jobTimer = setInterval(() => { if (!job) return; job.left--; const n = $('jobLeft'); if (n) n.textContent = Math.max(0, job.left); if (job.left <= 0) sendJob(); }, 1000);
     draw();
   }
   const dropJob = () => { clearInterval(jobTimer); const j = job; job = null; jobBox(''); return j; };

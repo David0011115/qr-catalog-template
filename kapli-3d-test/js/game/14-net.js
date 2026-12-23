@@ -517,7 +517,7 @@
           const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: {
             nickname: nick,
             privacy_policy_accepted: true,
-            privacy_policy_version: '1.0',
+            privacy_policy_version: '1.1',
             privacy_policy_accepted_at: new Date().toISOString()
           } } });
           if (error) throw error;
@@ -1154,6 +1154,12 @@
       else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
       if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
     }
+    function dmInfo() {
+      try { if (localStorage.getItem('kapli3d-dm-info') === '1.1') return false; localStorage.setItem('kapli3d-dm-info', '1.1'); } catch (e) { if (FR.dmInfo) return false; FR.dmInfo = true; }
+      $('tiName').textContent = 'Как проверяются личные сообщения';
+      $('tiBody').innerHTML = '<ul class="ti-list"><li>Каждое сообщение проверяет программа. Она ищет оскорбления, спам и подозрительные фразы.</li><li>Сотрудники не читают переписку. Они видят отдельное сообщение, только если на него пожаловались или его отобрала проверка.</li><li>Не отправляй пароли, адреса и данные карт, даже друзьям.</li><li>Если тебе пишут плохое, нажми ⚑ рядом с сообщением.</li></ul><p class="hint"><a href="privacy.html" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a></p>';
+      tiReturn = $('dmBack'); $('tabInfoModal').hidden = false; $('tiOk').focus(); return true;
+    }
     async function openDm(nick) {
       FR.dm = nick; FR.dmLast = 0; showCard('dmCard');
       applySavedChatTheme('dmCard', 'kapli3d-dm-theme:' + encodeURIComponent(nick.toLowerCase()));
@@ -1163,13 +1169,13 @@
         `<button type="button" class="ch-who" data-pc="${escHtml(keepN(nick))}" data-who="${escHtml(keepN(nick))}" aria-label="Профиль игрока ${escHtml(keepN(nick))}">${whoHTML(nick, null)}</button>` +
         (st ? `<small class="fr-st ${st.online ? 'on' : ''}">${st.online ? '● в игре' : agoTxt(st.last_seen)}</small>` : '');
       if (!system) decorateWho($('dmHead'));
-      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Это официальные сообщения администрации. Их нельзя заблокировать или отправить на них ответ.' : 'Личные сообщения видите только вы двое. ⚑ — пожаловаться.';
+      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Это официальные сообщения администрации. Их нельзя заблокировать или отправить на них ответ.' : 'Сообщения автоматически проверяются на оскорбления и спам. Сотрудники видят текст, только если на него пожаловались или проверка что-то нашла. ⚑ — пожаловаться.';
       const th = system ? null : FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());
       const canWrite = !system && (!!(f && f.status === 'friend') || !!(th && th.can_write) || !!(save.badges || {}).creator);
       $('dmCard').dataset.canWrite = canWrite ? '1' : '0'; $('dmCard').dataset.system = system ? '1' : '0';
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
-      if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
+      if (!system && dmInfo()) { /* the first private chat on this device: how messages are checked */ } else if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
       try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
       catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);

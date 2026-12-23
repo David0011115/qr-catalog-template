@@ -67,12 +67,12 @@
   const COL = { low: '#7f8bab', medium: '#e3b341', high: '#ff9f43', critical: '#ff6b84' };
   function fromQueue(x) {
     const ev = x.evidence || {}, type = ev.case_type || '';
-    const chat = x.category === 'chat_report' || type === 'public_chat_report', match = type === 'match_player_report', doubt = type === 'ambiguous_message_review';
+    const chat = x.category === 'chat_report' || type === 'public_chat_report', match = type === 'match_player_report', doubt = type === 'ambiguous_message_review', dm = x.category === 'dm_report';
     const R = Array.isArray(ev.report_reasons) ? ev.report_reasons : [], lv = x.severity_level || 'low';
     const why = T.reasons[ev.reason_category] || ev.reason_label || '';
     return { key: 'q' + x.id, src: 'q', id: x.id, raw: x, ev, uid: x.reported_user_id, nick: x.reported_nickname || 'Профиль не найден', at: x.created_at, status: x.status, who: x.assigned_to, whoNick: x.assigned_nickname, weight: Number(x.severity_score || 0), level: lv, color: COL[lv],
-      chat, match, doubt, reports: R, kind: chat ? 'Жалоба на сообщение' : match ? 'Жалоба после матча' : doubt ? 'Сообщение на проверку' : 'Жалоба',
-      said: chat ? ev.message_body || 'Текст сообщения не сохранён' : match ? why + (ev.reason_details ? ': ' + ev.reason_details : '') : ev.body_snapshot || ev.body || ev.message_body || '', count: chat ? Number(ev.report_count || R.length || 1) : 0, hasReporter: !!x.reporter_user_id || R.length > 0,
+      chat, match, doubt, dm, reports: R, kind: chat ? 'Жалоба на сообщение' : dm ? 'Жалоба на личное сообщение' : match ? 'Жалоба после матча' : doubt ? 'Сообщение на проверку' : 'Жалоба',
+      said: ev.text_deleted ? 'Текст удалён по сроку хранения' : chat ? ev.message_body || 'Текст сообщения не сохранён' : match ? why + (ev.reason_details ? ': ' + ev.reason_details : '') : ev.body_snapshot || ev.body || ev.message_body || '', count: chat ? Number(ev.report_count || R.length || 1) : 0, hasReporter: !!x.reporter_user_id || R.length > 0,
       result: x.status === 'resolved' ? ['Нарушение подтверждено', 'bad'] : x.status === 'dismissed' ? ['Нарушения нет', ''] : null };
   }
   function fromAppeal(x) {
@@ -270,7 +270,7 @@
       if (own) body += `<p class="card err">Это дело о вас. Его должен решить коллега.</p>`;
       if (c.src === 'q') {
         const ev = c.ev;
-        if (c.chat || c.doubt) body += `<div class="block"><h3>${c.chat ? 'Сообщение в общем чате' : x.source === 'dm' ? 'Личное сообщение' + (ev.recipient_nickname ? ' для ' + esc(ev.recipient_nickname) : '') : 'Сообщение в общем чате'}, ${date(ev.message_created_at || ev.submitted_at || x.created_at)}</h3><p class="quote">${esc(c.said)}</p>${talk.html()}</div>`;
+        if (c.chat || c.doubt || c.dm) body += `<div class="block"><h3>${c.chat ? 'Сообщение в общем чате' : x.source === 'dm' ? 'Личное сообщение' + (ev.recipient_nickname ? ' для ' + esc(ev.recipient_nickname) : '') : 'Сообщение в общем чате'}, ${date(ev.message_created_at || ev.submitted_at || x.created_at)}</h3><p class="quote">${esc(c.said)}</p>${(Array.isArray(ev.more) ? ev.more : []).map(m => `<p class="quote">${esc(m.body)}</p>`).join('')}${talk.html()}</div>`;
         else if (c.said) body += `<div class="block"><h3>В чём дело</h3><p class="quote">${esc(c.said)}</p></div>`;
         if (c.doubt) body += after('Никто не жаловался. Автоматическая проверка нашла похожую на нарушение фразу' + (ev.matched_phrase ? ` «${esc(ev.matched_phrase)}»` : '') + '. Решите, было ли это нарушением по смыслу.');
         if (c.reports.length) body += `<div class="block"><h3>Кто и почему пожаловался</h3>${c.reports.map(r => `<div class="card"><span class="row"><b class="g">${esc(r.reporter_nickname || 'Игрок')}</b><small>${ago(r.reported_at)}</small></span><span>${esc(T.reasons[r.reason_category] || T.reasons.other)}${r.reason_details ? ': ' + esc(r.reason_details) : ''}</span></div>`).join('')}</div>`;

@@ -24,7 +24,10 @@ union all select 'статистика (042)',     exists(select 1 from pg_proc 
 union all select 'мут администратора (043)', exists(select 1 from pg_proc where proname='kapli_mod_admin_mute_guard')
 union all select 'передача дел (044)',  exists(select 1 from pg_proc where proname='kapli_mod_admin_release_case')
 union all select 'заметки (045)',       exists(select 1 from pg_proc where proname='kapli_mod_admin_add_note')
-union all select 'уведомления (046)',   exists(select 1 from pg_proc where proname='kapli_mod_push_subscribe');
+union all select 'уведомления (046)',   exists(select 1 from pg_proc where proname='kapli_mod_push_subscribe')
+union all select 'жалобы из лички (047)', exists(select 1 from pg_proc where proname='kapli_mod_queue_dm_report')
+union all select 'сроки хранения (048)', exists(select 1 from pg_proc where proname='kapli_privacy_cleanup')
+union all select 'политика 1.1 (049)',  coalesce((select prosrc like '%''1.1''%' from pg_proc where proname='kapli_has_privacy_consent'), false);
 ```
 
 ## 2. Инвентарь на сервере (пункт Б, этап 1)
@@ -77,7 +80,21 @@ SQL проверен на локальной базе. Повторный зап
 
 Ключи уведомлений функция создаёт сама и хранит в закрытой таблице, вводить их нигде не нужно.
 
-## 7. Панель модерации: что ещё потребует базы (не срочно, SQL не написан)
+## 7. Личные сообщения: жалобы, сроки хранения, политика 1.1
+
+SQL проверен на локальной базе. Повторный запуск ничего не портит.
+
+- [ ] `sql/047-dm-reports-queue.sql` — жалоба ⚑ на личное сообщение приходит в панель. Сейчас она остаётся в `kapli_dm_reports`, и её никто не видит. Жалобы за последние 7 дней файл добавит в панель сам. **Запустить до 048.**
+- [ ] `sql/048-privacy-retention.sql` — удаление по срокам из политики, раз в сутки в 03:20 по Алматы. Это безвозвратно, поэтому сначала:
+  1. Посмотреть, нет ли уже своей очистки: `select jobname, schedule, command from cron.job;` (если ошибка «relation does not exist», значит, её нет).
+  2. Запустить 048. Сам файл ничего не удаляет, первая очистка будет ночью.
+  3. Посмотреть, что она удалит: `select * from public.kapli_privacy_cleanup(true);`
+  4. Если числа смущают, выключить: `select cron.unschedule('kapli-privacy-cleanup');`
+- [ ] `sql/049-privacy-policy-1-1.sql` — игра один раз попросит каждого игрока принять политику 1.1. До согласия облачное сохранение и сетевая игра ждут.
+- [ ] Проверить: пожаловаться ⚑ на личное сообщение со второго аккаунта, дело «Жалоба на личное сообщение» появилось в панели, ответ Арбитра пришёл.
+- [ ] Перед релизом показать политику 1.1 юристу. В основной игре политика пока 1.0, перенос только после отдельного «заливай» для боевой.
+
+## 8. Панель модерации: что ещё потребует базы (не срочно, SQL не написан)
 
 Защита сотрудников от наказаний уже есть в 038 (раздел 3). До запуска 038 её на сервере нет: панель не даёт наказать себя, но модератор может выдать мут администратору.
 

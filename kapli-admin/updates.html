@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3ebdf">
+<script>/* the same look as on the main screen */
+{ let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} const d = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.classList.toggle('dark', d); document.querySelector('meta[name=theme-color]').content = d ? '#1d1a38' : '#f3ebdf'; }</script>
+<meta name="robots" content="noindex,nofollow">
+<title>Обновления · Капли Админ</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="updates.css">
+</head>
+<body>
+<main>
+  <header><a class="back" href="./" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><b>Обновления</b></header>
+  <nav class="tabs" aria-label="Разделы"><a href="#now">Выбор</a><a href="#draft">Новость</a><a href="#sql">SQL</a><a href="#archive">Архив</a></nav>
+  <section id="v-now">
+    <div class="sumup"><div><b id="tot"></b><p>готовность выбранного</p><p id="cnt"></p></div>
+      <svg viewBox="0 0 120 140" aria-hidden="true"><defs><clipPath id="c"><path d="M60 6C60 6 14 62 14 92a46 44 0 0 0 92 0C106 62 60 6 60 6Z"/></clipPath></defs><g clip-path="url(#c)"><rect width="120" height="140" class="dcard"/><rect id="lvl" y="140" width="120" height="140" class="dfill"/></g><path d="M60 6C60 6 14 62 14 92a46 44 0 0 0 92 0C106 62 60 6 60 6Z" class="dline"/><g fill="#fff"><circle cx="44" cy="86" r="10"/><circle cx="76" cy="86" r="10"/></g><g fill="#221a14"><circle cx="46" cy="88" r="4.5"/><circle cx="78" cy="88" r="4.5"/></g><path d="M50 107q10 8 20 0" class="dline"/></svg></div>
+    <p id="last" class="box" hidden></p>
+    <div class="flt"><label>Показать<select id="ff"></select></label><label>Порядок<select id="fs"></select></label></div>
+    <div id="list"></div>
+    <p class="hint">Выбор и заметки хранятся на этом устройстве. Готовность ведёт Claude, обновлено <span id="date"></span>.</p>
+  </section>
+  <section id="v-draft" hidden><h1>Новость для игроков</h1><p>Черновик из включённых разделов. Перед выходом Claude его допишет.</p><textarea id="tx" rows="12" readonly aria-label="Черновик новости"></textarea></section>
+  <section id="v-sql" hidden><h1>SQL</h1><p>Файлы идут по порядку, сначала в тестовой базе. Открой файл, скопируй текст, вставь в базу и нажми Run. Потом запусти проверку.</p><div id="sq"></div></section>
+  <section id="v-archive" hidden><h1>Архив</h1><p>Что уже вышло в основной игре.</p><div id="arc"></div></section>
+</main>
+<footer id="ft"><div><span id="st" role="status"></span><button id="cp" class="btn" type="button"></button></div></footer>
+<dialog id="dlg" aria-labelledby="dh">
+  <h2 id="dh" tabindex="-1" autofocus></h2>
+  <div id="db"></div>
+  <label class="wish">Пожелание ко всему обновлению<textarea id="wish" rows="2" maxlength="600" placeholder="Например: версия 2.8.0, выйти в пятницу"></textarea></label>
+  <details class="more"><summary>Что уйдёт в чат</summary><pre id="pre"></pre></details>
+  <label class="ack" id="ack"><input type="checkbox" id="ok"><span id="okt"></span></label>
+  <p class="box" id="dn" role="status"></p>
+  <div class="acts"><button id="go" class="btn" type="button">Скопировать и открыть чат</button><a id="chat" class="btn" target="_blank" rel="noopener" hidden>Открыть чат</a><button id="dx" class="btn sec" type="button">Закрыть</button></div>
+</dialog>
+<script src="updates-data.js"></script>
+<script src="updates.js"></script>
+</body>
+</html>

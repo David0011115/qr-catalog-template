@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f3ebdf">
-<script>/* the theme before the first paint: the chosen one, else the phone's */
-function kaTheme(t) { document.documentElement.classList.toggle('dark', t === 'dark'); document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#1d1a38' : '#f3ebdf'; }
-{ let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} kaTheme(t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'calm')); }</script>
+<meta name="theme-color" content="#150f30">
+<script>/* the look chosen on the main screen, else the phone's */
+function kitTheme() { let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} const calm = t ? t !== 'dark' : !matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.classList.toggle('calm', calm); document.querySelector('meta[name=theme-color]').content = calm ? '#f3ebdf' : '#150f30'; }
+kitTheme();</script>
 <meta name="robots" content="noindex,nofollow">
 <title>Капли Админ</title>
 <link rel="manifest" href="manifest.json">
@@ -16,30 +16,37 @@ function kaTheme(t) { document.documentElement.classList.toggle('dark', t === 'd
 const KA_LOGOS = { panel: 'Капля-пульт', gear: 'Капля в шестерёнке', crown: 'Капля с короной', tiles: 'Плитки и капля' };
 function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/' + k + '/' : ''; document.querySelector('link[rel=manifest]').href = own ? 'manifest-' + k + '.json' : 'manifest.json'; document.querySelector('link[rel=icon]').href = d + 'icon-192.png'; document.querySelector('link[rel=apple-touch-icon]').href = d + 'apple-touch-icon.png'; return d + 'icon-192.png'; }
 { let k = null; try { k = localStorage.getItem('kapliadmin:logo'); } catch (e) {} if (k) kaLogo(k); }</script>
+<link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main id="home">
-  <header><img id="logo" src="icon-192.png" alt="" width="40" height="40"><b>Капли Админ</b></header>
-  <h1>Приложения</h1>
+<main id="app" class="home" data-under>
+  <div class="top" id="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><h1>Капли Админ</h1></div>
+  <section id="today" aria-label="Сегодня"></section>
   <h2>Игра</h2>
   <div class="grid">
-    <a class="tile" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small>Новое, ещё не вышло</small><small class="v" id="vTest"></small></a>
-    <a class="tile" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small>Основная игра</small><small class="v" id="vMain"></small></a>
+    <a class="app" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small>Новое, ещё не вышло</small><small class="v" id="vTest"></small></a>
+    <a class="app" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small>Основная игра</small><small class="v" id="vMain"></small></a>
   </div>
   <h2>Управление</h2>
   <div class="grid">
-    <a class="tile" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small>Дела, игроки, журнал</small></a>
-    <a class="tile" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small>Выбор, запуск, архив</small></a>
-    <a class="tile" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small>Отложенное и идеи</small><small class="v" id="vPlans"></small></a>
+    <a class="app" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small>Дела, игроки, журнал</small></a>
+    <a class="app" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small>Выбор, запуск, архив</small><small class="v" id="vUpd"></small></a>
+    <a class="app" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small>Отложенное и идеи</small><small class="v" id="vPlans"></small></a>
   </div>
+  <h2>Твои отметки</h2>
+  <section class="card" id="marks" aria-label="Копия отметок"></section>
   <h2>Оформление</h2>
-  <div class="theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
+  <div class="seg theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
   <h2>Логотип</h2>
   <div class="logos" id="logos" role="group" aria-label="Логотип"></div>
   <p class="hint" id="logoHint" role="status" hidden>Здесь логотип уже сменился. Значок на экране телефона может обновиться не сразу. Быстрее удалить значок и добавить приложение заново.</p>
 </main>
+<script src="help.js"></script>
+<script src="kit.js"></script>
+<script src="updates-data.js"></script>
 <script src="plans.js"></script>
+<script src="state.js"></script>
 <script src="app.js"></script>
 <script src="fresh.js"></script>
 </body>

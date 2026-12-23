@@ -2,7 +2,7 @@
 {
   // The list comes from updates-data.js (Claude keeps it). The owner's choice, notes and ticks stay on this device.
   // A launch is a text: it is copied here and pasted into the chat by the owner, so the page holds no keys.
-  const U = window.UPDATES, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo, press, copy, toChat, toast, choose } = KIT;
+  const U = window.UPDATES, X = window.STATE, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo, press, copy, toChat, toast, choose } = KIT;
   let lost = false, S = { on: {}, my: {}, p: {}, tick: {}, bad: {}, look: {}, sql: {}, news: {}, view: { v: 'on', s: 's' }, wish: '', last: null };
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') for (const k in S) if (v[k] && typeof v[k] === typeof (S[k] ?? {})) S[k] = v[k]; } catch (e) {} };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } };
@@ -69,11 +69,12 @@
     t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => part(i, i < k ? 'on' : '')).join('')}</svg>`; r.append(t.content, tile(x.i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
   }
   function row(x) {
-    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t, X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), el('small', bad(x) ? 'no' : '', says(x)), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : sw(x, () => flip(x)));
   }
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };
-  const looks = (x, seen) => { const u = el('ul', 'rows chk'), L = S.look[x.id] || []; (x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно']).forEach((t, i) => { const b = btn('', () => { const a = new Set(S.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); S.look[x.id] = [...a]; save(); b.setAttribute('aria-checked', a.has(i)); if (seen) seen(); }, el('i', '', I('yes')), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', L.includes(i)); u.append(el('li', '', b)); }); return block('Что посмотреть', u); };
+  const boxes = (h, list, done, flip) => { const u = el('ul', 'rows chk'); list.forEach((t, i) => { const b = btn('', () => b.setAttribute('aria-checked', flip(i)), el('i', '', I('yes')), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
+  const looks = (x, seen) => boxes('Что посмотреть', x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'], S.look[x.id] || [], i => { const a = new Set(S.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); S.look[x.id] = [...a]; save(); if (seen) seen(); return a.has(i); });
   const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; return a; };
   // «Всё хорошо» or «Есть проблема»: the same buttons in a section and in the check one by one
   function verdict(x, s, next, skip) {
@@ -85,11 +86,12 @@
   }
   const refocus = x => document.querySelector(`[data-open="${x.id}"]`)?.focus({ preventScroll: true });
   const openItem = (x, keep) => sheet(x.t, s => {
-    mem({ item: x.id });
+    mem({ item: x.id }); X.saw('u:', x);
     const m = mine(x), u = m && isOk(x, m), again = () => { save(); draw(); s.draw(); }, big = x.lock ? pill('Всегда') : sw(x, () => flip(x, () => { again(); s.body.querySelector('.switch').focus(); }));
     const cnt = el('small'), pic = el('span', 'pic'), tell = () => { pic.replaceChildren(ring(x, 1)); cnt.textContent = inTest(x) && !u ? `Проверено ${lookOk(x)} из ${lookN(x)}` : `Сделано ${got(x)} из ${pts(x)}`; }; tell();
     s.body.append(el('div', 'who c-' + x.c, pic, el('div', 'g', el('b', '', on(x) ? 'Войдёт' : 'На потом'), cnt), big), el('p', '', x.d));
     if (bad(x)) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', bad(x).sent ? 'Проблема отправлена. ' : 'Проблема. '), bad(x).t)));
+    if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
     if (x.w) s.body.append(el('p', 'note', I('info'), el('span', '', x.w))); 
     // what it is tied to, by name, both ways: from here the other section opens or joins the update
     const go = y => { x = y; mem({ item: y.id }); s.h.textContent = y.t; s.h.closest('.sheet').setAttribute('aria-label', y.t); s.draw(); s.body.scrollTop = 0; s.h.focus(); };
@@ -123,8 +125,8 @@
     }, () => { mem(null); draw(); }, keep);
   }
   const start = a => check({ ids: a.map(x => x.id), i: 0 });
-  const problems = () => `Исправь в тестовой версии «Капли 3D». Сборка теста: ${ver.test || 'не прочиталась'}.\n\nПРОБЛЕМЫ:\n${bads().filter(x => !bad(x).sent).map(x => `• ${x.t} [${x.id}]: ${bad(x).t}`).join('\n')}\n\nПроверь и покажи результат. Заливай только после моего «заливай».`;
-  const sendBad = async () => { const a = bads().filter(x => !bad(x).sent), ok = await toChat(problems()); if (ok) { a.forEach(x => { S.bad[x.id].sent = 1; }); save(); draw(); } return ok; };
+  // everything Claude does not know yet goes at once: the problems from here, the ideas and notes from «Планы»
+  const sendBad = async () => { save(); if (!await X.send()) return false; load(); draw(); return true; };
 
   // the one thing to do next
   function hero() {
@@ -200,10 +202,48 @@
     L.forEach(([h, a]) => { if (!a.length) return; A.append(el('h3', 'day', h)); a.sort(by1).forEach(x => { const o = was.find(v => v[0] === x.id); A.append(sqlCard(x, o ? o[1] : first)); first = false; }); });
     const w = all.filter(x => !run(x)); if (w.length) A.append(el('h3', 'day', 'Файлы готовит Claude'), el('div', 'group', ...w.map(x => { const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', '', x.sqls[0].t === 'ok' ? 'В тестовой базе есть, для основной не собран' : 'Файл ещё не написан'))); o.dataset.open = x.id; return el('div', 'rw c-' + x.c, o); })));
   }
+  // ---------- Cloudflare: the server of the two-player games. Claude does this work, the owner allows it and enters the keys ----------
+  const live = {}, C = U.cloud, wait = () => C.jobs.reduce((n, j) => n + j.steps.filter(q => !q.ok).length, 0);
+  function ping(v, p) { p.className = 'pill'; p.textContent = 'Проверяю…'; const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); fetch(v.url + '/health', { cache: 'no-store', signal: c.signal }).then(r => r.ok ? r.json() : {}).then(r => !!r.ok).catch(() => false).then(ok => { clearTimeout(t); live[v.id] = ok; p.className = 'pill ' + (ok ? 'good' : 'bad'); p.textContent = ok ? 'Отвечает' : navigator.onLine ? 'Не отвечает' : 'Нет сети'; }); }
+  function cloudPage(A) {
+    A.append(el('p', 'note' + (C.warn ? ' rep' : ''), I(C.warn ? 'info' : 'yes'), el('span', '', C.warn || 'Всё работает, делать ничего не нужно.')), el('h3', 'day', 'Серверы'));
+    C.servers.forEach(v => { const p = el('span', 'pill warn', 'Ещё нет'), c = el('div', 'card', el('div', 'row c-' + v.c, tile('cloud'), el('span', 'g', el('b', '', v.t), el('small', '', v.name)), p), el('p', 'small', v.d)); if (v.url) { p.setAttribute('role', 'status'); if (v.id in live) { p.className = 'pill ' + (live[v.id] ? 'good' : 'bad'); p.textContent = live[v.id] ? 'Отвечает' : 'Не отвечает'; } else ping(v, p); c.append(el('div', 'tags', btn('b s', () => ping(v, p), 'Проверить ещё раз'))); } A.append(c); });
+    A.append(el('h3', 'day', 'Что сделать')); C.jobs.forEach((j, k) => {
+      const n = j.steps.filter(q => q.ok).length, cur = j.steps.find(q => !q.ok), ol = el('ol', 'stp2 who2'); j.steps.forEach((q, i) => { const li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '', el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t), q.ok ? '' : pill(q.me ? 'Ты' : 'Claude', q.me ? 'warn' : '')); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); });
+      const d = el('details', 'card sq c-' + j.c, el('summary', '', tile(j.i), el('span', 'g', el('b', '', j.t), el('small', '', j.s)), pill(cur ? `${n} из ${j.steps.length}` : 'Готово', cur ? 'warn' : 'good')), el('div', '', el('p', 'small', j.d), ol, j.note ? el('p', 'note rep', I('shield'), el('span', '', j.note)) : '', cur ? btn('b main', () => toChat(j.say), j.go || 'Поручить Claude') : '')); d.open = !k; A.append(d);
+    });
+    A.append(el('div', 'gap', link('Открыть Cloudflare', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages', 'wide')));
+  }
+  function serverPage(A) {
+    const n = sqlOf(chosen()).filter(q => q.p && !has(q, 'm')).length, seg = el('div', 'seg'), v = S.view.sv === 'cloud' ? 'cloud' : 'sql'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Показать');
+    [['sql', 'База, SQL', n], ['cloud', 'Cloudflare', wait()]].forEach(([k, t, c]) => seg.append(press(btn('', () => { S.view.sv = k; save(); draw(); document.querySelector('.seg [aria-pressed=true]').focus({ preventScroll: true }); }, t, c ? el('b', '', c) : ''), v === k))); A.append(seg); (v === 'cloud' ? cloudPage : sqlPage)(A);
+  }
+
+  // ---------- the main game right after a release ----------
+  function afterCheck(keep) {
+    const a = X.after(); if (!a) return; sheet('Проверка после выхода', s => {
+      mem({ after: 1 }); const a = X.after(), r = a.r, open = el('a', 'b wide', I('web'), 'Открыть основную игру'); open.href = '../kapli-3d/';
+      s.body.append(el('div', 'who c-k', tile('flag', 1), el('div', 'g', el('b', '', r.ver), el('small', '', r.date)), a.done ? pill('✓ Всё хорошо', 'good') : ''), boxes('Что посмотреть', a.list, a.ok, i => { const c = X.after(), l = new Set(c.ok); l.has(i) ? l.delete(i) : l.add(i); c.save({ ok: [...l] }); return l.has(i); }), open, el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад». Отметки сохранятся.'));
+      if (a.bad) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', 'Проблема: '), a.bad)));
+      const no = btn('b wide', () => {
+        const t = el('textarea'), T = () => t.value.trim(), go = (f, c, n) => btn('b wide ' + c, async () => { X.after().save({ bad: T(), done: false }); if (await toChat(f())) { s.draw(); s.h.focus(); } }, n);
+        const fix = go(() => `Проблема в основной игре «Капли 3D» после выхода ${r.ver}: ${T()}
+
+Найди причину и предложи: исправить или вернуть прежнюю версию. В основную игру ничего не заливай без моего «заливай».`, 'main', 'Попросить исправить'), back = go(() => `Нужен откат основной игры «Капли 3D» с версии ${r.ver}${r.tag ? ` к метке ${r.tag}` : ''}. Причина: ${T()}
+
+Сначала напиши, что вернётся, а что останется (база не откатывается), и подожди моего «заливай откат».`, '', 'Попросить откат');
+        const set = () => { fix.disabled = back.disabled = !T(); }; t.maxLength = 500; t.placeholder = 'Например: после обновления не открывается магазин'; t.value = a.bad; t.oninput = set; set(); s.foot.replaceChildren(el('label', 'f', 'Что не так в основной игре?', t), fix, back, btn('b wide', () => s.draw(), 'Отмена')); t.focus();
+      }, 'Есть проблема'); s.foot.append(btn('b good wide', () => { X.after().save({ done: true, bad: '' }); history.back(); toast('Отмечено: основная игра в порядке.'); }, 'Всё хорошо'), no);
+    }, () => { mem(null); draw(); }, keep);
+  }
+  function afterCard() {
+    const a = X.after(); if (!a) { const u = el('ul'); U.after.forEach(t => u.append(el('li', '', t))); return el('details', 'card', el('summary', '', tile('flag'), el('span', 'g', el('b', '', 'Проверка после выхода'), el('small', '', 'Включится, когда выйдет обновление'))), el('div', '', el('p', 'small', 'Что посмотреть в основной игре сразу после выхода:'), u)); }
+    const b = btn('b main s', () => afterCheck(), a.done ? 'Открыть' : a.ok.length ? 'Дальше' : 'Начать'); b.id = 'after'; return el('div', 'hero', el('b', 'big', `Вышла версия ${a.r.ver}`), el('div', 'nx' + (a.done ? ' fine' : ''), el('span', 'g', el('small', '', 'Основная игра'), el('b', '', a.bad ? 'Есть проблема' : a.done ? 'Проверена, всё хорошо' : `Проверить: ${a.ok.length} из ${a.list.length}`)), b));
+  }
   const PAGES = {
     now: ['Выбор', 'pick', now], draft: ['Новость', 'news', newsPage],
-    sql: ['SQL', 'db', sqlPage],
-    archive: ['Архив', 'box', A => { A.append(el('p', 'small', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card', el('summary', '', el('b', '', r.ver), el('small', '', r.date)), b); d.open = !k; A.append(d); }); }],
+    sql: ['Сервер', 'db', serverPage],
+    archive: ['Архив', 'box', A => { A.append(afterCard(), el('p', 'small', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card', el('summary', '', el('b', '', r.ver), el('small', '', r.date)), b); d.open = !k; A.append(d); }); }],
   };
 
   // ---------- the launch ----------
@@ -215,6 +255,7 @@
       + part(`ВХОДИТ (${y.length}):`, y.map(row)) + part(`НА ПОТОМ, выключить (${n.length}):`, n.map(x => `• ${x.t} [${x.id}]` + (note(x) ? `\n  Заметка: ${note(x)}` : '')))
       + part('СНАЧАЛА ДОДЕЛАТЬ:', early().map(x => `• ${x.t}: ${x.steps.filter(s => !isOk(x, s)).map(s => low(s.t)).join('; ')}`)) + part('ПРОБЛЕМЫ, исправить сначала:', bads().map(x => `• ${x.t} [${x.id}]: ${bad(x).t}${bad(x).sent ? ' (уже отправлено)' : ''}`)) + part('СВЯЗКИ, обрати внимание:', pairs().map(p => '• ' + p.m))
       + part('SQL В ОСНОВНОЙ БАЗЕ, по порядку:', q.length ? q.map((s, i) => `${i + 1}. ${s.f}, ${s.w === 'after' ? 'после' : 'до'} заливки. Тестовая: ${word(s, 't')}, основная: ${word(s, 'm')}`) : ['не нужен'])
+      + part('CLOUDFLARE:', C.jobs.filter(j => j.before).map(j => { const l = j.steps.filter(v => !v.ok); return `• ${j.t}: ${l.length ? 'осталось: ' + l.map(v => low(v.t)).join('; ') : 'готово'}`; }))
       + part('ПРОВЕРКА НА ТЕЛЕФОНЕ:', [`Проверено мной: ${names(seen()) || 'пока ничего'}`, `Ещё не проверено: ${names(phone()) || 'ничего'}`]) + part('ОСТАЛОСЬ ПЕРЕД ВЫХОДОМ:', U.steps.filter(s => !s.ok).map(s => '• ' + s.t)) + `\n\nНОВОСТЬ ДЛЯ ИГРОКОВ${missing().length ? ` (не заполнено: ${missing().join(', ')})` : ''}:\n${draft()}` + (w ? `\n\nПОЖЕЛАНИЕ: ${w}` : '')
       + '\n\nГотовь в отдельной ветке, проверь и покажи результат. В основную игру и базу ничего не заливай без моего «заливай».';
   }
@@ -226,7 +267,7 @@
 s.body.append(el('div', 'hero flat', el('b', 'big', 'Войдёт ' + count(y.length)), bars()));
       if (w.length) s.body.append(el('p', 'note rep', I('info'), el('span', '', 'Ещё не готово, сначала доделать: ' + names(w) + '.'))); if (bads().length) s.body.append(el('p', 'note bad', I('flag'), el('span', '', 'С проблемой: ' + names(bads()) + '. Уйдёт вместе с командой.'))); pairs().forEach(p => s.body.append(el('p', 'note rep', I('link'), el('span', '', p.m))));
       [['before', 'SQL до заливки'], ['after', 'SQL после заливки']].forEach(([k, h]) => { const a = q.filter(v => v.w === k); if (a.length) s.body.append(block(h, ...a.map(v => el('div', 'card', el('b', '', `${q.indexOf(v) + 1}. ${v.r || v.f}`), v.d ? el('p', 'small', v.d) : '', links(v))))); });
-      const ul = el('ul', 'rows'); if (!q.length) ul.append(el('li', '', 'SQL в основной базе', pill('Не нужен', 'good'))); ul.append(el('li', '', 'Разделы, проверенные полностью', pill(`${y.length - ph} из ${y.length}`, ph ? 'warn' : 'good')), el('li', '', 'Новость', pill(missing().length ? 'Не до конца' : 'Заполнена', missing().length ? 'warn' : 'good'))); s.body.append(block('Что ещё проверить', ul), block('Войдёт', el('p', '', names(y))), block('Останется на потом', el('p', '', names(rest()) || 'Ничего')));
+      const ul = el('ul', 'rows'); if (!q.length) ul.append(el('li', '', 'SQL в основной базе', pill('Не нужен', 'good'))); C.jobs.filter(j => j.before).forEach(j => { const k = j.steps.every(v => v.ok); ul.append(el('li', '', 'Cloudflare: ' + j.t, pill(k ? 'Готово' : 'Не готов', k ? 'good' : 'warn'))); }); ul.append(el('li', '', 'Разделы, проверенные полностью', pill(`${y.length - ph} из ${y.length}`, ph ? 'warn' : 'good')), el('li', '', 'Новость', pill(missing().length ? 'Не до конца' : 'Заполнена', missing().length ? 'warn' : 'good'))); s.body.append(block('Что ещё проверить', ul), block('Войдёт', el('p', '', names(y))), block('Останется на потом', el('p', '', names(rest()) || 'Ничего')));
       const t = el('textarea'); t.id = 'wish'; t.maxLength = 600; t.placeholder = 'Например: версия 2.8.0, выйти в пятницу'; t.value = S.wish; t.oninput = () => { S.wish = t.value; save(); preview(); }; s.body.append(el('label', 'f', 'Пожелание ко всему обновлению', t), more);
       const go = btn('b main wide', async () => {
         preview(); chat.hidden = false; const good = await copy(command()); s.body.scrollTop = 1e6;
@@ -243,11 +284,12 @@ s.body.append(el('div', 'hero flat', el('b', 'big', 'Войдёт ' + count(y.le
   function draw() {
     const p = page(), A = $('app'), back = el('a', 'icon', I('back')), T = el('div', 'top', back, el('h1', '', p === 'now' ? 'Обновления' : PAGES[p][0])); back.href = './'; back.setAttribute('aria-label', 'Назад');
     if (p === 'now') { const q = el('select'); FS.forEach(f => q.append(new Option(f[1], f[0]))); q.value = S.view.s; q.setAttribute('aria-label', 'Порядок'); q.onchange = () => { S.view.s = q.value; save(); draw(); }; T.append(el('span', 'icon', I('sort'), q)); }
-    T.append(ask(p)); A.replaceChildren(T); PAGES[p][2](A);
+    T.append(ask(p === 'sql' && S.view.sv === 'cloud' ? 'cloud' : p)); A.replaceChildren(T); PAGES[p][2](A);
     const na = sqlOf(chosen()).filter(q => !has(q, 'm')), n = na.filter(q => q.p).length; $('nav').replaceChildren(...Object.entries(PAGES).map(([k, [t, i]]) => { const a = el('a', '', I(i), el('span', '', t)); a.href = '#' + k; if (k === p) a.setAttribute('aria-current', 'page'); if (k === 'sql' && n) { const d = el('span', 'dot', n); d.setAttribute('aria-label', 'ждут запуска: ' + n); a.append(d); } a.onclick = e => { e.preventDefault(); history.replaceState(null, '', '#' + k); draw(); scrollTo(0, 0); $('nav').querySelector('[aria-current]').focus(); }; return a; }));
     const L = $('launch'); L.hidden = p !== 'now' && p !== 'draft'; L.replaceChildren(); if (p === 'now') { const g = btn('b main', launch, 'Итог и запуск'); g.id = 'sum'; L.append(el('span', '', el('b', '', count(chosen().length)), el('small', '', n ? `SQL: ${files(n)}` : na.length ? 'SQL готовит Claude' : 'SQL не нужен')), g); } else if (p === 'draft') { const g = N().v === 'game', a = lines(), m = missing().length; L.append(el('span', '', el('b', '', g ? (m ? 'Заполнено не всё' : 'Всё заполнено') : 'Строк: ' + a.a.length), el('small', '', g ? 'Уйдёт и вместе с запуском' : a.off.length ? `Без новости: ${a.off.length}` : 'Для игроков')), g ? btn('b main', () => toChat(newsAsk()), 'Отправить') : btn('b main', async () => { toast(await copy(draft()) ? 'Новость скопирована' : 'Не скопировалось. Попробуй ещё раз.'); }, 'Скопировать')); }
   }
   addEventListener('hashchange', draw); addEventListener('storage', e => { if (e.key === KEY && !KIT.busy()) { load(); draw(); } });
   const from = by((location.hash.match(/^#s-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', '#now'); // opened from «Планы»
-  draw(); if (from) openItem(from); else { const st = mem(); if (KIT.resumed && st && Array.isArray(st.ids)) check(st, true); else if (KIT.resumed && st && by(st.item)) openItem(by(st.item), true); else mem(null); }
+  const go = location.hash; if (/^#(check|fixed|solve|after)$/.test(go)) history.replaceState(null, '', go === '#after' ? '#archive' : '#now'); draw();
+  if (from) openItem(from); else if (go === '#check' && toCheck().length) start(toCheck()); else if (go === '#fixed' && bads().length) start(bads().filter(x => bad(x).sent)); else if (go === '#solve' && broken().length) mend(broken()[0]); else if (go === '#after') afterCheck(); else { const st = mem(); if (KIT.resumed && st && st.after) afterCheck(true); else if (KIT.resumed && st && Array.isArray(st.ids)) check(st, true); else if (KIT.resumed && st && by(st.item)) openItem(by(st.item), true); else mem(null); }
 }

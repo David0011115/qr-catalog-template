@@ -1,0 +1,62 @@
+'use strict';
+// What the owner has marked on this device, counted in one place for the main screen, «Обновления» and «Планы».
+window.STATE = (() => {
+  const U = window.UPDATES, P = window.PLANS, K = { u: 'kapliadmin:updates', p: 'kapliadmin:plans', seen: 'kapliadmin:seen', after: 'kapliadmin:after', copy: 'kapliadmin:copy', old: 'kapliadmin:before' };
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, get = k => { try { return obj(JSON.parse(localStorage.getItem(k))); } catch (e) { return {}; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const n3 = (n, a, b, c) => { const d = n % 10, h = n % 100; return n + ' ' + (d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c); };
+  const day = t => new Date(t).toLocaleDateString('ru', { day: 'numeric', month: 'long' });
+
+  // ---------- «Обновления» ----------
+  function updates() {
+    const s = get(K.u), on = obj(s.on), tick = obj(s.tick), bad = obj(s.bad), look = obj(s.look), has = x => !!(x.lock || (on[x.id] ?? x.on)), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
+    const check = yes.filter(x => x.st === 'test' && mine(x) && !(tick[x.id] ?? mine(x).ok) && !bad[x.id]), left = check.reduce((n, x) => n + Math.max(0, (x.look || [0, 0]).length - (look[x.id] || []).length), 0);
+    const pair = yes.flatMap(x => (x.pair || []).filter(p => p.must).map(p => [x, U.items.find(y => y.id === p.id), p])).find(([, y]) => y && !has(y));
+    return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => bad[x.id].sent), bad };
+  }
+
+  // ---------- «Планы» ----------
+  const all = P.groups.flatMap(g => g[3].map(x => ({ ...x, g }))), KNOWN = new Set([...all.map(x => x.id), ...P.done.map(d => d[5])]), PR = { 1: 'потом', 2: 'обычная', 3: 'важное' };
+  const ideas = S => (Array.isArray(S.ideas) ? S.ideas : []).filter(q => q && !KNOWN.has(q.id)), note = (S, x) => String(obj(S.my)[x.id] || '').trim();
+  // what Claude does not know yet
+  function unsent(S = get(K.p)) {
+    const p = obj(S.p), out = obj(S.out), o = x => out[x.id] || {};
+    return { bad: updates().fresh, i: ideas(S).filter(q => !q.sent), p: all.filter(x => p[x.id] && p[x.id] !== (o(x).p || x.p || 2)), n: all.filter(x => note(S, x) !== (o(x).n || '')) };
+  }
+  const size = v => v.bad.length + v.i.length + new Set([...v.p, ...v.n].map(x => x.id)).size;
+  const what = v => [v.bad.length && n3(v.bad.length, 'проблема', 'проблемы', 'проблем'), v.i.length && n3(v.i.length, 'идея', 'идеи', 'идей'), v.n.length && n3(v.n.length, 'заметка', 'заметки', 'заметок'), v.p.length && 'важность'].filter(Boolean).join(', ');
+
+  // ---------- one text for the chat ----------
+  let build = ''; const ready = fetch('../kapli-3d-test/sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { build = (t.match(/CACHE\s*=\s*"kapli3dtest-v(\d+)"/) || [])[1] || ''; }).catch(() => {});
+  function text(v, S = get(K.p)) {
+    const part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '', bad = updates().bad, plans = v.i.length + v.p.length + v.n.length, b = `Сборка теста: ${build || 'не прочиталась'}.`;
+    const pr = v.bad.map(x => `• ${x.t} [${x.id}]: ${bad[x.id].t}`), pl = part('НОВЫЕ ИДЕИ:', v.i.map(q => `• ${q.t} [${q.id}], ${q.k}${q.d ? ': ' + q.d : ''}`)) + part('ВАЖНОСТЬ:', v.p.map(x => `• ${x.t} [${x.id}]: ${PR[S.p[x.id]]}`)) + part('ЗАМЕТКИ:', v.n.map(x => `• ${x.t} [${x.id}]: ${note(S, x) || 'заметка убрана'}`));
+    if (!plans) return `Исправь в тестовой версии «Капли 3D». ${b}\n${part('ПРОБЛЕМЫ:', pr)}\nПроверь и покажи результат. Заливай только после моего «заливай».`;
+    if (!pr.length) return `Обнови планы «Капли 3D». Список от ${P.date}.\n${pl}\nЗапиши это в общий список и покажи, что получилось. Работу не начинай, пока не поручу.`;
+    return `Новое из «Капли Админ» для «Капли 3D». ${b} Планы от ${P.date}.\n${part('ПРОБЛЕМЫ, исправь в тестовой версии:', pr)}${pl}\nПроблемы исправь, проверь и покажи результат. Заливай только после моего «заливай». Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.`;
+  }
+  async function send(v = unsent()) {
+    if (!await KIT.toChat(text(v))) return false;
+    if (v.bad.length) { const s = get(K.u); v.bad.forEach(x => { s.bad[x.id].sent = 1; }); put(K.u, s); }
+    if (v.i.length + v.p.length + v.n.length) { const s = get(K.p), out = s.out = obj(s.out), ids = v.i.map(q => q.id); ideas(s).forEach(q => { if (ids.includes(q.id)) q.sent = Date.now(); }); v.p.forEach(x => { (out[x.id] ||= {}).p = s.p[x.id]; }); v.n.forEach(x => { (out[x.id] ||= {}).n = note(s, x); }); put(K.p, s); }
+    return true;
+  }
+
+  // ---------- «Новое»: upd [дата, что изменилось] in the lists, until the owner opens it ----------
+  const key = x => x.upd.join('|'), fresh = (w, x) => !!x.upd && get(K.seen)[w + x.id] !== key(x), saw = (w, x) => { if (fresh(w, x)) { const s = get(K.seen); s[w + x.id] = key(x); put(K.seen, s); } };
+
+  // ---------- the check after a release: archive[0].chk ----------
+  function after() { const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, list = [...U.after, ...(r.look || [])], ok = Array.isArray(own.ok) ? own.ok.filter(i => i < list.length) : []; return { r, list, ok, done: !!own.done, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, ok, done: own.done, bad: own.bad, ...v }) }; }
+
+  // ---------- a copy of the marks ----------
+  const KEEP = [K.u, K.p, K.seen, K.after, 'kapliadmin:theme', 'kapliadmin:logo'], raw = () => Object.fromEntries(KEEP.map(k => { try { return [k, localStorage.getItem(k)]; } catch (e) { return [k, null]; } }).filter(e => e[1] !== null));
+  const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.sql), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
+  const tell = c => [c.marks && n3(c.marks, 'отметка', 'отметки', 'отметок'), c.notes && n3(c.notes, 'заметка', 'заметки', 'заметок'), c.ideas && n3(c.ideas, 'идея', 'идеи', 'идей'), c.bad && n3(c.bad, 'проблема', 'проблемы', 'проблем')].filter(Boolean).join(', ') || 'отметок нет';
+  const print = d => { let h = 7; for (const c of JSON.stringify([d[K.u], d[K.p]])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  const pack = () => JSON.stringify({ app: 'kapli-admin', v: 1, at: new Date().toISOString(), data: raw() }, null, 1);
+  const kept = () => put(K.copy, { at: Date.now(), h: print(raw()) }), copied = () => { const c = get(K.copy), d = raw(), n = count(d); return { at: c.at || 0, same: c.h === print(d), some: n.marks + n.notes + n.ideas + n.bad, tell: tell(n) }; };
+  // → {at, tell, data} or null when it is not our copy
+  function open(t) { try { if (t.length > 2e6) return null; const f = JSON.parse(t.trim()), d = {}; if (f.app !== 'kapli-admin' || f.v !== 1 || !f.data) return null; for (const k of KEEP) if (typeof f.data[k] === 'string') { if (![...KEEP.slice(4)].includes(k)) { const v = JSON.parse(f.data[k]); if (!v || typeof v !== 'object' || Array.isArray(v)) return null; } d[k] = f.data[k]; } return Object.keys(d).length ? { at: f.at, tell: tell(count(d)), data: d } : null; } catch (e) { return null; } }
+  function apply(d) { const was = raw(); if (!put(K.old, was)) return false; try { KEEP.forEach(k => localStorage.removeItem(k)); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); return true; } catch (e) { Object.entries(was).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} }); return false; } }
+  const undo = () => { const o = get(K.old); if (Object.keys(o).length) { apply(o); return true; } return false; };
+  return { K, get, put, n3, day, updates, all, KNOWN, ideas, unsent, size, what, text, send, ready, fresh, saw, after, pack, kept, copied, open, apply, undo };
+})();

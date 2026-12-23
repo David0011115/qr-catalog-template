@@ -1,7 +1,7 @@
 /* Hand fixes of the white neon theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */
 :root {
-  color-scheme: light; --bg: #f7f7fd; --panel: rgba(255,255,255,.86); --row: rgba(122,96,255,.10); --fg: #1c1642; --muted: #5b5487;
+  color-scheme: light; --solid: #fff; --bg: #f7f7fd; --panel: rgba(255,255,255,.86); --row: rgba(122,96,255,.10); --fg: #1c1642; --muted: #5b5487;
   --me: #c4107f; --prey: #0a7d4a; --threat: #d01f4b; --gold: #8f5a00; --food: #00759a; --boss: #c4144f;
   --line: rgba(112,84,235,.30); --neon-c: rgba(0,190,230,.45); --neon-m: rgba(255,60,190,.38);
   --shadow-card: 0 14px 40px -14px rgba(90,60,200,.32), 0 0 0 1px rgba(255,255,255,.9) inset;
@@ -50,7 +50,7 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 .chat-list li .ch-who b, .chat-list li .rk-n { color: #00698c; } .chat-list li.me .ch-who b, .chat-list li.me .ch-who .rk-n, .chat-list li.me b { color: #b80d75; }
 .chat-card.chat-themed { color: #1c1642; background-color: #fff; } .chat-card.chat-themed::before { background: none; }
 .chat-card.chat-themed .chat-list li, .chat-card.chat-themed .chat-list li button { text-shadow: none; }
-#chatCard.chat-themed .chat-topline h1 { margin-left: 14px; padding: 0 !important; border-radius: 4px; background: #fff; box-shadow: 0 0 0 6px #fff; }
+#chatCard.chat-themed .chat-topline h1 { margin-left: 14px; padding: 0 !important; border-radius: 4px; background: var(--solid); box-shadow: 0 0 0 6px var(--solid); }
 .chat-card.chat-themed .chat-tabs { background: rgba(255,255,255,.82); }
 .chat-card.chat-themed .theme-gear { background: rgba(255,255,255,.92); }
 .chat-card.chat-themed .dm-head-wrap { border-radius: 14px; background: rgba(255,255,255,.9); box-shadow: 0 4px 16px -6px rgba(20,8,70,.5); }

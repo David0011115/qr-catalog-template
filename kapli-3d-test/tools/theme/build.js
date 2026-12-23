@@ -88,7 +88,19 @@ for (const f of SRC) {
 // DARK_VARS: in the hand fixes this word stands for all colour variables of the dark theme (for parts that stay dark)
 const dark = {}; for (const f of SRC) postcss.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')).walkRules(':root', r => { if (r.parent.type === 'root') r.walkDecls(/^--/, d => { if ((d.value.match(COL) || []).length || /var\(--(gold|food|me|prey)/.test(d.value)) dark[d.prop] = d.value; }); });
 css += '/* light-fix.css */\n' + fs.readFileSync(path.join(__dirname, 'light-fix.css'), 'utf8').replace('DARK_VARS;', () => Object.entries(dark).map(([k, v]) => `${k}:${v};`).join('')).trim() + '\n';
-postcss.parse(css);
+// SOFT: how much the light surfaces are toned down (light: share of the original lightness) and the vivid fills calmed (vivid: share of the saturation)
+const SOFT = { light: +(process.env.LIGHT || .95), vivid: +(process.env.VIVID || .85) };
+const soften = c => {
+  const p = parse(c); if (!p) return c; const [h, s, l] = hsl(p), chroma = s * (1 - Math.abs(2 * l - 1));
+  if (l > .82 && chroma < .2) return p[3] < .5 ? c : out(chroma < .01 ? 250 : h, chroma < .01 ? .22 : Math.min(s, .45), l * SOFT.light, p[3]);
+  return s > .6 && l > .4 && p[3] > .5 ? out(h, s * SOFT.vivid, l, p[3]) : c;
+};
+const done = postcss.parse(css);
+done.walkDecls(/^(background(-color|-image)?|--(bg|panel|row|solid))$/, d => {
+  if (d.parent.selector && KEEP.test(d.parent.selector)) return;
+  d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : soften(m));
+});
+css = done.toString();
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(OUT) || fs.readFileSync(OUT, 'utf8') !== css) { console.log('css/light.css is out of date: run node build.js'); process.exit(1); }
   console.log('css/light.css is up to date');

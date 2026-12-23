@@ -332,7 +332,7 @@
     ['как играть', 'pad', '#22e6ff'], ['управление', 'pad', '#22e6ff'], ['цвета колец', 'rings', '#3dffa2'], ['арена', 'hub:arena'], ['режим', 'flag', '#ff6ad5'],
     ['лига', 'flag', '#ffd23f'], ['архив', 'hub:arch'], ['монеты', 'coin', '#ffd23f'], ['задания', 'check', '#3dffa2'], ['внешний вид', 'palette', '#ff4fd8'],
     ['статистика', 'bars', '#22e6ff'], ['последние раунды', 'line', '#22e6ff'], ['рекорды', 'flag', '#ffd23f'], ['сезон', 'calendar', '#ffd23f'],
-    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['поддержка', 'chat', '#7fe8ff'], ['язык', 'globe', '#22e6ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
+    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['оформление', 'palette', '#ff4fd8'], ['поддержка', 'chat', '#7fe8ff'], ['язык', 'globe', '#22e6ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
   ];
   function decorateDrawers(root = document) {
     root.querySelectorAll('details > summary:not([data-ic])').forEach(sm => {

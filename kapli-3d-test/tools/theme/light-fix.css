@@ -1,0 +1,73 @@
+/* Hand fixes of the white neon theme. build.js appends this file to css/light.css.
+   The sheet is switched off in battle, so nothing here needs a theme prefix. */
+:root {
+  color-scheme: light; --bg: #f7f7fd; --panel: rgba(255,255,255,.86); --row: rgba(122,96,255,.10); --fg: #1c1642; --muted: #5b5487;
+  --me: #c4107f; --prey: #0a7d4a; --threat: #d01f4b; --gold: #8f5a00; --food: #00759a; --boss: #c4144f;
+  --line: rgba(112,84,235,.30); --neon-c: rgba(0,190,230,.45); --neon-m: rgba(255,60,190,.38);
+  --shadow-card: 0 14px 40px -14px rgba(90,60,200,.32), 0 0 0 1px rgba(255,255,255,.9) inset;
+}
+/* the calm background: half the colour of the dark one, the grid and the dots are barely seen */
+html, body { background: radial-gradient(60% 70% at 12% 10%, rgba(255,160,226,.2), transparent 70%), radial-gradient(60% 80% at 92% 85%, rgba(120,226,255,.2), transparent 70%), #f7f7fd; }
+.menu-backdrop { opacity: .5; } .mb-dots { opacity: .3; }
+.card { background: rgba(255,255,255,.77); border-color: rgba(112,84,235,.2); }
+h1, h2 { text-shadow: none !important; }
+.modal { background: rgba(48,34,120,.5); } .modal .modal-card { background: #fbfaff; }
+
+/* main menu: icons on coloured tiles */
+#menuCard .icon-btn, #menuCard .hub-live, #menuCard .goals-btn, #menuCard .mc-me { background: #fff !important; border-color: rgba(112,84,235,.24) !important; }
+#menuCard .icon-btn, #menuCard .hub-live { box-shadow: 0 4px 12px -7px rgba(90,60,200,.35) !important; }
+#menuCard .icon-btn small { color: #3f3770; font-weight: 600; } #menuCard .hub-live small { color: #544c86; }
+#menuCard .ic[data-ic="chat"], #menuCard .ic[data-ic="shop"] { --ic: #0086bd !important; }
+#menuCard .ic[data-ic="friends"] { --ic: #07924f !important; } #menuCard .ic[data-ic="clan"] { --ic: #c27c00 !important; }
+#menuCard .ic[data-ic="rating"] { --ic: #dd6200 !important; } #menuCard .ic[data-ic="info"] { --ic: #1268d6 !important; }
+#menuCard .ic[data-ic="news"], #menuCard .ic[data-ic="collection"] { --ic: #cf0f93 !important; }
+#menuCard .ic[data-ic="settings"] { --ic: #6a3fe6 !important; } #menuCard .ic[data-ic="trophy"] { --ic: #c98200 !important; }
+#menuCard .ic[data-ic="gift"] { --ic: #e5520a !important; } #menuCard .ic[data-ic="workshop"] { --ic: #a45a06 !important; }
+#menuCard .ic { background: linear-gradient(140deg, color-mix(in srgb, var(--ic) 78%, #fff), var(--ic) 60%); border-radius: 30%; padding: 3px; box-sizing: border-box; box-shadow: 0 4px 11px -2px color-mix(in srgb, var(--ic) 60%, transparent); }
+#menuCard .ic svg { stroke: #fff; stroke-width: 2.1; filter: none !important; }
+#menuCard .icon-btn .ic { width: 24px; height: 24px; }
+@media (orientation: landscape) and (min-width: 860px) { #menuCard .mc-hubs .hub-live .ic { width: 30px; height: 30px; padding: 4px; } }
+#menuCard .mode-btn { background: linear-gradient(135deg, rgba(34,190,240,.15), rgba(123,61,255,.11)), #fff !important; }
+#menuCard .mode-btn .art { background: linear-gradient(135deg, #0aa9dc, #6a3fe6) !important; border-color: transparent !important; box-shadow: 0 5px 14px -3px rgba(70,90,230,.5) !important; }
+#menuCard .mode-btn .art svg { stroke: #fff; color: #fff; filter: none; opacity: 1; }
+.hb-timer { background: #fff2cc !important; color: #7a4e00 !important; border-color: #e0a100 !important; text-shadow: none !important; }
+.test-badge { background: #ffd23f !important; color: #3a2a00 !important; }
+#mbName { left: 0; right: 0; width: fit-content !important; margin-inline: auto; padding: 1px 9px; border-radius: 9px; background: rgba(255,255,255,.8); color: #1c1642 !important; text-shadow: none !important; }
+
+/* icons and words coloured from the code: the same hue, darker */
+ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { filter: saturate(1.7) brightness(.62); }
+.btn:not(.ghost) ui-i, .btn:not(.ghost) [style^="color:#"], ui-i ui-i, [style^="color:#"] ui-i { filter: none; }
+
+/* mode cards */
+.mcard .art { filter: saturate(1.9) brightness(.82); } .mcard .art svg { stroke: #fff; opacity: 1; filter: drop-shadow(0 1px 3px rgba(40,20,120,.8)); }
+.mcard .tg i { color: color-mix(in srgb, var(--mc) 45%, #120a3a); }
+
+/* chat: white bubbles; a chosen scene stays as it is */
+.chat-list li { background: rgba(255,255,255,.95) !important; border-color: rgba(112,84,235,.3) !important; box-shadow: 0 4px 14px -4px rgba(70,40,160,.35) !important; color: #1c1642; }
+.chat-list li.me { background: #ffe3f6 !important; border-color: rgba(224,24,159,.42) !important; }
+.chat-list li.emo-only { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.chat-list li p { color: #1c1642; } .chat-list li time, .chat-list li .rep { color: #5b5487; }
+.chat-list li .ch-who b, .chat-list li .rk-n { color: #00698c; } .chat-list li.me .ch-who b, .chat-list li.me .ch-who .rk-n, .chat-list li.me b { color: #b80d75; }
+.chat-card.chat-themed { color: #1c1642; background-color: #fff; } .chat-card.chat-themed::before { background: none; }
+.chat-card.chat-themed .chat-list li, .chat-card.chat-themed .chat-list li button { text-shadow: none; }
+#chatCard.chat-themed .chat-topline h1 { margin-left: 14px; padding: 0 !important; border-radius: 4px; background: #fff; box-shadow: 0 0 0 6px #fff; }
+.chat-card.chat-themed .chat-tabs { background: rgba(255,255,255,.82); }
+.chat-card.chat-themed .theme-gear { background: rgba(255,255,255,.92); }
+.chat-card.chat-themed .dm-head-wrap { border-radius: 14px; background: rgba(255,255,255,.9); box-shadow: 0 4px 16px -6px rgba(20,8,70,.5); }
+.chat-card.chat-themed > .card-back, #chatCard.chat-themed > .card-back { background: #fff; color: #1c1642; }
+.chat-card.chat-themed .chat-form { background: rgba(255,255,255,.92) !important; border-color: rgba(112,84,235,.3); box-shadow: 0 -4px 18px -6px rgba(20,8,70,.45); }
+.chat-card .chat-form input { background: #fff !important; color: #1c1642; } .chat-card .chat-form input::placeholder { color: #6a6399 !important; }
+.chat-card.chat-themed #chatNote, .chat-card.chat-themed #dmNote { padding: 2px 9px; border-radius: 9px; background: rgba(255,255,255,.9); color: #1c1642; text-shadow: none; }
+
+/* parts that stay dark: they are pictures the player chose or previews of the dark game map */
+.splash, .theme-full-preview, #apv, .pcard { color-scheme: dark; DARK_VARS; color: var(--fg); }
+
+/* windows whose styles are written by the code */
+#chatReportDialog { background: #fbfaff !important; color: #1c1642 !important; border-color: rgba(112,84,235,.35) !important; } #chatReportDialog p { color: #5b5487 !important; }
+#chatReportDialog select, #chatReportDialog textarea { background: #fff !important; color: #1c1642 !important; border-color: rgba(112,84,235,.35) !important; }
+.mod-status { background: #ffe9ef !important; color: #4a0c20 !important; } .mod-status-reason { color: #6b2236 !important; } .mod-status-clock { color: #c4144f !important; text-shadow: none !important; }
+.toast.big { padding: 6px 18px; border-radius: 14px; background: rgba(255,255,255,.93); color: #1c1642; text-shadow: none; box-shadow: 0 8px 26px -8px rgba(60,30,150,.5); }
+.legend-head svg text { fill: #7a4e00; }
+.theme-full-preview .btn.ghost { background: rgba(20,12,52,.72); color: #fff; border-color: rgba(255,255,255,.35); }
+.pcard [style^="color:#"], .pcard ui-i, .pcard .ic { filter: none; }
+.nw-mini > i { filter: saturate(1.7) brightness(.55); }

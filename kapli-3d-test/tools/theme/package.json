@@ -1,0 +1,7 @@
+{
+  "name": "kapli-theme",
+  "private": true,
+  "description": "Builds css/light.css (white neon menu theme) from the dark stylesheets",
+  "scripts": { "build": "node build.js", "check": "node build.js --check" },
+  "dependencies": { "postcss": "8.5.6" }
+}

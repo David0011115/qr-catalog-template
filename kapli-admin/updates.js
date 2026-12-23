@@ -22,7 +22,8 @@
   // three counts, the same everywhere: here, in the summary and in the command
   const add = (a, f) => a.reduce((n, x) => n + f(x), 0), tally = () => {
     const y = chosen(), t = y.filter(inTest), w = y.filter(x => !inTest(x)), m = U.steps, r = x => inTest(x) ? rest1(x) : x.steps.filter(q => !q.u), all = [...y.flatMap(r), ...m];
-    return [['Написано и в тесте', t.length, y.length], ['Проверено на телефоне', add(t, lookOk) + w.filter(phoneOk).length, add(t, lookN) + w.length], ['Подготовка к выходу', all.filter(q => q.ok).length, all.length]];
+    const part = (name, a, say) => [name, a.filter(q => q.ok).length, a.length, say], me = all.filter(q => q.me);
+    return [['Написано и в тесте', t.length, y.length], ['Проверено тобой на телефоне', add(t, lookOk) + w.filter(phoneOk).length, add(t, lookN) + w.length, 'Проверено на телефоне'], ...(me.length ? [part('Твои решения и запуски SQL', me, 'Решения владельца и SQL')] : []), part('Подготовлено Claude к выходу', all.filter(q => !q.me), 'Подготовка к выходу (Claude)')]; // the last word is for the command
   };
   const bars = () => el('div', 'bars', ...tally().map(([t, n, m]) => { const b = el('i'); b.style.width = pct(n, m) + '%'; return el('div', n === m ? 'full' : '', el('span', '', t), el('b', '', `${n} из ${m}`), el('span', 'pbar', b)); }));
   const phone = () => chosen().filter(x => x.steps.some(s => s.u && !isOk(x, s))), seen = () => chosen().filter(x => x.steps.some(s => s.u && isOk(x, s)));
@@ -206,7 +207,7 @@
   function command() {
     const y = chosen(), n = rest(), q = sqlOf(y), w = (S.wish || '').trim(), row = x => `• ${x.t} [${x.id}]: ${inTest(x) ? 'проверено' : 'сделано'} ${inTest(x) ? lookOk(x) : got(x)} из ${inTest(x) ? lookN(x) : pts(x)}, ${ST[stat(x)].replace('✓ ', '').toLowerCase()}` + (S.p[x.id] && S.p[x.id] !== x.p ? `, важность: ${PR[prio(x)].toLowerCase()}` : '') + (note(x) ? `\n  Заметка: ${note(x)}` : '');
     const part = (h, a) => a.length ? `\n\n${h}\n${a.join('\n')}` : '';
-    return `Готовь обновление «Капли 3D». Запуск ${id}.\nСейчас в основной: ${ver.main || 'не прочиталось'}. Беру из теста: сборка ${ver.test || 'не прочиталась'}. Список от ${U.date}.\n${tally().map(([t, n, m]) => `${t}: ${n} из ${m}`).join('. ')}.`
+    return `Готовь обновление «Капли 3D». Запуск ${id}.\nСейчас в основной: ${ver.main || 'не прочиталось'}. Беру из теста: сборка ${ver.test || 'не прочиталась'}. Список от ${U.date}.\n${tally().map(([t, n, m, say]) => `${say || t}: ${n} из ${m}`).join('. ')}.`
       + part(`ВХОДИТ (${y.length}):`, y.map(row)) + part(`НА ПОТОМ, выключить (${n.length}):`, n.map(x => `• ${x.t} [${x.id}]` + (note(x) ? `\n  Заметка: ${note(x)}` : '')))
       + part('СНАЧАЛА ДОДЕЛАТЬ:', early().map(x => `• ${x.t}: ${x.steps.filter(s => !isOk(x, s)).map(s => low(s.t)).join('; ')}`)) + part('ПРОБЛЕМЫ, исправить сначала:', bads().map(x => `• ${x.t} [${x.id}]: ${bad(x).t}${bad(x).sent ? ' (уже отправлено)' : ''}`)) + part('СВЯЗКИ, обрати внимание:', pairs().map(p => '• ' + p.m))
       + part('SQL В ОСНОВНОЙ БАЗЕ, по порядку:', q.length ? q.map((s, i) => `${i + 1}. ${s.f}, ${s.w === 'after' ? 'после' : 'до'} заливки. Тестовая: ${word(s, 't')}, основная: ${word(s, 'm')}`) : ['не нужен'])

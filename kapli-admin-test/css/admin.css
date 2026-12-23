@@ -1,4 +1,4 @@
-/* Капли 3D · панель модерации. Phone upright first; from 900px the sections move to the left and a case opens as a window. */
+/* Капли 3D · панель модерации. Phone upright first; from 900px the sections move to the left and a case opens as a window. A new colour here needs its beige pair in light.css. */
 :root {
   color-scheme: dark;
   --bg: #0a0817; --card: #15112b; --card2: #1d1838; --line: #2f2752; --line2: #4a3f78;

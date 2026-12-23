@@ -20,6 +20,8 @@
   const mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'dark') === document.documentElement.classList.contains('dark')));
   themes.forEach(b => b.onclick = () => { kaTheme(b.dataset.t); try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} mark(); });
   mark();
+  // the panel shares this choice: take it over on the way back
+  addEventListener('pageshow', e => { if (!e.persisted) return; let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (_) {} if (t) { kaTheme(t); mark(); } });
   let logo = 'panel'; try { logo = localStorage.getItem('kapliadmin:logo') || logo; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel';
   const markLogo = () => { $('logo').src = kaLogo(logo); $('logos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === logo)); };
   for (const [k, name] of Object.entries(KA_LOGOS)) {

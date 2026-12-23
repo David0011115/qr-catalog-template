@@ -48,7 +48,7 @@
   }
   function row(x) {
     const d = el('span', 'dt'); for (let i = 0; i < pts(x); i++) d.append(el('i', i < got(x) ? 'on' : '')); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `сделано ${got(x)} из ${pts(x)}`);
-    const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), d, ...linked(x).map(p => el('small', 'lk', I('link'), `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), d, ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : sw(x, () => flip(x)));
   }
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };

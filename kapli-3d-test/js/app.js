@@ -5,7 +5,12 @@ const APP_LABEL = '2.7.15'; // Public release version.
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
-  if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); } }
+  if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); }
+  // Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
+  const box = document.getElementById('rotateLock'), go = document.documentElement.requestFullscreen;
+  if (box && go && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
+    // any tap while the phone is upright counts, the splash screen too
+    document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
 if ('serviceWorker' in navigator) {
   // check for a new version on every launch and whenever the app comes back to the screen; reload once when it takes over
   const hadController = !!navigator.serviceWorker.controller;

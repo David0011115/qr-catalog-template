@@ -32,10 +32,10 @@
   function next() {
     const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length ? 'worry' : r.a ? 'smile' : 'calm', D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z', eye = x => mood === 'joy' ? `<path class="f" d="M${x - 6} 67q6-9 12 0"/>` : `<ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/>`, y = 99 - r.pct * .94;
     const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="dropClip"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#dropClip)"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0' }[mood]}"/></g></svg>`;
-    const drop = btn('drop ' + mood, () => { drop.classList.remove('hop'); void drop.offsetWidth; drop.classList.add('hop'); toast({ joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и я займусь.' : 'Исправленное ждёт твоей проверки.', smile: `Уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. Начнём с любого раздела.' }[mood]); }, t.content); drop.setAttribute('aria-label', `Проверено ${r.pct}%`);
-    const go = el('a', 'b main s', all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (!all && u.check.length ? '#check' : '');
+    const drop = btn('drop ' + mood, () => { drop.classList.remove('hop'); void drop.offsetWidth; drop.classList.add('hop'); toast({ joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и я займусь.' : 'Исправленное ждёт твоей проверки.', smile: `Уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. Начнём с любого раздела.' }[u.pair && mood !== 'worry' ? 0 : mood] || `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.`); }, t.content); drop.setAttribute('aria-label', `Проверено ${r.pct}%`);
+    const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
-    $('next').replaceChildren(el('div', 'hero next', drop, el('div', 'g', el('b', 'big', 'Следующее обновление'), el('div', 'two2', el('div', 'g', row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), go))));
+    $('next').replaceChildren(el('div', 'hero next', drop, el('div', 'g', el('b', 'big', 'Следующее обновление'), el('div', 'two2', el('div', 'g', row('Проверено', r.a, r.b), u.pair ? el('small', 'stop', `Сначала реши: ${u.pair[0].t}`) : row('Готовит Claude', r.c, r.d)), go))));
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
@@ -58,7 +58,7 @@
       s.body.append(el('p', '', 'Выбери файл kapli-admin с датой. Перед заменой покажу, что внутри.'), say, file, t); s.foot.append(btn('b main wide', () => file.click(), 'Выбрать файл'), use);
     });
   }
-  function marks() { const c = X.copied(), need = c.some > 4 && !c.same && Date.now() - c.at > 7 * 864e5, v = $('vCopy'); v.textContent = need ? 'Пора сохранить' : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : 'Ещё нет'; v.classList.toggle('need', need); }
+  function marks() { const c = X.copied(), need = c.due, v = $('vCopy'); v.textContent = need ? 'Пора сохранить' : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : 'Ещё нет'; v.classList.toggle('need', need); }
   $('marks').onclick = () => { const c = X.copied(); choose('Копия отметок', `На этом устройстве: ${c.tell}. ${!c.at ? 'Копии ещё нет.' : c.same ? `Копия свежая, ${X.day(c.at)}.` : `Копия от ${X.day(c.at)}, с тех пор есть новое.`}`, [['Сохранить копию', 'main', saveCopy], ['Восстановить', '', restore]]); };
   const draw = () => { today(); next(); marks(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
@@ -70,6 +70,7 @@
     b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); $('logoHint').hidden = false; }; $('logos').append(b);
   }
   markLogo();
+  if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(saveCopy); }
   if (location.hash === '#plans') location.replace('plans.html');
   // back from a page or after a copy was restored: everything is read again
   const look = () => { kitTheme(); mark(); own(); markLogo(); draw(); };

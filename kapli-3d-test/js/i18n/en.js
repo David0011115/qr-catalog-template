@@ -3,6 +3,7 @@
   // ---- hand-checked core ----
   "Пропустить заставку": "Skip intro",
   "Поверните устройство горизонтально": "Turn your device sideways",
+  "Повернуть экран": "Rotate screen",
   "«Капли 3D» играются только в горизонтальном положении экрана.": "«Капли 3D» is played in landscape only.",
   "🔄 Новая версия скачана — обновится, когда вернёшься в главное меню": "🔄 A new version is downloaded — it will update when you are back in the main menu",
   "Версия приложения: {v}": "App version: {v}",

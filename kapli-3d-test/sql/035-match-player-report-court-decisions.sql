@@ -3,6 +3,7 @@
 -- Sends final match-player complaint decisions through the official Arbiter Court DM thread.
 -- The message is sent only to the reporting player, never to the reported opponent.
 -- in_review sends no message. No automatic sanctions.
+-- SUPERSEDED BY 038: a new database can skip this file (034 -> 036 -> 037 -> 038).
 
 begin;
 
@@ -20,8 +21,13 @@ begin
   if to_regclass('public.player_profiles') is null then
     raise exception 'missing_required_table: public.player_profiles';
   end if;
+  -- 036 rebuilt the message indexes this version relies on; its replacement is 038
+  if exists (select 1 from information_schema.columns
+              where table_schema='public' and table_name='kapli_system_messages' and column_name='assignment_key') then
+    raise exception 'superseded: 036 is already applied, run 038 instead of 035';
+  end if;
 end;
-$;
+$$;
 
 -- Keep the same official decision handler used by public chat reports (031),
 -- and add the match-player-report route.

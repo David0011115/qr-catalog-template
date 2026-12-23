@@ -1289,6 +1289,17 @@
     // 2.5.2: the report of a record — how the round went, what looks suspicious, totals and build (RECORDS-DETAILS-MIGRATION.sql)
     const fmtNum = v => Math.round(+v || 0).toLocaleString(KAPLI_LOC);
     const REP_EV = { b: (v, x) => `съел босса «${escHtml(x || '?')}» → масса ${fmtNum(v)}`, d: v => `потерял каплю при массе ${fmtNum(v)} (ушла жизнь)`, a: (v, x) => `способность «${escHtml((abilById(x) || {}).name || x)}»` };
+    // the report is written by the player's device: before it is shown every field becomes a finite number or a short plain string
+    function recClean(d) {
+      const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
+      const num = v => (typeof v === 'number' && isFinite(v) ? v : 0), str = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : '');
+      const nums = o => Object.fromEntries(Object.entries(obj(o)).slice(0, 80).map(([k, v]) => [k.slice(0, 40), num(v)]));
+      const dev = obj(d.dev);
+      return { v: str(d.v, 24), s: num(d.s), r: !!d.r, t: num(d.t), wall: num(d.wall), peak: num(d.peak), coins: num(d.coins), lives: typeof d.lives === 'number' ? num(d.lives) : null,
+        g: arr(d.g).slice(0, 400).map(num), gs: Math.max(1, num(d.gs)), ev: arr(d.ev).filter(Array.isArray).slice(0, 200).map(e => [num(e[0]), str(e[1], 8), num(e[2]), str(e[3])]),
+        st: nums(d.st), ab: nums(d.ab), up: nums(d.up), skin: str(d.skin), ch: str(d.ch), pet: str(d.pet), arena: str(d.arena), fps: num(d.fps), slow: num(d.slow),
+        dev: { ua: str(dev.ua, 160), w: num(dev.w), h: num(dev.h), dpr: num(dev.dpr), q: str(dev.q, 16) } };
+    }
     function recFlags(rec, d, m) {
       const out = [], timeMode = m === 'survival' || m === 'crown' || LOWER_BETTER[m];
       if (!d) return ['Отчёта нет: рекорд поставлен до версии 2.5.2 или с версии игры без отчётов.'];
@@ -1329,12 +1340,12 @@
       try { const r = await withTimeout(sb.rpc(rej ? 'kapli_rejected_details' : 'kapli_record_details', { p_nick: nick, p_mode: m }), 9000); if (r.error) throw r.error; rec = r.data && r.data[0]; }
       catch (e) { body.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером.' : /kapli_record_details|kapli_rejected_details|PGRST202|function/i.test(`${e.code} ${e.message}`) ? `Отчёты ещё не включены на сервере (${rej ? 'RECORDS-REJECT-MIGRATION.sql' : 'RECORDS-DETAILS-MIGRATION.sql'}).` : 'Не получилось загрузить отчёт.'}</p>`; return; }
       if (!rec) { body.innerHTML = `<p class="empty-note">${rej ? 'Запись уже удалена: отклонённые рекорды хранятся 7 дней.' : 'Рекорда уже нет.'}</p>`; return; }
-      const d = rec.details && typeof rec.details === 'object' ? rec.details : null, flags = recFlags(rec, d, m);
+      const d = rec.details && typeof rec.details === 'object' ? recClean(rec.details) : null, flags = recFlags(rec, d, m);
       const head = `<p class="rr-score"><b>${fmtBest(m, rec.score)}</b>${rec.prev_score ? ` · было ${fmtBest(m, rec.prev_score)} (×${(rec.score / rec.prev_score).toFixed(1)})` : ' · первый рекорд'}${rej ? ' · <span class="rr-held">🚫 отклонён</span>' : rec.held ? ' · <span class="rr-held">⏳ на проверке</span>' : ''}<small>${new Date(rec.at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`;
       const sus = `<h3>🕵 Подозрительное</h3>${flags.length ? `<ul class="rr-flags">${flags.map(f => `<li>⚠ ${f}</li>`).join('')}</ul>` : '<p class="rr-ok">✓ Ничего подозрительного не нашлось.</p>'}`;
       if (!d) { body.innerHTML = head + sus; return; }
-      const st = d.st || {}, row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-      const ev = (d.ev || []).map(e => `<li><time>${fmtTime(e[0])}</time>${(REP_EV[e[1]] || (() => escHtml(e[1])))(e[2], e[3])}</li>`).join('');
+      const st = d.st || {}, row = (k, v) => `<div><span>${k}</span><b>${escHtml(v)}</b></div>`;
+      const ev = (d.ev || []).map(e => `<li><time>${fmtTime(e[0])}</time>${(Object.prototype.hasOwnProperty.call(REP_EV, e[1]) ? REP_EV[e[1]] : () => escHtml(e[1]))(e[2], e[3])}</li>`).join('');
       const ab = Object.entries(d.ab || {}).map(([id, l]) => `${escHtml((abilById(id) || {}).name || id)}${l ? ` ${l} ур.` : ''}`).join(', ') || '—';
       const up = UPG.filter(u => (d.up || {})[u.id]).map(u => `${u.name} ${d.up[u.id]}`).join(', ') || '—';
       const skin = (SKINS.find(k => k.id === d.skin) || {}).name || d.skin || '—', pet = (petMap[d.pet] || {}).name || d.pet || '—';

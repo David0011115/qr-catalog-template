@@ -17,6 +17,10 @@
   async function give(x, say) { const n = note(x); if (!await toChat(say + (n ? `\n\nМоя заметка: ${n}` : ''))) return false; S.sent[x.id] = Date.now(); if (n) (S.out[x.id] || (S.out[x.id] = {})).n = n; save(); draw(); return true; }
 
   // ---------- one plan ----------
+  // a big thing is split into branches; every branch goes the same way and comes out on its own
+  const BRANCH = ['Решить правила', 'Показать на картинке', 'Сервер и база', 'Сделать в тестовой игре', 'Перевести', 'Проверить на телефоне', 'Выпустить'];
+  const branches = x => el('div', 'tree', ...x.tree.map(([t, v, a, need, ok = []], i) => { const n = ok.length, done = n === BRANCH.length, u = el('ul'), l = el('ul', 'rows'); a.forEach(q => u.append(el('li', '', q))); BRANCH.forEach((q, j) => l.append(el('li', '', el('span', '', q), pill(ok.includes(j + 1) ? '✓ Да' : 'Ещё нет', ok.includes(j + 1) ? 'good' : ''))));
+    return el('details', 'card', el('summary', '', el('i', 'num', done ? '✓' : i + 1), el('span', 'g', el('b', '', t), el('small', '', `${v}, ${done ? 'готово' : `шаги: ${n} из ${BRANCH.length}`}`))), el('div', '', u, need ? el('p', 'small', el('b', '', 'Сначала нужно: '), need) : '', l, btn('b wide', () => toChat(`Давай обсудим кланы, ветка «${t}». Предложи варианты, работу пока не начинай.`.replace('кланы', x.t.toLowerCase())), 'Обсудить эту ветку'))); }));
   const HERE = 'kapliadmin:plan', mem = v => { try { if (v === undefined) return sessionStorage.getItem(HERE); if (v) sessionStorage.setItem(HERE, v); else sessionStorage.removeItem(HERE); } catch (e) {} return null; };
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
   const open = (x, keep) => sheet(x.t, s => {
@@ -26,6 +30,7 @@
     if (x.st === 'work' && x.w) s.body.append(el('p', 'note', I('clock'), el('span', '', x.w))); else if (sent) s.body.append(el('p', 'note', I('chat'), el('span', '', `Текст скопирован ${day(sent)}. Как идёт работа, видно в чате.`)));
     if (y) { const a = el('a', 'b s', 'Открыть раздел'); a.href = 'updates.html#s-' + y.id; s.body.append(el('div', 'tie' + (h ? ' warn' : ''), el('div', 'row', I('link'), el('span', 'g', el('small', '', h ? 'Держит раздел обновления' : 'Нужно для раздела, он пока на потом'), el('b', '', y.t))), el('div', 'tags', a))); }
     if (x.parts) { const u = el('ul', 'rows'); x.parts.forEach(([t, v]) => u.append(el('li', '', el('span', '', t), pill(v ? '✓ Да' : 'Ещё нет', v ? 'good' : 'warn')))); s.body.append(block('Из чего состоит', u)); }
+    if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Что дальше', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); s.body.append(block('Важность', c));
     const t = el('textarea'); t.maxLength = 500; t.placeholder = 'Уйдёт в чат вместе с делом'; t.value = S.my[x.id] || ''; t.oninput = () => { S.my[x.id] = t.value; save(); }; s.body.append(el('label', 'f', 'Твоя заметка', t));

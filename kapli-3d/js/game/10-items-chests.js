@@ -409,8 +409,8 @@
   // the holiday window: once per edition; with an account it leads straight to the box, a guest is offered to sign in
   function giftModal() {
     const ev = GIFT_EVENTS.find(e => giftActive(e) && !(save.giftSeen || []).includes(e.id) && !(save.gifts || []).includes(e.id)); if (!ev) return;
-    // wait until the loading screen is gone and no other window (tutorial, news) is open
-    const sp = $('splash'); if ((sp && !sp.classList.contains('out')) || document.querySelector('.modal:not([hidden]):not(#birthdayModal)') || running || $('overlay').hidden) { setTimeout(giftModal, 1500); return; }
+    // wait until the loading screen is gone and no other window (tutorial, news) or the menu tour is open
+    const sp = $('splash'); if ((sp && !sp.classList.contains('out')) || document.querySelector('.modal:not([hidden]):not(#birthdayModal)') || !$('tour').hidden || running || $('overlay').hidden) { setTimeout(giftModal, 1500); return; }
     const signed = !!Net.uid || TEST_MODE, modal = $('birthdayModal');
     modal.querySelector('.bday-cake').textContent = ev.cake; $('birthdayTitle').textContent = ev.title;
     $('birthdayText').textContent = ev.text + (signed ? ' Она уже лежит в «Сундуках».' : ' Войди в аккаунт, и коробка появится в «Сундуках».');

@@ -63,11 +63,8 @@
   }
   // what to do when the pair is already broken
   const mend = (p, then) => choose('Так выпускать нельзя', `${p.m} ${p.why || ''}`, [[`Включить оба`, 'main', () => put(p.to, true, null, then)], [`«${p.x.t}» на потом`, '', () => put(p.x, false, null, then)]]);
-  // the ring around the icon: one part for each point, a done part is filled
-  function ring(x, lg) {
-    const n = pts(x), k = got(x), r = el('span', 'ring' + (lg ? ' lg' : '')), t = el('template'), gap = n > 1 ? 2.2 : 0, part = (i, c) => `<circle class="${c}" cx="32" cy="32" r="29" pathLength="${n * 10}" stroke-dasharray="${10 - gap} ${n * 10 - 10 + gap}" stroke-dashoffset="${-i * 10 - gap / 2}"/>`;
-    t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => part(i, i < k ? 'on' : '')).join('')}</svg>`; r.append(t.content, tile(x.i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
-  }
+  // the ring around the icon fills up as the points are done
+  function ring(x, lg) { const r = el('span', 'ring' + (lg ? ' lg' : ''), el('span', '', tile(x.i))); r.style.setProperty('--n', pct(got(x), pts(x)) + '%'); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${got(x)} из ${pts(x)}`); return r; }
   function row(x) {
     const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : sw(x, () => flip(x)));

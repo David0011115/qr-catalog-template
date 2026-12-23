@@ -75,14 +75,14 @@
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };
   const boxes = (h, list, done, flip) => { const u = el('ul', 'rows chk'); list.forEach((t, i) => { const b = btn('', () => b.setAttribute('aria-checked', flip(i)), el('i', '', I('yes')), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
   const looks = (x, seen) => boxes('Что посмотреть', x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'], S.look[x.id] || [], i => { const a = new Set(S.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); S.look[x.id] = [...a]; save(); if (seen) seen(); return a.has(i); });
-  const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; return a; };
+  const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };
   // «Всё хорошо» or «Есть проблема»: the same buttons in a section and in the check one by one
   function verdict(x, s, next, skip) {
     const no = btn('b', () => {
       const t = el('textarea'), y = btn('b main wide', () => { S.bad[x.id] = { t: t.value.trim(), at: Date.now() }; S.tick[x.id] = false; delete S.look[x.id]; save(); next(); }, 'Записать проблему'), f = el('label', 'f', 'Что не так?', t); t.maxLength = 500; t.placeholder = 'Например: текст вылезает за кнопку в магазине'; t.value = bad(x) ? bad(x).t : ''; y.disabled = !t.value.trim(); t.oninput = () => { y.disabled = !t.value.trim(); };
       s.foot.replaceChildren(f, y, btn('b wide', () => s.draw(), 'Отмена')); t.focus();
     }, bad(x) ? 'Изменить проблему' : 'Есть проблема');
-    s.foot.append(btn('b good wide', () => { setOk(x, true); next(); }, 'Всё хорошо'), skip ? el('div', 'two', no, btn('b', skip, 'Пропустить')) : no); if (!skip) no.classList.add('wide');
+    s.foot.append(btn('b good wide', () => { setOk(x, true); KIT.cheer(); next(); }, 'Всё хорошо'), skip ? el('div', 'two', no, btn('b', skip, 'Пропустить')) : no); if (!skip) no.classList.add('wide');
   }
   const refocus = x => document.querySelector(`[data-open="${x.id}"]`)?.focus({ preventScroll: true });
   const openItem = (x, keep) => sheet(x.t, s => {
@@ -121,7 +121,7 @@
       }
       const n = st.ids.length, bar = el('i'), p = el('span', 'pbar', bar); bar.style.width = st.i / n * 100 + '%';
       s.body.append(el('div', 'pr', el('small', '', `${st.i + 1} из ${n}`), p), el('div', 'end c-' + x.c, tile(x.i, 1), el('h2', '', x.t), el('p', 'small', x.d))); if (bad(x)) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', 'Было не так: '), bad(x).t)));
-      s.body.append(looks(x), game(), el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад» на телефоне. Отметки сохранятся.')); verdict(x, s, step, step);
+      s.body.append(looks(x), game(), el('p', 'small', 'В игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте.')); verdict(x, s, step, step);
     }, () => { mem(null); draw(); }, keep);
   }
   const start = a => check({ ids: a.map(x => x.id), i: 0 });
@@ -288,7 +288,9 @@ s.body.append(el('div', 'hero flat', el('b', 'big', 'Войдёт ' + count(y.le
     const na = sqlOf(chosen()).filter(q => !has(q, 'm')), n = na.filter(q => q.p).length; $('nav').replaceChildren(...Object.entries(PAGES).map(([k, [t, i]]) => { const a = el('a', '', I(i), el('span', '', t)); a.href = '#' + k; if (k === p) a.setAttribute('aria-current', 'page'); if (k === 'sql' && n) { const d = el('span', 'dot', n); d.setAttribute('aria-label', 'ждут запуска: ' + n); a.append(d); } a.onclick = e => { e.preventDefault(); history.replaceState(null, '', '#' + k); draw(); scrollTo(0, 0); $('nav').querySelector('[aria-current]').focus(); }; return a; }));
     const L = $('launch'); L.hidden = p !== 'now' && p !== 'draft'; L.replaceChildren(); if (p === 'now') { const g = btn('b main', launch, 'Итог и запуск'); g.id = 'sum'; L.append(el('span', '', el('b', '', count(chosen().length)), el('small', '', n ? `SQL: ${files(n)}` : na.length ? 'SQL готовит Claude' : 'SQL не нужен')), g); } else if (p === 'draft') { const g = N().v === 'game', a = lines(), m = missing().length; L.append(el('span', '', el('b', '', g ? (m ? 'Заполнено не всё' : 'Всё заполнено') : 'Строк: ' + a.a.length), el('small', '', g ? 'Уйдёт и вместе с запуском' : a.off.length ? `Без новости: ${a.off.length}` : 'Для игроков')), g ? btn('b main', () => toChat(newsAsk()), 'Отправить') : btn('b main', async () => { toast(await copy(draft()) ? 'Новость скопирована' : 'Не скопировалось. Попробуй ещё раз.'); }, 'Скопировать')); }
   }
-  addEventListener('hashchange', draw); addEventListener('storage', e => { if (e.key === KEY && !KIT.busy()) { load(); draw(); } });
+  addEventListener('hashchange', draw); // the marks could change in the test game: read them again, but never under the owner's hands
+  addEventListener('storage', e => { if (e.key !== KEY) return; if (!KIT.busy()) { load(); draw(); } else if (document.activeElement?.tagName === 'TEXTAREA') load(); else location.reload(); });
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   const from = by((location.hash.match(/^#s-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', '#now'); // opened from «Планы»
   const go = location.hash; if (/^#(check|fixed|solve|after)$/.test(go)) history.replaceState(null, '', go === '#after' ? '#archive' : '#now'); draw();
   if (from) openItem(from); else if (go === '#check' && toCheck().length) start(toCheck()); else if (go === '#fixed' && bads().length) start(bads().filter(x => bad(x).sent)); else if (go === '#solve' && broken().length) mend(broken()[0]); else if (go === '#after') afterCheck(); else { const st = mem(); if (KIT.resumed && st && st.after) afterCheck(true); else if (KIT.resumed && st && Array.isArray(st.ids)) check(st, true); else if (KIT.resumed && st && by(st.item)) openItem(by(st.item), true); else mem(null); }

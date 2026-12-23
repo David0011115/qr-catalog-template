@@ -108,3 +108,8 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 .new { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 9px; background: var(--p-good); color: var(--p-goodf); font-weight: 700; font-size: .72rem; line-height: 1.5; vertical-align: 1px; font-style: normal; white-space: nowrap; }
 .who2 li { align-items: center; } .who2 .pill { flex: none; }
 .gap { margin-top: 12px; display: grid; }
+/* movement: a page fades into the next one, a window comes in, a mark pops. All off when the phone asks for less motion */
+@view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: .2s; } .dlg { animation: fade .16s ease-out; } .dlg .box { animation: rise .22s cubic-bezier(.2, .9, .3, 1.1); } .toast { animation: rise .2s ease-out; } @keyframes fade { from { opacity: 0; } } @keyframes rise { from { transform: translateY(22px); opacity: 0; } }
+.sheet { animation: rise .2s ease-out; } .chk [aria-checked=true] i svg { animation: pop .26s cubic-bezier(.3, 1.7, .5, 1); } @keyframes pop { from { transform: scale(.2); } } .pbar i { transition: width .4s ease-out; } .b:active, .open:active { transform: scale(.985); }
+.cheer { position: fixed; z-index: 60; left: 50%; top: 62%; pointer-events: none; } .cheer i { position: absolute; width: 13px; height: 13px; margin: -6px; border-radius: 50% 50% 50% 0; rotate: 135deg; background: var(--c); opacity: 0; animation: fly 1.05s ease-out; } @keyframes fly { 0% { translate: 0 0; opacity: 1; scale: .5; } 55% { opacity: 1; scale: 1; } 100% { translate: var(--x) var(--y); opacity: 0; scale: .7; } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

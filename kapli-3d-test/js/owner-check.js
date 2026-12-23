@@ -1,0 +1,71 @@
+/* TEST COPY ONLY. The owner's check list over the test game: the points come from «Капли Админ» and the marks go back there.
+   Shown only on a device where «Капли Админ» was opened. Not for a release: do not carry this file and its line in index.html to kapli-3d.
+   It lives in a shadow root, so the game's styles and translation do not touch it; Russian only, like the whole owner's app.
+   The page has patched getItem/setItem (own prefix), so the shared marks are read and written as plain properties. */
+(() => {
+  if (!/\/kapli-3d-test\//.test(location.pathname)) return;
+  const KEY = 'kapliadmin:updates', OFF = 'kapliadmin:ingame', POS = 'kapliadmin:ingame-at', HERE = 'kapliadmin:check';
+  const read = (st, k) => { try { const v = JSON.parse(st[k]); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }, write = (st, k, v) => { try { st[k] = JSON.stringify(v); return true; } catch (e) { return false; } };
+  try { if (!localStorage['kapliadmin:here'] || localStorage[OFF] === 'off') return; } catch (e) { return; }
+
+  const el = (t, c, ...x) => { const e = document.createElement(t); if (c) e.className = c; e.append(...x.filter(v => v != null && v !== '')); return e; }, btn = (c, f, ...x) => { const b = el('button', c, ...x); b.type = 'button'; b.onclick = f; return b; };
+  const svg = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return t.content.firstChild; }, YES = 'M5 12.5l4.5 4.5L19 7.5', LIST = 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8', L = 'M15 5l-7 7 7 7', R = 'M9 5l7 7-7 7', X = 'M6 6l12 12M18 6L6 18';
+  const host = document.createElement('div'); host.id = 'ownerCheck'; host.setAttribute('translate', 'no'); const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+:host { all: initial; } * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } [hidden] { display: none !important; }
+.tab, .pan { font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f4f0ff; position: fixed; z-index: 2147483000; } button, textarea, select { font: inherit; color: inherit; } button { cursor: pointer; } svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.tab { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #ffffff59; background: #a5523ae0; display: grid; place-items: center; touch-action: none; opacity: .82; box-shadow: 0 3px 12px #0007; } .tab i { position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ffd23f; color: #3a2a00; font: 700 12px/20px system-ui, sans-serif; text-align: center; }
+.pan { top: 0; right: 0; bottom: 0; width: min(350px, 92vw); display: flex; flex-direction: column; background: #150f30; outline: none; border-left: 1px solid #ffffff2e; box-shadow: -8px 0 30px #0008; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0; animation: in .2s ease-out; } @keyframes in { from { transform: translateX(30px); opacity: 0; } }
+header { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #ffffff24; } header select { flex: 1; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; text-overflow: ellipsis; } option { background: #150f30; color: #f4f0ff; }
+.ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; } .ico:disabled { opacity: .3; }
+.in { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; display: grid; gap: 8px; align-content: start; } p { margin: 0; color: #c6bde6; font-size: 13.5px; } .was { padding: 8px 10px; border-radius: 10px; background: #5b1c30; color: #ffd9e1; overflow-wrap: anywhere; }
+.pt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 7px 10px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff0d; text-align: left; line-height: 1.28; } .pt i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 2px solid #ffffff66; border-radius: 7px; } .pt i svg { width: 16px; opacity: 0; } .pt[aria-checked=true] i { background: #2f8a5c; border-color: #2f8a5c; } .pt[aria-checked=true] svg { opacity: 1; } .pt[aria-checked=true] { color: #c6bde6; }
+footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px; border-top: 1px solid #ffffff24; } .b { min-height: 46px; padding: 6px 10px; border-radius: 12px; border: 1px solid #ffffff40; background: #ffffff14; font-weight: 650; text-decoration: none; color: inherit; display: grid; place-items: center; text-align: center; } .b.ok { background: #2a7a52; border-color: #2a7a52; } .b.go { background: #a5523a; border-color: #a5523a; } .b:disabled { opacity: .45; } .w { grid-column: 1 / -1; } .t { border: 0; background: none; min-height: 40px; color: #c6bde6; font-weight: 500; text-decoration: underline; }
+textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; border: 1px solid #ffffff59; background: #0b0720; font-size: 16px; resize: none; grid-column: 1 / -1; } label { grid-column: 1 / -1; font-size: 13.5px; color: #c6bde6; } :focus-visible { outline: 2px solid #ffd23f; outline-offset: 2px; }
+.end { text-align: center; padding: 18px 8px; } .end b { font-size: 18px; display: block; margin-bottom: 4px; } @media (prefers-reduced-motion: reduce) { .pan { animation: none; } }
+</style>`;
+  // the game listens on the page: nothing typed or pressed here may steer it
+  ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mousemove', 'mouseup', 'click', 'wheel'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') shut(); e.stopPropagation(); }, { passive: true }));
+
+  // ---------- the marks: the same rules as in kapli-admin/updates.js ----------
+  let U = null, cur = '', pan = null, typing = false;
+  const state = () => { const s = read(localStorage, KEY); for (const k of ['on', 'tick', 'bad', 'look']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; return s; };
+  const points = x => x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'], mine = x => x.steps.find(q => q.u);
+  // what goes into the update and was not accepted yet; a sent problem is here too: look at it again
+  const list = () => { const s = state(); return U.items.filter(x => (x.lock || (s.on[x.id] ?? x.on)) && x.st === 'test' && mine(x) && !(s.tick[x.id] ?? mine(x).ok)); };
+  const load = () => U ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../kapli-admin/updates-data.js'; s.onload = () => { U = window.UPDATES; U ? ok() : no(); }; s.onerror = no; document.head.append(s); });
+  const say = t => { const p = tab.lastChild; p.textContent = t; p.hidden = !t; };
+  const badge = () => { if (U) { const s = state(); say(list().filter(x => !s.bad[x.id]).length || ''); } };
+
+  function draw(focus) {
+    typing = false; const xs = list(), s = state(); if (!xs.some(x => x.id === cur)) cur = (xs.find(x => !s.bad[x.id]) || xs[0] || {}).id || ''; const at = xs.findIndex(x => x.id === cur), x = xs[at], head = el('header'), body = el('div', 'in'), foot = el('footer'), close = btn('ico', shut, svg(X)); close.setAttribute('aria-label', 'Закрыть'); pan.replaceChildren(head, body, foot);
+    const back = el('a', 'b w', 'Вернуться в «Капли Админ»'); back.href = '../kapli-admin/';
+    if (!x) { head.append(el('b', 'ttl', ' '), close); head.firstChild.style.flex = 1; body.append(el('div', 'end', el('b', '', 'Всё проверено'), el('p', '', 'Открой «Капли Админ»: там итог и отправка.'))); foot.append(back); badge(); close.focus(); return; }
+    const sel = el('select'), go = d => { const b = btn('ico', () => { cur = xs[at + d].id; draw(); }, svg(d < 0 ? L : R)); b.disabled = !xs[at + d]; b.setAttribute('aria-label', d < 0 ? 'Предыдущий раздел' : 'Следующий раздел'); return b; };
+    xs.forEach(y => sel.append(new Option((s.bad[y.id] ? '! ' : '') + y.t, y.id))); sel.value = x.id; sel.setAttribute('aria-label', 'Раздел'); sel.onchange = () => { cur = sel.value; draw(); }; head.append(go(-1), sel, go(1), close);
+    const done = s.look[x.id] || [], bad = s.bad[x.id]; if (bad) body.append(el('p', 'was', (bad.sent ? 'Было не так, проверь снова: ' : 'Проблема записана: ') + bad.t));
+    points(x).forEach((t, i) => { const b = btn('pt', () => { const s = state(), a = new Set(s.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); s.look[x.id] = [...a]; write(localStorage, KEY, s); b.setAttribute('aria-checked', a.has(i)); }, el('i', '', svg(YES)), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
+    const hide = btn('b t', () => { shut(); host.remove(); try { localStorage[OFF] = 'off'; } catch (e) {} }, 'Убрать кнопку из игры'); body.append(el('p', '', `Осталось разделов: ${xs.length}`), back, hide);
+    const next = f => { const s = state(); f(s); write(localStorage, KEY, s); const m = read(sessionStorage, HERE); if (Array.isArray(m.ids) && m.ids[m.i] === x.id) { m.i++; write(sessionStorage, HERE, m); } const y = xs[at + 1] || xs.find(y => y.id !== x.id); cur = y ? y.id : ''; draw(true); };
+    foot.append(btn('b ok', () => next(s => { s.tick[x.id] = true; delete s.bad[x.id]; }), 'Всё хорошо'), btn('b', () => {
+      const t = el('textarea'), y = btn('b go', () => next(s => { s.bad[x.id] = { t: t.value.trim(), at: Date.now() }; s.tick[x.id] = false; delete s.look[x.id]; }), 'Записать'); typing = true; t.maxLength = 500; t.placeholder = 'Например: текст вылезает за кнопку'; t.value = bad ? bad.t : ''; y.disabled = !t.value.trim(); t.oninput = () => { y.disabled = !t.value.trim(); };
+      foot.replaceChildren(el('label', '', 'Что не так?', t), btn('b', () => draw(true), 'Отмена'), y); t.focus();
+    }, bad ? 'Изменить проблему' : 'Есть проблема')); badge(); if (focus) pan.focus({ preventScroll: true });
+  }
+  async function open() {
+    if (pan) return; const p = document.getElementById('pauseBtn'); if (p && !p.hidden && p.getClientRects().length) p.click(); // a round waits while the owner reads
+    pan = el('section', 'pan'); pan.tabIndex = -1; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', 'Проверка'); root.append(pan); tab.hidden = true;
+    try { await load(); const m = read(sessionStorage, HERE); if (!cur) cur = Array.isArray(m.ids) ? m.ids[m.i] : m.item || ''; if (pan) draw(true); } catch (e) { if (pan) pan.append(el('div', 'in', el('p', '', 'Список не загрузился. Проверь интернет.'), btn('b', shut, 'Закрыть'))); }
+  }
+  function shut() { if (!pan) return; pan.remove(); pan = null; typing = false; tab.hidden = false; tab.focus({ preventScroll: true }); }
+
+  // ---------- the round button: drag it anywhere, it sticks to the nearer side ----------
+  const tab = btn('tab', null, svg(LIST), el('i')); tab.setAttribute('aria-label', 'Проверка тестовой версии'); say(''); let pos = read(localStorage, POS), drag = null;
+  const place = () => { const y = Math.min(.92, Math.max(.06, Number.isFinite(pos.y) ? pos.y : .07)); tab.style.top = `calc(${y * 100}% - 22px)`; tab.style.left = pos.r ? 'auto' : 'calc(env(safe-area-inset-left) + 6px)'; tab.style.right = pos.r ? 'calc(env(safe-area-inset-right) + 6px)' : 'auto'; };
+  tab.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, on: false }; tab.setPointerCapture(e.pointerId); };
+  tab.onpointermove = e => { if (!drag) return; if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; drag.on = true; tab.style.right = 'auto'; tab.style.left = e.clientX - 22 + 'px'; tab.style.top = e.clientY - 22 + 'px'; };
+  tab.onpointerup = e => { if (drag && drag.on) { pos = { r: e.clientX > innerWidth / 2 ? 1 : 0, y: e.clientY / innerHeight }; write(localStorage, POS, pos); place(); tab.dataset.moved = 1; setTimeout(() => delete tab.dataset.moved, 50); } drag = null; }; tab.onpointercancel = () => { drag = null; place(); };
+  tab.onclick = () => { if (!tab.dataset.moved) open(); };
+  place(); root.append(tab); document.documentElement.append(host); load().then(badge, () => {});
+  addEventListener('storage', e => { if (e.key === KEY) { badge(); if (pan && U && !typing) draw(); } });
+})();

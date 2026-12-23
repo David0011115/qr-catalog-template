@@ -14,6 +14,16 @@ window.STATE = (() => {
     return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => bad[x.id].sent), bad };
   }
 
+  // how far the next update is: what the owner has looked at and what Claude has prepared (the numbers of «Обновления»)
+  function release() {
+    const s = get(K.u), tick = obj(s.tick), look = obj(s.look), u = updates(), yes = U.items.filter(u.has), r = { n: yes.length, a: 0, b: 0, c: 0, d: 0 };
+    for (const x of yes) {
+      const m = x.steps.find(q => q.u), ok = m && !!(tick[x.id] ?? m.ok), n = x.st === 'test' && m ? (x.look || [0, 0]).length : 0; if (n) { r.b += n; r.a += ok ? n : Math.min(n, (look[x.id] || []).length); } else if (m) { r.b++; r.a += ok ? 1 : 0; }
+      const rest = x.steps.filter(q => !q.u && !q.me && !(n && q.ok && ['Сделано', 'Переведено на английский', 'В тестовой версии'].includes(q.t))); r.d += rest.length; r.c += rest.filter(q => q.ok).length;
+    }
+    r.d += U.steps.length; r.c += U.steps.filter(q => q.ok).length; r.pct = r.b ? Math.floor(r.a / r.b * 100) : 0; return { ...r, u };
+  }
+
   // ---------- «Планы» ----------
   const all = P.groups.flatMap(g => g[3].map(x => ({ ...x, g }))), KNOWN = new Set([...all.map(x => x.id), ...P.done.map(d => d[5])]), PR = { 1: 'потом', 2: 'обычная', 3: 'важное' };
   const ideas = S => (Array.isArray(S.ideas) ? S.ideas : []).filter(q => q && !KNOWN.has(q.id)), note = (S, x) => String(obj(S.my)[x.id] || '').trim();
@@ -58,5 +68,5 @@ window.STATE = (() => {
   function open(t) { try { if (t.length > 2e6) return null; const f = JSON.parse(t.trim()), d = {}; if (f.app !== 'kapli-admin' || f.v !== 1 || !f.data) return null; for (const k of KEEP) if (typeof f.data[k] === 'string') { if (![...KEEP.slice(4)].includes(k)) { const v = JSON.parse(f.data[k]); if (!v || typeof v !== 'object' || Array.isArray(v)) return null; } d[k] = f.data[k]; } return Object.keys(d).length ? { at: f.at, tell: tell(count(d)), data: d } : null; } catch (e) { return null; } }
   function apply(d) { const was = raw(); if (!put(K.old, was)) return false; try { KEEP.forEach(k => localStorage.removeItem(k)); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); return true; } catch (e) { Object.entries(was).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} }); return false; } }
   const undo = () => { const o = get(K.old); if (Object.keys(o).length) { apply(o); return true; } return false; };
-  return { K, get, put, n3, day, updates, all, KNOWN, ideas, unsent, size, what, text, send, ready, fresh, saw, after, pack, kept, copied, open, apply, undo };
+  return { K, get, put, n3, day, updates, release, all, KNOWN, ideas, unsent, size, what, text, send, ready, fresh, saw, after, pack, kept, copied, open, apply, undo };
 })();

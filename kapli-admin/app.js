@@ -8,7 +8,7 @@
     read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; });
     read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; });
   };
-  $('vPlans').textContent = 'Пунктов: ' + window.PLANS.groups.reduce((n, g) => n + g[3].length, 0);
+  const plans = () => { $('vPlans').textContent = 'В планах: ' + window.PLANS.left(); }; plans();
   const themes = document.querySelectorAll('.theme button');
   const mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'dark') === document.documentElement.classList.contains('dark')));
   themes.forEach(b => b.onclick = () => { kaTheme(b.dataset.t); try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} mark(); });
@@ -23,5 +23,5 @@
   }
   markLogo();
   if (location.hash === '#plans') location.replace('plans.html');
-  versions(); addEventListener('pageshow', e => { if (e.persisted) versions(); });
+  versions(); addEventListener('pageshow', e => { if (e.persisted) { versions(); plans(); } });
 }

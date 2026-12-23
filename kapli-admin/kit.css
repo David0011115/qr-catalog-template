@@ -101,3 +101,8 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 @media (max-height: 480px) { .sheet { inset: 0 0 0 auto; border-radius: 0; } .sheet > footer { grid-auto-flow: column; grid-auto-columns: 1fr; padding-block: 8px; } .sheet > footer .b { min-height: 44px; } .launch { padding-block: 5px calc(var(--safe-b) + 5px); } .launch .b { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (max-width: 379px) { h1 { font-size: 1.32rem; } .rw .open { gap: 10px; padding-left: 10px; } .rw { gap: 8px; padding-right: 10px; } .rw .tile { width: 40px; height: 40px; } .three .b { font-size: .88rem; } }
+
+/* «Планы»: where to start, the bar with what is new, ideas */
+.where { display: grid; grid-template-columns: 1fr 1fr; margin-top: 11px; } .has-bar #app { padding-bottom: calc(var(--safe-b) + 92px); } .has-bar .launch { bottom: 0; padding-bottom: calc(var(--safe-b) + 9px); } body.has-bar:not(.has-nav) .toast { bottom: calc(var(--safe-b) + 84px); } body.has-bar:has(.sheet) .toast { bottom: calc(var(--safe-b) + 150px); }
+.has-bar .launch > span { min-width: 0; } .launch small { display: block; } .launch .b { flex: none; }
+@media (min-width: 760px) { .has-bar:not(.has-nav) .launch { padding-inline: max(14px, calc(50vw - 366px)); } } @media (max-width: 379px) { .has-bar .launch small { display: none; } }

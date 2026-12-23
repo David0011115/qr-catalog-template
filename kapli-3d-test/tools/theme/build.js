@@ -1,4 +1,4 @@
-// White neon: builds css/light.css from the dark stylesheets (css/01…06) plus hand fixes (light-fix.css here).
+// The calm (beige) menu theme: builds css/light.css from the dark stylesheets (css/01…06) plus hand fixes (light-fix.css here).
 //   node build.js          write css/light.css
 //   node build.js --check  exit 1 if css/light.css is out of date
 // The file repeats every colour-bearing declaration in the original order, so the cascade stays the same as in the dark theme.
@@ -74,7 +74,7 @@ function walk(node) {
       if (k === 'text' && br) continue;                                                   // a label on a bright button keeps its colour
       if (/^background/.test(d.prop)) d.value = d.value.replace(/var\(--(gold|food|prey)\)/g, (m, v) => FILL[v]);
       // text in the colour of a league, rarity, mode…: the variable is set by the code, so it is darkened here
-      if (d.prop === 'color' && /^var\(--[\w-]+/.test(d.value) && !PALETTE.test(d.value)) d.value = `color-mix(in srgb, ${d.value} 50%, #120a3a)`;
+      if (d.prop === 'color' && /^var\(--[\w-]+/.test(d.value) && !PALETTE.test(d.value)) d.value = `color-mix(in srgb, ${d.value} 50%, #2e1f12)`;
       d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : map(m, k));
     }
     if (!n.nodes.length) n.remove();
@@ -88,17 +88,27 @@ for (const f of SRC) {
 // DARK_VARS: in the hand fixes this word stands for all colour variables of the dark theme (for parts that stay dark)
 const dark = {}; for (const f of SRC) postcss.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')).walkRules(':root', r => { if (r.parent.type === 'root') r.walkDecls(/^--/, d => { if ((d.value.match(COL) || []).length || /var\(--(gold|food|me|prey)/.test(d.value)) dark[d.prop] = d.value; }); });
 css += '/* light-fix.css */\n' + fs.readFileSync(path.join(__dirname, 'light-fix.css'), 'utf8').replace('DARK_VARS;', () => Object.entries(dark).map(([k, v]) => `${k}:${v};`).join('')).trim() + '\n';
-// SOFT: how much the light surfaces are toned down (light: share of the original lightness) and the vivid fills calmed (vivid: share of the saturation)
-const SOFT = { light: +(process.env.LIGHT || .95), vivid: +(process.env.VIVID || .85) };
-const soften = c => {
-  const p = parse(c); if (!p) return c; const [h, s, l] = hsl(p), chroma = s * (1 - Math.abs(2 * l - 1));
-  if (l > .82 && chroma < .2) return p[3] < .5 ? c : out(chroma < .01 ? 250 : h, chroma < .01 ? .22 : Math.min(s, .45), l * SOFT.light, p[3]);
-  return s > .6 && l > .4 && p[3] > .5 ? out(h, s * SOFT.vivid, l, p[3]) : c;
+// WARM: the last pass turns the violet-white result into the beige palette of the calm theme. Colours that carry a meaning (rarity, league, mode) keep their hue.
+const MEANING = /\.r-|rar|league|lg-|\.lv|tier|medal|\.mcard|\.ic\b|hb-timer|prev|swatch|emo/i;
+const hueIn = (h, a, b) => h >= a && h <= b;
+const warm = (c, kind, sel) => {
+  const p = parse(c); if (!p) return c; const [h, s, l] = hsl(p), a = p[3], chroma = s * (1 - Math.abs(2 * l - 1)), violet = hueIn(h, 215, 290) || chroma < .01, pink = hueIn(h, 291, 345);
+  if (kind === 'text') return l < .5 && violet && s > .02 && s < .7 ? out(28, .3, l * .87, a) : l < .4 && hueIn(h, 175, 215) ? out(174, .4, .25, a) : c;
+  if (kind === 'shadow') return violet && l < .9 ? out(30, .45, .34, a) : (pink || hueIn(h, 175, 215)) && s > .4 ? out(26, .5, .5, a * .5) : c;
+  if (kind === 'border') return violet && l > .35 && l < .95 ? out(36, .38, Math.max(l, .6), a) : pink && s > .4 && !MEANING.test(sel) ? out(16, .45, .58, a) : hueIn(h, 175, 215) && s > .4 && !MEANING.test(sel) ? out(174, .28, .5, a) : c;
+  if (l > .82 && chroma < .2) return pink ? out(20, .75, .92, a) : violet || hueIn(h, 175, 215) ? (a < .5 && l > .98 ? c : out(38, .6, l * .965, a)) : c;
+  if (MEANING.test(sel)) return c;
+  if (violet && (a <= .5 || chroma < .45) && l > .4) return out(34, .42, a <= .5 ? .5 : l, a);
+  if (a <= .5) return pink ? out(18, .55, .55, a) : c;
+  if (s > .55 && l > .4 && l < .85) return pink ? out(14, .42, .5, a) : violet ? out(30, .48, .43, a) : hueIn(h, 175, 215) ? out(174, .34, .46, a) : out(h, s * .8, l, a);
+  return c;
 };
 const done = postcss.parse(css);
-done.walkDecls(/^(background(-color|-image)?|--(bg|panel|row|solid))$/, d => {
-  if (d.parent.selector && KEEP.test(d.parent.selector)) return;
-  d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : soften(m));
+done.walkDecls(d => {
+  const sel = d.parent.selector || ''; if (sel && KEEP.test(sel)) return;
+  const isVar = d.prop.startsWith('--'); if (isVar ? d.prop === '--ic' : !PROP.test(d.prop)) return;
+  const k = isVar ? (/^--(bg|panel|row|solid)$/.test(d.prop) ? 'bg' : d.prop === '--line' ? 'border' : /neon|shadow/.test(d.prop) ? 'shadow' : 'text') : kindOf(d.prop);
+  d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : warm(m, k, sel));
 });
 css = done.toString();
 if (process.argv.includes('--check')) {

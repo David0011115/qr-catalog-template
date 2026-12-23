@@ -1,14 +1,14 @@
-/* Hand fixes of the white neon theme. build.js appends this file to css/light.css.
+/* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */
 :root {
-  color-scheme: light; --solid: #fff; --bg: #f7f7fd; --panel: rgba(255,255,255,.86); --row: rgba(122,96,255,.10); --fg: #1c1642; --muted: #5b5487;
-  --me: #c4107f; --prey: #0a7d4a; --threat: #d01f4b; --gold: #8f5a00; --food: #00759a; --boss: #c4144f;
+  color-scheme: light; --solid: #fff; --bg: #efe6d8; --panel: rgba(255,255,255,.86); --row: rgba(122,96,255,.10); --fg: #1c1642; --muted: #5b5487;
+  --me: #a3365a; --prey: #0a7d4a; --threat: #d01f4b; --gold: #8f5a00; --food: #00759a; --boss: #c4144f;
   --line: rgba(112,84,235,.30); --neon-c: rgba(0,190,230,.45); --neon-m: rgba(255,60,190,.38);
   --shadow-card: 0 14px 40px -14px rgba(90,60,200,.32), 0 0 0 1px rgba(255,255,255,.9) inset;
 }
 /* the calm background: half the colour of the dark one, the grid and the dots are barely seen */
-html, body { background: radial-gradient(60% 70% at 12% 10%, rgba(255,160,226,.2), transparent 70%), radial-gradient(60% 80% at 92% 85%, rgba(120,226,255,.2), transparent 70%), #f7f7fd; }
-.menu-backdrop { opacity: .5; } .mb-dots { opacity: .3; }
+html, body { background: radial-gradient(60% 70% at 12% 10%, rgba(244,205,180,.4), transparent 70%), radial-gradient(60% 80% at 92% 85%, rgba(226,214,180,.45), transparent 70%), #efe6d8; }
+.menu-backdrop { opacity: .15; } .mb-dots { opacity: .3; }
 .card { background: rgba(255,255,255,.77); border-color: rgba(112,84,235,.2); }
 h1, h2 { text-shadow: none !important; }
 .modal { background: rgba(48,34,120,.5); } .modal .modal-card { background: #fbfaff; }
@@ -23,12 +23,12 @@ h1, h2 { text-shadow: none !important; }
 #menuCard .ic[data-ic="news"], #menuCard .ic[data-ic="collection"] { --ic: #cf0f93 !important; }
 #menuCard .ic[data-ic="settings"] { --ic: #6a3fe6 !important; } #menuCard .ic[data-ic="trophy"] { --ic: #c98200 !important; }
 #menuCard .ic[data-ic="gift"] { --ic: #e5520a !important; } #menuCard .ic[data-ic="workshop"] { --ic: #a45a06 !important; }
-#menuCard .ic { background: linear-gradient(140deg, color-mix(in srgb, var(--ic) 78%, #fff), var(--ic) 60%); border-radius: 30%; padding: 3px; box-sizing: border-box; box-shadow: 0 4px 11px -2px color-mix(in srgb, var(--ic) 60%, transparent); }
+#menuCard .ic { background: linear-gradient(140deg, color-mix(in srgb, var(--ic) 48%, #ead9bf), color-mix(in srgb, var(--ic) 62%, #ead9bf)); border-radius: 30%; padding: 3px; box-sizing: border-box; }
 #menuCard .ic svg { stroke: #fff; stroke-width: 2.1; filter: none !important; }
 #menuCard .icon-btn .ic { width: 24px; height: 24px; }
 @media (orientation: landscape) and (min-width: 860px) { #menuCard .mc-hubs .hub-live .ic { width: 30px; height: 30px; padding: 4px; } }
-#menuCard .mode-btn { background: linear-gradient(135deg, rgba(34,190,240,.15), rgba(123,61,255,.11)), #fff !important; }
-#menuCard .mode-btn .art { background: linear-gradient(135deg, #0aa9dc, #6a3fe6) !important; border-color: transparent !important; box-shadow: 0 5px 14px -3px rgba(70,90,230,.5) !important; }
+#menuCard .mode-btn { background: linear-gradient(135deg, #f3e6d0, #efdccb) !important; border-color: #d9c19c !important; box-shadow: none !important; }
+#menuCard .mode-btn .art { background: linear-gradient(135deg, #c9a26c, #b98270) !important; border-color: transparent !important; box-shadow: 0 5px 14px -3px rgba(70,90,230,.5) !important; }
 #menuCard .mode-btn .art svg { stroke: #fff; color: #fff; filter: none; opacity: 1; }
 .hb-timer { background: #fff2cc !important; color: #7a4e00 !important; border-color: #e0a100 !important; text-shadow: none !important; }
 .test-badge { background: #ffd23f !important; color: #3a2a00 !important; }
@@ -40,7 +40,7 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 
 /* mode cards */
 .mcard .art { filter: saturate(1.9) brightness(.82); } .mcard .art svg { stroke: #fff; opacity: 1; filter: drop-shadow(0 1px 3px rgba(40,20,120,.8)); }
-.mcard .tg i { color: color-mix(in srgb, var(--mc) 45%, #120a3a); }
+.mcard .tg i { color: color-mix(in srgb, var(--mc) 45%, #2e1f12); }
 
 /* chat: white bubbles; a chosen scene stays as it is */
 .chat-list li { background: rgba(255,255,255,.95) !important; border-color: rgba(112,84,235,.3) !important; box-shadow: 0 4px 14px -4px rgba(70,40,160,.35) !important; color: #1c1642; }

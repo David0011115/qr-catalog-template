@@ -1403,7 +1403,7 @@
       pbgCheck(); void k;
       $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || '', { me: true }) +
         `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · войди в аккаунт, чтобы получить ник и ID и показывать профиль другим'}</span>` +
-        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${lvl.into} / ${lvl.need} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
+        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
       $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт и сохранения' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }
     { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p;
@@ -1478,8 +1478,8 @@
     const S = save.chestStats, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
     const wk = k => save.chestDays.reduce((a, d) => a.map((v, i) => v + d[k][i]), [0, 0, 0]);
     const n = wk('n'), r = wk('r');
-    const perH = a => a[0] >= 60 ? (a[2] / (a[0] / 3600)).toFixed(1).replace('.', ',') : '–';
-    const hrs = a => a[0] < 3600 ? `${Math.round(a[0] / 60)} мин` : `${(a[0] / 3600).toFixed(1).replace('.', ',')} ч`;
+    const perH = a => a[0] >= 60 ? fmtD(a[2] / (a[0] / 3600)) : '–';
+    const hrs = a => a[0] < 3600 ? `${Math.round(a[0] / 60)} мин` : `${fmtD(a[0] / 3600)} ч`;
     $('profChests').innerHTML = [
       ['Открыто всего', S.total], ['Не открыто', chestTotal()],
       ['В час · обычные бои', perH(n)], ['В час · рейтинг', perH(r)],

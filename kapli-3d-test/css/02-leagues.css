@@ -161,7 +161,7 @@
 #leagueCard .lg-rank-line>span{font-size:.59rem}
 #leagueCard .lg-reward-chips{gap:4px}
 #leagueCard .lg-reward-chip{padding:4px 7px;font-size:.62rem;cursor:pointer}
-#leagueCard .lg-reward-chip:after{content:" · просмотр";font-size:.55rem;opacity:.68}
+#leagueCard .lg-reward-chip:after{content:" ›";font-size:.55rem;opacity:.68}
 #leagueCard #leagueBack{min-height:34px;padding:6px 10px;font-size:.78rem}
 @media(max-width:420px){
  #leagueCard.league-screen{gap:5px!important;padding:7px!important;max-height:calc(100dvh - 8px)!important}
@@ -320,7 +320,7 @@
 #chaosCard .lg-rank-line>span{font-size:.59rem}
 #chaosCard .lg-reward-chips{gap:4px}
 #chaosCard .lg-reward-chip{padding:4px 7px;font-size:.62rem;cursor:pointer}
-#chaosCard .lg-reward-chip:after{content:" · просмотр";font-size:.55rem;opacity:.68}
+#chaosCard .lg-reward-chip:after{content:" ›";font-size:.55rem;opacity:.68}
 #chaosCard #chaosBack{min-height:34px;padding:6px 10px;font-size:.78rem}
 #leagueRewardPreview .lrp-visual{height:150px}
 #leagueRewardPreview .lrp-card{max-height:calc(100dvh - 36px);overflow-y:auto}

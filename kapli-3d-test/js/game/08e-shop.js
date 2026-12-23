@@ -12,6 +12,9 @@
     for (const slot of [['skin'], ['skin'], ['fx'], ['pet', 'deco']]) { const it = pick(slot.flatMap(pool), out) || pick(['skin', 'fx', 'pet', 'deco'].flatMap(pool), out); if (it) { out.push(it); if (it[1].chest === 'legendary') { save.wshowLeg = week; } } }
     return out.map(([t, x]) => ({ t, id: x.id }));
   }
+  // is there anything else to show after a paid refresh? (the same choice as in wshMake)
+  const wshMore = W => { const legOk = W.week - (save.wshowLeg ?? -99) >= 4, on = W.items.map(o => o.id);
+    return [['skin', SKINS], ['fx', FX], ['pet', PETS], ['deco', DECOR.filter(d => !d.old)]].some(([t, L]) => L.some(x => x.chest && (legOk || x.chest !== 'legendary') && !wshOwned(t, x.id) && !on.includes(x.id))); };
   function wshState() {
     const week = raidWeek();
     if (!save.wshow || save.wshow.week !== week) { save.wshow = { week, items: wshMake(), re: false }; persist(); }
@@ -26,7 +29,7 @@
         (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" data-wsh="${i}" ${save.coins >= price ? '' : 'disabled'}>${price.toLocaleString(KAPLI_LOC)} ◆</button>`) + '<em aria-hidden="true">👁</em></div>'; };
     return `<p class="empty-note">Предметы, которые обычно выпадают только из сундуков. Своя витрина у каждого игрока: здесь только то, чего у тебя ещё нет. Обновится через ${days} дн.</p>` +
       (W.items.length ? `<div class="wsh-grid">${W.items.map(card).join('')}</div>` : '<p class="empty-note">🎉 У тебя уже есть все предметы из сундуков — витрине нечего предложить.</p>') +
-      `<div class="wsh-foot">${W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString(KAPLI_LOC)} ◆</button><small>Один раз в неделю.</small>`}</div>` +
+      `<div class="wsh-foot">${!wshMore(W) ? '' : W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString(KAPLI_LOC)} ◆</button><small>Один раз в неделю.</small>`}</div>` +
       `<ul class="quests arch-odds">${Object.entries(WSH_PRICE).map(([r, p]) => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b></span><span class="rw">${p.toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('')}</ul><small class="wsh-note">Легендарный предмет появляется на витрине не чаще раза в 4 недели.</small>`;
   }
   function renderShop() {
@@ -149,7 +152,7 @@
       $('shop').innerHTML = `<div class="g-sum" style="--hc:${HUB_ICON.g_ch[0]}">${hubLogoSVG('g_ch', 44)}<div><b>Испытания · ${cd} из ${cn}</b><small>Большие цели на всё время игры: прогресс копится между раундами. Награда — предмет, нажми 👁, чтобы посмотреть.</small><div class="track"><div class="fill" style="width:${(cd / cn * 100).toFixed(0)}%"></div></div></div></div>` +
         goalGroups(CHALLENGES.map(ch => {
           const done = save.chDone.includes(ch.id), v = Math.min(ch.goal, ch.prog());
-          const shown = ch.time ? `${fmtTime(v)} / ${fmtTime(ch.goal)}` : `${Math.floor(v)} / ${ch.goal}`;
+          const shown = ch.time ? `${fmtTime(v)} / ${fmtTime(ch.goal)}` : `${fmtN(Math.floor(v))} / ${fmtN(ch.goal)}`;
           return { done, pct: v / ch.goal, html: `<div class="chal ${done ? 'done' : ''}"><div class="chal-top"><b>${done ? '✓ ' : ''}${ch.name}</b><span>${shown}</span></div>` +
             `<small>${ch.desc}</small><div class="track"><div class="fill" style="width:${(v / ch.goal * 100).toFixed(0)}%"></div></div>` +
             `<div class="col-foot">${rewardChip(ch.reward, `${done ? '✓ ' : ''}${rewardName(ch.reward)}`)}</div></div>` };
@@ -199,7 +202,7 @@
       const vir = SKINS.find(k => k.id === 'sk_virtuoso'), done = save.skillDone.length;
       const fmtB = k => { const v = save.skillBest[k.id]; return v === undefined ? '' : `Лучшее: ${k.unit === 'с' ? fmtTime(v) : `${v.toLocaleString(KAPLI_LOC)} ${k.unit}`}`; };
       $('shop').innerHTML = `<div class="legend-head skill-head"><span class="legend-pics"><span class="legend-pic"><span class="${swClass(vir)}" style="${swatch(vir)}"></span></span><span class="legend-pic"><span ${frameAttr('fr_master')}>Ты</span></span></span>` +
-        `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты; за 3, 6, 9 и 13 выполненных — титулы ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}.</small>` +
+        `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small><span>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты, а за 9 и 13 выполненных — титулы:</span> ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}</small>` +
         `<small>За все — рамка «Мастер» и скин «Виртуоз»${save.decor.includes('fr_master') ? ' (получены)' : ''}.</small></div></div>` +
         goalGroups(SKILL.map(k => { const ok = save.skillDone.includes(k.id), b = fmtB(k);
           return { done: ok, pct: 0, html: `<div class="chal skill-card ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : '🎯 '}${k.name}</b><span>${ok ? 'выполнено' : b}</span></div><small>${k.desc}</small>` +
@@ -377,11 +380,11 @@
   }
   function abStatLine(a, l) {
     const k = 1 + ABIL_CFG.powPerLv * l, parts = [];
-    if (a.cd && a.cd > 1) parts.push(`перезарядка ${(a.cd * (1 - ABIL_CFG.cdPerLv * l)).toFixed(1).replace('.', ',')} с`);
-    if (a.dur) parts.push(`действует ${(a.dur * (a.id === 'trap' ? 1 : k)).toFixed(1).replace('.', ',')} с`);
+    if (a.cd && a.cd > 1) parts.push(`перезарядка ${fmtD(a.cd * (1 - ABIL_CFG.cdPerLv * l))} с`);
+    if (a.dur) parts.push(`действует ${fmtD(a.dur * (a.id === 'trap' ? 1 : k))} с`);
     if (a.radius) parts.push(`радиус ${Math.round(a.radius * k)}`);
     if (a.id === 'blink') parts.push(`дальность ${Math.round(a.dist * k)}`);
-    if (a.id === 'eject') parts.push(`скорость выброса ×${k.toFixed(1).replace('.', ',')}`);
+    if (a.id === 'eject') parts.push(`скорость выброса ×${fmtD(k)}`);
     if (a.id === 'push') parts.push(`сила ${Math.round(a.force * k)}`);
     return parts.join(' · ');
   }
@@ -453,7 +456,7 @@
   });
   // per-tab help: what the tab is for and how its items are earned (opened by the ⓘ button at the top of each tab)
   const TAB_INFO = {
-    chaosAbil: () => ABILITIES.map(a => `<span style="color:${a.color}">${a.icon}</span> <b>${a.name}</b>${a.xa ? ' <small>(эксклюзив)</small>' : a.cr ? ' <small>(мастерская, не в Хаос-лиге)</small>' : ''} — ${a.desc}.${a.cd > 1 ? ` Перезарядка ${a.cd} с.` : a.id === 'dash' ? ' Перезарядка 4 с.' : a.id === 'split' ? ' Перезарядка 10 с, до 10 частей.' : ''}`),
+    chaosAbil: () => ABILITIES.map(a => `<span style="color:${a.color}">${a.icon}</span> <b>${a.name}</b>${a.xa ? ' <small>(эксклюзив)</small>' : a.cr ? ' <small>(мастерская, не в Хаос-лиге)</small>' : ''} — <span>${a.desc}</span>. <span>${a.cd > 1 ? `Перезарядка ${a.cd} с.` : a.id === 'dash' ? 'Перезарядка 4 с.' : a.id === 'split' ? 'Перезарядка 10 с, до 10 частей.' : ''}</span>`),
     chaos: () => [`Хаос-лига открывается с ${CHAOS_CFG.entryLevel} уровня. Сезон длится ${CHAOS_CFG.seasonDays} дней, режим боя меняется по кругу, как в основной лиге.`,
       'В начале боя выдаются 3 случайные способности из 24 (12 обычных и 12 эксклюзивных); одна из них всегда рывок или деление. Набор не меняется до конца боя. Купленные способности и улучшения не действуют — у всех равные условия.',
       `Свои ступени: Искра, Помеха, Сбой, Шторм, Разлом, Сингулярность; очков нужно вдвое меньше, чем в основной лиге. Взнос за бой со «Сбоя»: ${CHAOS_CFG.fee.slice(2).join(' / ')}. Ниже порога своей ступени не опустишься. Монеты за бой — как в рейтинге (×1,5).`,
@@ -583,7 +586,7 @@
       toast(`Витрина недели: «${x.name}» теперь твой`); Sound.play('chest'); persist(); renderShop(); renderAll(); return;
     }
     if (b.dataset.wshre) {
-      const W = wshState(); if (W.re || save.coins < WSH_REFRESH) return;
+      const W = wshState(); if (W.re || save.coins < WSH_REFRESH || !wshMore(W)) return;
       coinsSpend(WSH_REFRESH, 'showcase-refresh'); W.items = wshMake(W.items.map(o => o.id)); W.re = true; persist(); toast('Витрина обновлена'); renderShop(); renderAll(); return;
     }
     if (b.dataset.arch) {

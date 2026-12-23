@@ -795,7 +795,7 @@
     x.fillStyle = accent; x.beginPath(); x.arc(X(pi), Y(max), 4, 0, Math.PI * 2); x.fill();
     x.fillStyle = tok('--muted'); x.font = `600 11px ${tok('--body')}`;
     x.textAlign = pi > data.length / 2 ? 'right' : 'left';
-    x.fillText(`пик ${max}`, X(pi) + (pi > data.length / 2 ? -8 : 8), Y(max) + 4);
+    x.fillText(`пик ${fmtN(max)}`, X(pi) + (pi > data.length / 2 ? -8 : 8), Y(max) - 7);   // above the line, not across it
     x.textAlign = 'left'; x.fillText('0:00', 2, h - 4);
     x.textAlign = 'right'; x.fillText(fmtTime(stats.time), w - 2, h - 4);
   }

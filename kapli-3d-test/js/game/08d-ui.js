@@ -125,7 +125,7 @@
     const li = levelInfo(save.xp);
     const pst = li.max ? prestigeOf(save.xp) : null;
     $('lvlName').innerHTML = `Уровень ${li.level}${li.max ? '' : ` из ${MAX_LEVEL}`}` + (pst && (pst.s || pst.n) ? `<span class="ps-badge${pst.tier === 2 ? ' nova' : ''}">${pst.label}</span>` : '');
-    $('lvlXp').textContent = !li.max ? `${li.into} / ${li.need} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString(KAPLI_LOC)} / ${pst.need.toLocaleString(KAPLI_LOC)} до ${pst.next}`;
+    $('lvlXp').textContent = !li.max ? `${fmtN(li.into)} / ${fmtN(li.need)} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString(KAPLI_LOC)} / ${pst.need.toLocaleString(KAPLI_LOC)} до ${pst.next}`;
     $('lvlFill').style.width = (pst ? (pst.top ? 100 : pst.into / pst.need * 100) : li.into / li.need * 100) + '%';
     $('lvlFill').classList.toggle('ps', !!pst && pst.tier === 1); $('lvlFill').classList.toggle('nova', !!pst && pst.tier === 2);
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
@@ -149,7 +149,7 @@
     { const m = running ? mode : save.mode; $('best').textContent = fmtBest(m, save.bests[m] || 0); }   // in the league — the record of the mode being played
     { const id = save.mode, a = modeArt(id), ms = modeMastery(id), mb = $('modeBtn');
       mb.classList.add('mt'); mb.style.setProperty('--mc', a.c); mb.style.setProperty('--mc2', a.c2);
-      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · локально' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
+      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · онлайн' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
         (isDuoMode(id) ? `<span class="ln">${duoLine(id)}</span>` : `<span class="ln"><span>Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство <b style="color:#ffd23f">${ms.name ? `«${ms.name}»` : '—'}</b></span></span>`) + `<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>`; }
     { const plv = playerLevel(), tab = modesTab();
       const ids = MODE_IDS.filter(id => !!MODES[id].duo === (tab === 'duo'));
@@ -383,7 +383,7 @@
   }
   const fxThumb = f => f.slot === 'aura' ? auraThumb(f) : fxThumb3D(f);
   // previews are filled in a few per frame so long lists open instantly
-  const thumbImg = (kind, id) => `<img class="thumb-img" data-th="${kind}:${id}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`;
+  const thumbImg = (kind, id) => `<img class="thumb-img" data-th="${kind}:${id}" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">`;
   function fillThumbs() {
     const imgs = [...document.querySelectorAll('img[data-th]')];
     let i = 0;

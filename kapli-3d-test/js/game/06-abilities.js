@@ -666,7 +666,7 @@
     // tap the coins to see what they were made of
     $('coinBreak').innerHTML = cParts.map(([k, v]) => `<li><span>${k}</span><span class="rw">+${v}</span></li>`).join('') +
       `<li class="cb-sum"><span>Итого за игру</span><span class="rw">${cBase}</span></li>` +
-      cMul.map(([k, m]) => `<li><span>${k}</span><span class="rw">×${m.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}</span></li>`).join('') +
+      cMul.map(([k, m]) => `<li><span>${k}</span><span class="rw">×${(+m.toFixed(2)).toLocaleString(KAPLI_LOC)}</span></li>`).join('') +
       cExtra.map(([k, v]) => `<li><span>${k}</span><span class="rw">+${v}</span></li>`).join('') +
       `<li class="cb-sum"><span>Всего</span><span class="rw">${fmtN(coins)} ◆</span></li>`;
     $('coinBreak').hidden = true;

@@ -237,7 +237,7 @@
     testUnlockAll(); save.xp = xpForPs(2, 25); save.coins = Math.max(save.coins, 999999);
     save.totals.maxLeague = 5; save.totals.chaosMax = 5; save.totals.chaosGames = Math.max(save.totals.chaosGames || 0, 1);
     SOLO_MODE_IDS.forEach(id => { save.mastery[id] = Math.max(save.mastery[id] || 0, MASTERY_LV[MASTERY_LV.length - 1].pts); });
-    ACH.forEach(a => { save.achT[a.id] = a.steps.length; if (!save.ach.includes(a.id)) save.ach.push(a.id); });
+    ACH.forEach(a => { save.achT[a.id] = (a.steps || [1]).length; if (!save.ach.includes(a.id)) save.ach.push(a.id); });
     return 'всё открыто: престиж ✦25, лиги «Неон», мастерство «Легенда», достижения на III';
   }]]);
   testAdd('Цели', [['Вернуть замену цели', () => { delete save.qSwapDay; }]]);
@@ -249,7 +249,7 @@
   testAdd('Достижения', [
     ['Все на I', () => { ACH.forEach(a => { save.achT[a.id] = 1; }); save.ach = save.ach.filter(id => !achById(id)); }],
     ['Вперемешку', () => { save.ach = save.ach.filter(id => !achById(id)); ACH.filter(a => a.line).forEach((a, i) => { save.achT[a.id] = [3, 2, 1, 0, 2, 3, 1, 0, 2, 1][i]; if (save.achT[a.id] >= 3) save.ach.push(a.id); }); ACH.filter(a => a.hol).slice(0, 2).forEach((a, i) => { save.achT[a.id] = i ? 6 : 3; if (i) save.ach.push(a.id); }); }],
-    ['Все на III', () => { ACH.forEach(a => { save.achT[a.id] = a.steps.length; if (!save.ach.includes(a.id)) save.ach.push(a.id); }); }],
+    ['Все на III', () => { ACH.forEach(a => { save.achT[a.id] = (a.steps || [1]).length; if (!save.ach.includes(a.id)) save.ach.push(a.id); }); }],
     ['Сбросить', () => { ACH.forEach(a => { save.achT[a.id] = 0; }); save.ach = save.ach.filter(id => !achById(id)); save.pc = { ...(save.pc || {}), shelf: [] }; }],
     ['Витрина: 3 трофея', () => { const got = ACH.filter(a => achTier(a)).sort((x, y) => achMetal(y, achTier(y)) - achMetal(x, achTier(x))); save.pc = { ...(save.pc || {}), shelf: got.slice(0, 3).map(a => a.id) }; return got.length ? 'открой Профиль' : 'сначала выдай достижения'; }]]);
   testAdd('Мастерская', [

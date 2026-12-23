@@ -262,6 +262,8 @@
   // 1010689 -> 1 010 689 (the separator of the chosen language); no Intl call, the HUD uses it every frame
   const NSEP = (1234567).toLocaleString(KAPLI_LOC).replace(/\d/g, '')[0] || '\u00a0';
   const fmtN = v => { const s = String(Math.round(v) || 0); return s.length < 4 ? s : s.replace(/\B(?=(\d{3})+$)/g, NSEP); };
+  // a number with a fraction in the player's language: «6,4» in Russian, «6.4» in English
+  const fmtD = (v, n = 1) => Number(v).toLocaleString(KAPLI_LOC, { minimumFractionDigits: n, maximumFractionDigits: n });
   const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // ================= content =================
@@ -272,13 +274,13 @@
   const UPG = [
     { id: 'big',      lvl: 1, name: 'Крупный старт',    desc: '+1 к стартовой массе за уровень', cost: costs(30, 10), info: l => `старт ${10 + l} массы` },
     { id: 'speed',    lvl: 1, name: 'Обтекаемость',     desc: '+1% к скорости за уровень. Бонус «Ускорение» даёт +45%. Рывок: ×3,2 от стартовой скорости у маленькой капли, у крупной меньше', cost: costs(40, 10), info: l => `скорость ${100 + l}% (+${l}%)` },
-    { id: 'dash',     lvl: 1, name: 'Реактивный рывок', desc: 'Рывок перезаряжается на 3% быстрее за уровень', cost: costs(35, 8), info: l => `перезарядка ${(4 * (1 - 0.03 * l)).toFixed(2)} с` },
+    { id: 'dash',     lvl: 1, name: 'Реактивный рывок', desc: 'Рывок перезаряжается на 3% быстрее за уровень', cost: costs(35, 8), info: l => `перезарядка ${fmtD(4 * (1 - 0.03 * l), 2)} с` },
     { id: 'greed',    lvl: 1, name: 'Жадность',         desc: '+2% монет за раунд за уровень', cost: costs(50, 10), info: l => `+${2 * l}% монет` },
-    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${(0.8 * l).toFixed(1)} к радиусу` },
+    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${fmtD(0.8 * l)} к радиусу` },
     { id: 'splitmax', lvl: 3, name: 'Больше частей',    desc: '+1 к максимуму частей за уровень (базово 4)', cost: costs(80, 6, 1.5), info: l => `${4 + l} частей` },
     { id: 'bonus',    lvl: 3, name: 'Удачливость',      desc: 'Бонусы действуют на 5% дольше за уровень', cost: costs(50, 8), info: l => `+${5 * l}% к длительности` },
     { id: 'digest',   lvl: 4, name: 'Пищеварение',      desc: '+1,5% массы от еды и крошек за уровень (съеденные капли — без бонуса)', cost: costs(60, 10), info: l => `+${String(1.5 * l).replace('.', ',')}% массы с еды` },
-    { id: 'merge',    lvl: 4, name: 'Быстрое слияние',  desc: 'Части сливаются на 3% быстрее за уровень', cost: costs(50, 8), info: l => `слияние ${(14 * (1 - 0.03 * l)).toFixed(1)} с` },
+    { id: 'merge',    lvl: 4, name: 'Быстрое слияние',  desc: 'Части сливаются на 3% быстрее за уровень', cost: costs(50, 8), info: l => `слияние ${fmtD(14 * (1 - 0.03 * l))} с` },
     { id: 'life',     lvl: 5, name: 'Второй шанс',      desc: '+1 спасение за раунд: возрождаешься с 40% массы. В «Хардкоре» не действует', cost: costs(300, 3, 2.5), info: l => `спасений: ${l}` },
     { id: 'light',    lvl: 5, name: 'Лёгкий рывок',     desc: 'Рывок длиннее, а массы забирает на 8% меньше за уровень', cost: costs(40, 6), info: l => `рывок ${(0.35 + 0.035 * l).toFixed(2)} с (×${((0.35 + 0.035 * l) / 0.35).toFixed(2)} длины), −${(3 * (1 - 0.08 * l)).toFixed(1)}% массы` },
     { id: 'spike',    lvl: 4, name: 'Шипостойкость',    desc: 'Шип разрывает тебя на 1 часть меньше за уровень (без улучшения — до 8 частей)', cost: costs(45, 4), info: l => `не больше ${8 - l} частей` },
@@ -839,7 +841,7 @@
     { id: 'sk_david', name: 'Давид и Голиаф', desc: 'Съешь последнюю часть босса, когда твоя масса меньше 400', hint: 'Не расти до первого босса (таймер «Босс через…» вверху): пока ты мал, Шустрик весит всего 90. Подрасти одной частью до 120–200, загони его на шип и добей.', coins: 1500, title: ['Давид', '#fff6a0'],
       test: S => !!S.smallBoss },
   ];
-  // 1.7.0: instead of 13 titles — 4 for 3 / 6 / 9 / 13 mastery achievements
+  // 2.7: two titles, for 9 and 13 mastery achievements
   const SKILL_TT = [[9, 'tt_sk9'], [13, 'tt_sk13']];   // 2.7: «Виртуоз» and «Гроссмейстер»
   DECOR.push(tt('tt_sk3', 'Умелец', 'rare', '#7cf3ff', '#ffffff', '✪', { skillN: 3 }), tt('tt_sk6', 'Знаток', 'epic', '#3dffa2', '#22e6ff', '✪', { skillN: 6 }),
     tt('tt_sk9', 'Виртуоз', 'epic', '#ff9a3d', '#ffd23f', '✪', { skillN: 9 }), tt('tt_sk13', 'Гроссмейстер', 'legendary', '#ffd23f', '#ff4fd8', '✪', { skillN: 13 }));

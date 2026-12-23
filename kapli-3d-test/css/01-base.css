@@ -25,7 +25,7 @@ img { max-width: 100%; }
 .theme-preview[data-theme="sakura"] .theme-thumb{background-image:url("../chat-sakura.svg")}
 .theme-preview span:last-child{font-size:.72rem;font-weight:650;display:block;white-space:nowrap}
 .theme-live-preview{height:116px;border-radius:11px;border:1px solid rgba(190,180,255,.24);overflow:hidden;position:relative;background:#111;background-size:cover;background-position:center;box-shadow:inset 0 0 35px rgba(0,0,0,.2)}
-.theme-live-preview:before{content:"Предпросмотр";position:absolute;left:9px;bottom:8px;z-index:1;padding:4px 8px;border-radius:20px;background:rgba(5,5,18,.72);color:#fff;font-size:.7rem;letter-spacing:.02em}
+.theme-live-preview:before{content:none;position:absolute;left:9px;bottom:8px;z-index:1;padding:4px 8px;border-radius:20px;background:rgba(5,5,18,.72);color:#fff;font-size:.7rem;letter-spacing:.02em}
 .theme-live-preview[data-theme-preview="default"]{background-image:linear-gradient(135deg,#17172b,#292943)}
 .theme-live-preview[data-theme-preview="cosmos"]{background-image:url("../chat-cosmos.svg")}
 .theme-live-preview[data-theme-preview="aurora"]{background-image:url("../chat-aurora.svg")}

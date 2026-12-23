@@ -186,7 +186,7 @@
       const dmCanWrite = $('dmCard') && $('dmCard').dataset.canWrite === '1';
       if ($('dmIn')) {
         $('dmIn').disabled = !dmCanWrite || locked;
-        $('dmIn').placeholder = locked ? 'Общение временно заблокировано' : dmCanWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
+        $('dmIn').placeholder = locked ? 'Общение временно заблокировано' : dmCanWrite ? 'Сообщение…' : $('dmCard').dataset.system === '1' ? 'Только для чтения' : 'Вы больше не друзья — писать нельзя';
       }
       if ($('dmSend')) $('dmSend').disabled = !dmCanWrite || locked;
     }
@@ -656,7 +656,12 @@
     }
     // a small avatar + title next to a nickname; tapping opens the player's card
     const roleBadge = role => role === 'admin' ? '<small class="kapli-role-badge admin" title="Администратор" aria-label="Администратор">👑</small>' : role === 'moderator' ? '<small class="kapli-role-badge moderator" title="Модератор" aria-label="Модератор">🛡️</small>' : '';
-    const whoHTML = (nick, d, role) => `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}${escHtml(keepN(nick))}${roleBadge(role)}${d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : ''}${d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : ''}</span>`;
+    const whoHTML = (nick, d, role) => {
+      const ps = d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : '';
+      const tt = d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : '';
+      // line 1: emblem, name, role; line 2: prestige and title
+      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(keepN(nick))}</span>${roleBadge(role)}</span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
+    };
     async function decorateWho(root) {
       const els = [...root.querySelectorAll('[data-who]')]; if (!els.length) return;
       const names = els.map(e => e.dataset.who);
@@ -1160,7 +1165,7 @@
       $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Это официальные сообщения администрации. Их нельзя заблокировать или отправить на них ответ.' : 'Личные сообщения видите только вы двое. ⚑ — пожаловаться.';
       const th = system ? null : FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());
       const canWrite = !system && (!!(f && f.status === 'friend') || !!(th && th.can_write) || !!(save.badges || {}).creator);
-      $('dmCard').dataset.canWrite = canWrite ? '1' : '0';
+      $('dmCard').dataset.canWrite = canWrite ? '1' : '0'; $('dmCard').dataset.system = system ? '1' : '0';
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
       if (canWrite) $('dmIn').focus(); else $('dmBack').focus();

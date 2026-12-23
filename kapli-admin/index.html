@@ -23,24 +23,19 @@ function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/'
 <main id="app" class="home" data-under>
   <div class="top" id="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><h1>Капли Админ</h1></div>
   <section id="today" aria-label="Сегодня"></section>
-  <h2>Игра</h2>
   <div class="grid">
-    <a class="app" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small>Новое, ещё не вышло</small><small class="v" id="vTest"></small></a>
-    <a class="app" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small>Основная игра</small><small class="v" id="vMain"></small></a>
+    <a class="app" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small class="v" id="vTest"></small></a>
+    <a class="app" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small class="v" id="vMain"></small></a>
+    <a class="app" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small class="v">Дела, игроки</small></a>
+    <a class="app" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small class="v" id="vUpd"></small></a>
+    <a class="app" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small class="v" id="vPlans"></small></a>
+    <button class="app" type="button" id="marks"><span class="ic mrk"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg></span><b>Копия</b><small class="v" id="vCopy"></small></button>
   </div>
-  <h2>Управление</h2>
-  <div class="grid">
-    <a class="app" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small>Дела, игроки, журнал</small></a>
-    <a class="app" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><small>Выбор, запуск, архив</small><small class="v" id="vUpd"></small></a>
-    <a class="app" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><small>Отложенное и идеи</small><small class="v" id="vPlans"></small></a>
-  </div>
-  <h2>Твои отметки</h2>
-  <section class="card" id="marks" aria-label="Копия отметок"></section>
-  <h2>Оформление</h2>
+  <details class="card" id="look"><summary>Оформление и логотип</summary><div>
   <div class="seg theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
-  <h2>Логотип</h2>
   <div class="logos" id="logos" role="group" aria-label="Логотип"></div>
   <p class="hint" id="logoHint" role="status" hidden>Здесь логотип уже сменился. Значок на экране телефона может обновиться не сразу. Быстрее удалить значок и добавить приложение заново.</p>
+  </div></details>
 </main>
 <script src="help.js"></script>
 <script src="kit.js"></script>

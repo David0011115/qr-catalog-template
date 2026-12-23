@@ -12,17 +12,19 @@
   // ---------- «Сегодня»: what waits for the owner, from every page ----------
   function today() {
     const u = X.updates(), a = X.after(), S = P.mine(), sent = S.sent || {}, q = X.unsent(), n = X.size(q), T = $('today'), rows = [], sec = k => X.n3(k, 'раздел', 'раздела', 'разделов'), names = l => l.slice(0, 2).map(x => x.t).join(', ') + (l.length > 2 ? ` и ещё ${l.length - 2}` : '');
-    const add = (i, c, t, s, to) => { const o = typeof to === 'string' ? el('a', 'open') : btn('open', to); if (typeof to === 'string') o.href = to; o.append(tile(i), el('span', 'g', el('b', '', t), el('small', '', s)), I('back')); rows.push(el('div', 'rw c-' + c, o)); };
-    if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить версию ${a.r.ver}`, a.bad ? 'Основная игра: ' + a.bad : `Основная игра: ${a.ok.length} из ${a.list.length}`, 'updates.html#after');
-    if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, u.pair[2].m, 'updates.html#solve');
-    if (u.check.length) add('pick', 't', 'Проверить на телефоне', `${sec(u.check.length)}, ${X.n3(u.left, 'пункт', 'пункта', 'пунктов')}`, 'updates.html#check');
-    if (u.sent.length) add('tool', 'b', 'Проверить исправленное', names(u.sent), 'updates.html#fixed');
-    const you = X.all.filter(x => x.g[0] === 'you' && x.st !== 'work' && !sent[x.id]); if (you.length) add('star', 'g', `Принять решение: ${you.length}`, names(you), 'plans.html');
-    const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${nu.length + np.length}`, names([...nu, ...np]), nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`);
-    const c = X.copied(); if (c.some > 4 && !c.same && Date.now() - c.at > 7 * 864e5) add('save', 'v', 'Сохранить копию отметок', c.at ? `Прошлая копия: ${X.day(c.at)}` : 'Копии ещё нет', saveCopy);
-    const box = el('div', 'hero today', el('b', 'big', 'Сегодня'), ...rows); if (!rows.length) box.append(el('div', 'ok c-k', tile('yes'), el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел для тебя нет.'))));
-    if (n) { const b = btn('b main s', async () => { if (await X.send()) draw(); }, 'Отправить всё'); b.id = 'all'; box.append(el('div', 'nx', el('span', 'g', el('b', '', 'Не отправлено'), el('small', '', X.what(q))), b)); }
-    T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').textContent = u.check.length ? 'Проверить: ' + u.check.length : '';
+    // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
+    const add = (i, c, t, to, n, name) => rows.push({ i, c, t, to, n, name });
+    if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить версию ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход');
+    if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
+    if (u.check.length) add('pick', 't', `Проверить на телефоне: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
+    if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
+    const you = X.all.filter(x => x.g[0] === 'you' && x.st !== 'work' && !sent[x.id]); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
+    const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
+    const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Сегодня, начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Сегодня')));
+    const cells = rest.map(r => { const o = go(r, '', el('b', '', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });
+    if (n) { const b = btn('', async () => { if (await X.send()) draw(); }, el('b', '', String(n)), el('small', '', 'Отправить')); b.id = 'all'; b.setAttribute('aria-label', `Отправить всё новое: ${X.what(q)}`); b.title = X.what(q); cells.push(b); }
+    if (cells.length) box.append(el('div', 'cells', ...cells));
+    T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').textContent = u.check.length ? 'Проверить: ' + u.check.length : 'Всё проверено';
   }
 
   // ---------- a copy of the marks: a text file, so a phone can also share it ----------
@@ -44,7 +46,8 @@
       s.body.append(el('p', '', 'Выбери файл kapli-admin с датой. Перед заменой покажу, что внутри.'), say, file, t); s.foot.append(btn('b main wide', () => file.click(), 'Выбрать файл'), use);
     });
   }
-  function marks() { const c = X.copied(); $('marks').replaceChildren(el('div', 'row c-v', tile('save'), el('span', 'g', el('b', '', c.some ? c.tell : 'Отметок пока нет'), el('small', '', !c.at ? 'Хранятся только на этом устройстве, копии ещё нет' : c.same ? `Копия свежая, ${X.day(c.at)}` : `Копия от ${X.day(c.at)}, с тех пор есть новое`))), el('div', 'two', btn('b', saveCopy, 'Сохранить копию'), btn('b', restore, 'Восстановить'))); }
+  function marks() { const c = X.copied(), need = c.some > 4 && !c.same && Date.now() - c.at > 7 * 864e5, v = $('vCopy'); v.textContent = need ? 'Пора сохранить' : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : 'Ещё нет'; v.classList.toggle('need', need); }
+  $('marks').onclick = () => { const c = X.copied(); choose('Копия отметок', `На этом устройстве: ${c.tell}. ${!c.at ? 'Копии ещё нет.' : c.same ? `Копия свежая, ${X.day(c.at)}.` : `Копия от ${X.day(c.at)}, с тех пор есть новое.`}`, [['Сохранить копию', 'main', saveCopy], ['Восстановить', '', restore]]); };
   const draw = () => { today(); marks(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });

@@ -117,13 +117,12 @@
     <button class="mc-blob" id="menuBlob" type="button" aria-label="Твоя капля — открыть гардероб"><canvas id="mbCanvas" aria-hidden="true"></canvas><small id="mbName"></small></button>
     </div>
     <div class="mc-col mc-center">
-    <div class="goals">
-      <div class="goal-tabs" role="tablist" aria-label="Цели">
-        <button role="tab" data-gtab="day" id="gtabDay">Цели на сегодня <small id="gtDay"></small></button>
-        <button role="tab" data-gtab="week" id="gtabWeek">На неделю <small id="gtWeek"></small></button>
-      </div>
-      <ul class="goal-list" id="menuQuests"></ul>
-    </div>
+    <button class="goals-btn" id="goalsBtn" type="button" aria-haspopup="dialog">
+      <span class="gb-h"><b>Цели</b><span aria-hidden="true">›</span></span>
+      <span class="gb-r"><span>Сегодня</span><em id="gbDay"></em><i class="gb-t" aria-hidden="true"><i id="gbDayBar"></i></i></span>
+      <span class="gb-r"><span>На неделю</span><em id="gbWeek"></em><i class="gb-t" aria-hidden="true"><i id="gbWeekBar"></i></i></span>
+      <small id="gbNote"></small>
+    </button>
     <div class="btns menu-btns mc-play">
       <button class="btn" id="startBtn">Играть</button>
     </div>
@@ -934,6 +933,19 @@
   <div class="modal-card pc-modal-card" role="dialog" aria-modal="true" aria-label="Профиль игрока">
     <button class="modal-x" id="pcClose" aria-label="Закрыть">×</button>
     <div id="pcBody"></div>
+  </div>
+</div>
+<div class="modal" id="goalsModal" hidden>
+  <div class="modal-card goals-card" role="dialog" aria-modal="true" aria-labelledby="goalsTitle">
+    <button class="modal-x" id="goalsClose" aria-label="Закрыть">×</button>
+    <h2 id="goalsTitle">Цели</h2>
+    <div class="goals">
+      <div class="goal-tabs" role="tablist" aria-label="Цели">
+        <button role="tab" data-gtab="day" id="gtabDay">Цели на сегодня <small id="gtDay"></small></button>
+        <button role="tab" data-gtab="week" id="gtabWeek">На неделю <small id="gtWeek"></small></button>
+      </div>
+      <ul class="goal-list" id="menuQuests"></ul>
+    </div>
   </div>
 </div>
 <div class="modal" id="tabInfoModal" hidden>

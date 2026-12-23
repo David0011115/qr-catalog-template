@@ -54,14 +54,12 @@
     b.addEventListener('click', () => { const g = [...card.querySelectorAll('[data-grpback]')].find(x => x.offsetParent); (g || own).click(); });
     card.prepend(b);
   });
-  // goals: fade the bottom and say how many are below when the list scrolls
-  function goalFade() {
-    const l = $('menuQuests'), box = l.closest('.goals'); let m = box.querySelector('.goal-more');
-    const below = [...l.children].filter(li => li.offsetTop + li.offsetHeight / 2 > l.scrollTop + l.clientHeight).length;
-    l.classList.toggle('more', below > 0);
-    if (below) { if (!m) { m = document.createElement('span'); m.className = 'goal-more'; m.setAttribute('aria-hidden', 'true'); box.appendChild(m); } m.textContent = `ещё ${below} ↓`; } else if (m) m.remove();
-  }
-  $('menuQuests').addEventListener('scroll', goalFade, { passive: true }); addEventListener('resize', () => requestAnimationFrame(goalFade));
+  // «Цели»: the tile in the menu opens the window with the tabs, the rewards and ↻
+  const goalsClose = () => { $('goalsModal').hidden = true; $('goalsBtn').focus(); };
+  $('goalsBtn').addEventListener('click', () => { renderAll(); $('goalsModal').hidden = false; $(save.settings.goalTab === 'week' ? 'gtabWeek' : 'gtabDay').focus({ preventScroll: true }); });
+  $('goalsClose').addEventListener('click', goalsClose);
+  $('goalsModal').addEventListener('click', e => { if (e.target === $('goalsModal')) goalsClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('goalsModal').hidden) { e.stopPropagation(); goalsClose(); } }, true);
   // a little drop for empty lists
   let emptyN = 0;
   function emptyHTML(text, mood = 'sad', retry = '') {
@@ -129,7 +127,7 @@
     for (const b of SPECIAL) { if (save.badges[b.id]) continue; const [v, n] = b.prog(); if (v >= n) { save.badges[b.id] = today; toast(`Новый особый значок «${b.name}»! Он в профиле.`); persist(); } }
   }
   function renderAll() {
-    checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {} requestAnimationFrame(goalFade);
+    checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {}
     // menu chip = a mini profile: your avatar with its frame and the emblem of your league
     { const av = $('acctChip').querySelector('.ac-ava'), sc = myShowcase(), li = leagueOf(save.season.pts), k = JSON.stringify([sc.skin, sc.frame, li]);
       if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = rankEmblem(li, 18, { still: true }); } }
@@ -142,7 +140,10 @@
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
       const TIER = { easy: 'Лёгкое', mid: 'Среднее', hard: 'Сложное' };
       const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - Date.now() / 864e5)), tab = save.settings.goalTab === 'week' ? 'week' : 'day';
-      $('gtDay').textContent = `${save.quests.length}`; $('gtWeek').textContent = `${W.done.length}/3`;
+      const qd = save.qDay && save.qDay.d === today ? save.qDay : null, dn = qd ? Math.min(3, qd.n) : 0, wn = W.done.length;
+      $('gtDay').textContent = `${dn}/3`; $('gtWeek').textContent = `${wn}/3`;
+      $('gbDay').textContent = `${dn} из 3`; $('gbWeek').textContent = `${wn} из 3`; $('gbDayBar').style.width = dn / 3 * 100 + '%'; $('gbWeekBar').style.width = wn / 3 * 100 + '%';
+      $('gbNote').textContent = qd && qd.sh ? 'Сундук осколков сегодня получен' : 'За три цели — сундук осколков';
       $('gtabDay').setAttribute('aria-selected', tab === 'day'); $('gtabWeek').setAttribute('aria-selected', tab === 'week');
       $('menuQuests').innerHTML = tab === 'day'
         ? (sw => save.quests.map(id => QUESTS.find(q => q.id === id)).map(q => `<li><span class="g-txt">${q.text}</span>` +
@@ -153,7 +154,7 @@
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
             return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${t.text(t.n)}<span class="g-bar"><i style="width:${(v / t.n * 100).toFixed(0)}%;background:${R.color}"></i></span></span>` +
               `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString(KAPLI_LOC)}/${t.n.toLocaleString(KAPLI_LOC)}</small></span></li>`; }).join('') +
-          `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${WEEK_BONUS} ◆ и 🎟`}</li>`;
+          `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${fmtN(WEEK_BONUS)} ◆ и 🎟`}</li>`;
     }
     ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${fmtN(save.coins)} ◆`);
     $('coins').textContent = fmtN(save.coins);

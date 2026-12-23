@@ -38,7 +38,7 @@
   const mine = x => x.steps.find(s => s.u), bad = x => S.bad[x.id], testable = x => x.st === 'test' && !!mine(x), toCheck = () => chosen().filter(x => testable(x) && !isOk(x, mine(x)) && !bad(x)), bads = () => items.filter(bad);
   const LEFT = [['bad', 'Есть проблема'], ['check', 'Осталось проверить'], ['work', 'Дорабатывается'], ['plan', 'Запланировано'], ['ready', 'Готово']], hold = x => bad(x) ? 'bad' : stat(x) === 'ready' ? 'ready' : testable(x) && !isOk(x, mine(x)) ? 'check' : stat(x) === 'plan' ? 'plan' : 'work';
   const linked = x => pairs().filter(p => p.x === x), others = x => x.steps.some(s => !s.u && !isOk(x, s));
-  const says = x => bad(x) ? (bad(x).sent ? 'Отправлено: ' : 'Проблема: ') + bad(x).t : hold(x) === 'ready' ? 'Всё готово' : others(x) && x.left ? x.left : lookOk(x) === lookN(x) ? 'Всё посмотрено, осталось нажать «Всё хорошо»' : `Проверить на телефоне: ${lookOk(x)} из ${lookN(x)}`;
+  const says = x => bad(x) ? (bad(x).sent ? 'Отправлено: ' : 'Проблема: ') + bad(x).t : hold(x) === 'ready' ? 'Всё готово' : others(x) && x.left ? x.left : lookOk(x) === lookN(x) ? 'Всё посмотрено, осталось нажать «Всё хорошо»' : `Проверить на телефоне: ${lookOk(x)}\u00a0из\u00a0${lookN(x)}`;
   let ver = { main: '', test: '' };
   const read = (url, re) => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (t.match(re) || [])[1] || '').catch(() => '');
   const versions = () => Promise.all([read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/), read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/)]).then(([main, test]) => { ver = { main: main || ver.main, test: test || ver.test }; });
@@ -63,9 +63,13 @@
   }
   // what to do when the pair is already broken
   const mend = (p, then) => choose('Так выпускать нельзя', `${p.m} ${p.why || ''}`, [[`Включить оба`, 'main', () => put(p.to, true, null, then)], [`«${p.x.t}» на потом`, '', () => put(p.x, false, null, then)]]);
+  // the ring around the icon: one part for each point, a done part is filled
+  function ring(x, lg) {
+    const n = pts(x), k = got(x), r = el('span', 'ring' + (lg ? ' lg' : '')), t = el('template'), gap = n > 1 ? 2.2 : 0, part = (i, c) => `<circle class="${c}" cx="32" cy="32" r="29" pathLength="${n * 10}" stroke-dasharray="${10 - gap} ${n * 10 - 10 + gap}" stroke-dashoffset="${-i * 10 - gap / 2}"/>`;
+    t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => part(i, i < k ? 'on' : '')).join('')}</svg>`; r.append(t.content, tile(x.i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
+  }
   function row(x) {
-    const d = el('span', 'dt'); for (let i = 0; i < pts(x); i++) d.append(el('i', i < got(x) ? 'on' : '')); d.setAttribute('role', 'img'); d.setAttribute('aria-label', `сделано ${got(x)} из ${pts(x)}`);
-    const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), d, ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t), el('small', bad(x) ? 'no' : '', says(x)), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : sw(x, () => flip(x)));
   }
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };
@@ -83,8 +87,8 @@
   const openItem = (x, keep) => sheet(x.t, s => {
     mem({ item: x.id });
     const m = mine(x), u = m && isOk(x, m), again = () => { save(); draw(); s.draw(); }, big = x.lock ? pill('Всегда') : sw(x, () => flip(x, () => { again(); s.body.querySelector('.switch').focus(); }));
-    const cnt = el('small'), tell = () => { cnt.textContent = inTest(x) && !u ? `Проверено ${lookOk(x)} из ${lookN(x)}` : `Сделано ${got(x)} из ${pts(x)}`; }; tell();
-    s.body.append(el('div', 'who c-' + x.c, tile(x.i, 1), el('div', 'g', el('b', '', on(x) ? 'Войдёт' : 'На потом'), cnt), big), el('p', '', x.d));
+    const cnt = el('small'), pic = el('span', 'pic'), tell = () => { pic.replaceChildren(ring(x, 1)); cnt.textContent = inTest(x) && !u ? `Проверено ${lookOk(x)} из ${lookN(x)}` : `Сделано ${got(x)} из ${pts(x)}`; }; tell();
+    s.body.append(el('div', 'who c-' + x.c, pic, el('div', 'g', el('b', '', on(x) ? 'Войдёт' : 'На потом'), cnt), big), el('p', '', x.d));
     if (bad(x)) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', bad(x).sent ? 'Проблема отправлена. ' : 'Проблема. '), bad(x).t)));
     if (x.w) s.body.append(el('p', 'note', I('info'), el('span', '', x.w))); 
     // what it is tied to, by name, both ways: from here the other section opens or joins the update

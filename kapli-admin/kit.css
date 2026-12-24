@@ -127,7 +127,7 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 .br > div ul:not(.rows) { list-style: disc; padding-left: 20px; }
 
 /* the automatic checks, a problem in words, the path of a thing */
-.auto-at:empty { display: none; } .auto-at .card { margin: 0; } .card.auto.row { display: flex; padding: 11px 14px; } .auto small { display: block; } .card.stop { border-color: color-mix(in srgb, var(--r) 60%, var(--line)); } .sq .more > summary { padding: 0; min-height: 44px; font-weight: 400; font-size: .92rem; color: var(--mut); } .sq .more > div { padding: 0; }
+.auto-at:empty { display: none; } .auto-at .card { margin: 0; } .auto-at .card + .card { margin-top: 8px; } .card.auto.row { display: flex; padding: 11px 14px; } .auto small { display: block; } .card.stop { border-color: color-mix(in srgb, var(--r) 60%, var(--line)); } .sq .more > summary { padding: 0; min-height: 44px; font-weight: 400; font-size: .92rem; color: var(--mut); } .sq .more > div { padding: 0; }
 .note.col { display: grid; gap: 8px; } .note.col p { display: flex; gap: 11px; } .note.col small { color: inherit; } .note.col .b { background: var(--card); color: var(--fg); }
 .chk .pill { flex: none; } .sq .step { margin-top: 4px; }
 .flow { list-style: none; padding: 0 !important; display: grid; gap: 0; } .flow li { position: relative; display: flex; align-items: center; gap: 12px; padding: 5px 0; } .flow .tile { width: 38px; height: 38px; border-radius: 11px; } .flow .tile svg { width: 20px; height: 20px; } .flow li + li::before { content: ""; position: absolute; left: 18px; top: -5px; width: 2px; height: 10px; background: var(--line2); } .flow b { font-weight: 650; line-height: 1.2; }

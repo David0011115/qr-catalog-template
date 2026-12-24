@@ -27,8 +27,8 @@ srv.listen(0, '127.0.0.1', async () => {
     }
     // every mode for one player and a rated round: starts and lives for a second and a half
     if (!await home()) await open(); at = 'режимы'; const ids = await p.evaluate(() => __modes());
-    for (const [m, r] of [...ids.map(m => [m, m === 'royale']), ['classic', true]]) { at = 'режим ' + m + (r ? ', лига' : ''); const got = await p.evaluate(([m, r]) => __go(m, r), [m, r]); await p.waitForTimeout(1500); if (got !== m && !r) errs.set('начался ' + got, at); modes.push(got + (r ? '*' : '')); if (PIC) await p.screenshot({ path: `${PIC}/mode-${m}${r ? '-r' : ''}.png` }); }
+    for (const [m, r] of [...ids.map(m => [m, m === 'royale']), ['classic', true]]) { at = 'режим ' + m + (r ? ', лига' : ''); const got = await p.evaluate(([m, r]) => { try { return __go(m, r); } catch (e) { return '!' + e.message; } }, [m, r]); if (got[0] === '!') { errs.set(got.slice(1, 140), at); continue; } await p.waitForTimeout(1500); if (got !== m && !r) errs.set('начался ' + got, at); modes.push(got + (r ? '*' : '')); if (PIC) await p.screenshot({ path: `${PIC}/mode-${m}${r ? '-r' : ''}.png` }); }
     code = errs.size || main.length < 6 ? 1 : 0;
     console.log(errs.size ? 'ОШИБКИ: ' + [...errs].slice(0, 4).map(([t, a]) => `«${a}»: ${t}`).join('; ') : main.length < 6 ? 'ОШИБКИ: меню не открылось' : `OK: окон ${seen.length}, режимов ${ids.length}`); if (process.env.V) console.log(seen.join(' | '), '\nрежимы:', modes.join(' '));
-  } catch (e) { console.log('ОШИБКИ: «' + at + '»: ' + String(e.message).split('\n')[0].slice(0, 200)); } finally { await b.close(); srv.close(); process.exit(code); }
+  } catch (e) { console.log('ОШИБКИ: ' + [...errs].slice(0, 3).map(([t, a]) => `«${a}»: ${t}; `).join('') + '«' + at + '»: ' + String(e.message).split('\n')[0].slice(0, 200)); } finally { await b.close(); srv.close(); process.exit(code); }
 });

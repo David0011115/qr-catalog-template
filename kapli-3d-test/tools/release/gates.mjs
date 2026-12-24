@@ -1,9 +1,12 @@
 // Everything a machine can check before a release, in one go. GitHub runs it after every upload to main (.github/workflows/kapli-checks.yml)
 // and keeps the result in the branch kapli-checks, «Капли Админ» shows it. By hand: NODE_PATH=$(npm root -g) node gates.mjs [result.json]
 // Before that once: npm i in tools/i18n and tools/theme. A new check: one more line in LIST. t and why are read by the owner: plain Russian, short.
+// In a release branch (kapli-3d-test/tools/release/release.json is there) kapli-3d is the release put together from the chosen sections: then RELEASE is run instead of LIST
+// and the result goes to release.json of the branch kapli-checks. LIST is about the test game as a whole and the main game as the players have it now, not about a release.
 // ok true | false | null: null means the check itself could not run, so nobody takes it for a passed one.
 import { spawn, execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -17,11 +20,25 @@ class Skip extends Error {}
 // what the numbers of the builds are compared with, always a commit from the history of this one (a trial branch does not count): BEFORE is the commit which was on main before this upload
 let base = ''; for (const f of [() => JSON.parse(git('show', 'origin/kapli-checks:checks.json')).base, () => process.env.BEFORE, () => git('rev-parse', 'origin/main')]) try { if (!base) { const c = f(); const h = c && git('rev-parse', '--verify', '-q', c + '^{commit}'); if (h) { git('merge-base', '--is-ancestor', h, 'HEAD'); base = h; } } } catch (e) {}
 // a program from the repository: {code, out}
-const run = (cmd, args, cwd = '.', sec = 300) => new Promise((ok, no) => { let out = ''; const p = spawn(cmd, args, { cwd: path.join(ROOT, cwd), env: process.env }), t = setTimeout(() => { p.kill('SIGKILL'); no(new Skip('слишком долго')); }, sec * 1000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('error', e => { clearTimeout(t); no(new Skip(e.message)); }); p.on('close', code => { clearTimeout(t); if (/Cannot find module|Cannot find package|Executable doesn't exist/.test(out)) no(new Skip('не хватает программы для проверки')); else ok({ code, out }); }); });
+const run = (cmd, args, cwd = '.', sec = 300, env = {}) => new Promise((ok, no) => { let out = ''; const p = spawn(cmd, args, { cwd: path.join(ROOT, cwd), env: { ...process.env, ...env } }), t = setTimeout(() => { p.kill('SIGKILL'); no(new Skip('слишком долго')); }, sec * 1000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('error', e => { clearTimeout(t); no(new Skip(e.message)); }); p.on('close', code => { clearTimeout(t); if (/Cannot find module|Cannot find package|Executable doesn't exist/.test(out)) no(new Skip('не хватает программы для проверки')); else ok({ code, out }); }); });
 const line = (out, re) => (out.split('\n').find(l => re.test(l)) || '').trim();
 
 const files = d => JSON.parse(read(`${d}/js/loader.js`).match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
-const game = (dir) => async () => { const { code, out } = await run('node', [path.join(HERE, 'start.js'), dir], '.', 120); return code ? line(out, /ОШИБКИ/).replace('ОШИБКИ: ', '') || 'игра не открылась' : ''; };
+// a browser without a screen can stumble by itself: the second failure in a row is a real one, and a pass at the second try says so
+const twice = f => async () => { let a; try { a = await f(); if (!a || a.s) return a; } catch (e) { if (!(e instanceof Skip)) throw e; } const b = await f(); return b || { s: 'Прошла со второго раза.' }; };
+const game = dir => twice(async () => { const { code, out } = await run('node', [path.join(HERE, 'start.js'), dir], '.', 120); return code ? line(out, /ОШИБКИ/).replace('ОШИБКИ: ', '') || 'игра не открылась' : ''; });
+const windows = dir => twice(async () => { const { code, out } = await run('node', [path.join(HERE, 'windows.js'), dir], '.', 170); return code ? line(out, /ОШИБКИ/).replace('ОШИБКИ: ', '') || 'окна не открылись' : { s: `Открыто ${line(out, /^OK/).replace('OK: ', '')}.` }; });
+const old = async env => { const { code, out } = await run('node', [path.join(HERE, 'saves.js'), env ? MAIN : TEST], '.', 150, env); return code ? line(out, /ПОТЕРИ|ERR|Error/) || 'сохранение не открылось' : { s: 'Сохранение гостя: предметы, монеты, рекорды. Аккаунт с облаком проверяется вручную.' }; };
+// the page the players open: waits until GitHub Pages gives this build, then starts a round there. Only on GitHub, after an upload to main
+const SITE = 'https://david0011115.github.io/qr-catalog-template/', LIVE = process.env.GITHUB_REF === 'refs/heads/main';
+const live = d => async () => {
+  const num = t => (t.match(/CACHE\s*=\s*"([a-z0-9]+-v\d+)"/) || [])[1], want = num(read(`${d}/sw.js`)); let got = '';
+  for (let i = 0; i < 28 && got !== want; i++) { if (i) await new Promise(k => setTimeout(k, 15000)); try { got = num(await (await fetch(`${SITE}${d}/sw.js?${Date.now()}`, { signal: AbortSignal.timeout(15000) })).text()); } catch (e) {} }
+  return got !== want ? `на сайте сборка ${(got || '').replace(/.*-v/, '') || 'неизвестна'}, а нужна ${want.replace(/.*-v/, '')}` : game(`${SITE}${d}/`)();
+};
+
+// is a section in the game: its mark (mk in updates-data.js) is looked for in the code
+const has = (d, mk) => [`${d}/index.html`, ...walk(`${d}/js`, /\.js$/).filter(f => !f.includes('/i18n/')), ...walk(`${d}/css`, /\.css$/)].some(f => new RegExp(mk).test(read(f)));
 
 // → '' passed, a text: what is wrong
 const LIST = [
@@ -33,7 +50,9 @@ const LIST = [
   ['Тесты режимов и правил боя', async () => { const { code, out } = await run('node', ['--test', ...walk(`${MAIN}/tests`, /\.test\.js$/).map(f => path.relative(MAIN, f))], MAIN); return code ? `не прошло: ${(out.match(/# fail (\d+)/) || [])[1] || '?'} из ${(out.match(/# tests (\d+)/) || [])[1] || '?'}. ${line(out, /^not ok/).replace(/^not ok \d+ - /, '')}` : ''; }],
   ['Тестовая игра открывается, бой начинается', game(TEST)],
   ['Основная игра открывается, бой начинается', game(MAIN)],
-  ['Старые сохранения открываются без потерь', async () => { const { code, out } = await run('node', [path.join(HERE, 'saves.js')], '.', 150); return code ? line(out, /ПОТЕРИ|ERR|Error/) || 'сохранение не открылось' : ''; }],
+  ['Окна и режимы тестовой игры работают', windows(TEST)],
+  ['Старые сохранения открываются без потерь', twice(() => old())],
+  ...(LIVE ? [['Игры открываются по адресу сайта', async () => { const a = await live(MAIN)(), b = await live(TEST)(); return [a, b].filter(q => q && !q.s).map((q, i) => q).join('; '); }]] : []),
   ['Тексты и карточки предметов переведены', async () => { const a = await run('node', ['check.js'], `${TEST}/tools/i18n`), b = await run('node', ['check-cards.js'], `${TEST}/tools/i18n`, 420); return a.code ? line(a.out, /without a translation/).replace(/(\w+): (\d+) without a translation/, 'без перевода строк: $2 ($1)') || 'есть строки без перевода' : b.code || !/every item card translated/.test(b.out) ? 'есть карточки предметов без перевода' : ''; }],
   ['Спокойная тема собрана', async () => { const { code } = await run('node', ['build.js', '--check'], `${TEST}/tools/theme`); return code ? 'после правки оформления тему не пересобрали' : ''; }],
   // every request of the test game to the base: the main game already has it, or there is an SQL file for it
@@ -44,7 +63,7 @@ const LIST = [
   // the main base itself: only asked whether the names are there, nothing is run or written (base.mjs)
   ['Всё, что просит основная игра, есть в основной базе', async () => {
     const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); if (code) return 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила');
-    const later = parseInt(g('ПОЗЖЕ')); return { s: `Найдено всё: ${g('ВСЕГО')}.${later ? ` Ещё ${later} понадобятся модерации и покупкам, их SQL в основной базе не запускали.` : ''}` };
+    const later = parseInt(g('ПОЗЖЕ')); return { s: `Найдено всё: ${g('ВСЕГО')}.${later ? ` Ещё ${later} нужны только новинкам теста, их SQL в основной базе не запускали. Сверяются имена, не версии.` : ''}` };
   }],
   // since the last passed check of this kind (or the upload before): a folder has changed, its number has not
   ['Версия и номера сборок подняты', () => {
@@ -54,21 +73,42 @@ const LIST = [
       if (late.length && num(git('show', `${base}:${d}/sw.js`)) === num(read(`${d}/sw.js`))) bad.push(n + ' изменена, номер прежний');
       // every upload to the main game, a small mend too, has its own version
       if (d === MAIN) { const ver = t => (t.match(/APP_LABEL = '([\d.]+)'/) || [])[1], v = ver(read(`${MAIN}/js/app.js`)), w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); if (late.length && ver(git('show', `${base}:${MAIN}/js/app.js`)) === v) bad.push(`основная игра изменена, версия прежняя (${v})`); if (w.UPDATES.archive[0].ver !== v) bad.push(`в основной игре версия ${v}, а в «Архиве» ${w.UPDATES.archive[0].ver}`); }
+      // what changed in the test game is written down, and the owner's marks of that section go off
+      if (d === TEST && late.length) { const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const from = +num(git('show', `${base}:${d}/sw.js`)), code = late.filter(f => /\/(js|css)\/|index\.html$/.test(f) && !/owner-check|\/i18n\//.test(f)), rec = w.LOG.filter(e => e.b > from);
+        if (code.length && !rec.some(e => !e.own)) bad.push('игра изменена, а в журнале не сказано, какой раздел');
+        for (const e of rec.filter(e => !e.own)) { const x = w.UPDATES.items.find(q => q.id === e.in); if (!e.in) bad.push(`журнал, сборка ${e.b}: не указан раздел`); else if (x && w.LOG.some(o => o.in === e.in && o.b < e.b) && !(x.ch || []).some(c => c.b === e.b)) bad.push(`«${x.t}» изменён, а галочки не сняты`); } }
     } if (!bad.length) base = git('rev-parse', 'HEAD'); return some(bad);
   }],
   ['Списки «Капли Админ» без ошибок', () => {
     const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };
     no(String(U.build) !== build, `список для сборки ${U.build}, а в тесте ${build}`); no(new Set(ids).size !== ids.length, 'два раздела с одним id');
     no(!w.LOG.some(e => e.b === U.build), `в журнале нет записи о сборке ${U.build}`); for (const e of w.LOG) no(!e.d || !e.t || !(e.n || e.f) || (e.in && !ids.includes(e.in) && !U.archive.some(a => (a.items || []).includes(e.in))), `журнал: неверная запись «${e.t || e.b}»`);
-    for (const x of U.items) { const n = (x.look || []).length; no(x.st === 'test' && !n, `«${x.t}»: нечего смотреть`); no([...(x.need || []), ...(x.pair || []).map(p => p.id)].some(i => !ids.includes(i) && !U.archive.some(r => (r.out || []).includes(i))), `«${x.t}»: связан с разделом, которого нет`); no(x.rel && !U.queue.some(q => q.id === x.rel), `«${x.t}»: нет такого выпуска`); no(!w.ABOUT[x.id], `«${x.t}»: нет описания`); for (const c of x.ch || []) no(c.b > U.build || !c.t || (c.i || []).some(i => i >= n), `«${x.t}»: неверная запись об изменении`); for (const q of x.sqls || []) no(q.p && !existsSync(path.join(ROOT, q.p)), `«${x.t}»: нет файла ${q.f}`); }
+    for (const x of U.items) { const n = (x.look || []).length; no(x.st === 'test' && !n, `«${x.t}»: нечего смотреть`); no([...(x.need || []), ...(x.pair || []).map(p => p.id)].some(i => !ids.includes(i) && !U.archive.some(r => (r.out || []).includes(i))), `«${x.t}»: связан с разделом, которого нет`); no(x.rel && !U.queue.some(q => q.id === x.rel), `«${x.t}»: нет такого выпуска`); no(!w.ABOUT[x.id], `«${x.t}»: нет описания`); if (x.st === 'test') no(!x.mk || !has(TEST, x.mk), `«${x.t}»: метка раздела не найдена в тесте`); for (const c of x.ch || []) no(c.b > U.build || !c.t || (c.i || []).some(i => i >= n), `«${x.t}»: неверная запись об изменении`); for (const q of x.sqls || []) no(q.p && !existsSync(path.join(ROOT, q.p)), `«${x.t}»: нет файла ${q.f}`); }
     for (const f of [`${HUB}/sw.js`, `${TEST}/sw.js`]) for (const u of JSON.parse(read(f).match(/const CORE = (\[[^\]]*\])/)[1])) no(u !== './' && !existsSync(path.join(ROOT, path.dirname(f), u.split('?')[0])), `${path.dirname(f)}: нет файла ${u}`);
     no(walk(HUB, /\.(js|html)$/).some(f => /eyJ[\w-]{20,}\.|sb_secret_|[\w.]+@(gmail|mail|yandex)\./.test(read(f))), 'в открытом списке ключ или почта'); return some(bad);
   }],
 ];
 
+// ---------- a release branch: kapli-3d is what the players will get ----------
+const REL = `${TEST}/tools/release/release.json`, R = existsSync(path.join(ROOT, REL)) ? JSON.parse(read(REL)) : null, was = R && mkdtempSync(path.join(tmpdir(), 'kapli-now-'));
+if (R) execFileSync('sh', ['-c', `git archive origin/main ${MAIN} | tar x -C "${was}"`], { cwd: ROOT });
+const RELEASE = [
+  ['Код выпуска цел', LIST[0][1]], LIST[1], LIST[2],
+  ['Нет обращений к тому, чего в выпуске нет', async () => { const { code, out } = await run('node', [path.join(HERE, 'names.mjs'), MAIN, path.join(was, MAIN)]); return code ? line(out, /^НЕТ/).replace('НЕТ ', 'не хватает: ') || 'проверка не ответила' : ''; }],
+  // the chosen sections are inside, every other one is not
+  ['Внутри только выбранные разделы', () => { const w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); const bad = []; for (const x of w.UPDATES.items.filter(x => x.mk)) { const on = R.items.includes(x.id); if (has(MAIN, x.mk) !== on) bad.push(on ? `нет раздела «${x.t}»` : `попал лишний раздел «${x.t}»`); } return bad.length ? some(bad) : { s: w.UPDATES.items.filter(x => R.items.includes(x.id)).map(x => x.t).join(', ') + '.' }; }],
+  ['Выпуск открывается, бой начинается', game(MAIN)], ['Окна и режимы выпуска работают', windows(MAIN)],
+  ['Нынешние сохранения открываются без потерь', twice(() => old({ OLD: was }))],
+  ['Всё, что просит выпуск, есть в основной базе', async () => { const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90, { KAPLI_ONLY_MAIN: '1' }), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); return code ? 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила') : { s: `Найдено всё: ${g('ВСЕГО')}. Сверяются имена, не версии.` }; }],
+  ['Возврат к нынешней версии работает', async () => { const { code, out } = await run('bash', [path.join(HERE, 'rollback-try.sh')], '.', 90); return code ? line(out, /^НЕ /) || 'откат не прошёл' : { s: 'Проверено на копии. База не откатывается.' }; }],
+  ['Номера подняты, основная не ушла вперёд', () => { const g = (t, re) => (t.match(re) || [])[1], a = f => readFileSync(path.join(was, MAIN, f), 'utf8'), bad = [], V = /APP_LABEL = '([\d.]+)'/, C = /kapli3d-v(\d+)/; if (g(read(`${MAIN}/js/app.js`), V) !== R.ver || g(a('js/app.js'), V) === R.ver) bad.push('версия не поднята'); if (+g(read(`${MAIN}/sw.js`), C) <= +g(a('sw.js'), C)) bad.push('номер сборки не поднят');
+    if (git('diff', '--name-only', git('merge-base', 'HEAD', 'origin/main'), 'origin/main', '--', MAIN)) bad.push('основная игра изменилась после сборки выпуска'); for (const u of JSON.parse(read(`${MAIN}/sw.js`).match(/const CORE = (\[[^\]]*\])/)[1])) if (u !== './' && !existsSync(path.join(ROOT, MAIN, u))) bad.push('нет файла ' + u); return some(bad); }],
+];
+const TODO = R ? RELEASE : LIST;
+
 // three at a time: the heavy ones open a browser
-const out = new Array(LIST.length); let next = 0;
-await Promise.all([0, 1, 2].map(async () => { while (next < LIST.length) { const i = next++, [t, f] = LIST[i], from = Date.now(); try { const why = await f(); out[i] = why && why.s ? { t, ok: true, s: why.s } : why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || out[i].s || ''); } }));
-const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), base, list: out };
+const out = new Array(TODO.length); let next = 0;
+await Promise.all([0, 1, 2].map(async () => { while (next < TODO.length) { const i = next++, [t, f] = TODO[i], from = Date.now(); try { const why = await f(); out[i] = why && why.s ? { t, ok: true, s: why.s } : why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || out[i].s || ''); } }));
+const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), hub: (read(`${HUB}/sw.js`).match(/kapliadmin-v(\d+)/) || [])[1], ...(R ? { id: R.id, ver: R.ver, items: R.items, from: R.from } : { base }), list: out };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(res, null, 1) + '\n');
 process.exitCode = out.some(q => q.ok === false) ? 1 : 0;

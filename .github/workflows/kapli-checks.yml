@@ -1,11 +1,11 @@
 name: Kapli checks
 
 # Everything a machine can check (kapli-3d-test/tools/release/gates.mjs) after every upload.
-# The result goes to the branch kapli-checks as one file: «Капли Админ» reads it. That branch is not deployed.
+# The result goes to the branch kapli-checks: checks.json for main, release.json for a release branch. «Капли Админ» reads them. That branch is not deployed.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'claude/release-r*']
     paths:
       - 'kapli-3d/**'
       - 'kapli-3d-test/**'
@@ -14,7 +14,7 @@ on:
       - '.github/workflows/kapli-checks.yml'
 
 concurrency:
-  group: kapli-checks
+  group: kapli-checks-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
         run: |
           npm i --no-audit --no-fund --prefix kapli-3d-test/tools/i18n
           npm i --no-audit --no-fund --prefix kapli-3d-test/tools/theme
-          npm i -g --no-audit --no-fund playwright@1.63.0
+          npm i -g --no-audit --no-fund playwright@1.63.0 eslint@9
           playwright install --with-deps chromium
       - name: Checks
         env:
@@ -46,7 +46,13 @@ jobs:
         if: always()
         run: |
           test -f "$RUNNER_TEMP/checks.json" || exit 0
-          mkdir "$RUNNER_TEMP/out" && cp "$RUNNER_TEMP/checks.json" "$RUNNER_TEMP/out/" && cd "$RUNNER_TEMP/out"
-          git init -q -b kapli-checks && git add checks.json
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "checks for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kapli-checks
+          f=checks.json; test "$GITHUB_REF" = refs/heads/main || f=release.json
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          # the other file stays as it is; twice, in case the other run writes at the same moment
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/out"; git clone -q --depth 1 -b kapli-checks "$url" "$RUNNER_TEMP/out" 2>/dev/null || git init -q -b kapli-checks "$RUNNER_TEMP/out"
+            cd "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/checks.json" "$f"; git add "$f"
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "$f for ${GITHUB_SHA::7}" || exit 0
+            git push -q "$url" kapli-checks && exit 0; sleep 5
+          done
+          exit 1

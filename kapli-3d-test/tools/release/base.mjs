@@ -3,6 +3,7 @@
 // Besides, the request is a GET (the base carries it out in a read-only transaction), nobody is signed in, and it has a parameter which no function has.
 // Do not change this into POST, into exact names with real parameters, or into a signed-in request.
 import { readFileSync, readdirSync } from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+// KAPLI_ONLY_MAIN=1: a release branch, where kapli-3d is already the release; the test game is not asked about
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []);
 const code = g => walk(path.join(ROOT, g, 'js')).map(f => readFileSync(f, 'utf8')).join('\n');
@@ -16,7 +17,7 @@ export async function lookup() {
     const r = await ask(`rpc/${n}z?zz_check_only=1`); if (r.b?.code !== 'PGRST202') throw new Error('непонятный ответ базы'); return new RegExp(`public\\.${n}(?![a-z0-9_])`).test(r.b.hint || '');
   };
   if (await has('kapli_zz_no_such_thing') || !await has('kapli_rank_moves')) throw new Error('непонятный ответ базы'); // the answers can be told apart
-  const a = names(main), b = names(code('kapli-3d-test')), list = [...new Set([...a.funcs, ...a.tables, ...b.funcs, ...b.tables])], out = {}; let i = 0;
+  const a = names(main), b = names(process.env.KAPLI_ONLY_MAIN ? '' : code('kapli-3d-test')), list = [...new Set([...a.funcs, ...a.tables, ...b.funcs, ...b.tables])], out = {}; let i = 0;
   await Promise.all([0, 1, 2, 3].map(async () => { while (i < list.length) { const n = list[i++]; out[n] = await has(n, a.tables.has(n) || b.tables.has(n)); } }));
   const inMain = n => a.funcs.has(n) || a.tables.has(n);
   return { all: list.filter(inMain).length, missing: list.filter(n => inMain(n) && !out[n]), later: list.filter(n => !inMain(n) && !out[n]), has: list.filter(n => out[n]) };

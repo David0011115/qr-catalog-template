@@ -12,7 +12,7 @@
 window.UPDATES = {
   date: '24 декабря 2026',
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
-  build: 512,
+  build: 513,
   // чат, куда уходит команда. Новый чат: заменить ссылку
   chat: 'https://claude.ai/code/session_01BGg67QGFc2pPgh9iksJ3Cf',
   // очередь выпусков: первый и есть ближайший. Вышел: поставить его id в поле rel записи archive, из очереди не убирать, следующий станет ближайшим сам (и у владельца тоже)
@@ -135,7 +135,7 @@ window.UPDATES = {
   U.wants = x => [...(x.pair || []).filter(p => p.must).map(p => by(p.id)), ...(x.need || []).map(by)].filter(Boolean); U.fans = x => U.items.filter(y => U.wants(y).includes(x));
   U.has = (s, x) => U.relOf(s, x) === U.rels(s)[0].id;
   // what must go together: the pairs marked must, and need: a section never goes out before what it stands on
-  U.musts = x => [...(x.pair || []).filter(p => p.must && by(p.id)), ...(x.need || []).filter(id => by(id) && !(x.pair || []).some(p => p.must && p.id === id)).map(id => ({ id, must: true, m: `«${x.t}» не работает без «${by(id).t}».`, s: `Нужен раздел «${by(id).t}»` }))];
+  U.musts = x => [...(x.pair || []).filter(p => p.must && by(p.id)), ...(x.need || []).filter(id => by(id) && !(x.pair || []).some(p => p.must && p.id === id)).map(id => ({ id, must: true, m: `Сначала нужен раздел «${by(id).t}»: на нём держится «${x.t}».`, s: `Нужен раздел «${by(id).t}»` }))];
 
   // the owner's marks, one rule for every page and for the check in the test game. A mark remembers the build it was made on (lb for a point, tb for the whole section):
   // when the section changes later (ch), only the marks of the changed points go off

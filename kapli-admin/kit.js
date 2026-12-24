@@ -24,10 +24,11 @@ window.KIT = (() => {
   // the text goes to the chat through the clipboard: the owner pastes and sends it, so the page holds no keys
   // copied is not received: every text has a number, and the answer in the chat repeats it. Returns the number, or false
   let was = ''; const number = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); let n = `${z(d.getDate())}${z(d.getMonth() + 1)}-${z(d.getHours())}${z(d.getMinutes())}`; if (was.startsWith(n)) n += `-${(+was.split('-')[2] || 1) + 1}`; return n; };
-  async function toChat(text) { const no = number(), ok = await copy(`${text}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; toast(`Скопировано, № ${no}. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
+  async function toChat(text) { const no = number(), ok = await copy(`${text}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; toast(`№ ${no.replace(/-/g, '\u2011')} скопирован. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
   // one opened screen at a time; the phone's «back» closes it
   let cur = null;
   function sheet(title, fill, closed, keep) {
+    $('toast')?.replaceChildren();
     const back = btn('icon', () => history.back(), I('back')); back.setAttribute('aria-label', 'Назад'); const h = el('h2', '', title); h.tabIndex = -1; const body = el('div', 'in'), foot = el('footer'), s = el('section', 'sheet', el('header', '', back, h), body, foot);
     s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', title); const from = document.activeElement; document.body.append(s); document.querySelectorAll('[data-under]').forEach(e => { e.inert = true; }); document.body.style.overflow = 'hidden';
     cur = { body, foot, h, draw: () => { body.replaceChildren(); foot.replaceChildren(); fill(cur); }, end: () => { s.remove(); document.querySelectorAll('[data-under]').forEach(e => { e.inert = false; }); document.body.style.overflow = ''; cur = null; if (closed) closed(); if (from && from.isConnected) from.focus({ preventScroll: true }); } };

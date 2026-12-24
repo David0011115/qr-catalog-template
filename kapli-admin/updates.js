@@ -85,7 +85,7 @@
   const boxes = (h, list, done, flip, again = []) => { const u = el('ul', 'rows chk'); list.map((t, i) => [t, i]).sort((a, b) => again.includes(b[1]) - again.includes(a[1])).forEach(([t, i]) => { const old = again.includes(i) && pill('Снова', 'warn'), b = btn('', () => { b.setAttribute('aria-checked', flip(i)); if (old) old.remove(); }, el('i', '', I('yes')), el('span', 'g', t), old || ''); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
   const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); save(); if (seen) seen(); return v; }, U.again(S, x));
   // the section changed after he had looked at it: what exactly, and that the other marks are kept
-  const news1 = x => { const n = U.again(S, x).length, c = (x.ch || []).at(-1); return n ? el('p', 'note rep', I('info'), el('span', '', el('b', '', 'Проверь ещё раз. '), `В сборке ${c.b} изменилось: ${c.t}.${n < lookN(x) ? ' Остальные отметки остались.' : ''}`)) : ''; };
+  const news1 = x => { const n = U.again(S, x).length, c = (x.ch || []).at(-1); return n ? el('p', 'note rep', I('info'), el('span', '', el('b', '', 'Проверь ещё раз. '), `После твоей проверки изменилось: ${c.t}.${n < lookN(x) ? ' Остальные отметки остались.' : ''}`)) : ''; };
   const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };
   // «Всё хорошо» or «Есть проблема»: the same buttons in a section and in the check one by one
   function verdict(x, s, next, skip) {
@@ -106,7 +106,7 @@
     d.open = tiesOpen; d.addEventListener('toggle', () => { tiesOpen = d.open; }); return d;
   }
   // a problem in words: told or not yet, and whether the section has changed since. Copied is not received, so the text can be copied again
-  const trouble = (x, then) => { const b = bad(x), fix = U.fixed(S, x), d = el('div', 'note bad col', el('p', '', I('flag'), el('span', '', el('b', '', fix ? 'Исправлено, проверь снова. ' : b.sent ? 'Ждёт исправления. ' : 'Проблема. '), b.t))); if (b.sent && !fix) d.append(el('div', 'row', el('small', 'g', typeof b.sent === 'string' ? `Скопировано, № ${b.sent}` : 'Скопировано'), btn('b s', async () => { delete b.sent; save(); if (await X.send({ bad: [x], i: [], p: [], n: [] })) load(); then(); }, 'Ещё раз'))); return d; };
+  const trouble = (x, then) => { const b = bad(x), fix = U.fixed(S, x), d = el('div', 'note bad col', el('p', '', I('flag'), el('span', '', el('b', '', fix ? 'Исправлено, проверь снова. ' : b.sent ? 'Ждёт исправления. ' : 'Проблема. '), b.t))); if (fix) d.append(el('small', '', `Что сделано: ${x.ch.at(-1).t}.`)); if (b.sent && !fix) d.append(el('div', 'row', el('small', 'g', typeof b.sent === 'string' ? `Скопировано, № ${b.sent.replace(/-/g, '\u2011')}` : 'Скопировано'), btn('b s', async () => { delete b.sent; save(); if (await X.send({ bad: [x], i: [], p: [], n: [] })) load(); then(); }, 'Ещё раз'))); return d; };
   const openItem = (x, keep) => sheet(x.t, s => {
     mem({ item: x.id }); X.saw('u:', x);
     const m = mine(x), u = m && isOk(x, m), again = () => { save(); draw(); s.draw(); }, big = x.lock ? pill('Всегда') : mv(x, () => { again(); s.body.querySelector('.mv').focus(); });
@@ -286,7 +286,7 @@
   function errCard() {
     const c = btn('b main s', async () => { toast(await copy(ERRS) ? 'Запрос скопирован. Открой базу, вставь и нажми Run.' : 'Не скопировалось. Попробуй ещё раз.', 'Открыть базу', () => window.open(BASE.m, '_blank', 'noopener')); }, 'Скопировать запрос');
     const d = el('details', 'card sq c-r', el('summary', '', tile('tool'), el('span', 'g', el('b', '', 'Если в игре что-то сломалось'), el('small', '', 'Ошибки у игроков, срочное исправление'))), el('div', '',
-      el('div', 'step', el('i', '', '1'), el('div', 'tight', el('p', '', 'Посмотри, какие ошибки игра записала за три дня. Запрос только читает.'), el('div', 'tags', c, link('Основная база', BASE.m)))), el('div', 'step', el('i', '', '2'), el('div', 'tight', el('p', '', 'Пришли снимок таблицы в чат. Пусто: ошибок не было.'))), el('div', 'step', el('i', '', '3'), el('div', 'tight', el('p', '', 'Не может ждать выпуска? Попроси исправить сразу.'), el('div', 'tags', btn('b s', urgent, 'Срочно исправить'))))));
+      el('div', 'step', el('i', '', '1'), el('div', 'tight', el('p', '', 'Посмотри, какие ошибки игра записала за три дня. Запрос только читает.'), el('div', 'tags', c))), el('div', 'step', el('i', '', '2'), el('div', 'tight', el('p', '', 'Пришли снимок таблицы в чат. Пусто: ошибок не было.'))), el('div', 'step', el('i', '', '3'), el('div', 'tight', el('p', '', 'Не может ждать выпуска? Попроси исправить сразу.'), el('div', 'tags', btn('b s', urgent, 'Срочно исправить'))))));
     d.dataset.sq = 'err'; d.open = !!X.after() && !X.after().done; return d;
   }
   function afterCheck(keep) {

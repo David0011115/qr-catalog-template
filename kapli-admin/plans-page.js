@@ -43,6 +43,8 @@
   const VIEW = { go: ['Стоит', 'good'], later: ['Позже', ''], no: ['Не сейчас', 'warn'] };
   const view1 = x => block('Моё мнение', el('div', 'card view', el('div', 'row', el('b', 'g', x.op.t), pill(...VIEW[x.op.v])), el('ul', '', ...x.op.y.map(t => el('li', '', t))), x.op.w ? el('p', '', el('b', '', 'Вернуться, когда '), x.op.w + '.') : '', el('p', 'small', `Claude, ${x.op.at}.`)));
   const needs = x => { const kinds = REQ.map(k => [k, x.req.filter(r => r[0] === k[0])]).filter(k => k[1].length); return el('div', 'reqs', ...kinds.map(([[k, t, c, h], l], i) => { const d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', h)), pill(String(l.length), c)), el('ul', 'rq ' + k, ...l.map(r => el('li', '', el('b', '', r[1]), r[2] ? el('small', '', r[2]) : '')))); d.open = !i && k !== 'ok'; return d; }), el('p', 'small', `Сверено ${P.REQ} с основной игрой. Правила меняются, перед началом Claude проверит их снова.`), link('Правила на сайте', x.src)); };
+  // decisions taken for now: what was asked, what we do, why so and when to come back to it with a specialist
+  const later1 = x => el('div', 'reqs', ...x.qa.map(([q, now, why, when, at, ask]) => el('details', 'card', el('summary', '', el('span', 'g', el('b', '', q), el('small', '', `Записано ${at}`)), ask ? pill('Решить', 'warn') : pill('Позже')), el('ul', 'rq', ...[['Как делаем сейчас', now], ['Почему так', why], ['Когда вернуться', when]].map(([t, v]) => el('li', '', el('b', '', t), el('small', '', v)))))));
   const HERE = 'kapliadmin:plan', mem = v => { try { if (v === undefined) return sessionStorage.getItem(HERE); if (v) sessionStorage.setItem(HERE, v); else sessionStorage.removeItem(HERE); } catch (e) {} return null; };
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
   // steps that came since the last look at this plan: the first look only remembers them
@@ -55,6 +57,7 @@
     s.body.append(ties(x));
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
+    if (x.qa) s.body.append(block('Вопросы и решения', later1(x)));
     if (x.parts) s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.steps(x.parts.map(([t, ok, who, , half]) => ({ t, ok, who, half, nu: nu.has(t) })))));
     if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));

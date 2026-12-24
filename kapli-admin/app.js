@@ -13,8 +13,8 @@
   function today() {
     const u = X.updates(), a = X.after(), S = P.mine(), sent = S.sent || {}, q = X.unsent(), n = X.size(q), rows = [], sec = k => X.n3(k, 'раздел', 'раздела', 'разделов'), names = l => l.slice(0, 2).map(x => x.t).join(', ') + (l.length > 2 ? ` и ещё ${l.length - 2}` : '');
     // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
-    const add = (i, c, t, to, n, name) => rows.push({ i, c, t, to, n, name });
-    if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход');
+    const add = (i, c, t, to, n, name, why) => rows.push({ i, c, t, to, n, name, why }); // why: a line over the name, when the number may be taken for the next release
+    if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход', 'Уже вышла, проверка после выпуска');
     if (red) add('flag', 'r', `Не прошли проверки: ${red}`, 'updates.html#sum', red, 'Ошибки');
     if (soft) add('flag', 'r', 'Поправить записи, запуску не мешает', 'updates.html#sum', soft, 'Записи');
     if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
@@ -26,7 +26,7 @@
     // what the tiles below already show is not repeated here: the main thing and only what has no tile
     const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Решить', 'Новое'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
     const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Решить': 'Решить', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
-    first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
+    first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), f.why ? el('small', 'why', f.why) : '', el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
       ];
     chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
     if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
@@ -97,7 +97,7 @@
   const SRV = [['База данных', 'db', [['Файлы SQL', 'Что делает каждый и где стоит', 'sql.html', 'in'], ['Тестовая база', 'Здесь ты запускаешь SQL сначала', 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf'], ['Основная база', 'Настоящие игроки', 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje', 'bad']]], ['Сервер игры', 'cloud', [['Cloudflare', 'Сервер режимов вдвоём', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages']]], ['Код и заливки', 'doc', [['Заливки и проверки', 'Прошла ли последняя заливка', 'https://github.com/David0011115/qr-catalog-template/actions'], ['Файлы проекта', 'Весь код на GitHub', 'https://github.com/David0011115/qr-catalog-template']]]];
   $('srv').onclick = () => sheet('Сервисы', s => { s.body.append(...SRV.map(([h, i, l]) => block(h, el('div', 'group', ...l.map(([t, d, to, c]) => { const a = el('a', 'open', tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), c === 'bad' ? KIT.pill('Осторожно', c) : '', I('next')); a.href = to; if (c !== 'in') { a.target = '_blank'; a.rel = 'noopener'; } return el('div', 'rw c-' + (c === 'bad' ? 'r' : c ? 't' : 'b'), a); })))), el('p', 'note', I('shield'), el('span', '', 'Войти нужно на самих сайтах, пароли и ключи тут не хранятся.'))); });
   window.GUIDE.drawn = () => draw();
-  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Реши: ' + n, 'warn') : 'Всё решено'); } window.GUIDE.snow(); };
+  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   let logo = 'panel'; const own = () => { try { logo = localStorage.getItem('kapliadmin:logo') || 'panel'; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel'; }; own();

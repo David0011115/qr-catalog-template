@@ -4,7 +4,7 @@
   const { $, el, I, btn, pill, tile, block, sheet, over, ask, toast } = KIT, R = window.RULES, X = window.STATE;
   let S = X.get(X.K.r), pick = 'p', then = null; const A = () => (S.a && typeof S.a === 'object' ? S.a : (S.a = {})), save = () => { if (!X.put(X.K.r, S)) toast('Браузер не дал сохранить ответ.'); draw(); };
   const grp = x => R.groups.find(g => g[0] === x.g), said = x => R.said(A(), x), fresh = () => R.list.filter(x => { const q = said(x); return q && !q.sent; });
-  const state = x => { const q = said(x); return q ? pill(q.sent ? 'Отправлено' : q.y ? 'Принято' : 'Твоя правка', q.sent ? '' : 'good') : x.st === 'you' ? pill('Реши', 'warn') : x.st === 'ask' ? pill('Ждёт слова', 'warn') : x.add ? pill('Есть дополнение', 'warn') : pill('✓ Твоё', 'good'); };
+  const state = x => { const q = said(x); return q ? pill(q.sent ? 'Отправлено' : q.y ? 'Принято' : 'Твоя правка', q.sent ? '' : 'good') : x.st === 'you' ? pill('Решить', 'warn') : x.st === 'ask' ? pill('Ждёт слова', 'warn') : x.add ? pill('Есть дополнение', 'warn') : pill('✓ Твоё', 'good'); };
   const answer = (x, q) => { if (q) A()[x.id] = { ...q, v: R.sig(x) }; else delete A()[x.id]; save(); };
   function edit(x) {
     over(`Правило ${x.id}`, s => {

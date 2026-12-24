@@ -1,6 +1,7 @@
 # Carries sections of the test game into a release: takes what a commit changed in kapli-3d-test and puts it into the main game of a release branch.
 # Run in the branch claude/release-<id>:  python3 carry.py <commit> [<commit> ...]   (oldest first)
 # By lines, then word by word inside a disputed place; what is still disputed is left in the file between <<<<<<< and >>>>>>> and printed.
+# At the end mend.mjs repairs by itself what broke because a section was left out (languages, moderation). After resolving the disputes by hand run it once more: python3 carry.py (with no commits).
 # After it: resolve the disputes (leave out what belongs to other sections), node names.mjs, sw.js (new files, number), APP_LABEL, release.json, gates.mjs.
 import re,subprocess,sys,os,tempfile
 R=subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True,cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip(); OUT=R+'/kapli-3d'
@@ -33,3 +34,6 @@ for C in sys.argv[1:]:
         if rc: res=PAT.sub(fix,res)
         open(o,'w').write(res)
         if k[1]: print(f'  по словам: {f} {k[1]}')
+# what the sections left out would have given: put in by mend.mjs, so it is not forgotten when the release is put together again
+now=tempfile.mkdtemp(); subprocess.run(f'git -C "{R}" archive origin/main kapli-3d | tar x -C "{now}"',shell=True)
+r=subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'mend.mjs'),OUT,now+'/kapli-3d'],capture_output=True,text=True); print((r.stdout+r.stderr).strip())

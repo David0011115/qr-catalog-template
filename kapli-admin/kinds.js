@@ -18,7 +18,7 @@ window.KINDS = (() => {
     ['mod', 'Панель модерации', '!панел !модерац !модератор !наказани'],
     ['admin', 'Капли Админ', '!админ'],
     ['social', 'Соцсети и сайт', '!telegram !соцсет !сайт !вк !пост канал youtube vk tiktok'],
-    ['store', 'Выход в магазины', '!rustore !itch !huawei !appgallery !яндекс !релиз'],
+    ['store', 'Магазины и площадки', '!rustore !itch !huawei !appgallery !яндекс !playdev !crazy !релиз'],
   ].map(parse);
   function parse([id, t, w]) { return { id, t, w: w.split(' ').map(q => [q.replace('!', ''), q[0] === '!' ? 3 : 1]) }; }
   const words = s => String(s || '').toLowerCase().split(/[^a-zа-яё0-9]+/).filter(Boolean), short = q => q.length < 6;

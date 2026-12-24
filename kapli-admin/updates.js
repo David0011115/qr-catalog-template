@@ -83,7 +83,7 @@
     : U.again(S, x).length && !isOk(x, mine(x) || {}) ? [`Проверь снова: ${U.again(S, x).length}`, 'warn'] : !inTest(x) || (others(x) && x.left) ? null : isOk(x, mine(x)) ? DONE : lookOk(x) === lookN(x) ? ['Нажми «Всё хорошо»', 'warn'] : [`Проверено ${lookOk(x)} из ${lookN(x)}`, 'warn'];
   const under = x => { const v = stateOf(x); return !v ? [el('small', '', `${KD.of(x).t}. ${says(x)}`)] : [el('small', '', KD.of(x).t), el('span', 'mk1', pill(v[0], v[1])), v[2] ? el('small', v[1] === 'bad' ? 'no' : '', v[2]) : '']; };
   function row(x) {
-    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t, X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), ...under(x), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t + ' ', X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), ...under(x), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : mv(x));
   }
   const setOk = (x, v) => { U.accept(S, x, v); save(); };

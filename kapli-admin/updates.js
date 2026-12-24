@@ -348,7 +348,8 @@
   const seg = (k, l, name) => { const g = el('div', 'seg'), v = S.view[k] || ''; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); l.forEach(([q, t]) => g.append(press(btn('', () => { S.view[k] = q; save(); draw(); $('app').querySelector('.seg [aria-pressed=true]').focus(); }, t), v === q))); return g; };
   const said = t => Array.isArray(t) ? el('li', '', t[0] + ' ', pill('Твоя', 'warn')) : el('li', '', t), list = a => el('ul', '', ...a.map(said)), logRow = (t, sub, p, ...body) => el('details', 'card log', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', sub)), p), el('div', '', ...body));
   // it looked like a fault on the test bench, and the game turned out to be fine
-  const alarm = e => { const r = logRow(e.t, `${e.d}, стенд`, pill('Ложная тревога', 'false'), el('dl', 'why3', ...[['Что увидели', e.a.s], ['Почему так вышло', e.a.w], ['Чем подтверждено', e.a.ok]].flatMap(([h, t]) => [el('dt', '', h), el('dd', '', t)]))); r.classList.add('alarm'); return r; };
+  const BY = { phone: 'Твой телефон', shot: 'Твой снимок', clean: 'Чистый профиль' };
+  const alarm = e => { const r = logRow(e.t, `${e.d}, стенд`, pill('Ложная тревога', 'false'), el('dl', 'why3', ...[['Что увидели', e.a.s], ['Почему так вышло', e.a.w], ['Чем подтверждено', e.a.ok]].flatMap(([h, t]) => [el('dt', '', h), el('dd', '', ...(t === e.a.ok ? [pill(BY[e.a.by], 'good'), ' '] : []), t)]))); r.classList.add('alarm'); return r; };
   // the release at its own address, to look at on the phone before it goes out. The marks belong to one build of it
   const cand = () => { const c = U.cand; return c && c.rel === rels()[0].id ? c : null; }, candOk = c => (S.cand && S.cand.sha === c.sha && Array.isArray(S.cand.ok) ? S.cand.ok : []).filter(i => i < c.look.length);
   function candCard(tr) {

@@ -334,8 +334,8 @@
   }
   function afterCheck(keep) {
     const a = X.after(); if (!a) return; sheet('Проверка после выхода', s => {
-      mem({ after: 1 }); const a = X.after(), r = a.r, open = el('a', 'b wide', I('web'), 'Открыть основную игру'); open.href = '../kapli-3d/';
-      s.body.append(el('div', 'who c-k', tile('flag', 1), el('div', 'g', el('b', '', r.ver), el('small', '', r.date)), a.done ? pill('✓ Всё хорошо', 'good') : ''), boxes('Что посмотреть', a.list, a.ok, i => { const c = X.after(), l = new Set(c.ok); l.has(i) ? l.delete(i) : l.add(i); c.save({ ok: [...l] }); return l.has(i); }), open, el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад». Отметки сохранятся.'));
+      mem({ after: 1 }); const tick = i => { const c = X.after(), l = new Set(c.ok); l.has(i) ? l.delete(i) : l.add(i); c.save({ ok: [...l] }); return l.has(i); }, a = X.after(), r = a.r, open = el('a', 'b wide', I('web'), 'Открыть основную игру'); open.href = '../kapli-3d/';
+      s.body.append(el('div', 'who c-k', tile('flag', 1), el('div', 'g', el('b', '', r.ver), el('small', '', r.date)), a.done ? pill('✓ Всё хорошо', 'good') : ''), ...(a.now ? [boxes('Сразу: пост уже в канале', a.list.slice(0, a.now), a.ok, tick), boxes('Когда удобно', a.list.slice(a.now), a.ok.map(i => i - a.now), i => tick(i + a.now))] : [boxes('Что посмотреть', a.list, a.ok, tick)]), open, el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад». Отметки сохранятся.'));
       if (a.bad) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', 'Проблема: '), a.bad)));
       const no = btn('b wide', () => {
         const l = plea(r, a.bad, async (T, txt) => { X.after().save({ bad: T, done: false }); if (await toChat(txt)) { s.draw(); s.h.focus(); } }); s.foot.replaceChildren(...l, btn('b wide', () => s.draw(), 'Отмена')); l[0].querySelector('textarea').focus();
@@ -343,7 +343,7 @@
     }, () => { mem(null); draw(); }, keep);
   }
   function afterCard() {
-    const a = X.after(); if (!a) { const u = el('ul'); U.after.forEach(t => u.append(el('li', '', t))); return el('details', 'card sq c-k', el('summary', '', tile('flag'), el('span', 'g', el('b', '', 'Проверка после выхода'), el('small', '', 'Включится, когда выйдет обновление'))), el('div', '', el('p', 'small', 'Что посмотреть в основной игре сразу после выхода:'), u)); }
+    const a = X.after(); if (!a) { const u = el('ul'); U.after.forEach((t, i) => u.append(el('li', '', i < U.now ? t + ' (сразу)' : t))); return el('details', 'card sq c-k', el('summary', '', tile('flag'), el('span', 'g', el('b', '', 'Проверка после выхода'), el('small', '', 'Включится, когда выйдет обновление'))), el('div', '', el('p', 'small', 'Что посмотреть в основной игре. Первые три сразу, остальное когда удобно:'), u)); }
     const b = btn('b main s', () => afterCheck(), a.done ? 'Открыть' : a.ok.length ? 'Дальше' : 'Начать'); b.id = 'after'; return el('div', 'hero', el('b', 'big', `Вышла версия ${a.r.ver}`), el('div', 'nx' + (a.done ? ' fine' : ''), el('span', 'g', el('small', '', 'Основная игра'), el('b', '', a.bad ? 'Есть проблема' : a.done ? 'Проверена, всё хорошо' : `Проверить: ${a.ok.length} из ${a.list.length}`)), b));
   }
   // ---------- the journal: what was mended in both games, and what each build of the test brought ----------
@@ -362,7 +362,7 @@
       const ok = candOk(c), other = tr && tr.d && tr.d.sha !== c.sha, n = tr && tr.d && !other ? tr.d.list : null, late = other || (tr && tr.k === 'old'), ul = el('ul', 'rows');
       c.look.forEach((t, i) => { const y = ok.includes(i), b = press(btn('ck', () => { const l = candOk(c); S.cand = { sha: c.sha, ok: y ? l.filter(k => k !== i) : [...l, i] }; save(); draw1(); box.querySelectorAll('.ck')[i].focus(); box.dispatchEvent(new Event('mark', { bubbles: true })); }, el('span', 'g', t), pill(...(y ? DONE : TODO))), y); ul.append(el('li', '', b)); });
       box.replaceChildren(el('div', 'row', el('span', 'tile', I(ok.length === c.look.length ? 'yes' : 'eye')), el('span', 'g', el('b', '', 'Кандидат ' + c.ver), el('small', '', `Сборка ${c.sha}` + (n ? `, автопроверки ${n.filter(q => q.ok === true).length} из ${n.length}` : ''))), pill(`${ok.length} из ${c.look.length}`, ok.length === c.look.length ? 'good' : 'warn')),
-        late ? el('p', 'note rep', I('info'), el('span', '', 'Выпуск с тех пор изменился. Claude соберёт кандидата заново.')) : '', ul, KIT.link('Открыть кандидата', c.url, 'main wide'), el('p', 'small', 'Это будущая версия с твоим настоящим аккаунтом. Игроки её не видят.'));
+        late ? el('p', 'note rep', I('info'), el('span', '', 'Выпуск с тех пор изменился. Claude соберёт кандидата заново.')) : '', ul, KIT.link('Открыть кандидата', c.url, 'main wide'), el('p', 'small', 'Это будущая версия с настоящей базой и твоим аккаунтом. Сообщения уходят настоящим людям, «Выйти» выйдет и из основной игры. Ссылка нигде не указана, но открыта любому, кто знает адрес.'));
     }; draw1(); return box;
   }
   function fixes(A) {

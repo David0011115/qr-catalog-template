@@ -388,6 +388,7 @@ border: 0;
 .acct-chip .ac-ava.has-av { background: none; border: 0; }
 .acct-chip .ac-go { color: var(--muted); } .acct-chip:hover .ac-go, .acct-chip:focus-visible .ac-go { color: var(--food); }
 .acct-chip small { color: var(--muted); } .acct-chip small.ok { color: hsl(151,100%,27%); } .acct-chip small.warn { color: hsl(46,100%,27%); } .acct-chip small.err { color: hsl(350,100%,42%); }
+.recv-letter, .recv-b { border: 1px solid var(--line); background: var(--row); } .recv-letter b { color: var(--food); } .recv-top em { border: 1px solid var(--line); background: var(--row); } .recv-top em.y { color: hsl(46,100%,27%); border-color: currentColor; } .recv-top em.g { color: hsl(151,100%,27%); border-color: currentColor; } .recv-top em.r { color: hsl(346,100%,42%); border-color: currentColor; } .recv-b.them { border-color: var(--food); } .recv-say input { background: var(--row); color: var(--fg); border: 1px solid var(--line); } .recv-say input:focus { outline: 2px solid var(--food); }
 .acct-form label { color: var(--muted); }
 .acct-form input, .chat-form input { background: var(--row); border: 1px solid var(--line); color: var(--fg); }
 .acct-form input:focus, .chat-form input:focus { outline: 2px solid var(--food); }

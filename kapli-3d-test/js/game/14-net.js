@@ -14,7 +14,7 @@
       const { data, error } = await withTimeout(sb.rpc('kapli_has_privacy_consent'), 8000);
       if (error) throw error;
       privacyPending = data !== true;
-      if (privacyPending) canPush = false; else deviceSeen();
+      if (privacyPending) canPush = false; else { deviceSeen(); recvAlert(); }
       return !privacyPending;
     }
     async function acceptPrivacyConsent() {
@@ -450,7 +450,7 @@
       if (landed) { await landed; await sleep(500); } else await sleep(fast ? 150 : 600);
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
-      if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy');
+      if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy'); else recvStart();
       if (!document.querySelector('.modal:not([hidden])') && !$('menuCard').hidden) $('startBtn').focus();   // an open window keeps its own focus
     }
 
@@ -459,13 +459,13 @@
     const msg = (t, ok) => { $('acctMsg').textContent = t || ''; $('acctMsg').className = 'acct-msg' + (t ? (ok ? ' ok' : ' err') : ''); };
     function setView(v) {
       av = v; msg('');
-      document.querySelectorAll('[data-av]').forEach(b => b.setAttribute('aria-checked', b.dataset.av === (v === 'forgot' ? 'login' : v)));
-      $('fNickWrap').hidden = v !== 'reg'; $('fPassWrap').hidden = v === 'forgot'; $('fPassHint').hidden = v !== 'reg';
+      document.querySelectorAll('[data-av]').forEach(b => b.setAttribute('aria-checked', b.dataset.av === v));
+      $('fNickWrap').hidden = $('fPassHint').hidden = $('fEmailHint').hidden = v !== 'reg';
       $('privacyConsentWrap').hidden = v !== 'reg'; $('privacyConsent').required = v === 'reg';
       if (v !== 'reg') $('privacyConsent').checked = false;
       $('fPass').autocomplete = v === 'reg' ? 'new-password' : 'current-password';
-      $('acctSubmit').textContent = v === 'reg' ? 'Создать аккаунт' : v === 'forgot' ? 'Отправить письмо для сброса' : 'Войти';
-      $('acctForgot').textContent = v === 'forgot' ? '← Назад ко входу' : 'Забыли пароль?'; $('acctForgot').hidden = v === 'reg';
+      $('acctSubmit').textContent = v === 'reg' ? 'Создать аккаунт' : 'Войти';
+      $('acctForgot').hidden = v === 'reg';
     }
     let acctRet = 'menuCard';
     function openAccount(view, ret) {
@@ -473,7 +473,7 @@
       showCard('accountCard');
       const rec = view === 'recover' && sess, privacy = view === 'privacy' && sess;
       $('acctPrivacy').hidden = !privacy; $('acctRecover').hidden = !rec; $('acctGuest').hidden = !!(sess || rec || privacy); $('acctUser').hidden = !sess || rec || privacy;
-      if (sess && !rec) { $('auNick').textContent = keepN(Net.nick) || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; }
+      if (sess && !rec) { $('auNick').textContent = keepN(Net.nick) || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; $('wordForm').hidden = true; }
       if (!sess) setView(view === 'reg' ? 'reg' : 'login');
       if (privacy) $('privacyExistingAccept').focus(); else if (rec) { recoverPending = false; $('recPass').focus(); } else $('acctBack').focus();
     }
@@ -500,7 +500,7 @@
     }
     $('fNick').addEventListener('input', () => { const n = $('fNick').value.trim(), st = n ? nickLocal(n) : null; $('fNickHint').textContent = st ? NICK_ST[st] : '3–16 символов: латиница или кириллица (не вместе), цифры и «_». Изменить ник потом нельзя.'; $('fNickHint').className = st ? 'err' : ''; });
     document.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => setView(b.dataset.av)));
-    $('acctForgot').addEventListener('click', () => setView(av === 'forgot' ? 'login' : 'forgot'));
+    $('acctForgot').addEventListener('click', () => recvOpen());
     async function afterSignIn() {
       privacyPending = true; canPush = false;
       await loadProfile().catch(() => setUser(sess.user, meta.nick));
@@ -517,15 +517,12 @@
       if (av === 'reg' && !$('privacyConsent').checked) return msg('Для регистрации необходимо принять Политику конфиденциальности');
       const email = $('fEmail').value.trim(), pass = $('fPass').value, nick = $('fNick').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('Введи корректный Email');
-      if (av !== 'forgot' && pass.length < 6) return msg('Пароль — не короче 6 символов');
+      if (pass.length < 6) return msg('Пароль — не короче 6 символов');
       if (av === 'reg') { const st = nickLocal(nick); if (st) return msg(NICK_ST[st]); }
       busy = true; $('acctSubmit').disabled = true; msg('Подожди…', true);
       try {
         await ensureClient();
-        if (av === 'forgot') {
-          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
-          if (error) throw error; msg('Письмо со ссылкой для нового пароля отправлено, если такой Email зарегистрирован', true);
-        } else if (av === 'reg') {
+        if (av === 'reg') {
           const chk = await sb.rpc('kapli_nick_status', { p_nick: nick });
           if (!chk.error && chk.data !== 'ok') throw { message: NICK_ST[chk.data] || 'Ник недопустим', nick: true };
           const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: {
@@ -569,9 +566,132 @@
       e.preventDefault(); if (busy) return; const p = $('recPass').value;
       if (p.length < 6) { $('recMsg').textContent = 'Пароль — не короче 6 символов'; $('recMsg').className = 'acct-msg err'; return; }
       busy = true; $('recSubmit').disabled = true;
-      try { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; $('recPass').value = ''; toast('Пароль изменён'); openAccount(); }
+      try { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; $('recPass').value = ''; try { await sb.auth.signOut({ scope: 'others' }); } catch (e2) {} toast('Пароль изменён. На других телефонах нужно войти заново'); openAccount(); }
       catch (er) { $('recMsg').textContent = errText(er); $('recMsg').className = 'acct-msg err'; }
       finally { busy = false; $('recSubmit').disabled = false; }
+    });
+    // ---------- «Забыл пароль»: a request to the administration, answered by the Keeper of accounts (sql/051, server/kapli-recover) ----------
+    // The random key of the request stays in this browser: with it a guest reads the answers and sets the new password without signing in
+    const RECV_KEY = 'kapli3d-recover';
+    const RECV_TXT = {
+      got: 'Заявка принята. Проверяем вручную, это может занять несколько дней.',
+      ask_word: 'Нужно ещё одно подтверждение. Напиши секретное слово. Если не помнишь его, ответь своими словами.',
+      ask_friend: 'Нужно ещё одно подтверждение. Напиши ник друга из игры, который подтвердит, что это ты.',
+      approved: 'Заявка одобрена. Придумай новый пароль, на это есть 7 дней.',
+      denied: 'Мы не смогли подтвердить, что аккаунт твой, поэтому пароль остался прежним. Вспомнишь секретное слово или найдёшь свой телефон — отправь новую заявку.',
+      done: 'Пароль изменён. Теперь войди с новым паролем.', word: 'Секретное слово отправлено',
+    };
+    const RECV_ST = { new: ['На проверке', ''], ask: ['Нужен ответ', 'y'], approved: ['Одобрена', 'g'], denied: ['Отказ', 'r'], done: ['Пароль изменён', 'g'], cancelled: ['Закрыта', ''], expired: ['Срок вышел', 'r'] };
+    let recvBusy = false, recvAlertId = 0, recvWord = true;
+    const recvGet = () => { try { const o = JSON.parse(localStorage.getItem(RECV_KEY)); return o && /^[0-9a-f]{64}$/.test(o.k) ? o : null; } catch (e) { return null; } };
+    const recvSave = o => { try { if (o) localStorage.setItem(RECV_KEY, JSON.stringify(o)); else localStorage.removeItem(RECV_KEY); return !o || !!recvGet(); } catch (e) { return false; } };
+    const recvErr = e => /PGRST202|could not find the function/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || '')) ? 'Заявки ещё не включены на сервере' : errText(e);
+    async function recvRpc(name, args) { await ensureClient(); const { data, error } = await withTimeout(sb.rpc(name, args), 10000); if (error) throw error; return data; }
+    const recvMsg = (t, ok) => { const m = $('recvMsg'); if (m) { m.textContent = t || ''; m.className = 'acct-msg' + (t ? (ok ? ' ok' : ' err') : ''); } };
+    const recvShow = (h, small) => { $('recvBody').parentNode.classList.toggle('small', !!small); $('recvBody').innerHTML = h; $('recvModal').hidden = false; };
+    function recvClose() { $('recvModal').hidden = true; $('recvBody').textContent = ''; if (!$('accountCard').hidden && !$('acctGuest').hidden) $('acctForgot').focus(); }
+    const recvAsk = async (f, btn) => { if (recvBusy) return; recvBusy = true; if (btn) btn.disabled = true; try { await f(); } catch (e) { recvMsg(recvErr(e)); } finally { recvBusy = false; if (btn) btn.disabled = false; } };
+
+    function recvForm() {
+      recvShow(`<h2>Забыл пароль</h2><form class="acct-form recv-two" id="recvForm" novalidate><div class="recv-col">
+        <label>Ник<input id="rvNick" maxlength="16" autocapitalize="off" spellcheck="false"></label>
+        <label>Почта при регистрации<input id="rvMail" type="email" maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+        <label>Секретное слово, если помнишь<input id="rvWord" type="password" maxlength="40" autocomplete="off"></label>
+        <label>Telegram для связи, если хочешь<input id="rvTg" maxlength="33" placeholder="@" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+        <div class="recv-col"><p class="hint">Так заявку увидит администрация</p>
+        <div class="recv-letter"><p>Здравствуйте! Я забыл пароль от аккаунта.</p><p><span>Ник:</span> <b id="rlNick" translate="no">…</b></p><p><span>Почта:</span> <b id="rlMail" translate="no">…</b></p><p id="rlTgRow" hidden><span>Telegram:</span> <b id="rlTg" translate="no"></b></p></div>
+        <p class="hint">Отправляй из браузера, в котором уже играл с этим аккаунтом: так его легче подтвердить. Ответ придёт сюда же. Как мы храним заявку, сказано в <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политике</a>.</p>
+        <p class="acct-msg" id="recvMsg" aria-live="polite"></p><button class="btn" id="rvSend" type="submit">Отправить заявку</button></div></form>`);
+      $('rvMail').value = $('fEmail').value.trim();
+      const tg = () => { const v = $('rvTg').value.trim().replace(/^(https?:\/\/)?(t\.me\/)?@?/i, ''); return v ? '@' + v : ''; };
+      const draw = () => { $('rlNick').textContent = $('rvNick').value.trim() || '…'; $('rlMail').textContent = $('rvMail').value.trim() || '…'; $('rlTg').textContent = tg(); $('rlTgRow').hidden = !tg(); };
+      draw(); $('recvForm').addEventListener('input', () => { recvMsg(''); draw(); }); $('rvNick').focus();
+      $('recvForm').addEventListener('submit', e => {
+        e.preventDefault(); const nick = $('rvNick').value.trim(), mail = $('rvMail').value.trim();
+        if (!nick) return recvMsg('Напиши ник');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return recvMsg('Введи корректный Email');
+        if (tg() && !/^@[A-Za-z0-9_]{5,32}$/.test(tg())) return recvMsg('Имя в Telegram: латиница, цифры и «_», от 5 символов');
+        recvAsk(async () => {
+          recvMsg('Подожди…', true);
+          // the key is kept before sending: a lost answer does not lose the request
+          const k = recvForm.k = recvForm.k || [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+          if (!recvSave({ k, seen: 0 })) throw new Error('браузер не даёт сохранить заявку');
+          let r; try { r = await recvRpc('kapli_recover_send', { p_key: k, p_nick: nick, p_mail: mail, p_word: $('rvWord').value || null, p_telegram: tg() || null, p_mark: deviceMark() || null }); }
+          catch (er) { if (!netErr(er)) recvSave(null); throw er; }
+          if (r !== 'ok') { recvSave(null); return recvMsg('Сегодня заявок слишком много. Попробуй завтра'); }
+          recvForm.k = ''; await recvLoad();
+        }, $('rvSend'));
+      });
+    }
+    function recvDraw(st) {
+      const o = recvGet(), [name, cls] = RECV_ST[st.status] || RECV_ST.new, last = st.messages.filter(m => m.by !== 'player').at(-1), when = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
+      if (o && last) { o.seen = last.id; recvSave(o); }
+      const wordAsk = last && last.code === 'ask_word' && recvWord, open = ['new', 'ask', 'approved'].includes(st.status);
+      const rows = st.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN'}</span></b> `}<small translate="no">${when(m.at)}</small><br>${m.code ? `<span>${RECV_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}</div>`).join('');
+      recvShow(`<div class="recv-top"><h2>Забыл пароль</h2><em class="${cls}">${name}</em></div>
+        <p class="hint">Хранитель аккаунтов — это система: он пишет автоматически по решениям администрации. Твои ответы читает администрация.</p>
+        <div class="recv-list" id="recvList"><div class="recv-b"><span>Заявка на аккаунт</span> <b translate="no">${escHtml(st.nick)}</b> <small translate="no">${when(st.created_at)}</small></div>${rows}</div>
+        ${st.status === 'ask' ? `<form class="recv-say" id="recvSay" novalidate><input id="rvSay" ${wordAsk ? 'type="password" maxlength="40" placeholder="Секретное слово"' : 'maxlength="500" placeholder="Твой ответ"'} autocomplete="off"><button class="btn" type="submit">Ответить</button></form>` : ''}
+        ${st.status === 'approved' ? '<form class="recv-say" id="recvPass" novalidate><input id="rvPass" type="password" maxlength="72" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"><button class="btn" type="submit">Сохранить</button></form>' : ''}
+        <p class="acct-msg" id="recvMsg" aria-live="polite"></p>
+        <div class="recv-links">${st.status === 'ask' && last && last.code === 'ask_word' ? `<button class="link-btn" id="rvSwap" type="button">${wordAsk ? 'Не помню слово, отвечу иначе' : 'Вспомнил секретное слово'}</button>` : ''}${st.status === 'done' ? '<button class="btn" id="rvLogin" type="button">Войти</button>' : ''}${open ? '<button class="link-btn" id="rvCancel" type="button">Отменить заявку</button>' : st.status === 'done' ? '' : '<button class="btn ghost" id="rvNew" type="button">Новая заявка</button>'}</div>`);
+      $('recvList').scrollTop = 1e6;
+      const on = (id, ev, f) => { if ($(id)) $(id).addEventListener(ev, f); };
+      on('rvSwap', 'click', () => { recvWord = !recvWord; recvDraw(st); $('rvSay').focus(); });
+      on('recvSay', 'submit', e => { e.preventDefault(); const v = $('rvSay').value.trim(); if (!v) return; recvAsk(async () => {
+        const r = await recvRpc('kapli_recover_reply', { p_key: recvGet().k, p_text: wordAsk ? '' : v, p_word: wordAsk ? v : null });
+        if (r === 'limit') return recvMsg('Слово вводили слишком много раз. Ответь своими словами'); await recvLoad(); }, e.submitter); });
+      on('recvPass', 'submit', e => { e.preventDefault(); const p = $('rvPass').value; if (p.length < 6) return recvMsg('Пароль — не короче 6 символов'); recvAsk(async () => {
+        recvMsg('Подожди…', true); const { data, error } = await withTimeout(sb.functions.invoke('kapli-recover', { body: { key: recvGet().k, password: p } }), 20000);
+        if (error || !data) return recvMsg('Не получилось сохранить пароль. Попробуй ещё раз позже');
+        if (data.error === 'weak') return recvMsg('Пароль слишком простой: не короче 6 символов'); await recvLoad(); }, e.submitter); });
+      on('rvCancel', 'click', () => { const b = $('rvCancel'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Точно отменить?'; return; } recvAsk(async () => { await recvRpc('kapli_recover_cancel', { p_key: recvGet().k }); recvSave(null); recvClose(); toast('Заявка отменена'); }, b); });
+      on('rvNew', 'click', () => { recvSave(null); recvForm(); });
+      on('rvLogin', 'click', () => { recvSave(null); recvClose(); openAccount('login'); });
+    }
+    async function recvLoad() {
+      const o = recvGet(); if (!o) return recvForm();
+      const st = await recvRpc('kapli_recover_state', { p_key: o.k });
+      if (!st) { recvSave(null); return recvForm(); }
+      recvDraw(st); return st;
+    }
+    function recvOpen() {
+      if (!recvGet()) return recvForm();
+      recvShow('<h2>Забыл пароль</h2><p class="hint">Загружаем заявку…</p><p class="acct-msg" id="recvMsg" aria-live="polite"></p>'); recvAsk(recvLoad);
+    }
+    // the start of the game: a new answer opens by itself, once
+    async function recvStart() {
+      const o = recvGet(); if (!o || sess) return;
+      try { const st = await recvRpc('kapli_recover_state', { p_key: o.k }), last = st && st.messages.filter(m => m.by !== 'player').at(-1);
+        if (last && last.id > (o.seen || 0) && last.code !== 'got' && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) recvDraw(st); } catch (e) {}
+    }
+    // the owner is still signed in while somebody asks for a new password of the account
+    async function recvAlert() {
+      const uid = sess && sess.user.id; if (!uid || recvAlert.uid === uid) return; recvAlert.uid = uid;
+      try { const { data, error } = await withTimeout(sb.rpc('kapli_recover_alert'), 8000); if (error) throw error; recvAlertId = data || 0; }
+      catch (e) { if (netErr(e)) recvAlert.uid = null; return; }
+      if (!recvAlertId) return;
+      while (splashOn || running || $('menuCard').hidden || document.querySelector('.modal:not([hidden])')) await sleep(1500);
+      if (!sess || sess.user.id !== uid) return;
+      recvShow('<h2>Кто-то просит новый пароль</h2><p>Пришла заявка «Забыл пароль» на твой аккаунт. Это ты её отправил?</p><p class="acct-msg" id="recvMsg" aria-live="polite"></p><div class="acct-two"><button class="btn" id="rvNot" type="button">Это не я</button><button class="btn ghost" id="rvMine" type="button">Это я</button></div>', true);
+      const say = mine => recvAsk(async () => { await recvRpc('kapli_recover_alert_answer', { p_id: recvAlertId, p_mine: mine }); recvClose(); toast(mine ? 'Спасибо, это поможет быстрее проверить заявку' : 'Спасибо! Администрация увидит, что это не ты'); });
+      $('rvNot').addEventListener('click', () => say(false)); $('rvMine').addEventListener('click', () => say(true)); $('rvNot').focus();
+    }
+    $('recvX').addEventListener('click', recvClose);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('recvModal').hidden) { e.stopPropagation(); recvClose(); } }, true);
+    $('auPass').addEventListener('click', () => openAccount('recover'));
+    $('auWord').addEventListener('click', async () => {
+      const f = $('wordForm'); f.hidden = !f.hidden; if (f.hidden) return; $('wordMsg').textContent = ''; $('wordIn').value = ''; $('wordIn').focus();
+      try { const { data, error } = await withTimeout(sb.rpc('kapli_secret_word_have'), 8000); if (!error && data) { $('wordMsg').textContent = 'Слово уже задано. Новое заменит старое.'; $('wordMsg').className = 'acct-msg ok'; } } catch (e) {}
+    });
+    $('wordForm').addEventListener('submit', async e => {
+      e.preventDefault(); if (busy) return; const w = $('wordIn').value.trim().replace(/\s+/g, ' '), out = (t, ok) => { $('wordMsg').textContent = t; $('wordMsg').className = 'acct-msg ' + (ok ? 'ok' : 'err'); };
+      if (w.length < 4) return out('Слово слишком короткое: от 4 символов');
+      if (w.toLowerCase() === String(Net.nick || '').toLowerCase() || w.toLowerCase() === String(Net.email || '').toLowerCase()) return out('Ник и почту знают другие. Придумай что-то своё');
+      busy = true; $('wordSave').disabled = true;
+      try { const { error } = await withTimeout(sb.rpc('kapli_secret_word_set', { p_word: w }), 10000); if (error) throw error; $('wordForm').hidden = true; toast('Секретное слово сохранено. Запомни его'); }
+      catch (er) { out(/PGRST202|could not find the function/i.test((er.code || '') + (er.message || '')) ? 'Секретное слово ещё не включено на сервере' : errText(er)); }
+      finally { busy = false; $('wordSave').disabled = false; }
     });
     $('auSyncNow').addEventListener('click', async () => {
       if (!sess) return;

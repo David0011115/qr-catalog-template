@@ -36,4 +36,4 @@
 @media (min-height: 761px) and (max-height: 850px) and (orientation: portrait) { :root { --ic: 42px; } .home .app { padding-block: 6px 5px; } .home .app b { margin-top: 3px; } }
 @media (max-width: 359px) and (orientation: portrait) { :root { --ic: 34px; } }
 /* no room even with smaller icons: the names of the rows go, as on a low screen */
-.home.tight .cap { display: none; }
+.home.nocap .cap { display: none; } .home.nocap .app { padding-block: 5px 4px; } .home.nocap .app b { margin-top: 2px; } .home.nocap .grid { margin-bottom: 7px; } .home.nocap .top { margin-bottom: 0; }

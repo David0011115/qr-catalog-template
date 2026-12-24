@@ -112,8 +112,8 @@
   // back from a page or after a copy was restored: everything is read again
   const look = () => { kitTheme(); mark(); own(); markLogo(); draw(); };
   // a phone may count the height together with its status bar: what does not fit is taken from the rows of tiles
-  const fit = () => { const a = $('app'), d = document.documentElement; if (innerWidth > innerHeight || innerWidth > 599) { a.style.minHeight = ''; a.classList.remove('tight'); a.style.removeProperty('--ic'); return; }
-    for (const ic of ['', '42px', '40px', '34px']) { a.style.minHeight = ''; a.classList.toggle('tight', ic === '40px' || ic === '34px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };
-  new ResizeObserver(fit).observe($('next')); addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('load', fit);
+  const fit = () => { const a = $('app'), d = document.documentElement; if (innerWidth > innerHeight || innerWidth > 599) { a.style.minHeight = ''; a.classList.remove('nocap'); a.style.removeProperty('--ic'); return; }
+    for (const ic of ['', '42px', '40px', '34px']) { a.style.minHeight = ''; a.classList.toggle('nocap', ic === '40px' || ic === '34px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };
+  new ResizeObserver(fit).observe($('next')); new MutationObserver(fit).observe($('app'), { childList: true, characterData: true, subtree: true }); // a label or a reminder that came later addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('load', fit);
   draw(); versions(); addEventListener('pageshow', e => { if (e.persisted) { versions(); if (!KIT.busy()) look(); } }); addEventListener('storage', () => { if (!KIT.busy()) look(); });
 }

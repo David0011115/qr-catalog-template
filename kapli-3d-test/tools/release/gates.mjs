@@ -72,7 +72,7 @@ const LIST = [
   ['Версия и номера сборок подняты', () => {
     if (!base) throw new Skip('не с чем сравнить'); const bad = [];
     for (const [d, n] of [[TEST, 'тестовая игра'], [MAIN, 'основная игра'], [HUB, '«Капли Админ»'], ['kapli-admin-test', 'панель модерации']]) {
-      const num = t => (t.match(/CACHE\s*=\s*["'][a-z0-9]+-v(\d+)/) || [])[1], late = git('diff', '--name-only', base, 'HEAD', '--', d).split('\n').filter(f => f && !/\/(tools|sql|tests|server|docs)\/|\.md$/.test(f));
+      const num = t => (t.match(/CACHE\s*=\s*["'][a-z0-9]+-v(\d+)/) || [])[1], late = git('diff', '--name-only', base, '--', d).split('\n').filter(f => f && !/\/(tools|sql|tests|server|docs)\/|\.md$/.test(f));
       if (late.length && num(git('show', `${base}:${d}/sw.js`)) === num(read(`${d}/sw.js`))) bad.push(n + ' изменена, номер прежний');
       // every upload to the main game, a small mend too, has its own version
       if (d === MAIN) { const ver = t => (t.match(/APP_LABEL = '([\d.]+)'/) || [])[1], v = ver(read(`${MAIN}/js/app.js`)), w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); if (late.length && ver(git('show', `${base}:${MAIN}/js/app.js`)) === v) bad.push(`основная игра изменена, версия прежняя (${v})`); if (w.UPDATES.archive[0].ver !== v) bad.push(`в основной игре версия ${v}, а в «Архиве» ${w.UPDATES.archive[0].ver}`); }

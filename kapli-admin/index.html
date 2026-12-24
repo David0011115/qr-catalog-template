@@ -26,22 +26,22 @@ function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/'
   <section id="next" aria-label="Следующее обновление"></section>
   <h2 class="cap">Открыть</h2>
   <div class="grid">
-    <a class="app" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><small class="v" id="vTest"></small></a>
-    <a class="app" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><small class="v" id="vMain"></small></a>
-    <a class="app" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><small class="v">Дела, игроки</small></a>
+    <a class="app" href="../kapli-3d-test/"><i class="tag">ТЕСТ</i><img class="ic" src="../kapli-3d-test/icon-192.png" alt=""><b>Капли Тест</b><span class="v" id="vTest"></span></a>
+    <a class="app" href="../kapli-3d/"><img class="ic" src="../kapli-3d/icon-192.png" alt=""><b>Капли 3D</b><span class="v" id="vMain"></span></a>
+    <a class="app" href="../kapli-admin-test/"><img class="ic" src="../kapli-admin-test/icon-192.png" alt=""><b>Модерация</b><span class="v">Дела, игроки</span></a>
   </div>
   <h2 class="cap">Работа</h2>
-  <div class="grid work">
-    <a class="app wide" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><span class="tx"><b>Обновления</b><span class="v" id="vUpd"></span></span></a>
-    <a class="app wide" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><span class="tx"><b>Планы</b><span class="v" id="vPlans"></span></span></a>
+  <div class="grid">
+    <a class="app" href="updates.html"><span class="ic upd"><svg viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg></span><b>Обновления</b><span class="v" id="vUpd"></span></a>
+    <a class="app" href="plans.html"><span class="ic plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></span><b>Планы</b><span class="v" id="vPlans"></span></a>
+    <a class="app" href="updates.html#urgent" id="sos"><span class="ic urg"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.1"/></svg></span><b>Срочно</b><span class="v">Сломалось?</span></a>
   </div>
   <h2 class="cap">Под рукой</h2>
-  <div class="grid by">
+  <div class="grid">
     <a class="app" href="rules.html"><span class="ic rul"><svg viewBox="0 0 24 24"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM9 9h6M9 13h6"/></svg></span><b>Правила</b><span class="v" id="vRules"></span></a>
     <button class="app" type="button" id="tg"><span class="ic tg"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-5 16-3.5-6.5zM11.5 13.5L20 4"/></svg></span><b>Канал</b><span class="v" id="vTg"></span></button>
     <button class="app" type="button" id="srv"><span class="ic srv"><svg viewBox="0 0 24 24"><path d="M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0"/></svg></span><b>Сервисы</b><span class="v" id="vSrv"></span></button>
   </div>
-  <a class="card row sos" href="updates.html#urgent" id="sos"><span class="g">Сломалось у игроков?</span><b>Срочно исправить</b></a>
   <div id="look" hidden>
   <div class="seg theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
   <div class="logos" id="logos" role="group" aria-label="Логотип"></div>

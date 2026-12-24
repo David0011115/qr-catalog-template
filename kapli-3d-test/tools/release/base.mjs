@@ -9,14 +9,20 @@ const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirec
 const code = g => walk(path.join(ROOT, g, 'js')).map(f => readFileSync(f, 'utf8')).join('\n');
 const names = t => { const tables = new Set([...t.matchAll(/(?:\.from\(\s*|\btable: )'([a-z0-9_]+)'/g)].map(m => m[1])), all = new Set([...t.matchAll(/'(kapli_[a-z0-9_]+)'/g)].map(m => m[1])); return { tables, funcs: new Set([...all].filter(n => !tables.has(n))) }; };
 
-export async function lookup() {
-  const main = code('kapli-3d'), url = process.env.KAPLI_BASE || (main.match(/SB_URL = '([^']+)'/) || [])[1], key = (main.match(/SB_KEY = '([^']+)'/) || [])[1]; if (!url || !key) throw new Error('не нашёлся адрес базы');
+// who: m the main base, t the test one. The address and the open key come from the game of that base and are never printed. → has(name, is it a table)
+export async function asker(who = 'm') {
+  const src = code(who === 't' ? 'kapli-3d-test' : 'kapli-3d'), url = process.env.KAPLI_BASE || (src.match(/SB_URL = '([^']+)'/) || [])[1], key = (src.match(/SB_KEY = '([^']+)'/) || [])[1]; if (!url || !key) throw new Error('не нашёлся адрес базы');
   const ask = async q => { for (let i = 0; ; i++) try { const r = await fetch(url + '/rest/v1/' + q, { method: 'GET', headers: { apikey: key }, signal: AbortSignal.timeout(15000) }); if (r.status >= 500) throw new Error('ответ ' + r.status); return { s: r.status, b: await r.json().catch(() => null) }; } catch (e) { if (i > 1) throw new Error('база не ответила'); await new Promise(k => setTimeout(k, 1500)); } };
   const has = async (n, table) => {
     if (table) { const r = await ask(`${n}?select=*&limit=0`); if (r.s === 404) return false; if (r.s === 200 || r.b?.code === '42501') return true; throw new Error('непонятный ответ базы'); }
     const r = await ask(`rpc/${n}z?zz_check_only=1`); if (r.b?.code !== 'PGRST202') throw new Error('непонятный ответ базы'); return new RegExp(`public\\.${n}(?![a-z0-9_])`).test(r.b.hint || '');
   };
-  if (await has('kapli_zz_no_such_thing') || !await has('kapli_rank_moves')) throw new Error('непонятный ответ базы'); // the answers can be told apart
+  if (await has('kapli_zz_no_such_thing') || !await has(who === 't' ? 'kapli_mod_player_notes' : 'kapli_rank_moves')) throw new Error('непонятный ответ базы'); // the answers can be told apart
+  return has;
+}
+
+export async function lookup() {
+  const main = code('kapli-3d'), has = await asker('m');
   const a = names(main), b = names(process.env.KAPLI_ONLY_MAIN ? '' : code('kapli-3d-test')), list = [...new Set([...a.funcs, ...a.tables, ...b.funcs, ...b.tables])], out = {}; let i = 0;
   await Promise.all([0, 1, 2, 3].map(async () => { while (i < list.length) { const n = list[i++]; out[n] = await has(n, a.tables.has(n) || b.tables.has(n)); } }));
   const inMain = n => a.funcs.has(n) || a.tables.has(n);

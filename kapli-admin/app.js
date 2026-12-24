@@ -16,6 +16,7 @@
     const add = (i, c, t, to, n, name) => rows.push({ i, c, t, to, n, name });
     if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить версию ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход');
     if (red) add('flag', 'r', `Не прошли проверки: ${red}`, 'updates.html#sum', red, 'Ошибки');
+    if (soft) add('flag', 'r', 'Поправить записи, запуску не мешает', 'updates.html#sum', soft, 'Записи');
     if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
     if (u.check.length) add('pick', 't', `Проверить на телефоне: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
@@ -30,7 +31,7 @@
   }
 
   // the automatic checks are shown here only when something is wrong
-  let red = 0; window.CHECKS.state().then(v => { red = v.k === 'bad' ? v.bad.length : 0; if (red) today(); });
+  let red = 0, soft = 0; window.CHECKS.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) today(); });
 
   // ---------- the next update: the drop fills with what was checked, its face tells how things are ----------
   let was = null;

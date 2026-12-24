@@ -3,6 +3,7 @@
 // Before that once: npm i in tools/i18n and tools/theme. A new check: one more line in LIST. t and why are read by the owner: plain Russian, short.
 // In a release branch (kapli-3d-test/tools/release/release.json is there) kapli-3d is the release put together from the chosen sections: then RELEASE is run instead of LIST
 // and the result goes to release.json of the branch kapli-checks. LIST is about the test game as a whole and the main game as the players have it now, not about a release.
+// A line of LIST with a third value 1 is about the records of «Капли Админ», not about a game: warn, shown to the owner, never holds a release.
 // ok true | false | null: null means the check itself could not run, so nobody takes it for a passed one.
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -11,6 +12,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { plans } from './plans.mjs';
+import { facts } from './sql-facts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), TEST = 'kapli-3d-test', MAIN = 'kapli-3d', HUB = 'kapli-admin';
 const read = f => readFileSync(path.join(ROOT, f), 'utf8'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -80,7 +82,12 @@ const LIST = [
         for (const e of rec.filter(e => !e.own)) { const x = w.UPDATES.items.find(q => q.id === e.in); if (!e.in) bad.push(`журнал, сборка ${e.b}: не указан раздел`); else if (x && w.LOG.some(o => o.in === e.in && o.b < e.b) && !(x.ch || []).some(c => c.b === e.b)) bad.push(`«${x.t}» изменён, а галочки не сняты`); } }
     } if (!bad.length) base = git('rev-parse', 'HEAD'); return some(bad);
   }],
-  ['Планы совпадают с тестом, SQL и выпусками', () => { const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js']) vm.runInContext(read(`${HUB}/${f}`), w); return some(plans(w, f => existsSync(path.join(ROOT, f)))); }],
+  // the records of the hub, not the games: a warning, it never holds a release. What the bases say is taken from the bases themselves
+  ['Записи в планах согласованы', async () => {
+    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, sq = [...U.items, ...U.archive].flatMap(x => x.sqls || []), base = {}; await Promise.all(['t', 'm'].map(async k => { try { base[k] = await facts(sq, k); } catch (e) { base[k] = null; } }));
+    const mk = id => (U.items.find(x => x.id === id) || {}).mk, { bad, n } = plans(w, { exists: f => existsSync(path.join(ROOT, f)), mark: (id, k) => mk(id) ? has(k === 't' ? TEST : MAIN, mk(id)) : null, base }), mute = [['t', 'тестовая'], ['m', 'основная']].filter(([k]) => !base[k]).map(q => q[1]);
+    const s = `Шагов ${n.all}: по факту сверено ${n.fact}, только с другими записями ${n.rec}, не сверяется ${n.none}.${mute.length ? ` Не ответила база: ${mute.join(' и ')}, её SQL сверен только с отметками.` : ''}`; return bad.length ? some(bad) + '. ' + s : { s };
+  }, 1],
   ['Списки «Капли Админ» без ошибок', () => {
     const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };
     no(String(U.build) !== build, `список для сборки ${U.build}, а в тесте ${build}`); no(new Set(ids).size !== ids.length, 'два раздела с одним id'); no(String(U.hub) !== (read(`${HUB}/sw.js`).match(/kapliadmin-v(\d+)/) || [])[1], 'номер «Капли Админ» в списке не совпал с настоящим');
@@ -88,7 +95,7 @@ const LIST = [
     for (const x of U.items) { const n = (x.look || []).length; no(x.st === 'test' && !n, `«${x.t}»: нечего смотреть`); no([...(x.need || []), ...(x.pair || []).map(p => p.id)].some(i => !ids.includes(i) && !U.archive.some(r => (r.out || []).includes(i))), `«${x.t}»: связан с разделом, которого нет`); no(x.rel && !U.queue.some(q => q.id === x.rel), `«${x.t}»: нет такого выпуска`); no(!w.ABOUT[x.id], `«${x.t}»: нет описания`); if (x.st === 'test') no(!x.mk || !has(TEST, x.mk), `«${x.t}»: метка раздела не найдена в тесте`); for (const c of x.ch || []) no(c.b > U.build || !c.t || (c.i || []).some(i => i >= n), `«${x.t}»: неверная запись об изменении`); for (const q of x.sqls || []) no(q.p && !existsSync(path.join(ROOT, q.p)), `«${x.t}»: нет файла ${q.f}`); }
     for (const f of [`${HUB}/sw.js`, `${TEST}/sw.js`]) for (const u of JSON.parse(read(f).match(/const CORE = (\[[^\]]*\])/)[1])) no(u !== './' && !existsSync(path.join(ROOT, path.dirname(f), u.split('?')[0])), `${path.dirname(f)}: нет файла ${u}`);
     no(walk(HUB, /\.(js|html)$/).some(f => /eyJ[\w-]{20,}\.|sb_secret_|[\w.]+@(gmail|mail|yandex)\./.test(read(f))), 'в открытом списке ключ или почта'); return some(bad);
-  }],
+  }, 1],
 ];
 
 // ---------- a release branch: kapli-3d is what the players will get ----------
@@ -111,6 +118,7 @@ const TODO = (R ? RELEASE : LIST).filter(q => !process.env.ONLY || new RegExp(pr
 // three at a time: the heavy ones open a browser
 const out = new Array(TODO.length); let next = 0;
 await Promise.all([0, 1, 2].map(async () => { while (next < TODO.length) { const i = next++, [t, f] = TODO[i], from = Date.now(); try { const why = await f(); out[i] = why && why.s ? { t, ok: true, s: why.s } : why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || out[i].s || ''); } }));
+TODO.forEach((q, i) => { if (q[2]) out[i].warn = true; });
 const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), hub: (read(`${HUB}/sw.js`).match(/kapliadmin-v(\d+)/) || [])[1], ...(R ? { id: R.id, ver: R.ver, items: R.items, from: R.from } : { base }), list: out };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(res, null, 1) + '\n');
-process.exitCode = out.some(q => q.ok === false) ? 1 : 0;
+process.exitCode = out.some(q => q.ok === false && !q.warn) ? 1 : 0;

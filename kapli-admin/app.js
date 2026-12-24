@@ -18,7 +18,7 @@
     if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
     if (u.check.length) add('pick', 't', `Проверить на телефоне: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
-    const you = X.all.filter(x => x.g[0] === 'you' && x.st !== 'work' && !sent[x.id]); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
+    const you = X.all.filter(x => x.g[0] === 'you' && !window.PLANS.busy(S, x)); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
     const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Новых дел нет')));
     const cells = rest.map(r => { const o = go(r, '', el('b', '', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });

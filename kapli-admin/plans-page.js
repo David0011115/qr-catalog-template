@@ -1,14 +1,14 @@
 'use strict';
 {
   // The list comes from plans.js (Claude keeps it). Ideas, notes, importance and «sent» marks stay on this device until the owner pastes them into the chat.
-  const { $, el, I, btn, pill, tile, block, link, sheet, ask, press, toast, toChat, choose } = KIT, P = window.PLANS, X = window.STATE, KEY = 'kapliadmin:plans', REPO = 'https://github.com/David0011115/qr-catalog-template/blob/main/';
-  const NEW = () => ({ p: {}, my: {}, ideas: [], sent: {}, out: {}, at: '', draft: null }); let S = NEW(), lost = false, view = 'plan';
+  const { $, el, I, btn, pill, tile, block, link, sheet, ask, press, toast, toChat, choose, over, nd } = KIT, P = window.PLANS, X = window.STATE, N = window.KINDS, KEY = 'kapliadmin:plans', REPO = 'https://github.com/David0011115/qr-catalog-template/blob/main/';
+  const NEW = () => ({ p: {}, my: {}, ideas: [], sent: {}, out: {}, at: '', o: 'w', f: {}, draft: null }); let S = NEW(), lost = false, view = 'plan';
   const load = () => { S = NEW(); const v = P.mine(); for (const k in S) if (v[k] && (S[k] === null || typeof v[k] === typeof S[k]) && Array.isArray(v[k]) === Array.isArray(S[k])) S[k] = v[k]; if (!S.at) S.at = matchMedia('(pointer: fine)').matches ? 'pc' : 'phone'; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } }; load();
   const U = window.UPDATES, picked = () => { let s = {}; try { s = JSON.parse(localStorage.getItem('kapliadmin:updates')) || {}; } catch (e) {} return x => U.has(s, x); };
   const G = P.groups, all = X.all, KNOWN = X.KNOWN, by = id => all.find(x => x.id === id);
-  const ACT = { you: 'Обсудить в чате', pc: 'Начать в чате', claude: 'Поручить Claude', idea: 'Обсудить в чате' }, STAND = { you: 'Нужно твоё решение', pc: 'Вместе за компьютером', claude: 'Можно поручить', idea: 'Идея' }, SIZE = { 1: 'Быстрое', 2: 'Среднее', 3: 'Большое' }, PR = { 1: 'Потом', 2: 'Обычная', 3: 'Важное' }, ABOUT = ['Игра', 'Косметика', 'Чат', 'Панель'];
-  const prio = x => S.p[x.id] || x.p || 2, note = x => (S.my[x.id] || '').trim(), busy = x => x.st === 'work' || !!S.sent[x.id], ideas = () => S.ideas.filter(q => !KNOWN.has(q.id)), sec = x => x.sec && U.items.find(y => y.id === x.sec), holds = x => { const y = sec(x); return !!y && picked()(y); };
+  const ACT = { you: 'Обсудить в чате', pc: 'Начать в чате', claude: 'Поручить Claude', idea: 'Обсудить в чате' }, STAND = { you: 'Нужно твоё решение', pc: 'Вместе за компьютером', claude: 'Можно поручить', idea: 'Идея' }, SIZE = { 1: 'Быстрое', 2: 'Среднее', 3: 'Большое' }, PR = { 1: 'Потом', 2: 'Обычная', 3: 'Важное' }, CAP = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const prio = x => S.p[x.id] || x.p || 2, note = x => (S.my[x.id] || '').trim(), busy = x => P.busy(S, x), ideas = () => S.ideas.filter(q => !KNOWN.has(q.id)), sec = x => x.sec && U.items.find(y => y.id === x.sec), holds = x => { const y = sec(x); return !!y && picked()(y); };
   const day = X.day;
 
   // ---------- what Claude does not know yet: all of it at once, or one idea ----------
@@ -18,45 +18,62 @@
 
   // ---------- one plan ----------
   // a big thing is split into branches; every branch goes the same way and comes out on its own
-  const BRANCH = ['Решить правила', 'Показать на картинке', 'Сервер и база', 'Сделать в тестовой игре', 'Перевести', 'Проверить на телефоне', 'Выпустить'];
-  const branches = x => el('div', 'tree', ...x.tree.map(([t, v, a, need, ok = []], i) => { const n = ok.length, done = n === BRANCH.length, u = el('ul'), l = el('ul', 'rows'); a.forEach(q => u.append(el('li', '', q))); BRANCH.forEach((q, j) => l.append(el('li', '', el('span', '', q), pill(ok.includes(j + 1) ? '✓ Да' : 'Ещё нет', ok.includes(j + 1) ? 'good' : ''))));
-    return el('details', 'card', el('summary', '', el('i', 'num', done ? '✓' : i + 1), el('span', 'g', el('b', '', t), el('small', '', `${v}, ${done ? 'готово' : `шаги: ${n} из ${BRANCH.length}`}`))), el('div', '', u, need ? el('p', 'small', el('b', '', 'Сначала нужно: '), need) : '', l, btn('b wide', () => toChat(`Давай обсудим кланы, ветка «${t}». Предложи варианты, работу пока не начинай.`.replace('кланы', x.t.toLowerCase())), 'Обсудить эту ветку'))); }));
+  const STEPS = P.STEPS, back = (what, w) => choose('Отложить?', 'Сделанное не пропадёт. Claude запишет, на чём остановились, и вернёт дело в планы.', [['Отложить', 'main', () => toChat(`Отложи ${what}. Запиши, какие шаги сделаны, выключи недоделанное в тестовой игре и верни в планы. Готовое, что уже в «Обновлениях», не трогай.`)]]);
+  const stateOf = (x, b) => { const s = P.branch(x, b), n = (b.ok || []).length; return { ...s, n, say: s.k === 'out' ? `Вышла в ${s.ver}` : s.k === 'upd' ? 'Готова, в «Обновлениях»' : s.k === 'work' ? `Делается, шаги: ${n} из ${STEPS.length}` : s.k === 'pause' ? `Отложена, шаги: ${n} из ${STEPS.length}` : s.k === 'wait' ? `Ждёт: ${s.wait.join(', ')}` : 'Можно начинать' }; };
+  const treeSay = x => { const a = x.tree.map(b => [b, P.branch(x, b).k]), out = a.filter(v => v[1] === 'out').length, up = a.filter(v => v[1] === 'upd').length, c = ['work', 'pause', 'next'].map(k => a.find(v => v[1] === k)).find(Boolean); return `Вышло ${out} из ${a.length}${up ? `, готово ${up}` : ''}${c ? `, ${{ work: 'делается', pause: 'отложена', next: 'дальше' }[c[1]]} «${c[0].t}»` : ''}`; };
+  const opened = new Set();
+  function branches(x) {
+    const one = b => {
+      const s = stateOf(x, b), key = x.id + ':' + b.id, what = `«${x.t}», ветка «${b.t}»`, kids = x.tree.filter(q => q.need[0] === b.id).map(one), done = s.k === 'out' || s.k === 'upd', a = el('a', 'b s', 'Открыть раздел'), body = el('div', '', el('ul', '', ...b.a.map(q => el('li', '', q))));
+      const l = KIT.steps(STEPS.map(([t, who], j) => ({ t, who, ok: s.k === 'out' || (b.ok || []).includes(j + 1) }))); if (b.w) body.append(el('p', 'note', I('clock'), el('span', '', b.w))); if (s.k === 'upd') { a.href = 'updates.html#s-' + s.x.id; body.append(a); } body.append(l);
+      if (!done) body.append(el('div', 'tags', s.k === 'work' ? btn('b s', () => back(what), 'Отложить') : s.k === 'wait' ? '' : btn('b s main', () => toChat(`${s.k === 'pause' ? 'Продолжай' : 'Начинай'} ${what}. ${s.k === 'pause' ? 'Продолжай с того шага, на котором остановились.' : 'Сначала предложи правила и покажи картинку, делать после моего ответа.'}`), s.k === 'pause' ? 'Продолжить' : 'Начать'), btn('b s', () => toChat(`Давай обсудим ${what}. Предложи варианты, работу пока не начинай.`), 'Обсудить')));
+      const d = el('details', 'card br ' + s.k, el('summary', '', el('i', 'num', s.k === 'out' ? '✓' : x.tree.indexOf(b) + 1), el('span', 'g', el('b', '', b.t), el('small', '', s.say))), body); d.open = opened.has(key); d.addEventListener('toggle', () => opened[d.open ? 'add' : 'delete'](key)); return el('li', '', d, kids.length ? el('ul', 'kid', ...kids) : '');
+    };
+    return el('div', 'tree ties', el('div', '', el('ul', 'fam', ...x.tree.filter(b => !b.need.length).map(one)), el('p', 'small', 'Готовая ветка уходит в «Обновления» и выходит сама. Остальные ждут здесь, остановиться можно на любой.')));
+  }
+  // what the plan holds: its section in «Обновления» and everything that waits for that section
+  let tiesOpen = false;
+  function ties(x) {
+    const y = sec(x); if (!y) return ''; const seen = new Set(), node = z => { if (seen.has(z)) return ''; seen.add(z); return nd(z, z.c, picked()(z) ? 'Ближайший выпуск' : z === y ? 'Ждёт это дело' : `Ждёт «${y.t}»`, 'updates.html#s-' + z.id, U.fans(z).map(node).filter(Boolean)); }, root = nd({ ...x, id: '' }, x.g[2], 'Ты здесь', null, [node(y)]), more = U.wants(y), rest = all.filter(p => p !== x && p.sec === y.id);
+    const d = el('details', 'card ties', el('summary', '', I('link'), el('span', 'g', `Связи: ${seen.size + rest.length}`), holds(x) ? pill('Держит выпуск', 'warn') : ''), el('div', '', el('ul', 'fam', root), rest.length ? el('p', 'small', `Ещё нужно: ${rest.map(p => p.t).join(', ')}.`) : '', more.length ? el('p', 'small', `«${y.t}» выходит только вместе с: ${more.map(z => z.t).join(', ')}.`) : '')); d.open = tiesOpen; d.addEventListener('toggle', () => { tiesOpen = d.open; }); return d;
+  }
   const HERE = 'kapliadmin:plan', mem = v => { try { if (v === undefined) return sessionStorage.getItem(HERE); if (v) sessionStorage.setItem(HERE, v); else sessionStorage.removeItem(HERE); } catch (e) {} return null; };
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
   const open = (x, keep) => sheet(x.t, s => {
-    mem(x.id); X.saw('p:', x); const k = x.g[0], y = sec(x), h = holds(x), sent = S.sent[x.id], again = () => { s.draw(); s.h.focus(); };
-    s.body.append(el('div', 'who c-' + x.g[2], tile(x.i, 1), el('div', 'g', el('b', '', x.st === 'work' ? 'В работе' : sent ? 'Отправлено' : STAND[k]), el('small', '', `${SIZE[x.z || 2]}, ${x.at === 'pc' ? 'за ПК' : 'можно с телефона'}`)), prio(x) === 3 ? pill('Важное', 'warn') : ''), el('p', '', x.d));
+    mem(x.id); X.saw('p:', x); const k = x.g[0], stop = x.st === 'pause' && !busy(x), sent = !stop && S.sent[x.id], again = () => { s.draw(); s.h.focus(); };
+    s.body.append(el('div', 'who c-' + x.g[2], tile(x.i, 1), el('div', 'g', el('b', '', x.st === 'work' ? 'В работе' : sent ? 'Отправлено' : stop ? 'Отложено' : STAND[k]), el('small', '', `${SIZE[x.z || 2]}, ${x.at === 'pc' ? 'за ПК' : 'начать можно с телефона'}`)), prio(x) === 3 ? pill('Важное', 'warn') : ''), el('div', 'tags', pill(N.of(x).t), ...N.where(x).map(w => pill(w.t, 'rep'))), el('p', '', x.d), KIT.about(x, x.g[2], () => N.where(x)[0].t));
     if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
-    if (x.st === 'work' && x.w) s.body.append(el('p', 'note', I('clock'), el('span', '', x.w))); else if (sent) s.body.append(el('p', 'note', I('chat'), el('span', '', `Текст скопирован ${day(sent)}. Как идёт работа, видно в чате.`)));
-    if (y) { const a = el('a', 'b s', 'Открыть раздел'); a.href = 'updates.html#s-' + y.id; s.body.append(el('div', 'tie' + (h ? ' warn' : ''), el('div', 'row', I('link'), el('span', 'g', el('small', '', h ? 'Держит раздел обновления' : 'Нужно для раздела, он пока на потом'), el('b', '', y.t))), el('div', 'tags', a))); }
-    if (x.parts) { const u = el('ul', 'rows'); x.parts.forEach(([t, v]) => u.append(el('li', '', el('span', '', t), pill(v ? '✓ Да' : 'Ещё нет', v ? 'good' : 'warn')))); s.body.append(block('Из чего состоит', u)); }
+    if ((x.st === 'work' || stop) && x.w) s.body.append(el('p', 'note', I('clock'), el('span', '', x.w))); else if (sent) s.body.append(el('p', 'note', I('chat'), el('span', '', `Текст скопирован ${day(sent)}. Как идёт работа, видно в чате.`)));
+    s.body.append(ties(x));
+    if (x.parts) { s.body.append(block('Шаги', KIT.steps(x.parts.map(([t, ok, who]) => ({ t, ok, who }))))); }
     if (x.tree) s.body.append(block('Ветки', branches(x)));
-    if (x.next) s.body.append(block('Что дальше', el('p', 'quote c-' + x.g[2], x.next)));
+    if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); s.body.append(block('Важность', c));
     const t = el('textarea'); t.maxLength = 500; t.placeholder = 'Уйдёт в чат вместе с делом'; t.value = S.my[x.id] || ''; t.oninput = () => { S.my[x.id] = t.value; save(); }; s.body.append(el('label', 'f', 'Твоя заметка', t));
     s.body.append(block('Что уйдёт в чат', x.opt ? el('p', 'small', 'Нажми на вариант внизу, и он скопируется.') : el('p', 'said', x.say), el('p', 'small', 'Откроется чат. Вставь текст и отправь.'))); if (x.f) s.body.append(link('Подробности в файле', REPO + x.f));
-    if (x.st === 'work') return;
+    if (x.st === 'work') { s.foot.append(btn('b wide', () => back(`«${x.t}»`), 'Отложить')); return; }
     if (sent) s.foot.append(btn('b wide', () => { delete S.sent[x.id]; save(); draw(); again(); }, 'Вернуть в планы'));
-    if (x.opt) { const d = el('div', 'three'); x.opt.forEach(([o, say]) => d.append(btn('b', () => give(x, say).then(v => v && again()), o))); s.foot.append(d); } else s.foot.append(btn('b wide' + (sent ? '' : ' main'), () => give(x, x.say).then(v => v && again()), sent ? 'Отправить ещё раз' : ACT[k]));
+    if (x.opt) { const d = el('div', x.opt.length === 2 ? 'two' : 'three'); x.opt.forEach(([o, say]) => d.append(btn('b', () => give(x, say).then(v => v && again()), o))); s.foot.append(d); } else s.foot.append(btn('b wide' + (sent ? '' : ' main'), () => give(x, x.say).then(v => v && again()), sent ? 'Отправить ещё раз' : ACT[k]));
   }, () => { mem(null); draw(); refocus(x.id); }, keep);
 
   // ---------- an idea of one's own ----------
   function idea(q) {
-    const v = q ? { ...q } : S.draft || { t: '', d: '', k: ABOUT[0] }, hold = () => { if (!q) { S.draft = v.t.trim() || v.d.trim() ? v : null; save(); } };
-    const field = (name, k, max, hint, big) => { const t = el(big ? 'textarea' : 'input'); t.maxLength = max; t.placeholder = hint; t.value = v[k]; t.dataset.k = k; t.oninput = () => { v[k] = t.value; hold(); ready(); }; return el('label', 'f', name, t); };
-    let ready = () => {};
-    const keep = () => { const o = q || { id: 'my' + Date.now().toString(36), at: Date.now() }, was = q && q.t + q.d + q.k; Object.assign(o, { t: v.t.trim(), d: v.d.trim(), k: v.k }); if (q ? was !== o.t + o.d + o.k : true) delete o.sent; if (!q) { S.ideas.unshift(o); S.draft = null; } save(); return o; };
+    const v = q ? { ...q } : S.draft || { t: '', d: '', k: '' }, hold = () => { if (!q) { S.draft = v.t.trim() || v.d.trim() ? v : null; save(); } };
+    const field = (name, k, max, hint, big) => { const t = el(big ? 'textarea' : 'input'); t.maxLength = max; t.placeholder = hint; t.value = v[k]; t.dataset.k = k; t.oninput = () => { v[k] = t.value; hold(); guess(); ready(); }; return el('label', 'f', name, t); };
+    let ready = () => {}, guess = () => {}; const known = k => N.places.some(p => p.t === k), auto = () => v.t.trim() || v.d.trim() ? N.where({ t: v.t, d: v.d })[0].t : N.places[0].t; let own = !!q && known(v.k) && v.k !== auto(); if (!q && known(v.k) && v.own) own = true;
+    const keep = () => { const o = q || { id: 'my' + Date.now().toString(36), at: Date.now() }, was = q && q.t + q.d + q.k; Object.assign(o, { t: v.t.trim(), d: v.d.trim(), k: own ? v.k : auto() }); if (q ? was !== o.t + o.d + o.k : true) delete o.sent; if (!q) { S.ideas.unshift(o); S.draft = null; } save(); return o; };
     sheet(q ? 'Моя идея' : 'Новая идея', s => {
-      const c = el('div', 'chips'); ABOUT.forEach(a => { const b = press(btn('', () => { v.k = a; c.querySelectorAll('button').forEach(e => press(e, e === b)); hold(); }, a), v.k === a); c.append(b); });
-      s.body.append(field('Название', 't', 60, 'Например: Ночная арена'), field('Что хочешь', 'd', 600, 'Как это должно работать или выглядеть', 1), block('О чём это', c), el('p', 'note', I('info'), el('span', '', q && q.sent ? `Отправлено ${day(q.sent)}. Когда Claude добавит идею в общий список, она перейдёт в «Идеи на потом».` : 'Идея сохранится на этом устройстве. Claude увидит её, когда отправишь в чат, и добавит в общий список. Список открытый: без паролей и чужих данных.')));
+      const c = el('div', 'chips wrap'), vid = el('p', 'small'); N.places.forEach(p => { const b = btn('', () => { own = v.own = true; v.k = p.t; guess(); hold(); }, p.t); b.dataset.k = p.t; c.append(b); });
+      guess = () => { if (!own) v.k = auto(); c.querySelectorAll('button').forEach(b => press(b, b.dataset.k === v.k)); vid.textContent = v.t.trim() ? `${own ? 'Место выбрано тобой' : 'Место определилось само'}. Вид: ${N.of({ t: v.t, d: v.d }).t.toLowerCase()}.` : 'Место и вид определятся сами, когда напишешь.'; }; guess();
+      s.body.append(field('Название', 't', 60, 'Например: Ночная арена'), field('Что хочешь', 'd', 600, 'Как это должно работать или выглядеть', 1), block('Где это', c, vid), el('p', 'note', I('info'), el('span', '', q && q.sent ? `Отправлено ${day(q.sent)}. Когда Claude добавит идею в общий список, она перейдёт в «Идеи на потом».` : 'Идея сохранится на этом устройстве. Claude увидит её, когда отправишь в чат, и добавит в общий список. Список открытый: без паролей и чужих данных.')));
       const a = btn('b main wide', async () => { const o = keep(); if (await tell({ bad: [], i: [o], p: [], n: [] })) view = 'plan'; draw(); history.back(); }, 'Сохранить и отправить'), b = btn('b wide', () => { keep(); view = 'plan'; draw(); history.back(); toast('Идея сохранена'); }, 'Только сохранить');
       s.foot.append(a, b); if (q) s.body.append(btn('b wide', () => choose('Удалить идею?', `«${q.t}» исчезнет с этого устройства.`, [['Удалить', 'main', () => { S.ideas = S.ideas.filter(e => e !== q); save(); history.back(); }]]), 'Удалить идею')); ready = () => { a.disabled = b.disabled = !v.t.trim(); }; ready();
     }, () => { draw(); if (q) refocus(q.id); else $('add').focus({ preventScroll: true }); });
   }
 
   // ---------- the tab ----------
-  const row = x => { const r = btn('open', () => open(x), tile(x.i), el('span', 'g', el('b', '', x.t, X.fresh('p:', x) ? el('i', 'new', 'Новое') : ''), el('small', '', x.st === 'work' && x.w || x.s), !busy(x) && holds(x) ? el('small', 'lk', I('link'), 'Держит раздел обновления') : '', note(x) ? el('small', 'has', 'Есть заметка') : '')); r.dataset.open = x.id; return el('div', 'rw c-' + x.g[2], r, x.st === 'work' ? pill('Делается', 'good') : busy(x) ? pill('Отправлено') : prio(x) === 3 ? pill('Важное', 'warn') : prio(x) === 1 && x.g[0] !== 'idea' ? pill('Потом') : x.z === 3 ? pill('Большое') : ''); };
-  const mine = q => { const r = btn('open', () => idea(q), tile('bulb'), el('span', 'g', el('b', '', q.t), el('small', '', q.sent ? `Отправлено ${day(q.sent)}` : 'Ещё не отправлено'))); r.dataset.open = q.id; const b = q.sent ? pill(q.k) : btn('b s', () => tell({ bad: [], i: [q], p: [], n: [] }), 'Отправить'); if (!q.sent) b.setAttribute('aria-label', 'Отправить идею: ' + q.t); return el('div', 'rw c-v', r, b); };
+  const row = x => { const r = btn('open', () => open(x), tile(x.i), el('span', 'g', el('b', '', x.t, X.fresh('p:', x) ? el('i', 'new', 'Новое') : ''), el('small', '', x.st && x.w || (x.tree ? treeSay(x) : x.s)), !busy(x) && holds(x) ? el('small', 'lk', I('link'), 'Держит раздел обновления') : '', note(x) ? el('small', 'has', 'Есть заметка') : '')); r.dataset.open = x.id; return el('div', 'rw c-' + x.g[2], r, x.st === 'work' ? pill('Делается', 'good') : x.st === 'pause' && !busy(x) ? pill('Отложено', 'warn') : busy(x) ? pill('Отправлено') : prio(x) === 3 ? pill('Важное', 'warn') : prio(x) === 1 && x.g[0] !== 'idea' ? pill('Потом') : x.z === 3 ? pill('Большое') : ''); };
+  const mine = q => { const r = btn('open', () => idea(q), tile('bulb'), el('span', 'g', el('b', '', q.t), el('small', '', q.sent ? `Отправлено ${day(q.sent)}` : 'Ещё не отправлено'))); r.dataset.open = q.id; const b = q.sent ? pill(N.places.some(p => p.t === q.k) ? q.k : 'Отправлено') : btn('b s', () => tell({ bad: [], i: [q], p: [], n: [] }), 'Отправить'); if (!q.sent) b.setAttribute('aria-label', 'Отправить идею: ' + q.t); return el('div', 'rw c-v', r, b); };
   const list = (A, h, a) => { if (a.length) A.append(el('h3', 'day', h), el('div', 'group', ...a)); }, empty = t => el('p', 'note', I('info'), el('span', '', t));
   // what holds the update goes first, then the important, then what Claude can do alone, then the short
   const best = () => { const o = { claude: 0, you: 1, pc: 1, idea: 9 }, rank = x => [holds(x) ? 0 : 1, -prio(x), o[x.g[0]], x.z || 2]; return all.filter(x => !busy(x) && x.g[0] !== 'idea' && x.at === S.at && prio(x) > 1).sort((a, b) => { const p = rank(a), q = rank(b), i = p.findIndex((v, j) => v !== q[j]); return i < 0 ? 0 : p[i] - q[i]; })[0]; };
@@ -66,8 +83,14 @@
     const go = x && btn('b main s', () => x.g[0] === 'claude' ? give(x, x.say) : open(x), x.g[0] === 'claude' ? 'Поручить' : 'Открыть'); if (go) go.id = 'next';
     return el('div', 'hero', el('b', 'big', 'С чего начать'), w, x ? el('div', 'nx', el('span', 'g', el('small', '', 'Советую сейчас'), el('b', '', x.t), el('small', '', holds(x) && x.why || x.s)), go) : el('div', 'nx fine', el('span', 'g', el('b', '', 'Здесь всё поручено'), el('small', '', S.at === 'pc' ? 'Посмотри дела для телефона.' : 'Посмотри дела за ПК или запиши идею.'))));
   }
+  const PLACE = { game: 'play', base: 'db', server: 'cloud', mod: 'shield', admin: 'grid', social: 'news', store: 'cart' }, ORDER = [['w', 'Где это'], ['k', 'По видам'], ['g', 'Кто делает первый шаг'], ['p', 'Сначала важные']];
   const TABS = {
-    plan: ['В планах', () => P.left(S), A => { G.forEach(g => list(A, g[1], all.filter(x => x.g === g && !busy(x)).sort((a, b) => holds(b) - holds(a) || prio(b) - prio(a)).map(row))); list(A, 'Мои идеи', ideas().map(mine)); }],
+    plan: ['В планах', () => P.left(S), A => {
+      const xs = all.filter(x => !busy(x)).sort((a, b) => holds(b) - holds(a) || prio(b) - prio(a)), n3 = n => X.n3(n, 'дело', 'дела', 'дел'), tip = best();
+      const by = { w: N.places.map(p => [p.t, PLACE[p.id], x => N.where(x)[0] === p]), k: N.list.map(p => [p.t, null, x => N.of(x) === p]), g: G.map(g => [g[1], null, x => x.g === g]) }[S.o];
+      if (!by) list(A, 'Сначала важные', [...xs].sort((a, b) => prio(b) - prio(a)).map(row)); else by.forEach(([t, i, f], k) => { const a = xs.filter(f), key = S.o + k; if (!a.length) return; const you = a.filter(x => x.g[0] === 'you').length, d = el('details', 'hero q', el('summary', 'h', i ? el('span', 'num', I(i)) : '', el('span', 'g', el('b', 'big', t), el('small', '', n3(a.length) + (you && S.o !== 'g' ? `, ждёт твоего решения: ${you}` : '')))), el('div', 'group', ...a.map(row))); d.open = S.f[key] ?? (tip ? a.includes(tip) : !k); d.querySelector('summary').onclick = () => { S.f[key] = !d.open; save(); }; A.append(d); });
+      list(A, 'Мои идеи', ideas().map(mine));
+    }],
     work: ['В работе', () => all.filter(busy).length, A => { const w = all.filter(x => x.st === 'work'), s = all.filter(x => x.st !== 'work' && busy(x)); list(A, 'Claude делает', w.map(row)); list(A, 'Отправлено в чат', s.map(row)); if (!w.length && !s.length) A.append(empty('Сейчас ничего не в работе. Поручи дело, и оно появится здесь.')); }],
     done: ['Сделано', () => P.done.length + tested().length, A => {
       const line = (i, c, t, s, p) => el('div', 'rw c-' + c, el('span', 'open', tile(i), el('span', 'g', el('b', '', t), el('small', '', s))), p), M = new Map(); P.done.forEach(d => { const m = new Date(d[4] + 'T12:00').toLocaleDateString('ru', { month: 'long', year: 'numeric' }).replace(' г.', ''), k = m[0].toUpperCase() + m.slice(1); M.set(k, [...(M.get(k) || []), d]); });
@@ -75,9 +98,9 @@
     }],
   }, tested = () => U.items.filter(x => x.st === 'test');
   function draw() {
-    const A = $('app'), back = el('a', 'icon', I('back')), add = btn('icon', () => idea(), I('plus')), seg = el('div', 'seg'), box = el('div'); back.href = './'; back.setAttribute('aria-label', 'Назад'); add.id = 'add'; add.setAttribute('aria-label', 'Новая идея'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Показать');
+    const A = $('app'), back = el('a', 'icon', I('back')), add = btn('icon', () => idea(), I('plus')), seg = el('div', 'seg'), box = el('div'); back.href = './'; back.setAttribute('aria-label', 'Назад'); add.id = 'add'; const ord = btn('icon', () => choose('Как разложить планы', '', ORDER.map(o => [o[1], o[0] === S.o ? 'opt on' : 'opt', () => { S.o = o[0]; view = 'plan'; save(); draw(); }])), I('order')); ord.id = 'order'; ord.setAttribute('aria-label', 'Как разложить'); add.setAttribute('aria-label', 'Новая идея'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Показать');
     Object.entries(TABS).forEach(([k, [t, n]]) => seg.append(press(btn('', () => { view = k; draw(); $('app').querySelector('.seg [aria-pressed=true]').focus({ preventScroll: true }); }, t, ' ', el('b', '', n())), view === k)));
-    A.replaceChildren(el('div', 'top', back, el('h1', '', 'Планы'), add, ask('plans')), seg, box); if (view === 'plan') seg.before(hero()); TABS[view][2](box);
+    A.replaceChildren(el('div', 'top', back, el('h1', '', 'Планы'), ord, add, ask('plans')), seg, box); if (view === 'plan') seg.before(hero()); TABS[view][2](box);
     A.append(el('p', 'small foot-note', lost ? 'Ничего не сохраняется: браузер запретил хранение на этом устройстве.' : `Идеи, заметки и важность хранятся на этом устройстве. Общий список обновлён ${P.date}.`));
     const v = X.unsent(S), c = X.size(v), L = $('launch');
     L.hidden = !c; document.body.classList.toggle('has-bar', !!c); L.replaceChildren(); if (c) { const b = btn('b main', () => tell(), 'Отправить всё новое'); b.id = 'all'; L.append(el('span', '', el('b', '', 'Новое: ' + c), el('small', '', X.what(v))), b); }

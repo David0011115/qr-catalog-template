@@ -2,7 +2,7 @@
 {
   // The list comes from updates-data.js (Claude keeps it). The owner's choice, notes and ticks stay on this device.
   // A launch is a text: it is copied here and pasted into the chat by the owner, so the page holds no keys.
-  const U = window.UPDATES, X = window.STATE, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo, press, copy, toChat, toast, choose } = KIT;
+  const U = window.UPDATES, X = window.STATE, KD = window.KINDS, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo, press, copy, toChat, toast, choose } = KIT;
   let lost = false, S = { on: {}, at: {}, rel: {}, my: {}, p: {}, tick: {}, bad: {}, look: {}, sql: {}, news: {}, view: { v: 'on', s: 's' }, wish: '', last: null };
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') for (const k in S) if (v[k] && typeof v[k] === typeof (S[k] ?? {})) S[k] = v[k]; } catch (e) {} };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } };
@@ -33,7 +33,7 @@
   const count = n => { const a = n % 10, b = n % 100; return n + (a === 1 && b !== 11 ? ' раздел' : a > 1 && a < 5 && (b < 12 || b > 14) ? ' раздела' : ' разделов'); };
   const low = t => /^.[а-яё]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
   const names = a => a.map(x => x.t).join(', ');
-  const FS = [['s', 'Что осталось'], ['p', 'Сначала важные'], ['up', 'Сначала готовые'], ['dn', 'Сначала неготовые']], own = (L, k, d) => { if (!L.some(x => x[0] === S.view[k])) S.view[k] = d; };
+  const FS = [['s', 'Что осталось'], ['p', 'Сначала важные'], ['up', 'Сначала готовые'], ['dn', 'Сначала неготовые'], ['k', 'По видам']], own = (L, k, d) => { if (!L.some(x => x[0] === S.view[k])) S.view[k] = d; };
   own(FS, 's', 's');
   // what holds a section back, in the order the owner meets it
   const mine = x => x.steps.find(s => s.u), bad = x => S.bad[x.id], testable = x => x.st === 'test' && !!mine(x), held = x => broken().some(p => p.x === x), toCheck = () => chosen().filter(x => testable(x) && !isOk(x, mine(x)) && !bad(x)).sort((a, b) => held(a) - held(b)), // what may still stay out of the update is looked at last
@@ -49,7 +49,7 @@
   // ---------- the choice: which release a section goes with ----------
   const broken = () => pairs().filter(p => p.must), guards = x => (x.pair || []).filter(p => p.must && by(p.id)), q1 = x => `«${x.t}»`, list1 = a => a.map(q1).join(', ');
   // what a section cannot go without, and what cannot go without it
-  const wants = x => [...guards(x).map(p => by(p.id)), ...(x.need || []).map(by).filter(Boolean)], fans = x => items.filter(y => wants(y).includes(x));
+  const wants = U.wants, fans = U.fans;
   // moving x to the place k drags along whatever would be left behind or go too early
   function along(x, k) { const s = new Set(), go = y => { wants(y).forEach(z => { if (!s.has(z) && z !== x && pos(z) > k) { s.add(z); go(z); } }); fans(y).forEach(z => { if (!s.has(z) && z !== x && !z.lock && pos(z) < k) { s.add(z); go(z); } }); }; go(x); return [...s]; }
   // it leaves the place where it was, so it says where it went and offers a way back
@@ -70,19 +70,14 @@
   // what to do when a pair is already broken
   const mend = (p, then) => { const k = pos(p.to), id = k === 99 ? '' : rels()[k].id; return choose('Так выпускать нельзя', `${p.m} ${p.why || ''}`, [['Включить оба', 'main', () => seat([p.to, ...along(p.to, 0)], rels()[0].id, then)], [k === 99 ? `${q1(p.x)} на потом` : `${q1(p.x)} перенести к нему`, '', () => seat([p.x, ...along(p.x, k)], id, then)]]); };
   // ---------- «Подробнее»: what the section is, in plain words (about.js) ----------
-  const about = x => { const a = (window.ABOUT || {})[x.id]; if (!a) return ''; return btn('b wide', () => KIT.over(x.t, s => {
-    const ul = l => el('ul', '', ...l.map(t => el('li', '', t))), add = (h, v) => { if (v) s.body.append(block(h, v)); }; s.body.classList.add('about');
-    s.body.append(el('div', 'who c-' + x.c, tile(x.i, 1), el('div', 'g', el('b', '', 'Простыми словами'), el('small', '', low(relName(pos(x))).replace(/^./, c => c.toUpperCase())))), el('p', '', a.a)); if (a.img) { const i = el('img', 'pic'); i.src = `about/${x.id}.webp`; i.alt = a.alt || ''; i.width = 915; i.height = 412; s.body.append(i); }
-    add('Что изменится для игрока', ul(a.p)); add('Пример', a.e && el('p', 'quote c-' + x.c, a.e)); add('Зачем это нужно', el('p', '', a.y)); add('Почему ещё не выходит', a.w && ul(a.w));
-    s.foot.append(testable(x) ? btn('b main wide', () => s.leave(() => setTimeout(() => game().click(), 30)), 'Посмотреть в тестовой игре') : btn('b main wide', () => history.back(), 'Понятно'));
-  }), I('book'), 'Подробнее'); };
+  const about = x => KIT.about(x, x.c, () => low(relName(pos(x))).replace(/^./, c => c.toUpperCase()), s => testable(x) && btn('b main wide', () => s.leave(() => setTimeout(() => game().click(), 30)), 'Посмотреть в тестовой игре'));
   // the ring around the icon: one part for each point, a done part is filled
   function ring(x, lg) {
     const n = pts(x), k = got(x), r = el('span', 'ring' + (lg ? ' lg' : '')), t = el('template'), gap = n > 1 ? 2.2 : 0, part = (i, c) => `<circle class="${c}" cx="32" cy="32" r="29" pathLength="${n * 10}" stroke-dasharray="${10 - gap} ${n * 10 - 10 + gap}" stroke-dashoffset="${-i * 10 - gap / 2}"/>`;
     t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => part(i, i < k ? 'on' : '')).join('')}</svg>`; r.append(t.content, tile(x.i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
   }
   function row(x) {
-    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t, X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), el('small', bad(x) ? 'no' : '', says(x)), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
+    const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t, X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), el('small', bad(x) ? 'no' : '', bad(x) ? says(x) : `${KD.of(x).t}. ${says(x)}`), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : mv(x));
   }
   const setOk = (x, v) => { S.tick[x.id] = v; delete S.bad[x.id]; if (!v) delete S.look[x.id]; save(); };
@@ -101,17 +96,17 @@
   // the tree of ties, folded into one line: above is what the lower ones cannot go without. A branch opens its section
   let tiesOpen = false;
   function ties(x, go, again) {
-    const fam = new Set([x]), grow = y => [...wants(y), ...fans(y)].forEach(z => { if (!fam.has(z)) { fam.add(z); grow(z); } }); grow(x); if (fam.size < 2) return '';
+    const fam = new Set([x]), grow = y => [...wants(y), ...fans(y)].forEach(z => { if (!fam.has(z)) { fam.add(z); grow(z); } }); grow(x); const deals = X.all.filter(p => p.sec && [...fam].some(y => y.id === p.sec) || x.br && x.br.split(':')[0] === p.id); if (fam.size < 2 && !deals.length) return '';
     const near = [...linked(x), ...[...fam].flatMap(linked).filter(p => p.to === x)], late = wants(x).filter(y => pos(x) !== 99 && pos(y) > pos(x)), stop = near.some(p => p.must) || late.length, seen = new Set();
-    const node = y => { if (seen.has(y)) return ''; seen.add(y); const me = y === x, kids = fans(y).map(node).filter(Boolean), body = [tile(y.i), el('span', 'g', el('b', '', y.t), el('small', '', me ? 'Ты здесь' : pos(y) === pos(x) && pos(x) !== 99 ? 'В этом же выпуске' : relName(pos(y)))), me ? '' : I('back')], n = me ? el('div', 'nd me c-' + y.c, ...body) : btn('nd c-' + y.c, () => go(y), ...body); if (me) n.setAttribute('aria-current', 'true'); else n.dataset.tie = y.id; return el('li', '', n, kids.length ? el('ul', '', ...kids) : ''); };
-    const roots = [...fam].filter(y => !wants(y).length), d = el('details', 'card ties' + (stop ? ' stop' : ''), el('summary', '', I('link'), el('span', 'g', `Связи: ${fam.size - 1}`), stop ? pill('Реши', 'bad') : near.length ? pill('Посмотри', 'warn') : ''), el('div', '', el('ul', 'fam', ...roots.map(node)), ...near.map(p => el('p', 'small', p.m)), late.length ? el('div', 'tags', btn('b s', () => seat([...late, ...late.flatMap(y => along(y, pos(x)))].filter((y, i, a) => a.indexOf(y) === i), relOf(x), again), late.length > 1 ? 'Перенести их сюда' : `Перенести сюда «${late[0].t}»`)) : '', el('p', 'small', 'Нижние не выйдут без верхних.')));
+    const node = y => { if (seen.has(y)) return ''; seen.add(y); const kids = fans(y).map(node).filter(Boolean); return KIT.nd(y, y.c, y === x ? 'Ты здесь' : pos(y) === pos(x) && pos(x) !== 99 ? 'В этом же выпуске' : relName(pos(y)), y === x ? null : () => go(y), kids); };
+    const roots = [...fam].filter(y => !wants(y).length), d = el('details', 'card ties' + (stop ? ' stop' : ''), el('summary', '', I('link'), el('span', 'g', `Связи: ${fam.size - 1 + deals.length}`), stop ? pill('Реши', 'bad') : near.length ? pill('Посмотри', 'warn') : ''), el('div', '', fam.size > 1 ? el('ul', 'fam', ...roots.map(node)) : '', ...near.map(p => el('p', 'small', p.m)), late.length ? el('div', 'tags', btn('b s', () => seat([...late, ...late.flatMap(y => along(y, pos(x)))].filter((y, i, a) => a.indexOf(y) === i), relOf(x), again), late.length > 1 ? 'Перенести их сюда' : `Перенести сюда «${late[0].t}»`)) : '', fam.size > 1 ? el('p', 'small', 'Нижние не выйдут без верхних.') : '', deals.length ? block('Дела в «Планах»', el('ul', 'fam', ...deals.map(p => KIT.nd(p, p.g[2], p.s, 'plans.html#p-' + p.id)))) : ''));
     d.open = tiesOpen; d.addEventListener('toggle', () => { tiesOpen = d.open; }); return d;
   }
   const openItem = (x, keep) => sheet(x.t, s => {
     mem({ item: x.id }); X.saw('u:', x);
     const m = mine(x), u = m && isOk(x, m), again = () => { save(); draw(); s.draw(); }, big = x.lock ? pill('Всегда') : mv(x, () => { again(); s.body.querySelector('.mv').focus(); });
     const cnt = el('small'), pic = el('span', 'pic'), tell = () => { pic.replaceChildren(ring(x, 1)); cnt.textContent = inTest(x) && !u ? `Проверено ${lookOk(x)} из ${lookN(x)}` : `Сделано ${got(x)} из ${pts(x)}`; }; tell();
-    s.body.append(el('div', 'who c-' + x.c, pic, el('div', 'g', el('b', '', relName(pos(x))), cnt), big), el('p', '', x.d), about(x));
+    s.body.append(el('div', 'who c-' + x.c, pic, el('div', 'g', el('b', '', relName(pos(x))), cnt), big), el('div', 'tags', pill(KD.of(x).t), ...KD.where(x).map(w => pill(w.t, 'rep'))), el('p', '', x.d), about(x));
     if (bad(x)) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', bad(x).sent ? 'Проблема отправлена. ' : 'Проблема. '), bad(x).t)));
     if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
     if (x.w) s.body.append(el('p', 'note', I('info'), el('span', '', x.w))); 
@@ -119,7 +114,7 @@
     const go = y => { x = y; mem({ item: y.id }); s.h.textContent = y.t; s.h.closest('.sheet').setAttribute('aria-label', y.t); s.draw(); s.body.scrollTop = 0; s.h.focus(); };
     s.body.append(ties(x, go, again));
     if (testable(x) && !u) s.body.append(looks(x, tell), game());
-    const ul = el('ul', 'rows'); x.steps.forEach(q => ul.append(el('li', '', el('span', '', q.t), isOk(x, q) ? pill('✓ Да', 'good') : pill('Ещё нет', 'warn')))); s.body.append(block('Шаги', ul));
+    s.body.append(block('Шаги', KIT.steps(x.steps.map(q => ({ t: q.t, ok: isOk(x, q), who: q.u || q.me ? 'you' : '' })))));
     if (x.sqls) { const l = el('ul', 'rows'); x.sqls.forEach(q => l.append(el('li', '', el('span', '', q.r || q.f), pill(!q.p && q.t !== 'ok' ? 'Нет файла' : sqlAt(q) === 'done' ? 'Запущен' : 'Ждёт', sqlAt(q) === 'done' ? 'good' : 'warn')))); s.body.append(block('SQL', l)); }
     const c = el('div', 'chips third'); [[1, 'Низкая'], [2, 'Обычная'], [3, 'Высокая']].forEach(([k, t]) => c.append(press(btn('', () => { S.p[x.id] = k; again(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, t), prio(x) === k))); s.body.append(block('Важность', c));
     if (line(x).l) s.body.append(block('В новости', el('p', 'quote c-' + x.c, el('b', '', line(x).h), el('br'), line(x).l))); const t = el('textarea'); t.maxLength = 500; t.placeholder = 'Уйдёт в чат вместе с командой'; t.value = S.my[x.id] || ''; t.oninput = () => { S.my[x.id] = t.value; save(); }; s.body.append(el('label', 'f', 'Твоя заметка', t));
@@ -152,7 +147,7 @@
     const [t, name, f] = br ? [`Решить: «${br.x.t}»`, 'Решить', () => mend(br)] : fresh.length && !c.length ? [`Отправить проблемы: ${fresh.length}`, 'Отправить', sendBad] : c.length ? [`${go ? 'Дальше' : 'Начать с'} «${c[0].t}»`, go ? 'Дальше' : 'Начать', () => start(c)] : sent.length ? [`Проверить исправленное: ${sent.length}`, 'Проверить', () => start(sent)] : ['Посмотреть итог и запустить', 'Итог', launch];
     const b = btn('b main s', f, name), y = tally()[1]; b.id = 'next'; return el('div', 'nx', el('span', 'g', el('small', '', `Проверено ${y[1]} из ${y[2]}`), el('b', '', t), br ? el('small', '', br.m) : ''), b);
   }
-  const sorted = xs => { const k = S.view.s, cmp = { p: (a, b) => prio(b) - prio(a), up: (a, b) => ip(b) - ip(a), dn: (a, b) => ip(a) - ip(b) }[k] || ((a, b) => LEFT.findIndex(l => l[0] === hold(a)) - LEFT.findIndex(l => l[0] === hold(b))); return [...xs].sort(cmp); };
+  const sorted = xs => { const k = S.view.s, cmp = { p: (a, b) => prio(b) - prio(a), up: (a, b) => ip(b) - ip(a), dn: (a, b) => ip(a) - ip(b), k: (a, b) => KD.place(a) - KD.place(b) }[k] || ((a, b) => LEFT.findIndex(l => l[0] === hold(a)) - LEFT.findIndex(l => l[0] === hold(b))); return [...xs].sort(cmp); };
   const kindOf = xs => xs.reduce((m, x) => rank(size(x)) > rank(m) ? size(x) : m, 'patch'), head = (n, t, s, p) => [el('span', 'num', n), el('span', 'g', el('b', 'big', t), el('small', '', ...s)), p || ''];
   // how ready a waiting release is: checked, or what has to be made first
   function ready(xs) { const raw = xs.filter(x => !inTest(x)), t = xs.filter(inTest), a = add(t, lookOk), b = add(t, lookN); return raw.length ? pill('Не готов', 'warn') : pill(`${a} из ${b}`, a === b ? 'good' : ''); }
@@ -259,7 +254,7 @@
     A.append(el('p', 'note' + (C.warn ? ' rep' : ''), I(C.warn ? 'info' : 'yes'), el('span', '', C.warn || 'Всё работает, делать ничего не нужно.')), el('h3', 'day', 'Серверы'));
     C.servers.forEach(v => { const p = el('span', 'pill warn', 'Ещё нет'), c = el('div', 'card', el('div', 'row c-' + v.c, tile('cloud'), el('span', 'g', el('b', '', v.t), el('small', '', v.name)), p), el('p', 'small', v.d)); if (v.url) { p.setAttribute('role', 'status'); if (v.id in live) { p.className = 'pill ' + (live[v.id] ? 'good' : 'bad'); p.textContent = live[v.id] ? 'Отвечает' : 'Не отвечает'; } else ping(v, p); c.append(el('div', 'tags', btn('b s', () => ping(v, p), 'Проверить ещё раз'))); } A.append(c); });
     A.append(el('h3', 'day', 'Что сделать')); C.jobs.forEach((j, k) => {
-      const n = j.steps.filter(q => q.ok).length, cur = j.steps.find(q => !q.ok), ol = el('ol', 'stp2 who2'); j.steps.forEach((q, i) => { const li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '', el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t), q.ok ? '' : pill(q.me ? 'Ты' : 'Claude', q.me ? 'warn' : '')); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); });
+      const n = j.steps.filter(q => q.ok).length, cur = j.steps.find(q => !q.ok), ol = KIT.steps(j.steps.map(q => ({ ...q, who: q.me ? 'you' : '' })));
       const d = el('details', 'card sq c-' + j.c, el('summary', '', tile(j.i), el('span', 'g', el('b', '', j.t), el('small', '', j.s)), pill(cur ? `${n} из ${j.steps.length}` : 'Готово', cur ? 'warn' : 'good')), el('div', '', el('p', 'small', j.d), ol, j.note ? el('p', 'note rep', I('shield'), el('span', '', j.note)) : '', cur ? btn('b main', () => toChat(j.say), j.go || 'Поручить Claude') : '')); d.open = !k; A.append(d);
     });
     A.append(el('div', 'gap', link('Открыть Cloudflare', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages', 'wide')));
@@ -293,7 +288,7 @@
   const PAGES = {
     now: ['Выбор', 'pick', now], draft: ['Новость', 'news', newsPage],
     sql: ['Сервер', 'db', serverPage],
-    archive: ['Архив', 'box', A => { A.append(afterCard(), el('p', 'small gap', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card', el('summary', '', r.k ? dot(r.k) : '', el('b', '', r.ver), el('small', '', r.date)), b); d.open = !k; A.append(d); }); }],
+    archive: ['Архив', 'box', A => { A.append(afterCard(), el('p', 'small gap', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card', el('summary', '', r.k ? dot(r.k) : '', el('span', 'g', el('b', '', r.ver), ' ', el('small', '', r.date), el('small', 'vids', KD.mix([...String(r.title || '').split(','), ...(r.out || [])]).slice(0, 3).map(v => v.t).join(', ')))), b); d.open = !k; A.append(d); }); }],
   };
 
   // ---------- the launch ----------

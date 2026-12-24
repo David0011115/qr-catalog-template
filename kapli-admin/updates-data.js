@@ -17,7 +17,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 513,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 25,
+  hub: 26,
   // чат, куда уходит команда. Новый чат: заменить ссылку
   chat: 'https://claude.ai/code/session_01BGg67QGFc2pPgh9iksJ3Cf',
   // очередь выпусков: первый и есть ближайший. Вышел: поставить его id в поле rel записи archive, из очереди не убирать, следующий станет ближайшим сам (и у владельца тоже)
@@ -90,7 +90,7 @@ window.UPDATES = {
     { "id": "inventory", "mk": "kapli_inventory_", "i": "cart", "c": "o", "g": 2, "t": "Покупки через сервер", "d": "Кошелёк и предметы хранятся на сервере.", "w": "Сначала запускаем и проверяем в тестовой базе, это делаем вместе за компьютером.", "rel": "", "p": 2, "st": "work", "left": "Сначала 4 файла в тестовой базе",
       "steps": [{"ok": true, "t": "Код написан"}, {"ok": true, "t": "SQL написан"}, {"ok": false, "t": "Кошелёк в тестовой базе", "me": true}, {"ok": false, "t": "039 и 040 в тестовой базе", "me": true}, {"ok": false, "t": "Проверено на телефоне", "u": true}, {"ok": false, "t": "SQL запущен в основной базе", "me": true}],
       "sqls": [
-        {"c": "select to_regclass('public.kapli_wallet') is not null as ok;", "d": "Сначала запусти проверку. Если ok = true, файл не запускай: повторный запуск вернёт старый дневной лимит монет.", "f": "12-WALLET-MIGRATION", "r": "Кошелёк", "go": true, "m": "ask", "n": 1, "p": "kapli-3d/sql/12-WALLET-MIGRATION.sql", "t": "no", "w": "before"},
+        {"c": "select to_regclass('public.kapli_wallet') is not null as ok;", "d": "Сначала запусти проверку. Если ok = true, файл не запускай: повторный запуск вернёт старый дневной лимит монет.", "f": "12-WALLET-MIGRATION", "r": "Кошелёк", "go": true, "m": "ok", "n": 1, "p": "kapli-3d/sql/12-WALLET-MIGRATION.sql", "t": "no", "w": "before"},
         {"c": "select coalesce(position('250000' in pg_get_functiondef(to_regprocedure('public.kapli_wallet_sync(bigint,jsonb)'))) > 0, false) as ok;", "d": "Сначала запусти проверку. Если ok = true, файл уже запускали.", "f": "21-WALLET-LIMIT-MIGRATION", "r": "Дневной лимит монет", "go": true, "m": "ask", "n": 2, "p": "kapli-3d/sql/21-WALLET-LIMIT-MIGRATION.sql", "t": "no", "w": "before"},
         {"c": "select to_regclass('public.kapli_inventory') is not null and to_regprocedure('public.kapli_inventory_sync(jsonb,jsonb)') is not null as ok;", "f": "039-inventory-core", "r": "Предметы игроков", "m": "no", "n": 3, "p": "kapli-3d-test/sql/039-inventory-core.sql", "t": "no", "w": "before"},
         {"c": "select count(*) > 0 as ok, count(*) as items from public.kapli_catalog;", "f": "040-inventory-catalog", "r": "Список предметов и цен", "m": "no", "n": 4, "p": "kapli-3d-test/sql/040-inventory-catalog.sql", "t": "no", "w": "before"}

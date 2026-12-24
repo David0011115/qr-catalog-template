@@ -40,8 +40,8 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
     const t = `раздел «${x.t}»`, q = x.sqls || []; for (const s of x.steps) { if (s.t === 'В тестовой версии') no(!!s.ok !== (x.st === 'test'), `${t}: шаг «${s.t}» не совпадает с состоянием`);
       const k = /тестовой базе/.test(s.t) ? 't' : /запущен в основной базе/.test(s.t) ? 'm' : ''; if (k && q.length) { no(!s.ok && q.every(f => f[k] === 'ok'), `${t}: «${s.t}» не отмечено, а в списке SQL запуск есть`); no(s.ok && !q.some(f => f[k] === 'ok'), `${t}: «${s.t}» отмечено, а в списке SQL запуска нет`); } }
     no(out(x.id), `${t} вышел, но остался в списке`); no(mark(x.id, 'm') && !out(x.id), `${t}: уже в основной игре, а в «Архиве» его нет`); no(mark(x.id, 't') === false && x.st === 'test', `${t}: записан в тесте, а в его коде нет`); no(mark(x.id, 't') && x.st === 'plan', `${t}: уже в коде теста, а записан как план`);
-    // the marks of the SQL files against the base itself
-    for (const f of q) for (const [k, w] of [['t', 'тестовой'], ['m', 'основной']]) { const r = ran(f, k), g = r && base[k][f.f]; no(f[k] === 'ok' && r === 'no', `SQL ${f.f}: отмечен, а в ${w} базе его нет`); no(f[k] !== 'ok' && r === 'yes', `SQL ${f.f}: уже есть в ${w} базе, а не отмечен`); no(r === 'part', `SQL ${f.f}: в ${w} базе есть не всё (${r === 'part' ? `${g.y} из ${g.n}` : ''})`); }
+    // the marks of the SQL files against the base itself. Some of the names without a mark is no mistake: the main base has had a few of them (kapli_chat) since before the files
+    for (const f of q) for (const [k, w] of [['t', 'тестовой'], ['m', 'основной']]) { const r = ran(f, k), g = r && base[k][f.f]; no(f[k] === 'ok' && r === 'no', `SQL ${f.f}: отмечен, а в ${w} базе его нет`); no(f[k] !== 'ok' && r === 'yes', `SQL ${f.f}: уже есть в ${w} базе, а не отмечен`); no(f[k] === 'ok' && r === 'part', `SQL ${f.f}: в ${w} базе есть не всё (${r === 'part' ? `${g.y} из ${g.n}` : ''})`); }
   }
   return { bad, n };
 }

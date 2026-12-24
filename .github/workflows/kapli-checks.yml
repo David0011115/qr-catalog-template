@@ -5,7 +5,7 @@ name: Kapli checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/checks-try]
     paths:
       - 'kapli-3d/**'
       - 'kapli-3d-test/**'

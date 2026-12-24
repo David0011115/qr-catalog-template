@@ -108,6 +108,8 @@
   }
   markLogo();
   if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(copies); }
+  // from the test game: a problem was written there, and only a tap may copy it
+  if (location.hash === '#send') { history.replaceState(null, '', location.pathname); const q = X.unsent(); if (X.size(q)) setTimeout(() => choose('Отправить Claude?', `Ещё не отправлено: ${X.what(q)}. Текст скопируется, вставь его в чат.`, [['Отправить', 'main', async () => { if (await X.send()) draw(); }]])); }
   if (location.hash === '#plans') location.replace('plans.html');
   // back from a page or after a copy was restored: everything is read again
   const look = () => { kitTheme(); mark(); own(); markLogo(); draw(); };

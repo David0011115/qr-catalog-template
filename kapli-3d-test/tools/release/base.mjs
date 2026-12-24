@@ -17,7 +17,7 @@ export async function asker(who = 'm') {
     if (table) { const r = await ask(`${n}?select=*&limit=0`); if (r.s === 404) return false; if (r.s === 200 || r.b?.code === '42501') return true; throw new Error('непонятный ответ базы'); }
     const r = await ask(`rpc/${n}z?zz_check_only=1`); if (r.b?.code !== 'PGRST202') throw new Error('непонятный ответ базы'); return new RegExp(`public\\.${n}(?![a-z0-9_])`).test(r.b.hint || '');
   };
-  if (await has('kapli_zz_no_such_thing') || !await has(who === 't' ? 'kapli_mod_player_notes' : 'kapli_rank_moves')) throw new Error('непонятный ответ базы'); // the answers can be told apart
+  if (await has('kapli_zz_no_such_thing') || !await has(who === 't' ? 'kapli_mod_is_moderator' : 'kapli_rank_moves')) throw new Error('непонятный ответ базы'); // the answers can be told apart
   return has;
 }
 

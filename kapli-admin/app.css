@@ -18,3 +18,4 @@
 .ver-line { margin: 14px 0 4px; text-align: center; font-size: .85rem; color: var(--mut); } .app .pill { padding-inline: 8px; }
 .cells .hot { min-width: 34px; padding: 0 9px; border-radius: 14px; background: var(--p-warn); color: var(--p-warnf); text-align: center; } .cells .hot.r { background: var(--p-bad); color: var(--p-badf); }
 @media (max-width: 379px) { .app .pill { padding-inline: 5px; font-size: .7rem; } }
+.app .new { margin: 0; font-size: .77rem; padding: 2px 9px; border-radius: 20px; }

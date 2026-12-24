@@ -27,7 +27,7 @@
     const cells = rest.map(r => { const o = go(r, '', el('b', r.c === 'v' || r.c === 'k' ? '' : r.c === 'r' ? 'hot r' : 'hot', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });
     if (n) { const b = btn('', async () => { if (await X.send()) draw(); }, el('b', '', String(n)), el('small', '', 'Отправить')); b.id = 'all'; b.setAttribute('aria-label', `Отправить всё новое: ${X.what(q)}`); b.title = X.what(q); cells.push(b); }
     if (cells.length) box.append(el('div', 'cells', ...cells));
-    T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').replaceChildren(KIT.pill(u.check.length ? 'Проверить: ' + u.check.length : 'Проверено', u.check.length ? 'warn' : 'good'));
+    T.replaceChildren(box); $('vPlans').replaceChildren(np.length ? el('i', 'new', `Новое: ${np.length}`) : 'В планах: ' + P.left()); $('vUpd').replaceChildren(KIT.pill(u.check.length ? 'Проверить: ' + u.check.length : 'Проверено', u.check.length ? 'warn' : 'good'));
   }
 
   // the automatic checks are shown here only when something is wrong

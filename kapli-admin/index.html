@@ -22,7 +22,7 @@ function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/'
 </head>
 <body>
 <main id="app" class="home" data-under>
-  <div class="top" id="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><h1>Капли Админ</h1></div>
+  <div class="top" id="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><div class="g"><h1>Капли Админ</h1><p id="ver"></p></div><button class="icon" type="button" id="cog" aria-label="Настройки"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
   <section id="next" aria-label="Следующее обновление"></section>
   <h2 class="cap">Открыть</h2>
   <div class="grid">
@@ -38,13 +38,11 @@ function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/'
     <button class="app wide" type="button" id="srv"><span class="ic srv"><svg viewBox="0 0 24 24"><path d="M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0"/></svg></span><span class="tx"><b>Сервисы</b><span class="v" id="vSrv"></span></span></button>
   </div>
   <a class="card row sos" href="updates.html#urgent" id="sos"><span class="g">Сломалось у игроков?</span><b>Срочно исправить</b></a>
-  <button class="card row keep" type="button" id="marks"><span class="g">Копия отметок</span><span id="vCopy"></span></button>
-  <details class="card" id="look"><summary>Оформление и логотип</summary><div>
+  <div id="look" hidden>
   <div class="seg theme" role="group" aria-label="Оформление"><button type="button" data-t="dark">Тёмная</button><button type="button" data-t="calm">Бежевая</button></div>
   <div class="logos" id="logos" role="group" aria-label="Логотип"></div>
   <p class="hint" id="logoHint" role="status" hidden>Здесь логотип уже сменился. Значок на экране телефона может обновиться не сразу. Быстрее удалить значок и добавить приложение заново.</p>
-  </div></details>
-  <p class="ver-line" id="ver"></p>
+  </div>
 </main>
 <script src="help.js"></script>
 <script src="guide.js"></script>

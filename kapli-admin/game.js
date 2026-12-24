@@ -1,5 +1,6 @@
 'use strict';
 // Игры капли. «Лови искры»: 20 секунд, веди каплю пальцем, лови искры, обходи колючки. Рекорд хранится на устройстве и входит в копию отметок (kapliadmin:drop, rec).
+// «Повтори за каплей»: четыре искры загораются по очереди, повтори порядок; с каждым кругом на одну больше, ошибка — конец. Рекорд в кругах (rec.echo).
 // За счёт ничего не выдаётся: скины и стикеры только за выпуски и спокойные дни. Новая игра: ещё одна запись в GAMES.
 window.GAMES = (() => {
   const { el, I, btn, over, toast } = KIT, G = window.GUIDE, LONG = 20, KINDS = { y: { v: 1, c: '#ffd23f', r: 15, s: 1 }, b: { v: 2, c: '#7fe8ff', r: 13, s: 1.25 }, p: { v: 5, c: '#ff9ef2', r: 12, s: 1.6 }, x: { v: -3, c: '#ff4d6d', r: 17, s: 1.05 } };
@@ -59,5 +60,50 @@ window.GAMES = (() => {
       requestAnimationFrame(t => { was = t; size(); (G.my().learned || {}).spark ? ready() : learn(); raf = requestAnimationFrame(tick); });
     });
   }
-  return { list: [{ id: 'spark', t: 'Лови искры', d: '20 секунд на реакцию', open: sparks }], rec, words, live: () => live };
+
+  // ---------- «Повтори за каплей». Every spark has its own colour, sign and sound, so colour alone is never needed ----------
+  const PADS = [['Жёлтая', '#ffd23f', 'M50 14l10 26 26 10-26 10-10 26-10-26-26-10 26-10z', 392], ['Голубая', '#5fd9ff', 'M50 12C60 32 76 45 76 62a26 26 0 01-52 0C24 45 40 32 50 12z', 494], ['Розовая', '#ff8fe6', 'M50 82C20 62 16 46 18 36c4-16 24-18 32-3 8-15 28-13 32 3 2 10-2 26-32 46z', 587], ['Зелёная', '#6fe39a', 'M50 16l36 62H14z', 740]];
+  const rounds = n => window.DROP.plural(n, 'круг', 'круга', 'кругов');
+  function echo(done) {
+    over('Повтори за каплей', s => {
+      const g = live = { on: '', seq: [], at: 0, n: 0 }, drop = el('span', 'gdrop mid'), num = el('b', '', '0'), top = el('b', '', String(rec('echo'))), hud = el('div', 'ghud two', el('div', '', el('small', '', 'Пройдено'), num), el('div', '', el('small', '', 'Рекорд'), top)), say = el('div', 'gsay'), line = el('p', 'gline'), dots = el('div', 'gdots');
+      line.setAttribute('role', 'status'); dots.setAttribute('aria-hidden', 'true');
+      const pads = PADS.map(([t, c, d], i) => { const b = btn('gpad p' + i, () => press(i)); b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}"/></svg>`; b.style.setProperty('--pc', c); b.setAttribute('aria-label', t + ' искра'); return b; });
+      const ring = el('div', 'gring', ...pads, drop), box = el('div', 'gm mem', hud, line, ring, dots, say); s.body.classList.add('gmin'); s.body.append(box);
+      // one clock for everything: a new step, a pause or a closed sheet stops the old one
+      let run = 0; const wait = ms => { const r = run; return new Promise(ok => setTimeout(() => { if (r === run && box.isConnected) ok(); }, ms)); };
+      const wear = m => { const f = G.figure(m, 60, () => {}), p = el('span', f.className); p.style.cssText = f.style.cssText; p.append(...f.childNodes); drop.replaceChildren(p); };
+      const off = () => pads.forEach(b => b.classList.remove('glow', 'miss', 'ask')), lamp = [];
+      const light = (i, ms, cls = 'glow') => { const b = pads[i]; b.classList.remove('glow'); void b.offsetWidth; b.classList.add(cls); clearTimeout(lamp[i]); lamp[i] = setTimeout(() => b.classList.remove(cls), ms); tone(PADS[i][3], ms / 1000 * .9, 'triangle'); };
+      const mark = () => dots.replaceChildren(...g.seq.map((_, i) => el('i', i < g.at ? 'on' : ''))), lock = v => { pads.forEach(b => { b.disabled = v; }); box.classList.toggle('mine', !v); };
+      const more = () => { let i; do i = Math.floor(Math.random() * 4); while (g.seq.length > 1 && i === g.seq[g.seq.length - 1] && i === g.seq[g.seq.length - 2]); g.seq.push(i); };
+      const hush = () => { say.className = 'gsay none'; say.replaceChildren(); };
+      // the drop shows the order, then it is the owner's turn
+      async function show(text = 'Смотри и запоминай') {
+        run++; off(); g.on = 'show'; g.at = 0; lock(true); dots.replaceChildren(); line.textContent = text; wear('smile'); const ms = Math.max(260, 560 - g.seq.length * 25); await wait(700);
+        for (const i of g.seq) { light(i, ms); await wait(ms + 140); }
+        g.on = 'turn'; lock(false); mark(); line.textContent = g.learn ? 'Теперь ты: нажми по порядку' : 'Твоя очередь'; if (g.learn) pads[g.seq[0]].classList.add('ask');
+      }
+      async function press(i) {
+        if (g.on !== 'turn') return; pads.forEach(b => b.classList.remove('ask'));
+        if (i !== g.seq[g.at]) { g.on = 'miss'; run++; lock(true); light(i, 700, 'miss'); G.buzz([40, 30, 40]); tone(170, .3, 'square', 85); drop.classList.add('no'); setTimeout(() => drop.classList.remove('no'), 400); if (g.learn) { line.textContent = 'Не та. Посмотри ещё раз'; await wait(1100); return show(); } line.textContent = 'Не та искра'; light(g.seq[g.at], 1100, 'ask'); await wait(1300); return end(); }
+        light(i, 240); G.buzz(12); g.at++; mark(); if (g.at < g.seq.length) { if (g.learn) pads[g.seq[g.at]].classList.add('ask'); return; }
+        run++; g.on = 'won'; lock(true); wear('joy'); drop.classList.add('yes'); setTimeout(() => drop.classList.remove('yes'), 300);
+        if (g.learn) { line.textContent = 'Верно!'; await wait(800); return ready(true); }
+        g.n = g.seq.length; num.textContent = g.n; line.textContent = ['Верно!', 'Молодец!', 'Помнишь!', 'Отлично!'][g.n % 4]; await wait(750); more(); show();
+      }
+      const clear = () => { run++; off(); dots.replaceChildren(); line.textContent = ''; lock(true); };
+      const learn = () => { clear(); hush(); hud.classList.add('off'); g.learn = 1; const a = Math.floor(Math.random() * 4); g.seq = [a, (a + 1 + Math.floor(Math.random() * 3)) % 4]; dots.replaceChildren(); show('Обучение: запомни две искры'); };
+      const play = () => { clear(); hush(); hud.classList.remove('off'); g.learn = 0; g.seq = []; g.n = 0; num.textContent = 0; top.textContent = rec('echo'); more(); show(); };
+      function ready(taught) { clear(); g.on = ''; g.learn = 0; if (taught) G.my({ learned: { ...G.my().learned, echo: 1 } }); hud.classList.remove('off'); wear('smile'); say.className = 'gsay'; say.replaceChildren(el('b', '', taught ? 'Готово!' : 'Повтори за каплей'), el('span', '', 'Каждый круг на одну искру длиннее. Ошибся — конец. Спешить некуда.'), btn('b main wide', play, 'Играть'), btn('b wide', learn, 'Обучение')); }
+      function end() {
+        clear(); g.on = 'end'; const old = rec('echo'), best = g.n > old; if (best) { G.my({ rec: { ...G.my().rec, echo: g.n } }); done(); KIT.cheer(18); G.buzz([30, 40, 30, 40, 60]); tone(660, .35, 'triangle', 1320); } top.textContent = rec('echo'); wear(best ? 'joy' : 'smile');
+        say.className = 'gsay'; say.replaceChildren(best ? el('i', 'new', 'Новый рекорд') : '', el('b', '', g.n ? rounds(g.n) : 'Пока ноль'), el('span', '', best ? old ? `Прошлый рекорд: ${old}` : 'Первый рекорд есть!' : g.n === old && old ? 'Ровно как рекорд!' : old ? `До рекорда: ${old - g.n}` : 'Попробуй ещё, начнём с одной искры'), btn('b main wide', play, 'Ещё раз'), btn('b wide', () => history.back(), 'Хватит'));
+      }
+      // hidden while the order is shown: it is shown again from the start, nothing is lost
+      const hide = () => { if (!box.isConnected) return document.removeEventListener('visibilitychange', hide); if (document.hidden ? g.on === 'show' : false) { run++; off(); g.on = 'pause'; line.textContent = ''; say.className = 'gsay'; say.replaceChildren(el('b', '', 'Пауза'), el('span', '', 'Капля покажет порядок ещё раз.'), btn('b main wide', () => { hush(); show(); }, 'Продолжить')); } }; document.addEventListener('visibilitychange', hide);
+      wear('smile'); (G.my().learned || {}).echo ? ready() : learn();
+    });
+  }
+  return { list: [{ id: 'spark', t: 'Лови искры', d: '20 секунд на реакцию', open: sparks }, { id: 'echo', t: 'Повтори за каплей', d: 'На память, без спешки', open: echo }], rec, words, live: () => live };
 })();

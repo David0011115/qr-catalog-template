@@ -27,9 +27,10 @@
     const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Решить', 'Новое'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
     const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Решить': 'Решить', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
     first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
-      ...more.map(r => { const o = el('a', 'also', el('span', 'g', r.t), I('next')); o.href = r.to; return o; })];
-    if (n) { const b = btn('also send', async () => { if (await X.send()) draw(); }, el('span', 'g', el('b', '', 'Отправить Claude'), el('small', '', X.what(q))), KIT.pill(String(n), 'warn')); b.id = 'all'; first.push(b); }
-    const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => el('i', 'new', 'Новое: ' + k);
+      ];
+    chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
+    if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
+    const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { return el('i', 'new cnt', 'Новое ' + k); };
     fill('vUpd', [u.check.length ? KIT.pill('Проверить: ' + u.check.length, 'warn') : '', nu.length ? fresh(nu.length) : ''].filter(Boolean), KIT.pill('Проверено', 'good'));
     fill('vPlans', [np.length ? fresh(np.length) : '', you.length ? KIT.pill('Решить: ' + you.length, 'warn') : ''].filter(Boolean), 'В планах: ' + P.left());
   }
@@ -38,19 +39,20 @@
   let red = 0, soft = 0; window.CHECKS.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) draw(); });
 
   // ---------- the next update: the drop fills with what was checked, its face tells how things are ----------
-  let was = null, first = [];
+  let was = null, first = [], chips = [];
   function next() {
     const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length || u.wait.length ? 'worry' : r.a ? 'smile' : 'calm', G = window.GUIDE, look = G.night() && mood !== 'joy' && mood !== 'worry' ? 'sleep' : mood;
     const say = u.pair && mood !== 'worry' ? `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.` : { joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и Claude займётся.' : u.sent.length ? 'Исправленное ждёт твоей проверки.' : 'Жду исправлений от Claude.', smile: `Проверено уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. А пока спроси, где что лежит.' }[mood];
     let drop = G.figure(look, r.pct, b => { G.hop(b); setTimeout(() => G.open({ mood, pct: r.pct, say }), 180); }); drop.setAttribute('aria-label', `Капля, открыть гид. Проверено ${r.pct}%`);
     const fig = drop, pin = G.pinned(); if (pin) { drop = el('span', 'withpin', fig, G.sticker(pin, 'pin')); }
-    const gift = G.gifts(); if (gift.length) first.push(btn('also', () => G.open({ mood, pct: r.pct, say }, 'my'), el('span', 'g', el('b', '', 'Капле подарок'), el('small', '', gift.join(', '))), el('i', 'new', 'Новое')));
+    const gift = G.gifts(); if (gift.length) { const b = btn('chip new', () => G.open({ mood, pct: r.pct, say }, 'my'), 'Капле подарок'); b.setAttribute('aria-label', 'Капле подарок: ' + gift.join(', ')); chips.push(b); }
     // it notices what was done since the last look: a check, or a release that came out
     const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
-    if (G.fresh().length) first.push(btn('also', () => G.showNews(), el('span', 'g', el('b', '', 'Что нового в «Капли Админ»'), el('small', '', `Версия ${G.news[0][0]}`)), el('i', 'new', 'Новое')));
+    if (G.fresh().length) chips.push(btn('chip new', () => G.showNews(), 'Что нового'));
+    if (X.copied().due) chips.push(btn('chip warn', copies, 'Обновить копию'));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
-    $('next').className = 'hero top1'; $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', el('b', 'big', 'Ближайший выпуск'), row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), all ? go : ''), ...first);
+    $('next').className = 'hero top1'; $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', el('b', 'big', 'Ближайший выпуск'), row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), all ? go : ''), ...first, chips.length ? el('div', 'chipbar', ...chips) : '');
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
@@ -78,8 +80,11 @@
       fill(); s.foot.append(btn('b main wide', () => { try { navigator.storage?.persist?.(); } catch (e) {} const r = X.stash(1); fill(); toast(r === 'new' ? 'Копия в хранилище.' : r ? 'С прошлой копии ничего не изменилось.' : 'Браузер не дал сохранить. Сделай копию файлом.'); }, 'Сохранить копию'));
     });
   }
-  function marks() { const c = X.copied(); $('vCopy').replaceChildren(c.due ? KIT.pill('Обновить файл', 'warn') : c.at ? 'Файл от ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Нет файла', 'warn')); }
-  $('marks').onclick = copies; X.stash();
+  const copyPill = () => { const c = X.copied(); return c.due ? KIT.pill('Обновить файл', 'warn') : c.at ? 'Файл от ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Нет файла', 'warn'); };
+  // settings: what is touched once a month lives here, not on the main screen
+  const pane = $('look'), logos = $('logos'), logoHint = $('logoHint'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
+  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; s.body.append(el('div', 'group', el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
+  X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';
   const ready = () => POST && !POST.out;
@@ -92,17 +97,17 @@
   const SRV = [['База данных', 'db', [['Файлы SQL', 'Что делает каждый и где стоит', 'sql.html', 'in'], ['Тестовая база', 'Здесь ты запускаешь SQL сначала', 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf'], ['Основная база', 'Настоящие игроки', 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje', 'bad']]], ['Сервер игры', 'cloud', [['Cloudflare', 'Сервер режимов вдвоём', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages']]], ['Код и заливки', 'doc', [['Заливки и проверки', 'Прошла ли последняя заливка', 'https://github.com/David0011115/qr-catalog-template/actions'], ['Файлы проекта', 'Весь код на GitHub', 'https://github.com/David0011115/qr-catalog-template']]]];
   $('srv').onclick = () => sheet('Сервисы', s => { s.body.append(...SRV.map(([h, i, l]) => block(h, el('div', 'group', ...l.map(([t, d, to, c]) => { const a = el('a', 'open', tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), c === 'bad' ? KIT.pill('Осторожно', c) : '', I('next')); a.href = to; if (c !== 'in') { a.target = '_blank'; a.rel = 'noopener'; } return el('div', 'rw c-' + (c === 'bad' ? 'r' : c ? 't' : 'b'), a); })))), el('p', 'note', I('shield'), el('span', '', 'Войти нужно на самих сайтах, пароли и ключи тут не хранятся.'))); });
   window.GUIDE.drawn = () => draw();
-  const draw = () => { today(); next(); marks(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; window.GUIDE.snow(); };
+  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   let logo = 'panel'; const own = () => { try { logo = localStorage.getItem('kapliadmin:logo') || 'panel'; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel'; }; own();
-  const markLogo = () => { $('logo').src = kaLogo(logo); $('logos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === logo)); };
+  const markLogo = () => { $('logo').src = kaLogo(logo); logos.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === logo)); };
   for (const [k, name] of Object.entries(KA_LOGOS)) {
     const b = el('button'), i = el('img'); b.type = 'button'; b.dataset.k = k; b.title = name; b.setAttribute('aria-label', name); i.alt = ''; i.src = (k === 'panel' ? '' : 'logo/' + k + '/') + 'icon-192.png'; b.append(i);
-    b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); $('logoHint').hidden = false; }; $('logos').append(b);
+    b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); logoHint.hidden = false; }; logos.append(b);
   }
   markLogo();
-  if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(saveCopy); }
+  if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(copies); }
   if (location.hash === '#plans') location.replace('plans.html');
   // back from a page or after a copy was restored: everything is read again
   const look = () => { kitTheme(); mark(); own(); markLogo(); draw(); };

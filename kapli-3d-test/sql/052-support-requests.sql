@@ -32,7 +32,7 @@ create table if not exists public.kapli_support_messages (
   id bigint generated always as identity primary key,
   request_id bigint not null references public.kapli_support_requests(id) on delete cascade,
   author text not null check (author in ('player','helper','support')),   -- helper: the system writes by a decision of the administration, support: a person
-  code text not null default '' check (code in ('','got','check','fixed','more','closed')),   -- the text of a code lives in the game, so it is translated
+  code text not null default '' check (code in ('','got','check','fixed','more','closed','coins')),   -- the text of a code lives in the game, so it is translated
   body text not null default '' check (char_length(body) <= 1000),
   check ((author = 'helper') = (code <> '') and (code <> '') <> (body <> '')),
   created_at timestamptz not null default now()

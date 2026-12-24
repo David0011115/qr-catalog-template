@@ -73,7 +73,7 @@
       Net.uid = user ? user.id : null; Net.nick = user ? (nick || meta.nick || null) : null;
       Net.shortId = user && publicId != null ? String(publicId).padStart(6, '0') : '';
       Net.email = user ? user.email : '';
-      if (user) { setTimeout(() => giftCheck(true), 500); setTimeout(() => syncBadges(), 2500); walletSoon(4000); }
+      if (user) { setTimeout(() => giftCheck(true), 500); setTimeout(() => syncBadges(), 2500); walletSoon(4000); rwdSoon(6000); setTimeout(coinStart, 4000); }
       if (!user) { canPush = false; setSync('guest'); frStop(); } else { if (!privacyPending) setTimeout(() => pushShowcase(), 3000); if (!privacyPending && Net.uid !== frStart.uid) frStart(); }
       frStart.uid = Net.uid;
       renderChip();
@@ -693,6 +693,7 @@
       fixed: 'Исправили. Обнови игру и проверь, пожалуйста.',
       more: 'Нужно больше подробностей: в каком режиме это было, когда и что происходило перед этим.',
       closed: 'Обращение закрыто. Если вопрос остался, отправь новое.',
+      coins: 'Проверили: награда и правда не начислилась. Вот компенсация монетами.',
     };
     const supDraft = { topic: 'bug', text: '', contact: '', report: true };
     const supGet = () => { try { const o = JSON.parse(localStorage.getItem(SUP_KEY)); return o && /^[0-9a-f]{64}$/.test(o.k) ? o : null; } catch (e) { return null; } };
@@ -731,6 +732,7 @@
         const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact.trim()), tg = mail ? d.contact.trim() : tgName(d.contact); if (tg && !mail && !TG_RE.test(tg)) { supMsg('Нужно имя в Telegram или почта. Номер телефона не пиши'); return $('supCon').focus(); }
         supAsk(async () => {
           supMsg('Подожди…', true); if (!supSave(true)) return supMsg('Браузер не даёт сохранить обращение, ответ потеряется');
+          await rwdSync();   // the records of the rounds come before the words
           const r = await recvRpc('kapli_support_send', { p_key: supKey(), p_topic: d.topic, p_text: text, p_contact: tg, p_version: APP_LABEL, p_report: d.report ? errReport().slice(0, 3000) : '' });
           if (r === 'limit') return supMsg('Можно отправить 3 обращения в день. Дополни прошлое или попробуй завтра');
           if (r !== 'ok') return supMsg('Сегодня обращений слишком много. Попробуй завтра');
@@ -748,7 +750,8 @@
         ${sent ? '<p class="hint">Ответ откроется сам, когда зайдёшь в игру.</p>' : ''}
         ${open ? '<form class="recv-say" id="supSay" novalidate><input id="supAdd" maxlength="1000" placeholder="Дополнить или ответить" autocomplete="off"><button class="btn" type="submit">Отправить</button></form>' : '<p class="hint">Через 90 дней переписка удалится.</p>'}
         <p class="acct-msg" id="supMsg" aria-live="polite"></p>
-        <div class="recv-links"><button class="link-btn" id="supBack" type="button">Все обращения</button>${open ? '<button class="link-btn" id="supDone" type="button">Вопрос решён</button>' : ''}</div>`);
+        <div class="recv-links"><button class="link-btn" id="supBack" type="button">Все обращения</button>${r.messages.some(m => m.code === 'coins') && coinList.length ? '<button class="btn" id="supCoins" type="button">Забрать монеты</button>' : ''}${open ? '<button class="link-btn" id="supDone" type="button">Вопрос решён</button>' : ''}</div>`);
+      if ($('supCoins')) $('supCoins').addEventListener('click', coinDraw);
       $('supRows').scrollTop = 1e6; $('supBack').addEventListener('click', supForm); if (!open) return;
       $('supSay').addEventListener('submit', e => { e.preventDefault(); const v = $('supAdd').value.trim(); if (!v) return; supAsk(async () => {
         const a = await recvRpc('kapli_support_reply', { p_key: supKey(), p_id: id, p_text: v });
@@ -759,6 +762,38 @@
       if (topic) { supDraft.topic = topic; supDraft.report = true; }
       supList = []; supForm(); supMsg('Подожди…', true);
       supAsk(async () => { await supLoad(); if ($('supModal').hidden) return; if (supList.length) supForm(); else supMsg(''); });
+    }
+    // ---------- a compensation: the administration gives it by hand, the server gives the coins out once (sql/053) ----------
+    // the token of a claim stays on the phone until the coins are saved: a lost answer is asked again and the server repeats it
+    const COIN_KEY = 'kapli3d-claim'; let coinList = [];
+    const coinHeld = () => { try { const o = JSON.parse(localStorage.getItem(COIN_KEY)); return o && sess && o.uid === sess.user.id && /^[0-9a-f]{32}$/.test(o.t) ? o : null; } catch (e) { return null; } };
+    async function coinTake(o) {
+      const uid = o.uid, sum = await recvRpc('kapli_coins_claim', { p_id: o.id, p_token: o.t });
+      if (!sess || sess.user.id !== uid) return 0;
+      if (sum > 0) { save.coins += sum; persist(); renderAll(); walletSoon(1500); }   // the server put them in the wallet already
+      localStorage.removeItem(COIN_KEY); coinList = coinList.filter(x => x.id !== o.id); return sum;
+    }
+    const coinDone = sum => sum > 0 ? toast(`Компенсация получена: +${fmtN(sum)} ◆`) : toast('Эти монеты уже получены');
+    async function coinLoad() { coinList = sess ? await recvRpc('kapli_coins_mine', {}) || [] : []; }
+    function coinDraw() {
+      const c = coinList[0]; if (!c) return supClose(); const bad = c.cause === 'sanction';
+      supShow(`<h2>Компенсация</h2><div class="recv-letter"><p><b><ui-i n="${bad ? 'court' : 'shield'}"></ui-i> <span>${bad ? 'Арбитр Суда' : 'Помощник поддержки'}</span></b> <i class="recv-sys">Система</i></p>
+        <p>${bad ? 'Наказание сняли: оно было ошибочным. Прости за неудобства.' : 'Проверили: награда и правда не начислилась. Прости за неудобства.'}</p></div>
+        <p class="coin-sum" translate="no">+${fmtN(c.amount)} ◆</p><p class="acct-msg" id="supMsg" aria-live="polite"></p><div class="recv-links"><button class="btn" id="coinGet" type="button">Забрать</button></div>`);
+      $('coinGet').focus();
+      $('coinGet').addEventListener('click', () => supAsk(async () => {
+        const o = { uid: sess.user.id, id: c.id, t: [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('') };
+        const old = coinHeld(), use = old && old.id === c.id ? old : o;
+        try { localStorage.setItem(COIN_KEY, JSON.stringify(use)); } catch (e) { return supMsg('Браузер не даёт сохранить данные. Освободи место и попробуй ещё раз'); }
+        coinDone(await coinTake(use)); if (coinList.length) coinDraw(); else supClose();
+      }, $('coinGet')));
+    }
+    async function coinStart() {   // once for a sign-in
+      const uid = sess && sess.user.id; if (!uid || coinStart.uid === uid) return; coinStart.uid = uid;
+      try { while (!canPush || pending) { if (!sess) return; await sleep(1500); }   // first the player says which save is the right one
+        const o = coinHeld(); if (o) coinDone(await coinTake(o)); await coinLoad(); } catch (e) { if (netErr(e)) coinStart.uid = null; return; }
+      if (!coinList.length) return;
+      for (let i = 0; i < 40; i++) { if (!splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) return coinDraw(); await sleep(1500); }
     }
     // the start of the game: a new answer opens by itself, once
     async function supStart() {
@@ -1750,6 +1785,19 @@
     setInterval(() => { if (save.wal && save.wal.q && save.wal.q.length) walletSync(); }, 90000);
     document.addEventListener('visibilitychange', () => { if (document.hidden && save.wal && save.wal.q && save.wal.q.length) walletSync(); });
 
+    // ---------- the records of round rewards (sql/053): «due» is written before the reward, «paid» after the save. Unpaid = the proof of a lost reward ----------
+    const RWD_KEY = 'kapli3d-rounds'; let rwdTimer = null, rwdOff = false, rwdBusy = null;
+    const rwdGet = () => { const uid = sess ? sess.user.id : ''; try { const o = JSON.parse(localStorage.getItem(RWD_KEY)); if (o && o.uid === uid && Array.isArray(o.q)) return o; } catch (e) {} return { uid, q: [] }; };
+    const rwdPut = o => { try { if (o.q.length) localStorage.setItem(RWD_KEY, JSON.stringify(o)); else localStorage.removeItem(RWD_KEY); } catch (e) {} };
+    const rwdSoon = ms => { clearTimeout(rwdTimer); rwdTimer = setTimeout(rwdSync, ms); };
+    function rewardDue(m) { if (!sess || rwdOff) return ''; const o = rwdGet(), id = coinOpId(); o.q = [...o.q, { id, m, at: Date.now(), c: null, ok: false }].slice(-60); rwdPut(o); rwdSoon(12000); return id; }
+    function rewardPaid(id, c, all) { if (!id || !sess) return; const o = rwdGet(), r = o.q.find(x => x.id === id); if (!r) return; r.c = Math.min(99999999, Math.max(0, Math.round(c || 0))); r.ok = !!all; rwdPut(o); if (all) rwdSoon(3000); }
+    const rwdSync = () => rwdBusy = rwdBusy || (async () => {
+      if (!sess || rwdOff) return; const o = rwdGet(), now = Date.now(), rows = o.q.filter(x => x.ok || now - x.at > 5000); if (!rows.length) return;
+      try { await recvRpc('kapli_round_rewards_log', { p_rows: rows }); const sent = new Set(rows.map(x => x.id)), a = rwdGet(); if (a.uid === o.uid) { a.q = a.q.filter(x => !sent.has(x.id)); rwdPut(a); } }
+      catch (e) { if (/PGRST202|Could not find the function/i.test(String((e && e.code) || '') + String((e && e.message) || ''))) rwdOff = true; else rwdSoon(60000); }
+    })().finally(() => { rwdBusy = null; });
+
     // ---------- 2.8: the inventory on the server (sql/039-inventory-core.sql, economy V2 stage 1) ----------
     // save.inv = { uid, q, srv, ref }: q — operations not confirmed yet ({ id, a: 'buy', k, i, n, s, lv } from buyPaid in
     // 02-save.js, { id, a: 'got', k, i } for what the game gave); srv — the server's inventory from its last answer; ref —
@@ -1881,7 +1929,7 @@
       } catch (e) {}
     }
     setTimeout(errFlush, 15000); setInterval(errFlush, 5 * 60000);
-    Object.assign(Net, { boot, submitRecord: (m, v, det) => { submitRecord(m, v, det); },   /* 2.7.9: the report went missing here — only (mode, score) were passed on */ redeemPromo, walletSoon, walletSync, invSoon, invSync, invOn, openAccount, pushShowcase, getShowcases, getRole, pcSocial, pcSocialClick });
+    Object.assign(Net, { boot, submitRecord: (m, v, det) => { submitRecord(m, v, det); },   /* 2.7.9: the report went missing here — only (mode, score) were passed on */ redeemPromo, walletSoon, walletSync, rewardDue, rewardPaid, invSoon, invSync, invOn, openAccount, pushShowcase, getShowcases, getRole, pcSocial, pcSocialClick });
     renderChip();
   }
 

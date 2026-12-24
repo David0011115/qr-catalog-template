@@ -115,7 +115,7 @@
   }
   fillQuests();
   try { localStorage.removeItem('blobs3d-save'); } catch (e) {}
-  const Net = { uid: null, nick: null, shortId: '', email: '', submitRecord() {}, boot() {}, pushShowcase() {}, getShowcases: async () => new Map(), pcSocial() {}, pcSocialClick() {}, walletSoon() {}, walletSync() {} };   // filled by the accounts block below
+  const Net = { uid: null, nick: null, shortId: '', email: '', submitRecord() {}, boot() {}, pushShowcase() {}, getShowcases: async () => new Map(), pcSocial() {}, pcSocialClick() {}, walletSoon() {}, walletSync() {}, rewardDue: () => '', rewardPaid() {} };   // filled by the accounts block below
   const escHtml = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   let persistHook = null;   // cloud sync: told about every local save
   // every save also refreshes a safe copy (at most once a minute); a full storage is reported once instead of failing silently

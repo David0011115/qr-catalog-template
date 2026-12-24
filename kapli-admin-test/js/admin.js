@@ -22,6 +22,7 @@
     cases: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', players: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.8-6.3 6.5-6.3s6.5 2.3 6.5 6.3M16 4.8a3.4 3.4 0 010 6.4M18.2 14.4c2 .8 3.3 2.7 3.3 5.6"/>',
     log: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.5 2"/>', asks: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', more: '<path d="M4 7h16M4 12h16M4 17h16"/>', back: '<path d="M15 5l-7 7 7 7"/>', go: '<path d="M9 5l7 7-7 7"/>', sync: '<path d="M20 11a8 8 0 00-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0014.3 4L20 15M20 20v-5h-5"/>',
     yes: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', nope: '<path d="M7 12h10"/>', ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 4.5-3.6 4.5L8.4 12z"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5v.1M18 14v.1"/>', shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>',
     out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', hand: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', mute: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 8l5 5M14.5 8l-5 5"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="M5.8 5.800l12.4 12.4"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     send: '<path d="M4 12h13M12 6l6 6-6 6"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21.5h4"/>', chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
@@ -245,8 +246,47 @@
     if (ok === false) { closeAll(); toast('Обращение уже закрыто', true); return false; }
     toast(say); return true;
   }
+  // ---------- a compensation in coins: only with a proof kept by the server (sql/053), only by the administrator's hand ----------
+  function coinBox(kind, id, draw, demoReq) {
+    let c = demoReq ? { can: true, signed: true, given: demoReq.coins || null, proof: { at: stamp(14), mode: 'raid', coins: null }, rounds: [{ at: stamp(14), mode: 'raid', coins: null, paid: false }, { at: stamp(30), mode: 'classic', coins: 340, paid: true }], last: null } : null, err = '';
+    const load = () => demoReq ? 0 : rpc('kapli_coins_admin_state', { p_kind: kind, p_id: id }).then(r => { c = r; }, e => { err = /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)) ? 'off' : errText(e); }).then(draw);
+    const line = x => `<div class="row chk"><span class="g"><b>${esc(T.modes[x.mode] || x.mode || 'Бой')}</b><small>${date(x.at)}</small></span>${x.paid ? pill(num(x.coins) + ' ◆ начислено', 'good') : x.coins === null ? pill('Не начислено', 'bad') : pill('Дошло не всё', 'bad')}</div>`;
+    const html = () => {
+      const top = '<h3 class="day">Компенсация монетами</h3>', sup = kind === 'support';
+      if (err) return top + (err === 'off' ? `<p class="note info">${I('info')}<span>Заработает, когда в тестовой базе будет файл 053.</span></p>` : `<p class="card err">${esc(err)}</p>`);
+      if (!c) return top + '<p class="small">Сверяемся с сервером…</p>';
+      const g = c.given, say = g ? ['Выдано ' + num(g.amount) + ' ◆', g.claimed_at ? 'Игрок забрал ' + ago(g.claimed_at) : 'Игрок ещё не забрал', pill('Готово', 'good')]
+        : !c.signed ? [sup ? 'Игрок без аккаунта' : 'Наказание не снято', sup ? 'Гостю монеты выдать нельзя' : 'Монеты только за снятое наказание', pill('Нельзя')]
+        : !sup ? ['Ошибка подтверждена', 'Апелляция принята, наказание снято', pill('Доказано', 'good')]
+        : c.proof ? ['Награда не дошла', c.proof.coins === null ? 'Бой закончился, а монеты не начислены' : `Монеты пришли (${num(c.proof.coins)} ◆), остальное из награды нет`, pill('Доказано', 'good')]
+        : ['Доказательства нет', 'Сервер не видит пропавшей награды до этого обращения. По словам монеты не выдаём', pill('Нельзя')];
+      return top + `<div class="card"><div class="row"><span class="g"><b>${say[0]}</b><small>${say[1]}</small></span>${say[2]}</div></div>` +
+        (sup && c.signed ? (c.rounds || []).length ? `<div class="card checks"><small>Последние бои по записям сервера</small>${c.rounds.map(line).join('')}</div>` : '<p class="small">Записей о боях у сервера пока нет.</p>' : '') +
+        (!g && c.can ? `<button class="b wide" data-do="coins">${I('coin')} Выдать монеты</button>` : '');
+    };
+    const give = () => {
+      const st = { n: '300' }, soon = c.last;
+      const s = sheet(() => ({ title: 'Выдать монеты', body: `<div class="chips tpl" role="group" aria-label="Сколько монет">${['300', '500', '1000'].map(n => `<button data-do="n" data-v="${n}" aria-pressed="${st.n === n}">${n} ◆</button>`).join('')}</div>` +
+        (soon ? `<p class="note rep">${I('log')}<span><b>Этот игрок уже получал монеты ${ago(soon)}.</b> Обычно не чаще раза в 7 дней. В журнале будет отметка «повторно».</span></p>` : '') +
+        after('Игрок сам нажмёт «Забрать» в игре. Выдать можно один раз, отменить нельзя. Запись появится в журнале.'),
+        foot: `<button class="b ${soon ? 'bad' : 'main'} wide" data-do="ok">${soon ? 'Всё равно выдать' : 'Выдать'} ${st.n} ◆</button>`,
+        on: { n: v => { st.n = v; s.draw(); }, ok: async () => {
+          const n = Number(st.n);
+          if (demoReq) { demoReq.coins = c.given = { amount: n, claimed_at: null }; demoReq.messages.push({ by: 'helper', code: 'coins', text: '', at: stamp(0) }); }
+          else {
+            const r = await rpc('kapli_coins_admin_give', { p_kind: kind, p_id: id, p_amount: n, p_again: !!soon });
+            if (r !== 'ok') { closeSheet(); await load(); toast({ already: 'Монеты уже выданы', soon: 'Игрок недавно получал монеты. Откройте выдачу ещё раз', noproof: 'Доказательства на сервере нет' }[r] || 'Выдать нельзя', true); return; }
+            log = null; if (kind === 'support') await loadAsks(); await load();
+          }
+          closeSheet(); draw(); toast(`Выдано ${n} ◆. Игрок заберёт их в игре`);
+        } } }));
+    };
+    return { load, html, give };
+  }
   function supSheet(id) {
     const st = { text: '', rep: false, k: (findAsk(id) || {}).status === 'new' ? 'check' : 'say' };
+    let box = null;
+    const mkBox = () => { const r = findAsk(id); box = r && admin ? coinBox('support', r.sid, () => { if (s.open) s.draw(); }, r.id === 'sdemo' ? r : null) : null; };
     const s = sheet(() => {
       const r = findAsk(id); if (!r) return { title: 'Обращение', body: empty('Обращение закрыто', 'Посмотрите в «Закрытых».') };
       const t = T.support[r.topic] || T.support.other, open = r.status !== 'closed', tg = /^@([A-Za-z0-9_]{5,32})$/.exec(r.contact || '');
@@ -254,15 +294,16 @@
         `<div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(supNick(r)) : m.by === 'helper' ? 'Помощник поддержки, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? T.helper[m.code] || '' : esc(m.text)}</div>`).join('')}</div>` +
         (r.report ? `<button class="b wide" data-do="rep" aria-expanded="${st.rep}">${I('list')} ${st.rep ? 'Спрятать отчёт' : 'Отчёт об ошибках'}</button>${st.rep ? `<pre class="card report">${esc(r.report)}</pre>` : ''}` : '') +
         (r.contact ? `<div class="card"><div class="row chk"><span class="g"><b>${tg ? 'Telegram' : 'Почта'}</b><small>${esc(r.contact)}</small></span>${tg ? '<button class="b" data-do="tg">Открыть</button>' : '<button class="b" data-do="mail">Скопировать</button>'}</div></div>` : '') +
+        (box ? box.html() : '') +
         (open ? `<h3 class="day">Ответ игроку</h3><div class="chips tpl" role="group" aria-label="Что ответить">${T.helperActs.map(([t, k]) => `<button data-do="k" data-v="${k}" aria-pressed="${st.k === k}">${t}</button>`).join('')}</div>` + (st.k === 'say' ? `<label class="f">Игрок увидит его в игре<textarea name="text" maxlength="1000">${esc(st.text)}</textarea></label>${after('Подпись будет «Поддержка HUGIN»: так игрок видит, что пишет человек.')}` : `<div class="letters"><div class="msg ours"><small>Помощник поддержки, система</small>${T.helper[st.k]}</div></div>` + (st.k === 'check' ? after('Обращение перейдёт в «В работе». Само оно не закроется, ответ останется за вами.') : '')) : after('Обращение закрыто. Через 90 дней оно удалится целиком.')),
         foot: open ? '<button class="b main wide" data-do="send">Отправить ответ</button><button class="b wide" data-do="end">Закрыть обращение</button>' : id === 'sdemo' ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
-        on: { rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'check'; demoSup = newDemoSup(); demoDraw(); },
+        on: { coins: () => box.give(), rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'check'; demoSup = newDemoSup(); mkBox(); demoDraw(); },
           tg: () => { if (id === 'sdemo') toast('В учебном обращении Telegram не открывается'); else window.open('https://t.me/' + tg[1], '_blank', 'noopener'); },
           mail: async () => { try { await navigator.clipboard.writeText(r.contact); toast('Почта скопирована'); } catch (_) { toast('Не получилось скопировать', true); } },
           send: async () => { const v = st.k === 'say' ? st.text.trim() : ' '; if (!v) { toast('Напишите ответ', true); s.el.querySelector('textarea').focus(); return; } if (await supAct(r, st.k, v.trim(), 'Отправлено. Игрок увидит ответ в игре')) { st.text = ''; st.k = 'say'; if (s.open) s.draw(); } },
           end: () => ask({ title: 'Закрыть обращение?', ok: 'Закрыть', text: `Помощник напишет игроку: «${T.helper.closed}» Через 90 дней обращение удалится.`, go: async () => { if (await supAct(r, 'close', '', 'Обращение закрыто')) closeAll(); } }) } };
     });
-    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo';
+    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo'; mkBox(); if (box) { s.draw(); box.load(); }
   }
   function askSheet(id) {
     if (String(id)[0] === 's') return supSheet(id);
@@ -416,7 +457,7 @@
   function caseSheet(key) {
     if (job?.c?.key === key) { toast('По этому делу уже отправляется наказание'); return; }
     let past = null, notes = []; const c0 = findCase(key); if (!c0) return; if (stack.at(-2)?.key === key) { closeSheet(); return; }   // we came to the player from this very case
-    const talk = chatAround(c0, () => s.draw());
+    const talk = chatAround(c0, () => s.draw()), box = admin && c0.src === 'a' && c0.status === 'accepted' ? coinBox('appeal', c0.id, () => { if (s.open) s.draw(); }) : null;
     const s = sheet(() => {
       const c = findCase(key) || c0, mine = isMine(c), own = c.uid === me.id, x = c.raw;
       let body = `<button class="li" data-do="player" data-v="${esc(c.uid || '')}" ${c.uid ? '' : 'disabled'}>${ava(c.nick)}<span class="g"><b>${esc(c.nick)}</b><small>${past ? 'Раньше: ' + history1(past.filter(p => !(c.src === 'a' && p.id === x.sanction_id))) : past === null ? 'Смотрим историю…' : 'История недоступна'}</small></span><span class="go">${I('go')}</span></button>`;
@@ -449,6 +490,7 @@
       }
       if (c.result) body += `<div class="card info"><b>${c.result[0]}</b>${c.whoNick ? `<span>Решил: ${esc(c.whoNick)}</span>` : ''}${x.resolution || x.review_note ? `<span>${esc(x.resolution || x.review_note)}</span>` : ''}</div>`;
       else if (!mine && !isNew(c)) body += `<p class="card info">Дело ведёт ${esc(c.whoNick || 'коллега')}.</p>`;
+      if (box) body += box.html();
       body += tech({ дело: c.key, игрок: c.uid, ...(c.ev || {}) });
       const lock = c.src === 'a' && !admin && (c.ban || (past || []).some(p => p.id === x.sanction_id && !mayLift(p)));
       let foot = '';
@@ -457,10 +499,10 @@
         : c.src === 'a' ? (lock ? after(c.ban ? 'Снять бан может только администратор. Вы можете оставить его в силе.' : 'Этот мут выдал администратор, снять его может только он. Вы можете оставить мут в силе.') : '') + `<div class="${lock ? '' : 'two'}">${lock ? '' : '<button class="b good" data-do="free">Снять наказание</button>'}<button class="b ${lock ? 'wide' : ''}" data-do="keep">Оставить в силе</button></div>`
         : '<div class="two"><button class="b bad" data-do="punish">Подтвердилось</button><button class="b" data-do="clear">Не подтвердилось</button></div>';
       if (hand && c.src !== 'e' && c.status === 'in_review' && !own && (mine || admin)) foot += `<button class="link center" data-do="release">${I('send')}${mine ? (admin ? 'Вернуть в новые' : 'Передать или вернуть') : 'Забрать у коллеги и вернуть в новые'}</button>`;
-      return { title: esc(c.kind), body, foot, on: { release: () => release(c), more: () => talk.more(), player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, soft: () => decide(c, 'resolved'), no: () => decide(c, 'dismissed'), free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
+      return { title: esc(c.kind), body, foot, on: { coins: () => box.give(), release: () => release(c), more: () => talk.more(), player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, soft: () => decide(c, 'resolved'), no: () => decide(c, 'dismissed'), free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
         punish: () => punish(c.uid, c.nick, { c, past, reason: c.src === 'e' ? 'Нечестная игра' : ({ insult: 'Оскорбления', harassment: 'Угрозы или травля', cheating: 'Нечестная игра' })[c.ev.reason_category || c.reports[0]?.reason_category] || T.reasons[c.ev.reason_category || c.reports[0]?.reason_category] || '' }) } };
     });
-    s.key = key;
+    s.key = key; if (box) box.load();
     if (c0.uid) loadNotes(c0.uid).then(x => { notes = x || []; if (notes.length) s.draw(); });
     if (c0.uid) rpc('kapli_mod_admin_sanctions', { p_user_id: c0.uid }).then(r => { past = r || []; }, () => { past = undefined; }).then(() => s.draw());
     else past = [];
@@ -600,9 +642,9 @@
   function logList() {
     const q = logQ.trim().toLowerCase(), has = x => !q || [x.target_nickname, x.actor_role === 'arbiter' ? 'арбитр чата' : x.actor_nickname, x.reason].some(t => String(t || '').toLowerCase().includes(q));
     const L = (log || []).filter(x => (logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')) && has(x)); let day = '';
-    const verb = x => { const k = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; if (x.term) return `Выдан ${x.sanction_kind === 'mute' ? 'мут' : 'бан'} на ${x.term}`; return x.action === 'sanction_revoked' ? 'Снят ' + k : x.action === 'appeal_sanction_revoked' ? `Снят ${k} по апелляции` : 'Выдан ' + k; };
-    const rows = L.map(x => { const d = new Date(x.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), h = d === day ? '' : `<h3 class="day">${day = d}</h3>`, off = /revoked/.test(x.action);
-      return h + `<button class="li top-a" data-do="player" data-v="${esc(x.target_user_id || '')}" data-n="${esc(x.target_nickname || '')}"><span class="tile ${off ? 'green' : 'red'}">${I(off ? 'ok' : x.sanction_kind === 'mute' ? 'mute' : 'ban')}</span><span class="g"><b>${esc(x.target_nickname || 'Игрок без профиля')}</b><span>${verb(x)}${x.reason ? ': ' + esc(x.reason) : ''}</span><small>${x.actor_role === 'arbiter' ? 'Арбитр чата, автоматически' : esc(x.actor_nickname || 'Сотрудник') + (x.actor_role === 'admin' ? ', администратор' : '')}</small></span><small class="when">${new Date(x.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small></button>`; }).join('');
+    const verb = x => { if (x.action === 'coins_given') return 'Выданы монеты'; const k = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; if (x.term) return `Выдан ${x.sanction_kind === 'mute' ? 'мут' : 'бан'} на ${x.term}`; return x.action === 'sanction_revoked' ? 'Снят ' + k : x.action === 'appeal_sanction_revoked' ? `Снят ${k} по апелляции` : 'Выдан ' + k; };
+    const rows = L.map(x => { const d = new Date(x.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), h = d === day ? '' : `<h3 class="day">${day = d}</h3>`, off = /revoked|coins/.test(x.action);
+      return h + `<button class="li top-a" data-do="player" data-v="${esc(x.target_user_id || '')}" data-n="${esc(x.target_nickname || '')}"><span class="tile ${off ? 'green' : 'red'}">${I(x.action === 'coins_given' ? 'coin' : off ? 'ok' : x.sanction_kind === 'mute' ? 'mute' : 'ban')}</span><span class="g"><b>${esc(x.target_nickname || 'Игрок без профиля')}</b><span>${verb(x)}${x.reason ? ': ' + esc(x.reason) : ''}</span><small>${x.actor_role === 'arbiter' ? 'Арбитр чата, автоматически' : esc(x.actor_nickname || 'Сотрудник') + (x.actor_role === 'admin' ? ', администратор' : '')}</small></span><small class="when">${new Date(x.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small></button>`; }).join('');
     return !log ? wait : L.length ? `<div class="list">${rows}</div>` : q ? empty('Ничего не нашли', 'Поиск идёт по нику, сотруднику и причине в последних 200 записях.') : empty('Записей нет', 'Здесь видно, кто и кого наказал или простил.');
   }
   function logHtml() {
@@ -678,9 +720,9 @@
   // ---------- «Статистика» ----------
   const mins = m => m === null || m === undefined ? '—' : m < 1 ? 'меньше минуты' : m < 90 ? cnt(Math.round(m), 'минута', 'минуты', 'минут') : m < 2880 ? cnt(Math.round(m / 60), 'час', 'часа', 'часов') : cnt(Math.round(m / 1440), 'день', 'дня', 'дней');
   function statsSheet() {
-    let d = null, h = null, err = '', n = 7, off = false; const at = { active: null, new: null };
-    const helpLoad = want => { if (admin) rpc('kapli_support_admin_stats', { p_days: want }).then(r => r, e => /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)) ? 'off' : errText(e)).then(r => { if (want === n) { h = r; s.draw(); } }); };
-    const load = () => { d = h = null; err = ''; s.draw(); const want = n; helpLoad(want); return rpc('kapli_mod_admin_stats', { p_days: n }).then(r => { if (want === n) d = r; }, e => { off = /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)); err = off ? 'off' : errText(e); }).then(() => s.draw()); };
+    let d = null, h = null, m = null, err = '', n = 7, off = false; const at = { active: null, new: null };
+    const helpLoad = want => { if (admin) rpc('kapli_coins_admin_stats', { p_days: want }).then(r => { if (want === n) { m = r; s.draw(); } }, () => {}); if (admin) rpc('kapli_support_admin_stats', { p_days: want }).then(r => r, e => /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)) ? 'off' : errText(e)).then(r => { if (want === n) { h = r; s.draw(); } }); };
+    const load = () => { d = h = m = null; err = ''; s.draw(); const want = n; helpLoad(want); return rpc('kapli_mod_admin_stats', { p_days: n }).then(r => { if (want === n) d = r; }, e => { off = /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)); err = off ? 'off' : errText(e); }).then(() => s.draw()); };
     const tile = (v, t, sub) => `<div><b>${v}</b><small>${t}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</div>`;
     const was = (now, before) => before === undefined || before === null ? '' : `до этого ${num(before)}`;
     const day = v => new Date(v + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
@@ -701,7 +743,7 @@
       return top + (wn ? `<p class="note ${u.oldest && Date.now() - new Date(u.oldest) > 864e5 ? 'rep' : 'info'}">${I('log')}<span><b>${cnt(wn, 'игрок ждёт', 'игрока ждут', 'игроков ждут')} ответа.</b>${u.oldest ? ` Дольше всего: ${ago(u.oldest)}.` : ''}</span></p>` : `<p class="note good">${I('ok')}<span>Все обращения с ответом</span></p>`) +
         `<div class="stats">${tile(num(u.received), 'пришло', was(u.received, u.received_before))}${tile(num(k.bug), 'про ошибки')}${tile(num(u.closed), 'закрыты')}</div>${dl([['Сейчас проверяете', num(u.checking)], ['Обычно до ответа', mins(u.minutes)]])}` +
         bars('О чём пишут', [...['bug', 'login', 'reward', 'other'].map(x => [T.support[x][0], k[x]]), ['Забыл пароль', w.received]].filter(x => x[1]).sort((a, b) => b[1] - a[1])) +
-        `<h2>Забыл пароль</h2><div class="stats">${tile(num(w.received), 'заявок', was(w.received, w.received_before))}${tile(num(w.done), 'пароль изменён')}${tile(num(w.denied), 'отказов')}</div></div>`;
+        `<h2>Забыл пароль</h2><div class="stats">${tile(num(w.received), 'заявок', was(w.received, w.received_before))}${tile(num(w.done), 'пароль изменён')}${tile(num(w.denied), 'отказов')}</div>${m ? `<h2>Компенсации</h2><div class="stats">${tile(num(m.count), 'выдано раз')}${tile(num(m.sum) + ' ◆', 'всего монет')}${tile(num(m.waiting), 'не забрали')}</div>` : ''}</div>`;
     };
     const all = () => {
       const p = d.players, c = d.cases, z = d.sanctions, a = d.appeals, D = d.daily || [], names = { auto: 'Автоматическая проверка' };

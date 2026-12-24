@@ -481,6 +481,7 @@
     // «Три в одном»: a won round (not ranked) with 3 different abilities in the build, each used at least once
     if (stats.win && !stats.ranked && runBuild.filter(Boolean).length === 3 && runBuild.every(id => stats.abUsed[id])) stats.threeInOne = true;
     running = false;
+    const rwd = stats.rwd = stats.rwd || Net.rewardDue(mode);   // «a reward is due»: if the round breaks below, the server keeps the proof (sql/053)
     const lvBefore = playerLevel();
     const placeBonus = stats.modeBonus || 0;
     const surviveBonus = mode === 'survival' ? stats.time / 6 : 0;
@@ -543,7 +544,7 @@
       return `<li class="${done ? 'done' : ''}"><span>${done ? '✓ ' : ''}${q.text}</span><span class="rw">+${qCoins(q)} ◆ · +${qXp(q)} оп.</span></li>`;
     }).join('');
     xp = Math.round(xp * XP_RATE);   // 2.7.8 (owner): half the experience of a round (quests included)
-    coinsAdd(coins, 'round'); save.xp += xp;
+    coinsAdd(coins, 'round'); save.xp += xp; Net.rewardPaid(rwd, coins, false);
     if (TEST_MODE) TLog.end({ dur: Math.round(stats.time), peak: Math.round(stats.maxMass), final: Math.round(total(player)),
       place: stats.finalRank || (stats.bestRank < 99 ? stats.bestRank : null), kills: stats.kills, bosses: stats.bosses || 0, minions: stats.minions,
       coins, xp, win: !!stats.win, end: stats.endTitle || '', abUsed: stats.abUsed, splits: stats.splits, duoWave: stats.duoWave ?? null, bites: stats.bites || [] });   // 2.7 test journal; bites: [time, who, its mass, the part it ate]
@@ -643,7 +644,7 @@
       if (qd.n >= 3 && !qd.sh) { qd.sh = true; save.shardChests++; shardGoalLine = '<li class="done"><span>🎯 Три цели за день</span><span class="rw">сундук осколков</span></li>'; } }
     save.quests = save.quests.filter(id => !doneQuests.has(id));
     fillQuests();
-    persist();
+    persist(); Net.rewardPaid(rwd, coins, true);
     const lvAfter = playerLevel();
 
     const head = stats.endTitle ? stats.endTitle + (record && mode !== 'team' ? ' · рекорд!' : '') : ['race', 'team', 'raid'].includes(mode) ? 'Поражение' : record ? 'Новый рекорд!' : 'Раунд окончен';

@@ -32,7 +32,8 @@ union all select 'сроки хранения (048)', exists(select 1 from pg_pr
 union all select 'политика 1.1 (049)',  coalesce((select prosrc like '%''1.1''%' from pg_proc where proname='kapli_has_privacy_consent'), false)
 union all select 'метка телефона (050)', exists(select 1 from pg_proc where proname='kapli_device_seen')
 union all select 'Хранитель аккаунтов (051)', exists(select 1 from pg_proc where proname='kapli_recover_state')
-union all select 'обращения в поддержку (052)', exists(select 1 from pg_proc where proname='kapli_support_list');
+union all select 'обращения в поддержку (052)', exists(select 1 from pg_proc where proname='kapli_support_list')
+union all select 'компенсация монетами (053)', exists(select 1 from pg_proc where proname='kapli_coins_admin_give');
 ```
 
 ## 2. Инвентарь на сервере (пункт Б, этап 1)
@@ -104,6 +105,7 @@ SQL проверен на локальной базе. Повторный зап
 - [ ] `sql/050-device-mark.sql` — случайная метка телефона для «Забытого пароля». Запускать после 049: до согласия с политикой 1.1 ничего не запоминает.
 - [ ] `sql/051-account-requests.sql` — заявки «Забыл пароль», секретное слово, «Хранитель аккаунтов». После 050.
 - [ ] `sql/052-support-requests.sql` — обращения в поддержку прямо в игре. После 051.
+- [ ] `sql/053-coins.sql` — компенсация монетами и записи о наградах за бои. После 052.
 - [ ] Функция `kapli-recover` (ставит новый пароль по одобренной заявке). После 051:
   1. Supabase, тестовый проект → Edge Functions → Deploy a new function → Via Editor.
   2. Имя точно `kapli-recover`, вставить весь код из `server/kapli-recover/index.ts`, нажать Deploy.

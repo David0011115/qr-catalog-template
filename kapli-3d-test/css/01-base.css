@@ -289,6 +289,19 @@ button.test-badge { border: 0; cursor: pointer; } button.test-badge:focus-visibl
 .soon-tag { display: inline-block; margin-left: 4px; vertical-align: 2px; padding: 1px 5px; border-radius: 6px; background: #ffd23f; color: #1a1030; font: 700 .55rem/1.3 sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .04em; }
 .soon-badge { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 3px 8px; border-radius: 8px; background: #ffd23f; color: #1a1030; font: 700 .7rem/1.2 sans-serif; text-transform: uppercase; letter-spacing: .06em; }
 #clanCard { max-width: min(1100px, 100%); }
+/* the window «Онлайн»: everything that waits for the online in one place; html.online-soon hides its other traces */
+#onlineCard { max-width: min(900px, 100%); }
+.online-list { display: grid; gap: 10px; }
+.online-list > .clan-sec { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 12px 14px; font: inherit; color: var(--fg); }
+.online-list .ic { width: 34px; height: 34px; }
+.online-list h2, .online-list .h2 { display: block; margin: 0 0 3px; font: 400 1rem/1.2 var(--display); color: var(--fg); }
+.online-list > .clan-sec p, .online-list > .clan-sec small { display: block; margin: 0; font-size: .84rem; line-height: 1.35; color: var(--muted); text-align: left; }
+.online-list button.clan-sec { cursor: pointer; border-color: var(--food); } .online-list .go { font-size: 1.5rem; line-height: 1; color: var(--food); }
+.online-soon #panePlay .mc-hubs #wsBtn { grid-column: auto; }
+@media (orientation: landscape) and (min-width: 700px) { .online-soon #panePlay .mc-hubs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 761px) { .online-soon #modes { grid-template-columns: repeat(8, minmax(0, 1fr)); } .online-soon #modes .mcard { grid-column: span 2; } .online-soon #modes .mcard:nth-child(5) { grid-column: 2 / span 2; } }   /* seven modes: 4 and 3 in the middle */
+.online-soon #hubLeagueBtn, .online-soon #modesTabs, .online-soon #chatTabs { display: none !important; }
+@media (orientation: landscape) { .online-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .clan-lead { margin: 0; }
 .clan-cols { display: grid; gap: 10px; }
 .clan-sec { background: var(--row); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; text-align: left; }

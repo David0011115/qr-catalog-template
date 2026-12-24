@@ -1,7 +1,7 @@
   // ================= menus =================
   let shopTab = 'up', shopReturn = 'menuCard';
   function showCard(id) {
-    ['menuCard', 'resultCard', 'shopCard', 'chestCard', 'profileCard', 'settingsCard', 'leagueCard', 'chaosCard', 'modesCard', 'hubLeague', 'hubCol', 'hubRew', 'infoCard', 'pauseCard', 'accountCard', 'chatCard', 'rankCard', 'friendsCard', 'dmCard', 'clanCard', 'wsCard', 'duoCard'].forEach(c => $(c).hidden = c !== id);
+    ['menuCard', 'resultCard', 'shopCard', 'chestCard', 'profileCard', 'settingsCard', 'leagueCard', 'chaosCard', 'modesCard', 'hubLeague', 'hubCol', 'hubRew', 'infoCard', 'pauseCard', 'accountCard', 'chatCard', 'rankCard', 'friendsCard', 'dmCard', 'clanCard', 'onlineCard', 'wsCard', 'duoCard'].forEach(c => $(c).hidden = c !== id);
     $('overlay').scrollTop = 0;
   }
   function openShop() { shopReturn = $('resultCard').hidden ? 'menuCard' : 'resultCard'; showCard('shopCard'); renderShop(); $('backBtn').focus(); }
@@ -197,6 +197,7 @@
     ['infoBtn', 'Информация', 'Справка по всем темам. Здесь же можно повторить обучение и этот тур.'],
     ['setBtn', 'Настройки', 'Графика, звук, управление, язык, поддержка и промокоды.'],
   ];
+  if (ONLINE_SOON) TOUR.splice(TOUR.findIndex(x => x[0] === 'hubLeagueBtn'), 1, ['clanBtn', 'Онлайн', 'Что откроется вместе с онлайном: лиги, режимы вдвоём, «Королевская битва» и кланы.']);
   const TOUR_MAIN = 7;
   let tourI = -1, tourEnd = TOUR_MAIN;
   function tourPlace(again) {

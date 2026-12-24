@@ -3,6 +3,7 @@
   const ICON_SVG = {
     chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     friends: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.8 13.7c2.9.3 5.2 2.3 5.2 5.3"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.6 5.3-3.6 8.5s1 6.1 3.6 8.5M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5"/>',
     clan: '<path d="M12 3l7.5 3v5.3c0 4.5-3.1 8-7.5 9.9-4.4-1.9-7.5-5.4-7.5-9.9V6z"/><path d="M12 7.5v9M8.5 11h7"/>',
     rating: '<path d="M3 20.5h18M5 20.5v-6h4v6M10 20.5V10h4v10.5M15 20.5v-8h4v8"/><path d="M12 2.8l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z"/>',
     news: '<path d="M4 10v4h3l7 4.5v-13L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6M20 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -44,8 +45,13 @@
   const uiEm = e => UI_EMO[e] ? `<ui-i n="${UI_EMO[e]}"></ui-i>` : e;
   const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_SVG[k]}</svg>`;
   document.querySelectorAll('.ic[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
+  if (ONLINE_SOON) {   // one door to everything that waits for the online, instead of a «скоро» on every tile
+    document.documentElement.classList.add('online-soon');
+    const b = $('clanBtn'); b.querySelector('.ic').innerHTML = icon('globe'); b.querySelector('small').textContent = 'Онлайн'; b.title = 'Онлайн — скоро'; b.setAttribute('aria-label', 'Онлайн — скоро');
+  }
+  $('onlineRoyale').innerHTML = modeIcon('royale');
   // every window gets ← in its header (landscape); it does what its own back button does, or closes an open section first
-  [['accountCard', 'acctBack'], ['chatCard', 'chatBack'], ['clanCard', 'clanBack'], ['friendsCard', 'frBack'], ['dmCard', 'dmBack'], ['rankCard', 'rankBack'],
+  [['accountCard', 'acctBack'], ['chatCard', 'chatBack'], ['clanCard', 'clanBack'], ['onlineCard', 'onlineBack'], ['friendsCard', 'frBack'], ['dmCard', 'dmBack'], ['rankCard', 'rankBack'],
    ['shopCard', 'backBtn'], ['chestCard', 'chestBack'], ['modesCard', 'modesBack'], ['chaosCard', 'chaosBack'], ['leagueCard', 'leagueBack'], ['profileCard', 'profBack'],
    ['infoCard', 'infoBack'], ['settingsCard', 'setBack'], ['wsCard', 'wsBack'], ['duoCard', 'duoBack'], ['hubLeague', null], ['hubCol', null], ['hubRew', null]].forEach(([cid, bid]) => {
     const card = $(cid), own = bid ? $(bid) : card.querySelector(':scope > [data-hubback]'); if (!card || !own) return;
@@ -164,7 +170,7 @@
       mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · онлайн' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
         (isDuoMode(id) ? `<span class="ln">${duoLine(id)}</span>` : `<span class="ln"><span>Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство <b style="color:#ffd23f">${ms.name ? `«${ms.name}»` : '—'}</b></span></span>`) + `<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>`; }
     { const plv = playerLevel(), tab = modesTab();
-      const ids = MODE_IDS.filter(id => !!MODES[id].duo === (tab === 'duo'));
+      const ids = MODE_IDS.filter(id => ONLINE_SOON ? !MODES[id].duo && id !== 'royale' : !!MODES[id].duo === (tab === 'duo'));
       $('mtSolo').textContent = MODE_IDS.filter(id => !MODES[id].duo).length; $('mtDuo').textContent = MODE_IDS.filter(id => MODES[id].duo).length;
       document.querySelectorAll('#modesTabs [data-mtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.mtab === tab));
       $('modesDuoNote').hidden = tab !== 'duo';
@@ -172,7 +178,7 @@
       $('modes').innerHTML = ids.map(id => [id, MODES[id]]).map(([id, m]) => {
         const a = modeArt(id), ms = modeMastery(id), on = save.mode === id;
         const lock = id === 'royale' && !TEST_MODE ? `<span>🔒</span>Только в лиге<small>сезон ${nextSeasonOf('royale')}</small>` : m.lvl && plv < m.lvl ? `<span>🔒</span>С ${m.lvl} уровня<small>сейчас ${plv}</small>` : '';
-        const chips = (id === leagueMode() ? '<span class="mchip lg">🏆 режим лиги</span>' : '') + (id === ModeX.dayMode() ? '<span class="mchip day">🔥 режим дня · ◆×1,25</span>' : '') + (a.isNew && !lock ? '<span class="mchip fresh">новый</span>' : '');
+        const chips = (id === leagueMode() && !ONLINE_SOON ? '<span class="mchip lg">🏆 режим лиги</span>' : '') + (id === ModeX.dayMode() ? '<span class="mchip day">🔥 режим дня · ◆×1,25</span>' : '') + (a.isNew && !lock ? '<span class="mchip fresh">новый</span>' : '');
         const raid = id === 'raid' ? (() => { const rs = raidState(), b = raidBoss(rs.week); return `<span class="m-raid">${b.name} · ступени ${rs.cleared.length}/5${rs.cleared.length >= 5 ? ' — всё пройдено, новый босс в понедельник' : ` · попыток ${Math.max(0, RAID_DAY_TRIES - (rs.tries || 0))}/${RAID_DAY_TRIES}`}</span>`; })() : '';
         const soon = m.duo && DUO_SOON;
         return `<button class="mode mcard m27${m.duo ? ' duo' : ''}${soon ? ' soon' : ''}" id="mode-${id}" data-mode="${id}"${soon ? ' data-soon="1"' : ''} role="radio" aria-checked="${on}" style="--mc:${a.c};--mc2:${a.c2}" ${lock ? 'disabled' : ''}>` +

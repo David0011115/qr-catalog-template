@@ -7,7 +7,7 @@
     if ($('infoChars')) $('infoChars').innerHTML = dl(CHARS.map(c => [`${uiEm(c.icon)} ${c.name} <small>(с ${c.lvl} ур.)</small>`, `＋ ${c.plus}; − ${c.minus}`]));
     $('infoEvents').innerHTML = dl(EVENTS.map(e => [`<i class="dot" style="background:${e.color}"></i>${e.name}`, e.desc]));
     $('infoBosses').innerHTML = dl([...Object.values(BOSS_TYPES), BOSS_TYPES_EXTRA.colossus].map(b => [`<i class="dot" style="background:${b.color}"></i>${b.name}`, `${b.about}. Награда: ${b.coins} ◆, ${b.xp} опыта`]));
-    $('infoModes').innerHTML = dl(MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => [m.name, m.desc + (id === leagueMode() ? ' <b>· сейчас режим лиги</b>' : '')]));
+    $('infoModes').innerHTML = dl(MODE_IDS.filter(id => !ONLINE_SOON || (!MODES[id].duo && id !== 'royale')).map(id => [id, MODES[id]]).map(([id, m]) => [m.name, m.desc + (id === leagueMode() && !ONLINE_SOON ? ' <b>· сейчас режим лиги</b>' : '')]));
     const BOT_TXT = { normal: 'ведёт себя по ситуации', coward: 'убегает, далеко замечает опасность, чаще обходит шипы', aggressive: 'гоняется за всеми, особенно за тобой, часто влетает в шипы', farmer: 'спокойно собирает крошки', hunter: 'охотится парой с напарником' };
     $('infoBots').innerHTML = dl(Object.entries(PERSONA).filter(([k]) => k !== 'boss').map(([k, pp]) => [pp.tag || 'обычный', BOT_TXT[k] || '']));
     $('infoLeagues').innerHTML = dl(LEAGUES.map(l => [`<i class="dot" style="background:${l.color}"></i>${l.name}`, `от ${l.pts} очков · ${l.coins} ◆ в конце сезона`]));
@@ -104,7 +104,7 @@
     el.innerHTML = `<div class="modal-card mi-card" role="dialog" aria-modal="true" aria-labelledby="miName" style="--mc:${a.c};--mc2:${a.c2}">` +
       `<div class="mi-h"><span class="mi-art">${modeIcon(id)}</span><div><b id="miName">${m.name}</b><small>${m.duo ? '<ui-i n="friends"></ui-i> вдвоём, на двух телефонах' : `Мастерство${ms.name ? ` · ${ms.name}` : ''} · ${pts} оч.`}</small></div><button class="modal-x" type="button" data-mix aria-label="Закрыть">×</button></div>` +
       `<p class="mi-desc">${m.desc}</p>${modeDetail(id)}<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>` +
-      (m.duo ? `<div class="mi-st">${duoLine(id, 'rec')}</div>` : `<div class="mi-st"><span>Рекорд<b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство<b>${ms.name || '—'}</b></span><span>Лига<b>${league}</b></span></div>`) +
+      (m.duo ? `<div class="mi-st">${duoLine(id, 'rec')}</div>` : `<div class="mi-st"><span>Рекорд<b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство<b>${ms.name || '—'}</b></span>${ONLINE_SOON ? '' : `<span>Лига<b>${league}</b></span>`}</div>`) +
       (back ? '<button class="btn mi-pick" type="button" data-mix>Назад к подсказке</button>' : lock ? '' : `<button class="btn mi-pick" type="button" data-mipick="${id}">${save.mode === id ? 'Выбран — в меню' : 'Выбрать режим'}</button>`) + '</div>';
     el.hidden = false; el.querySelector('[data-mix]').focus();
   }

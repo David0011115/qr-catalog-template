@@ -834,15 +834,19 @@
     $('chatBack').addEventListener('click', closeChat);
 
     // ---------- clans: announced, not built yet ----------
-    $('clanBtn').addEventListener('click', () => { showCard('clanCard'); $('clanBack').focus(); });
-    $('clanBack').addEventListener('click', () => { showCard('menuCard'); $('clanBtn').focus(); });
+    let clanFrom = 'clanBtn';
+    const openClans = from => { clanFrom = from; showCard('clanCard'); $('clanBack').focus(); }, openOnline = () => { showCard('onlineCard'); $('onlineBack').focus(); };
+    $('clanBtn').addEventListener('click', () => { if (ONLINE_SOON) openOnline(); else openClans('clanBtn'); });
+    $('onlineClans').addEventListener('click', () => openClans('onlineClans'));
+    $('onlineBack').addEventListener('click', () => { showCard('menuCard'); $('clanBtn').focus(); });
+    $('clanBack').addEventListener('click', () => { showCard(clanFrom === 'onlineClans' ? 'onlineCard' : 'menuCard'); $(clanFrom).focus(); });
     $('chatTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-ct]'); if (!b) return; const clan = b.dataset.ct === 'clan';
       document.querySelectorAll('#chatTabs [data-ct]').forEach(t => t.setAttribute('aria-selected', t === b));
       $('chatClan').hidden = !clan; $('chatList').hidden = clan; $('chatForm').hidden = clan; $('chatNote').hidden = clan;
       if (!clan) $('chatList').scrollTop = $('chatList').scrollHeight;
     });
-    $('chatClanMore').addEventListener('click', () => { closeChat(); showCard('clanCard'); $('clanBack').focus(); });
+    $('chatClanMore').addEventListener('click', () => { closeChat(); openClans('clanBtn'); });
 
     // ---------- friends, private messages, block list, gifts, online status (server: FRIENDS-DM-MIGRATION.sql) ----------
     const FR = { list: [], blocks: [], threads: [], thrErr: null, counts: { requests: 0, unread: 0, gifts: 0 }, tab: 'friends', timer: null, ch: null, off: false, dm: null, dmLast: 0, dmPoll: null, dmBusy: false };

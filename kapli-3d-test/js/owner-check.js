@@ -31,9 +31,10 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
   let U = null, cur = '', pan = null, typing = false;
   const state = () => { const s = read(localStorage, KEY); for (const k of ['on', 'tick', 'bad', 'look']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; return s; };
   const points = x => x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'], mine = x => x.steps.find(q => q.u);
-  const held = (x, s) => (x.pair || []).some(p => { const y = U.items.find(v => v.id === p.id); return p.must && y && !y.lock && !(s.on[y.id] ?? y.on); }); // may still stay out of the update: looked at last
+  const has = (s, x) => U.has ? U.has(s, x) : !!(x.lock || (s.on[x.id] ?? x.on)); // the section goes with the nearest release
+  const held = (x, s) => (x.pair || []).some(p => { const y = U.items.find(v => v.id === p.id); return p.must && y && !has(s, y); }); // may still stay out of the update: looked at last
   // what goes into the update and was not accepted yet; a sent problem is here too: look at it again
-  const list = () => { const s = state(); return U.items.filter(x => (x.lock || (s.on[x.id] ?? x.on)) && x.st === 'test' && mine(x) && !(s.tick[x.id] ?? mine(x).ok)).sort((a, b) => held(a, s) - held(b, s)); };
+  const list = () => { const s = state(); return U.items.filter(x => has(s, x) && x.st === 'test' && mine(x) && !(s.tick[x.id] ?? mine(x).ok)).sort((a, b) => held(a, s) - held(b, s)); };
   const load = () => U ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../kapli-admin/updates-data.js'; s.onload = () => { U = window.UPDATES; U ? ok() : no(); }; s.onerror = no; document.head.append(s); });
   const say = t => { const p = tab.lastChild; p.textContent = t; p.hidden = !t; };
   const badge = () => { if (U) { const s = state(); say(list().filter(x => !s.bad[x.id]).length || ''); } };

@@ -35,7 +35,7 @@
     const drop = btn('drop ' + mood, () => { drop.classList.remove('hop'); void drop.offsetWidth; drop.classList.add('hop'); toast({ joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и я займусь.' : 'Исправленное ждёт твоей проверки.', smile: `Уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. Начнём с любого раздела.' }[u.pair && mood !== 'worry' ? 0 : mood] || `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.`); }, t.content); drop.setAttribute('aria-label', `Проверено ${r.pct}%`);
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
-    $('next').replaceChildren(el('div', 'hero next', drop, el('div', 'g', el('b', 'big', 'Следующее обновление'), el('div', 'two2', el('div', 'g', row('Проверено', r.a, r.b), u.pair ? el('small', 'stop', `Сначала реши: ${u.pair[0].t}`) : row('Готовит Claude', r.c, r.d)), go))));
+    $('next').replaceChildren(el('div', 'hero next', drop, el('div', 'g', el('b', 'big', 'Ближайший выпуск'), el('div', 'two2', el('div', 'g', row('Проверено', r.a, r.b), u.pair ? el('small', 'stop', `Сначала реши: ${u.pair[0].t}`) : row('Готовит Claude', r.c, r.d)), go))));
     if (all && was === false) KIT.cheer(22); was = all;
   }
 

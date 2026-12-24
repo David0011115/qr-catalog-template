@@ -8,7 +8,7 @@ window.STATE = (() => {
 
   // ---------- «Обновления» ----------
   function updates() {
-    const s = get(K.u), on = obj(s.on), tick = obj(s.tick), bad = obj(s.bad), look = obj(s.look), has = x => !!(x.lock || (on[x.id] ?? x.on)), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
+    const s = get(K.u), tick = obj(s.tick), bad = obj(s.bad), look = obj(s.look), has = x => U.has(s, x), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
     const check = yes.filter(x => x.st === 'test' && mine(x) && !(tick[x.id] ?? mine(x).ok) && !bad[x.id]), left = check.reduce((n, x) => n + Math.max(0, (x.look || [0, 0]).length - (look[x.id] || []).length), 0);
     const pair = yes.flatMap(x => (x.pair || []).filter(p => p.must).map(p => [x, U.items.find(y => y.id === p.id), p])).find(([, y]) => y && !has(y));
     return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => bad[x.id].sent), bad };
@@ -59,7 +59,7 @@ window.STATE = (() => {
 
   // ---------- a copy of the marks ----------
   const KEEP = [K.u, K.p, K.seen, K.after, 'kapliadmin:theme', 'kapliadmin:logo'], raw = () => Object.fromEntries(KEEP.map(k => { try { return [k, localStorage.getItem(k)]; } catch (e) { return [k, null]; } }).filter(e => e[1] !== null));
-  const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.sql), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
+  const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.at) + n(u.sql), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
   const tell = c => [c.marks && n3(c.marks, 'отметка', 'отметки', 'отметок'), c.notes && n3(c.notes, 'заметка', 'заметки', 'заметок'), c.ideas && n3(c.ideas, 'идея', 'идеи', 'идей'), c.bad && n3(c.bad, 'проблема', 'проблемы', 'проблем')].filter(Boolean).join(', ') || 'отметок нет';
   const print = d => { let h = 7; for (const c of JSON.stringify([d[K.u], d[K.p]])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
   const pack = () => JSON.stringify({ app: 'kapli-admin', v: 1, at: new Date().toISOString(), data: raw() }, null, 1);

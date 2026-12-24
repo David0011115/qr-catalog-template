@@ -5,7 +5,7 @@
   const NEW = () => ({ p: {}, my: {}, ideas: [], sent: {}, out: {}, at: '', draft: null }); let S = NEW(), lost = false, view = 'plan';
   const load = () => { S = NEW(); const v = P.mine(); for (const k in S) if (v[k] && (S[k] === null || typeof v[k] === typeof S[k]) && Array.isArray(v[k]) === Array.isArray(S[k])) S[k] = v[k]; if (!S.at) S.at = matchMedia('(pointer: fine)').matches ? 'pc' : 'phone'; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } }; load();
-  const U = window.UPDATES, picked = () => { let on = {}; try { on = (JSON.parse(localStorage.getItem('kapliadmin:updates')) || {}).on || {}; } catch (e) {} return x => !!(x.lock || (on[x.id] ?? x.on)); };
+  const U = window.UPDATES, picked = () => { let s = {}; try { s = JSON.parse(localStorage.getItem('kapliadmin:updates')) || {}; } catch (e) {} return x => U.has(s, x); };
   const G = P.groups, all = X.all, KNOWN = X.KNOWN, by = id => all.find(x => x.id === id);
   const ACT = { you: 'Обсудить в чате', pc: 'Начать в чате', claude: 'Поручить Claude', idea: 'Обсудить в чате' }, STAND = { you: 'Нужно твоё решение', pc: 'Вместе за компьютером', claude: 'Можно поручить', idea: 'Идея' }, SIZE = { 1: 'Быстрое', 2: 'Среднее', 3: 'Большое' }, PR = { 1: 'Потом', 2: 'Обычная', 3: 'Важное' }, ABOUT = ['Игра', 'Косметика', 'Чат', 'Панель'];
   const prio = x => S.p[x.id] || x.p || 2, note = x => (S.my[x.id] || '').trim(), busy = x => x.st === 'work' || !!S.sent[x.id], ideas = () => S.ideas.filter(q => !KNOWN.has(q.id)), sec = x => x.sec && U.items.find(y => y.id === x.sec), holds = x => { const y = sec(x); return !!y && picked()(y); };

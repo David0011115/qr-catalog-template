@@ -1041,3 +1041,8 @@ ui-i svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-w
   #menuCard .mc-hubs .hub-live > .ic { display: none; }   /* the counters no longer cover the names */
 }
 @media (orientation: landscape) and (min-width: 700px) { #infoCard { max-width: min(860px, 100%); } }
+/* 2.8.0 news: real screens, icons and name rows in the cards */
+.nw-big .nw-pic { padding: 0; background: #07031a; } .nw-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.nw-icons { gap: 10px; } .nw-icons ui-i { font-size: 2rem; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: #1d1242; color: #22e6ff; } .nw-icons ui-i:nth-child(3n) { color: #ff4fd8; } .nw-icons ui-i:nth-child(3n+1) { color: #ffd23f; }
+.nw-names { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; } .nw-names > span { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #1d1242; }
+.nw-names i { font: 700 .9rem/1 var(--body); color: #ffd23f; } .nw-names b { font-size: .84rem; } .nw-names small { display: block; margin-top: 2px; font: 500 .7rem/1.2 var(--body); color: #b8afe0; } .nw-names em { font: 700 .82rem/1 var(--body); color: #22e6ff; } .nw-fixes i { color: #3dff9a; }

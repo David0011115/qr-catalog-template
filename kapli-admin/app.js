@@ -24,10 +24,10 @@
     const you = X.all.filter(x => x.g[0] === 'you' && !window.PLANS.busy(S, x)); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
     const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Новых дел нет')));
-    const cells = rest.map(r => { const o = go(r, '', el('b', '', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });
+    const cells = rest.map(r => { const o = go(r, '', el('b', r.c === 'v' || r.c === 'k' ? '' : r.c === 'r' ? 'hot r' : 'hot', String(r.n)), el('small', '', r.name)); o.setAttribute('aria-label', r.n === '!' ? r.t : `${r.t} (${r.n})`); return o; });
     if (n) { const b = btn('', async () => { if (await X.send()) draw(); }, el('b', '', String(n)), el('small', '', 'Отправить')); b.id = 'all'; b.setAttribute('aria-label', `Отправить всё новое: ${X.what(q)}`); b.title = X.what(q); cells.push(b); }
     if (cells.length) box.append(el('div', 'cells', ...cells));
-    T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').textContent = u.check.length ? 'Проверить: ' + u.check.length : 'Всё проверено';
+    T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').replaceChildren(KIT.pill(u.check.length ? 'Проверить: ' + u.check.length : 'Проверено', u.check.length ? 'warn' : 'good'));
   }
 
   // the automatic checks are shown here only when something is wrong
@@ -64,7 +64,7 @@
       s.body.append(el('p', '', 'Выбери файл kapli-admin с датой. Перед заменой покажу, что внутри.'), say, file, t); s.foot.append(btn('b main wide', () => file.click(), 'Выбрать файл'), use);
     });
   }
-  function marks() { const c = X.copied(), need = c.due, v = $('vCopy'); v.textContent = need ? 'Пора сохранить' : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : 'Ещё нет'; v.classList.toggle('need', need); }
+  function marks() { const c = X.copied(), need = c.due, v = $('vCopy'); v.replaceChildren(need ? KIT.pill('Сохранить', 'warn') : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : 'Ещё нет'); }
   $('marks').onclick = () => { const c = X.copied(); choose('Копия отметок', `На этом устройстве: ${c.tell}. ${!c.at ? 'Копии ещё нет.' : c.same ? `Копия свежая, ${X.day(c.at)}.` : `Копия от ${X.day(c.at)}, с тех пор есть новое.`}`, [['Сохранить копию', 'main', saveCopy], ['Восстановить', '', restore]]); };
   const draw = () => { today(); next(); marks(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));

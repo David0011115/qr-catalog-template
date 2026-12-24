@@ -15,3 +15,6 @@
 @media (prefers-reduced-motion: reduce) { .drop * , .drop svg { animation: none !important; } }
 .next .stop { color: var(--p-repf); font-weight: 600; }
 .sos { min-height: 46px; padding: 0 14px; margin-bottom: 12px; text-decoration: none; color: var(--mut); font-size: .92rem; } .sos b { color: var(--r); font-weight: 650; }
+.ver-line { margin: 14px 0 4px; text-align: center; font-size: .85rem; color: var(--mut); } .app .pill { padding-inline: 8px; }
+.cells .hot { min-width: 34px; padding: 0 9px; border-radius: 14px; background: var(--p-warn); color: var(--p-warnf); text-align: center; } .cells .hot.r { background: var(--p-bad); color: var(--p-badf); }
+@media (max-width: 379px) { .app .pill { padding-inline: 5px; font-size: .7rem; } }

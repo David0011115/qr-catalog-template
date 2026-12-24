@@ -14,8 +14,8 @@ const walk = (d, re) => readdirSync(path.join(ROOT, d), { withFileTypes: true })
 const build = (read(`${TEST}/sw.js`).match(/kapli3dtest-v(\d+)/) || [])[1];
 const some = (a, n = 3) => a.slice(0, n).join('; ') + (a.length > n ? ` и ещё ${a.length - n}` : '');
 class Skip extends Error {}
-// what the numbers of the builds are compared with: BEFORE is the commit which was on main before this upload
-let base = ''; for (const f of [() => JSON.parse(git('show', 'origin/kapli-checks:checks.json')).base, () => process.env.BEFORE, () => git('rev-parse', 'origin/main')]) try { if (!base) { const c = f(); base = c && git('rev-parse', '--verify', '-q', c + '^{commit}'); } } catch (e) {}
+// what the numbers of the builds are compared with, always a commit from the history of this one (a trial branch does not count): BEFORE is the commit which was on main before this upload
+let base = ''; for (const f of [() => JSON.parse(git('show', 'origin/kapli-checks:checks.json')).base, () => process.env.BEFORE, () => git('rev-parse', 'origin/main')]) try { if (!base) { const c = f(); const h = c && git('rev-parse', '--verify', '-q', c + '^{commit}'); if (h) { git('merge-base', '--is-ancestor', h, 'HEAD'); base = h; } } } catch (e) {}
 // a program from the repository: {code, out}
 const run = (cmd, args, cwd = '.', sec = 300) => new Promise((ok, no) => { let out = ''; const p = spawn(cmd, args, { cwd: path.join(ROOT, cwd), env: process.env }), t = setTimeout(() => { p.kill('SIGKILL'); no(new Skip('слишком долго')); }, sec * 1000); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('error', e => { clearTimeout(t); no(new Skip(e.message)); }); p.on('close', code => { clearTimeout(t); if (/Cannot find module|Cannot find package|Executable doesn't exist/.test(out)) no(new Skip('не хватает программы для проверки')); else ok({ code, out }); }); });
 const line = (out, re) => (out.split('\n').find(l => re.test(l)) || '').trim();

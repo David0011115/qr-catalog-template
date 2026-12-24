@@ -1,6 +1,28 @@
   // ================= menus, part: updates feed: the news list, the update cards and their live scenes (was in 08-menus.js; the files are joined in order by js/loader.js) =================
   // ---- updates feed: short, player-facing notes (newest first) ----
   const NEWS = [
+    { id: 202, ver: '2.8.0', date: '24 декабря', title: 'Новое меню и заставка', kind: 'season',
+      lead: 'Меню стало крупнее и понятнее, цели собраны в одном окне, а игру встречает ворон HUGIN Studio.',
+      hero: { pic: '28_menu', body: '<p>Крупная живая капля, плитка «Цели», новые значки и удобная пауза. Исправлены режимы, чат и поворот экрана.</p><p>Монеты, скины и рекорды остались у тебя.</p><p>Нажимай на плитки или листай стрелками.</p>' },
+      cards: [
+        { g: 'Меню', t: 'Главное меню', s: 'Крупная живая капля', l: 'Капля крупнее и живая, а «Играть» видно сразу.', i: '◉', pic: '28_menu',
+          b: '<ul><li>Твоя капля в меню живая и заметно крупнее, с твоим скином, шляпой и аурой.</li><li>Кнопка «Играть» шире, режим и цели рядом с ней.</li><li>Заголовки окон теперь слева, рядом со стрелкой «назад».</li></ul>' },
+        { g: 'Меню', t: 'Цели', s: 'Все задания в одном окне', l: 'Плитка «Цели»: сколько сделано сегодня и за неделю.', i: '☑', pic: '28_goals',
+          b: '<ul><li>На плитке видно, сколько целей готово за день и за неделю.</li><li>Нажми на неё: задания, награды и замена ↻ в одном окне.</li><li>Три цели за день дают сундук осколков.</li></ul>' },
+        { g: 'Меню', t: 'Новая заставка', s: 'Ворон HUGIN Studio', l: 'Игру встречает ворон HUGIN Studio.', i: '▶', pic: '28_splash',
+          b: '<ul><li>Ворон оживает, а капли превращаются в название игры.</li><li>Заставку можно пропустить кнопкой внизу справа.</li></ul>' },
+        { g: 'Меню', t: 'Новые значки', s: 'Единый стиль без эмодзи', l: 'Неоновые значки вместо эмодзи.', i: '✦', v: 'icons',
+          b: '<ul><li>Значки в меню и окнах нарисованы в одном стиле.</li><li>На всех телефонах они выглядят одинаково.</li><li>Большие числа разделены: 18 450 вместо 18450.</li></ul>' },
+        { g: 'Игра', t: 'Сообщения в бою', s: 'Важные теперь крупно', l: 'Важное видно сразу, остальное не мешает.', i: '✉', pic: '28_big',
+          b: '<ul><li>Боссы, вехи, начало и конец матча написаны крупно.</li><li>Обычные сообщения собраны в маленькую плашку сверху.</li></ul>' },
+        { g: 'Игра', t: 'Пауза', s: 'Цифры, бафы и цели рядом', l: 'Всё о раунде на одном экране.', i: 'Ⅱ', pic: '28_pause',
+          b: '<ul><li>Слева цифры раунда и твои бафы, справа цели на сегодня.</li><li>«Продолжить» и «Завершить раунд» всегда внизу на виду.</li></ul>' },
+        { g: 'Меню', t: 'Рейтинг и друзья', s: 'Имена видны целиком', l: 'Ник, престиж и титул читаются полностью.', i: '▲', v: 'names',
+          b: '<ul><li>Имя в две строки: сверху ник, ниже престиж и титул.</li><li>Рейтинг пар в две колонки.</li><li>Нет связи? Нажми «Повторить» прямо в рейтинге, чате или друзьях.</li></ul>' },
+        { g: 'Техника', t: 'Исправления', s: 'Режимы, пауза, чат, экран', l: 'Режимы, пауза, чат и поворот экрана.', i: '✓', v: 'fixes',
+          b: '<ul><li>«Ещё раунд» запускает тот же бой, что был: лигу, Хаос-лигу или режим.</li><li>В «Хардкоре» пауза открывается всегда.</li><li>У опасной капли сразу красное кольцо.</li><li>Победа в «Захвате короны» и гарантия сундука считаются в раунде от одной минуты.</li><li>В личном чате кнопка «Назад» на месте. Появилась кнопка «Повернуть экран».</li></ul>' }],
+      items: ['Главное меню: крупная живая капля с твоим скином, «Играть» шире.', 'Плитка «Цели»: задания, награды и замена в одном окне.', 'Новая заставка HUGIN Studio.', 'Неоновые значки вместо эмодзи, большие числа разделены.', 'Сообщения в бою двух размеров, пауза с цифрами, бафами и целями.', 'Имена в рейтинге и друзьях не обрезаются, без связи есть «Повторить».',
+        'Исправления: «Ещё раунд» повторяет тот же бой, пауза в «Хардкоре» открывается всегда, у опасной капли сразу красное кольцо, раунд для победы в «Захвате короны» от одной минуты, кнопка «Назад» в личном чате, кнопка «Повернуть экран».'] },
     { id: 201, ver: '2.7.5', date: '23 ноября', title: '«Хардкор» 250 000, награды по отдельности, дневной лимит монет', kind: 'patch',
       card: { t: 'Патч 2.7.5 — «Хардкор» 250 000', l: '«Хардкор» выше и сложнее, награды приходят по отдельности.', v: 'hc',
         b: '<ul><li>Капля делится на 100 000, победа — обе половины по 125 000. Рост медленнее, 14 вех, боты и стаи сильнее.</li><li>Награды «Хардкора» 2.7 сброшены: скин, фон «Арена Берсерка», значки 175K и 220K и победа приходят отдельными окнами.</li><li>Монеты: дневной лимит 250 000 вместо 100 000, «Начислено X из Y» сверх него. Вехи «Классики» дают меньше. В друзьях — точная дата «был в сети».</li></ul>' },
@@ -281,6 +303,9 @@
   const NEWS_SHOW = 6;
   // ---- 2.7: the current update as cards (a hero and a grid), each opens big; the older ones folded in «Архив обновлений» as text ----
   const NW_VIS = {
+    icons: () => `<div class="nw-v nw-icons">${['chat', 'friends', 'rating', 'trophy', 'gift', 'shop', 'workshop', 'palette', 'swords', 'compass'].map(n => `<ui-i n="${n}"></ui-i>`).join('')}</div>`,
+    names: () => `<div class="nw-v nw-names">${[['1', 'Вспышка', '★3 · Гроза колоссов', '48 200'], ['2', 'Спутник', '★1 · Мастер оружия', '41 750'], ['3', 'Зефир', '★1 · Хищник', '39 900']].map(([n, a, b, m]) => `<span><i>${n}</i><b>${a}<small>${b}</small></b><em>${m}</em></span>`).join('')}</div>`,
+    fixes: () => `<div class="nw-v nw-names nw-fixes">${['Ещё раунд', 'Пауза в «Хардкоре»', 'Красное кольцо', 'Кнопка «Назад»'].map(t => `<span><i>✓</i><b>${t}</b></span>`).join('')}</div>`,
     chars: () => `<div class="nw-v nw-chars">${CHARS.map(c => `<span style="--c:${c.color}"><i>${c.icon}</i>${c.name}</span>`).join('')}</div>`,
     events: () => `<div class="nw-v nw-ev">${EVENTS.map(e => `<span style="--c:${e.color}">${e.name}</span>`).join('')}</div>`,
     rb: () => `<div class="nw-v nw-rb"><span class="r1"><b>Рывок</b><small>обычное</small></span><span class="r3"><b>Пульс</b><small>эпическое</small></span><span class="r4"><b>Дыра</b><small>легендарное</small></span></div>`,
@@ -521,8 +546,8 @@
         classic: 'Две половины на 50 000', hc: 'Половины и проклятия', rb: 'Карточки замены на вехах', raid: 'Лестница из 5 ступеней',
         online: 'Переезд в полный онлайн', evo: 'Скины растут: формы I–III', skins: 'Новый облик и анимации', deco: 'Титулы стали жетонами',
         gear: '23 предмета и «Скелетон»', tabs: 'Новые экраны и иконки', pause: 'Видно выбранные бафы', fps: 'Меньше рывков' };
-    const tiles = n.cards.map((c, i) => `<button type="button" class="nw-mini" style="--c:${COL[c.g] || '#22e6ff'}" data-nw="${i}" aria-haspopup="dialog" aria-label="${c.t}: ${c.l}"><i aria-hidden="true">${IC[c.v] || '•'}</i><b>${TT[c.v] || c.t}</b><span>${SH[c.v] || c.l}</span></button>`).join('');
-    return `<section class="nw-poster nw-compact" aria-label="Обновление ${n.ver}"><div class="nw-ph"><b class="nw-logo">Капли <i>3D</i></b><span class="nw-pill">Обновление ${n.ver}</span>` +
+    const tiles = n.cards.map((c, i) => `<button type="button" class="nw-mini" style="--c:${COL[c.g] || '#22e6ff'}" data-nw="${i}" aria-haspopup="dialog" aria-label="${c.t}: ${c.l}"><i aria-hidden="true">${c.i || IC[c.v] || '•'}</i><b>${c.s ? c.t : TT[c.v] || c.t}</b><span>${c.s || SH[c.v] || c.l}</span></button>`).join('');
+    return `<section class="nw-poster nw-compact${n.cards.length <= 8 ? ' nw-few' : ''}" aria-label="Обновление ${n.ver}"><div class="nw-ph"><b class="nw-logo">Капли <i>3D</i></b><span class="nw-pill">Обновление ${n.ver}</span>` +
       `<span class="nw-hint">Нажми на плитку</span>${nwPatch ? `<button type="button" class="nw-ov-btn nw-patch" data-nw="-2">Патч ${nwPatch.ver} ›</button>` : ''}<button type="button" class="nw-ov-btn" data-nw="-1">Обзор ›</button></div><div class="nw-minis">${tiles}</div></section>` +
       (newsGift(n) ? `<p class="news-gift">🎁 Подарок: ${newsGift(n)} ◆</p>` : '');
   }
@@ -531,7 +556,8 @@
     let ov = $('nwOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'nwOv'; ov.className = 'nw-ov'; ov.hidden = true; ov.innerHTML = '<div class="nw-big" id="nwBig" role="dialog" aria-modal="true" aria-labelledby="nwBt"></div>'; document.body.appendChild(ov); }
     const patch = i === -2 && nwPatch; if (i === -2 && !patch) i = -1;
     nwI = i; const hero = i === -1, c = patch ? nwPatch.card : hero ? { t: `${n.ver} — ${n.title}`, l: n.lead, b: n.hero.body } : n.cards[i], N = n.cards.length;
-    const vis = hero ? `<div class="nw-v nw-skins nw-wide">${n.hero.imgs.map(f => `<img src="news/27_${f}.webp" alt="">`).join('')}</div>` : NewsScene.has(c.v) ? `<div class="nw-v nw-scene"><canvas width="320" height="200" role="img" aria-label="${c.t}"></canvas></div>` : NW_VIS[c.v]();
+    const pic = f => `<div class="nw-v nw-pic"><img src="news/${f}.webp" alt=""></div>`;   // 2.8: a card may show a real screen of the game
+    const vis = hero && n.hero.pic ? pic(n.hero.pic) : !hero && c.pic ? pic(c.pic) : hero ? `<div class="nw-v nw-skins nw-wide">${n.hero.imgs.map(f => `<img src="news/27_${f}.webp" alt="">`).join('')}</div>` : NewsScene.has(c.v) ? `<div class="nw-v nw-scene"><canvas width="320" height="200" role="img" aria-label="${c.t}"></canvas></div>` : NW_VIS[c.v]();
     $('nwBig').innerHTML = vis + `<div class="nw-txt"><h2 id="nwBt">${c.t}</h2><p class="nw-bl">${c.l}</p><div class="nw-bb">${c.b}</div></div>` +
       `<div class="nw-nav"><button type="button" data-nwgo="-1" aria-label="Предыдущая карточка">‹</button><span>${patch ? 'патч ' + nwPatch.ver : hero ? 'обзор' : (i + 1) + ' из ' + N}</span><button type="button" data-nwgo="1" aria-label="Следующая карточка">›</button><button type="button" class="nw-x" data-nwx>Закрыть</button></div>`;
     ov.hidden = false; $('nwBig').scrollTop = 0; $('nwBig').querySelector('[data-nwx]').focus();

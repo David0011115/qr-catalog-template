@@ -1221,6 +1221,8 @@ ui-i svg { fill: none; stroke: currentColor; filter: drop-shadow(0 0 3px color-m
 background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), transparent 72%), radial-gradient(ellipse 38% 7% at 50% 84%, hsla(34,42%,50%,0.224), transparent 70%), radial-gradient(circle at 50% 46%, hsla(34,42%,50%,0.42), hsla(18,55%,55%,0.1) 48%, transparent 70%); }
 #panePlay .mc-blob small { color: var(--fg); }
 }
+.nw-big .nw-pic { background: hsl(38,60%,94%); } .nw-icons ui-i { background: hsl(38,60%,91.5%); color: hsl(174,40%,25%); } .nw-icons ui-i:nth-child(3n) { color: hsl(313,100%,42%); } .nw-icons ui-i:nth-child(3n+1) { color: hsl(46,100%,27%); } .nw-names > span { background: hsl(38,60%,91.5%); }
+.nw-names i { color: hsl(46,100%,27%); } .nw-names small { color: hsl(28,30%,31.3%); } .nw-names em { color: hsl(174,40%,25%); } .nw-fixes i { color: hsl(149,100%,27%); }
 /* 05-chat-2.css */
 .chat-card.chat-themed .chat-form{background:hsla(38,60%,93.9%,0.78)!important;border:1px solid hsla(36,38%,60%,0.112);box-shadow:0 -6px 18px hsla(30,45%,34%,0.105)}
 .chat-card.chat-themed .chat-form input{background:hsla(38,60%,94.5%,0.7)}

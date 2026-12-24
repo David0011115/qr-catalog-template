@@ -151,7 +151,8 @@
     </div>
   </div>
 
-  <div class="modal" id="recvModal" hidden><div class="modal-card recv-card" role="dialog" aria-modal="true" aria-label="Забыл пароль"><button class="modal-x" id="recvX" type="button" aria-label="Закрыть">×</button><div id="recvBody"></div></div></div>
+  <div class="modal" id="supModal" hidden><div class="modal-card recv-card" role="dialog" aria-modal="true" aria-label="Поддержка"><button class="modal-x" id="supX" type="button" aria-label="Закрыть">×</button><div id="supBody" class="recv-body"></div></div></div>
+  <div class="modal" id="recvModal" hidden><div class="modal-card recv-card" role="dialog" aria-modal="true" aria-label="Забыл пароль"><button class="modal-x" id="recvX" type="button" aria-label="Закрыть">×</button><div id="recvBody" class="recv-body"></div></div></div>
 
   <div class="card" id="accountCard" hidden>
     <h1>Аккаунт</h1>
@@ -878,7 +879,7 @@
         <div class="promo-row"><input type="text" id="promoIn" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="КОД"><button class="btn" id="promoBtn">Активировать</button></div>
         <small class="reset-note" id="promoMsg" aria-live="polite">Каждый промокод активируется один раз.</small></div>
     </div></details>
-    <a class="btn ghost" href="https://t.me/turbodrager?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A3%20%D0%BC%D0%B5%D0%BD%D1%8F%20%D0%B2%D0%BE%D0%BF%D1%80%D0%BE%D1%81%20%D0%BF%D0%BE%20%D0%B8%D0%B3%D1%80%D0%B5%20%E2%80%9C%D0%9A%D0%B0%D0%BF%D0%BB%D0%B8%203D%E2%80%9D." target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px"><ui-i n="send"></ui-i> Написать в поддержку</a>
+    <button class="btn ghost" id="setSup" type="button" style="margin:0 0 12px"><ui-i n="send"></ui-i> Написать в поддержку</button>
     <button class="btn" id="setBack">Готово</button>
   </div>
 </div>

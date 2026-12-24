@@ -58,4 +58,4 @@
 .calm .cols { border-top-color: #eadfcd; } .calm .cols i, .calm .bar i { background: #2f6fb8; } .calm .cols [aria-pressed=true] { background: #f1e6d5; }
 @media (min-width: 900px) { .calm .nav button[aria-current] { background: #f1ddcf; } .calm .sheet { box-shadow: 0 0 0 100vmax #33261a73; } .calm .sheet ~ .sheet { box-shadow: none; } }
 .calm .letters .msg.ours { background: #dcebe4; border-color: #b5d3c5; }
-.calm { --ask: #27706a; }
+.calm { --ask: #27706a; --sup-bug: #a14f12; --sup-x: #6a4bb0; }

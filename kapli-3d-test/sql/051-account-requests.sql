@@ -23,7 +23,7 @@ create table if not exists public.kapli_account_requests (
   user_id uuid references auth.users(id) on delete cascade,
   nick text not null check (char_length(nick) between 1 and 16),
   mail text not null check (char_length(mail) between 5 and 254),
-  telegram text check (telegram is null or telegram ~ '^@[A-Za-z0-9_]{5,32}$'),
+  telegram text check (telegram is null or telegram ~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$'),
   nick_ok boolean not null default false,
   device_ok boolean not null default false,
   word_ok boolean,
@@ -76,6 +76,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now()
     where closed_at is null and updated_at < now() - interval '30 days';
+  update public.kapli_account_requests set telegram = null where telegram is not null and closed_at < now() - interval '30 days';
   delete from public.kapli_account_requests where closed_at < now() - interval '90 days';
 end; $$;
 
@@ -114,7 +115,7 @@ declare v_print text := public.kapli_recover_print(p_key); v_nick text := btrim(
 begin
   if exists (select 1 from public.kapli_account_requests r where r.key_print = v_print) then return 'ok'; end if;   -- the answer was lost on the way
   if char_length(v_nick) not between 1 and 16 or char_length(v_mail) not between 5 and 254 or v_mail !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then raise exception 'Bad request'; end if;
-  if v_tg is not null and v_tg !~ '^@[A-Za-z0-9_]{5,32}$' then raise exception 'Bad telegram'; end if;
+  if v_tg is not null and v_tg !~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$' then raise exception 'Bad telegram'; end if;
   perform public.kapli_recover_clean();
   perform pg_advisory_xact_lock(hashtext('kapli_recover_send'));
   if (select count(*) from public.kapli_account_requests r where lower(r.mail) = v_mail and r.created_at > now() - interval '1 day') >= 5

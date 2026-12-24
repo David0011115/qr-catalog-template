@@ -450,7 +450,7 @@
       if (landed) { await landed; await sleep(500); } else await sleep(fast ? 150 : 600);
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
-      if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy'); else recvStart();
+      if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy'); else recvStart().then(supStart);
       if (!document.querySelector('.modal:not([hidden])') && !$('menuCard').hidden) $('startBtn').focus();   // an open window keeps its own focus
     }
 
@@ -592,25 +592,28 @@
     function recvClose() { $('recvModal').hidden = true; $('recvBody').textContent = ''; if (!$('accountCard').hidden && !$('acctGuest').hidden) $('acctForgot').focus(); }
     const recvAsk = async (f, btn) => { if (recvBusy) return; recvBusy = true; if (btn) btn.disabled = true; try { await f(); } catch (e) { recvMsg(recvErr(e)); } finally { recvBusy = false; if (btn) btn.disabled = false; } };
 
+    // a name in Telegram and nothing else: we do not collect phone numbers
+    const TG_RE = /^@[A-Za-z][A-Za-z0-9_]{4,31}$/, TG_BAD = 'Нужно имя в Telegram, например @player. Номер телефона не пиши';
+    const tgName = v => { v = v.trim().replace(/^(https?:\/\/)?(t\.me\/)?@?/i, ''); return v ? '@' + v : ''; };
     function recvForm() {
       recvShow(`<h2>Забыл пароль</h2><form class="acct-form recv-two" id="recvForm" novalidate><div class="recv-col">
         <label>Ник<input id="rvNick" maxlength="16" autocapitalize="off" spellcheck="false"></label>
         <label>Почта при регистрации<input id="rvMail" type="email" maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
         <label>Секретное слово, если помнишь<input id="rvWord" type="password" maxlength="40" autocomplete="off"></label>
-        <label>Telegram для связи, если хочешь<input id="rvTg" maxlength="33" placeholder="@" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+        <label>Telegram для связи, если хочешь<input id="rvTg" maxlength="48" placeholder="@имя, без номера телефона" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
         <div class="recv-col"><p class="hint">Так заявку увидит администрация</p>
         <div class="recv-letter"><p>Здравствуйте! Я забыл пароль от аккаунта.</p><p><span>Ник:</span> <b id="rlNick" translate="no">…</b></p><p><span>Почта:</span> <b id="rlMail" translate="no">…</b></p><p id="rlTgRow" hidden><span>Telegram:</span> <b id="rlTg" translate="no"></b></p></div>
-        <p class="hint">Отправляй из браузера, в котором уже играл с этим аккаунтом: так его легче подтвердить. Ответ придёт сюда же. Как мы храним заявку, сказано в <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политике</a>.</p>
+        <p class="hint">Отправляй из браузера, в котором уже играл с этим аккаунтом: так его легче подтвердить. Ответ придёт только сюда.</p><p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p><p class="hint">Как мы храним заявку, сказано в <a href="privacy.html#requests" target="_blank" rel="noopener noreferrer">Политике</a>.</p>
         <p class="acct-msg" id="recvMsg" aria-live="polite"></p><button class="btn" id="rvSend" type="submit">Отправить заявку</button></div></form>`);
       $('rvMail').value = $('fEmail').value.trim();
-      const tg = () => { const v = $('rvTg').value.trim().replace(/^(https?:\/\/)?(t\.me\/)?@?/i, ''); return v ? '@' + v : ''; };
+      const tg = () => tgName($('rvTg').value);
       const draw = () => { $('rlNick').textContent = $('rvNick').value.trim() || '…'; $('rlMail').textContent = $('rvMail').value.trim() || '…'; $('rlTg').textContent = tg(); $('rlTgRow').hidden = !tg(); };
       draw(); $('recvForm').addEventListener('input', () => { recvMsg(''); draw(); }); $('rvNick').focus();
       $('recvForm').addEventListener('submit', e => {
         e.preventDefault(); const nick = $('rvNick').value.trim(), mail = $('rvMail').value.trim();
         if (!nick) return recvMsg('Напиши ник');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return recvMsg('Введи корректный Email');
-        if (tg() && !/^@[A-Za-z0-9_]{5,32}$/.test(tg())) return recvMsg('Имя в Telegram: латиница, цифры и «_», от 5 символов');
+        if (tg() && !TG_RE.test(tg())) return recvMsg(TG_BAD);
         recvAsk(async () => {
           recvMsg('Подожди…', true);
           // the key is kept before sending: a lost answer does not lose the request
@@ -630,6 +633,7 @@
       const rows = st.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN'}</span></b> `}<small translate="no">${when(m.at)}</small><br>${m.code ? `<span>${RECV_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}</div>`).join('');
       recvShow(`<div class="recv-top"><h2>Забыл пароль</h2><em class="${cls}">${name}</em></div>
         <p class="hint">Хранитель аккаунтов — это система: он пишет автоматически по решениям администрации. Твои ответы читает администрация.</p>
+        ${st.status === 'new' ? '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>' : ''}
         <div class="recv-list" id="recvList"><div class="recv-b"><span>Заявка на аккаунт</span> <b translate="no">${escHtml(st.nick)}</b> <small translate="no">${when(st.created_at)}</small></div>${rows}</div>
         ${st.status === 'ask' ? `<form class="recv-say" id="recvSay" novalidate><input id="rvSay" ${wordAsk ? 'type="password" maxlength="40" placeholder="Секретное слово"' : 'maxlength="500" placeholder="Твой ответ"'} autocomplete="off"><button class="btn" type="submit">Ответить</button></form>` : ''}
         ${st.status === 'approved' ? '<form class="recv-say" id="recvPass" novalidate><input id="rvPass" type="password" maxlength="72" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"><button class="btn" type="submit">Сохранить</button></form>' : ''}
@@ -677,6 +681,86 @@
       const say = mine => recvAsk(async () => { await recvRpc('kapli_recover_alert_answer', { p_id: recvAlertId, p_mine: mine }); recvClose(); toast(mine ? 'Спасибо, это поможет быстрее проверить заявку' : 'Спасибо! Администрация увидит, что это не ты'); });
       $('rvNot').addEventListener('click', () => say(false)); $('rvMine').addEventListener('click', () => say(true)); $('rvNot').focus();
     }
+    // ---------- «Поддержка»: a request to the administration right in the game (sql/052). A guest is known by the random key of this browser ----------
+    const SUP_KEY = 'kapli3d-support', SUP_TG = 'https://t.me/turbodrager';
+    const SUP_T = { bug: 'Ошибка', login: 'Не могу войти', reward: 'Награды', other: 'Другое' };
+    const SUP_ST = { new: ['Ждёт ответа', ''], answered: ['Ждёт ответа', ''], replied: ['Есть ответ', 'g'], closed: ['Закрыто', ''] };
+    let supBusy = false, supList = [], supId = 0;
+    const supDraft = { topic: 'bug', text: '', contact: '', report: true };
+    const supGet = () => { try { const o = JSON.parse(localStorage.getItem(SUP_KEY)); return o && /^[0-9a-f]{64}$/.test(o.k) ? o : null; } catch (e) { return null; } };
+    const supKey = () => { const o = supGet() || { k: supKey.k = supKey.k || [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('') }; return o.k; };
+    const supSave = wait => { try { localStorage.setItem(SUP_KEY, JSON.stringify({ k: supKey(), wait })); return !!supGet(); } catch (e) { return false; } };
+    const supMsg = (t, ok) => { const m = $('supMsg'); if (m) { m.textContent = t || ''; m.className = 'acct-msg' + (t ? (ok ? ' ok' : ' err') : ''); } };
+    const supShow = h => { $('supBody').innerHTML = h; $('supModal').hidden = false; };
+    function supClose() { $('supModal').hidden = true; $('supBody').textContent = ''; supId = 0; if (!$('settingsCard').hidden) $('setSup').focus(); }
+    const supAsk = async (f, btn) => { if (supBusy) return; supBusy = true; if (btn) btn.disabled = true; try { await f(); } catch (e) { if (supOff(e)) supNo(); else supMsg(errText(e)); } finally { supBusy = false; if (btn) btn.disabled = false; } };
+    const supOff = e => /PGRST202|could not find the function/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
+    const supWhen = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
+    // until its SQL is on the server the old way stays open
+    const supNo = () => supShow(`<h2>Поддержка</h2><p>Обращения в игре ещё не включены. Пока напиши нам в Telegram.</p><p class="acct-msg" id="supMsg" aria-live="polite"></p><div class="recv-links"><a class="btn" href="${SUP_TG}" target="_blank" rel="noopener noreferrer">Написать в Telegram</a></div>`);
+    async function supLoad() {
+      supList = await recvRpc('kapli_support_list', { p_key: supKey() }) || [];
+      if (supList.length || supGet()) supSave(supList.some(r => r.status !== 'closed'));
+      return supList;
+    }
+    function supForm() {
+      supId = 0; const d = supDraft, fresh = [...supList].sort((a, b) => b.fresh - a.fresh);
+      supShow(`<h2>Поддержка</h2><form class="acct-form recv-two" id="supForm" novalidate><div class="recv-col">
+        <p class="hint">О чём вопрос</p><div class="sup-t" role="group" aria-label="О чём вопрос">${Object.entries(SUP_T).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${d.topic === k}">${t}</button>`).join('')}</div>
+        <button class="btn ghost" id="supPass" type="button" hidden>Забыл пароль? Отправь заявку</button>
+        ${fresh.length ? `<p class="hint">Твои обращения</p><div class="sup-mine">${fresh.map(r => { const m = r.messages.at(-1), [n, c] = r.fresh ? ['Пришёл ответ', 'g'] : SUP_ST[r.status]; return `<button type="button" data-id="${r.id}" class="${r.fresh ? 'fresh' : ''}"><span><b>${SUP_T[r.topic]}</b> <span translate="no">${escHtml(m.text.slice(0, 60))}</span></span><em class="${c}">${n}</em></button>`; }).join('')}</div>` : '<p class="hint">Ответ придёт в это же окно, это может занять несколько дней.</p>'}${sess ? '' : '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>'}</div>
+        <div class="recv-col"><label>Что случилось<textarea id="supText" maxlength="1000" rows="3"></textarea></label>
+        <label id="supConRow">Telegram или почта для связи, если хочешь<input id="supCon" maxlength="254" placeholder="@имя или почта, без номера телефона" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="sup-rep" id="supRepRow"><input type="checkbox" id="supRep"> <span>Приложить отчёт об ошибках: версия игры, устройство, тексты ошибок</span></label>
+        <p class="acct-msg" id="supMsg" aria-live="polite"></p><div class="sup-foot"><a class="hint" href="privacy.html#requests" target="_blank" rel="noopener noreferrer">Как мы храним обращения</a><button class="btn" id="supSend" type="submit">Отправить</button></div></div></form>`);
+      $('supText').value = d.text; $('supCon').value = d.contact; $('supRep').checked = d.report;
+      const draw = () => { document.querySelectorAll('.sup-t [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === d.topic)); $('supPass').hidden = d.topic !== 'login' || !!sess; };
+      draw(); $('supForm').addEventListener('input', () => { supMsg(''); d.text = $('supText').value; d.contact = $('supCon').value; d.report = $('supRep').checked; });
+      $('supForm').addEventListener('click', e => { const t = e.target.closest('[data-t]'), r = e.target.closest('[data-id]'); if (t) { d.topic = t.dataset.t; draw(); } if (r) supOne(+r.dataset.id); });
+      $('supPass').addEventListener('click', () => { supClose(); recvOpen(); });
+      $('supForm').addEventListener('submit', e => {
+        e.preventDefault(); const text = d.text.trim(); if (text.length < 3) { supMsg('Напиши, что случилось'); return $('supText').focus(); }
+        const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact.trim()), tg = mail ? d.contact.trim() : tgName(d.contact); if (tg && !mail && !TG_RE.test(tg)) { supMsg('Нужно имя в Telegram или почта. Номер телефона не пиши'); return $('supCon').focus(); }
+        supAsk(async () => {
+          supMsg('Подожди…', true); if (!supSave(true)) return supMsg('Браузер не даёт сохранить обращение, ответ потеряется');
+          const r = await recvRpc('kapli_support_send', { p_key: supKey(), p_topic: d.topic, p_text: text, p_contact: tg, p_version: APP_LABEL, p_report: d.report ? errReport().slice(0, 3000) : '' });
+          if (r === 'limit') return supMsg('Можно отправить 3 обращения в день. Дополни прошлое или попробуй завтра');
+          if (r !== 'ok') return supMsg('Сегодня обращений слишком много. Попробуй завтра');
+          d.text = ''; await supLoad(); if (supList[0]) supOne(supList[0].id, true); else supForm();
+        }, $('supSend'));
+      });
+    }
+    function supOne(id, sent) {
+      const r = supList.find(x => x.id === id); if (!r) return supForm(); supId = id;
+      const [name, cls] = SUP_ST[r.status], open = r.status !== 'closed';
+      if (r.fresh) { r.fresh = false; recvRpc('kapli_support_seen', { p_key: supKey(), p_id: id }).catch(() => {}); }
+      supShow(`<div class="recv-top"><h2>${SUP_T[r.topic]}</h2><em class="${cls}">${name}</em></div>
+        <div class="recv-list" id="supRows">${r.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : '<b><ui-i n="shield"></ui-i> <span>Поддержка HUGIN</span></b> '}<small translate="no">${supWhen(m.at)}</small><br><span translate="no">${escHtml(m.text)}</span></div>`).join('')}</div>
+        ${sent ? '<p class="hint">Обращение отправлено. Ответ откроется сам, когда зайдёшь в игру.</p>' : ''}
+        ${open ? '<form class="recv-say" id="supSay" novalidate><input id="supAdd" maxlength="1000" placeholder="Дополнить или ответить" autocomplete="off"><button class="btn" type="submit">Отправить</button></form>' : '<p class="hint">Обращение закрыто. Через 90 дней оно удалится.</p>'}
+        <p class="acct-msg" id="supMsg" aria-live="polite"></p>
+        <div class="recv-links"><button class="link-btn" id="supBack" type="button">Все обращения</button>${open ? '<button class="link-btn" id="supDone" type="button">Вопрос решён</button>' : ''}</div>`);
+      $('supRows').scrollTop = 1e6; $('supBack').addEventListener('click', supForm); if (!open) return;
+      $('supSay').addEventListener('submit', e => { e.preventDefault(); const v = $('supAdd').value.trim(); if (!v) return; supAsk(async () => {
+        const a = await recvRpc('kapli_support_reply', { p_key: supKey(), p_id: id, p_text: v });
+        if (a === 'limit') return supMsg('Сегодня сообщений уже много. Продолжим завтра'); await supLoad(); if (supId === id) supOne(id); }, e.submitter); });
+      $('supDone').addEventListener('click', () => { const b = $('supDone'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Точно закрыть?'; return; } supAsk(async () => { await recvRpc('kapli_support_close', { p_key: supKey(), p_id: id }); await supLoad(); supClose(); toast('Обращение закрыто. Спасибо!'); }, b); });
+    }
+    function supOpen(topic) {
+      if (topic) { supDraft.topic = topic; supDraft.report = true; }
+      supList = []; supForm(); supMsg('Подожди…', true);
+      supAsk(async () => { await supLoad(); if ($('supModal').hidden) return; if (supList.length) supForm(); else supMsg(''); });
+    }
+    // the start of the game: a new answer opens by itself, once
+    async function supStart() {
+      const o = supGet(); if (!o || !o.wait) return;
+      try { await supLoad(); } catch (e) { return; }
+      const r = supList.find(x => x.fresh); if (!r) return;
+      for (let i = 0; i < 40; i++) { if (!splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) return supOne(r.id); await sleep(1500); }
+    }
+    $('supX').addEventListener('click', supClose);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('supModal').hidden) { e.stopPropagation(); supClose(); } }, true);
+    $('setSup').addEventListener('click', () => supOpen()); $('errSend').addEventListener('click', () => supOpen('bug'));
     $('recvX').addEventListener('click', recvClose);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('recvModal').hidden) { e.stopPropagation(); recvClose(); } }, true);
     $('auPass').addEventListener('click', () => openAccount('recover'));

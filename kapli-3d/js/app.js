@@ -1,11 +1,16 @@
 /* installable app: offline cache + install button */
 const APP_VER = '246';
 // shown to players as 1.5.9 instead of 59 (and 2.0.0 for 200): generation . tens of updates . update within them
-const APP_LABEL = '2.7.15'; // Public release version.
+const APP_LABEL = '2.8.0'; // Public release version.
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
-  if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); } }
+  if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); }
+  // Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
+  const box = document.getElementById('rotateLock'), go = document.documentElement.requestFullscreen;
+  if (box && go && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
+    // any tap while the phone is upright counts, the splash screen too
+    document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
 if ('serviceWorker' in navigator) {
   // check for a new version on every launch and whenever the app comes back to the screen; reload once when it takes over
   const hadController = !!navigator.serviceWorker.controller;
@@ -25,7 +30,7 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {}));
 }
 // version line at the bottom of Settings, so you can see which build is running
-{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = 'Версия приложения: ' + APP_LABEL; card.appendChild(p); } }
+{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = 'Версия приложения: ' + APP_LABEL; card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = '© 2026 HUGIN Studio. Все права защищены'; card.appendChild(c); } }
 (function () {
   const btn = document.getElementById('installBtn'), hint = document.getElementById('iosHint');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

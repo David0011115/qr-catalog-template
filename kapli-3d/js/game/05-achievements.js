@@ -71,7 +71,7 @@
       if (a.steps) continue;
       if (save.ach.includes(a.id) || !a.test(T, stats)) continue;
       save.ach.push(a.id); coinsAdd(a.coins, 'ach'); got.push(a);
-      toast(`Достижение: ${a.name} +${a.coins} ◆`);
+      toast(`Достижение: ${a.name} +${fmtN(a.coins)} ◆`);
     }
     if (pbgCheck().length) persist();
     if (got.length) persist();
@@ -103,9 +103,11 @@
     fixModeForLeague();
     if (!pendingRanked && !pendingTut && MODES[save.mode].lvl && playerLevel() < MODES[save.mode].lvl) { charChosen = false; toast(`«${MODES[save.mode].name}» откроется на ${MODES[save.mode].lvl} уровне`); return; }
     if (!pendingRanked && !pendingTut && save.mode === 'raid' && pendingRaidTier === null) {   // 2.7: pick a step of the ladder first
-      RaidX.picker(t => { pendingRaidTier = t; startRound(); }); return;
+      charChosen = false;   // the step window closed without a choice must not skip the character window of the next round
+      RaidX.picker(t => { pendingRaidTier = t; charChosen = true; startRound(); }); return;
     }
     const raidTierNow = pendingRaidTier || 0; pendingRaidTier = null;
+    if (!DuoM.on) setArenaSize(1);   // right after a match for two the field may still have its size
     charChosen = false;   // asked again before the next round (after the raid step window too)
     const isTut = pendingTut; pendingTut = false; tut = null;
     const isChaos = pendingChaos && pendingRanked; pendingChaos = false;
@@ -127,7 +129,7 @@
     dashCdBase = dailyIs('dashonly') ? 1 : 4 * (1 - 0.03 * U.dash);
     mode = isTut ? 'classic' : isChaos ? seasonMode(save.chaos.id) : pendingRanked ? leagueMode() : save.mode;
     if (isTut) lives = 99;
-    const ranked = pendingRanked;
+    const ranked = pendingRanked; pendingRanked = false;   // one round only: the next one says itself what it is
     player.ejectCd = 0;
     stats = { mode, ranked, time: 0, maxMass: total(player), kills: 0, bosses: 0, minions: 0, bossCoins: 0, bossXp: 0, bonuses: 0, splits: 0, crumbs: 0, leader: 0, bestRank: 99, wave: 0,
               ejects: 0, maxPart: 0, maxParts: 1, bossTypes: [], finalRank: 0, timedWin: false, achGot: [], tutorial: isTut, abUsed: {}, chaos: isChaos, lvStart: playerLevel(), ev: [], fr: 0, slow: 0, wall0: performance.now() };
@@ -164,11 +166,13 @@
     if (TEST_MODE) (renderer.info.programs || []).forEach(p => seenProgs.add(p));   // the test journal names only shaders made after this
     $('overlay').hidden = true;
     setGameUi(true);
+    $('best').textContent = fmtBest(mode, save.bests[mode] || 0);
     if (isTut) tutBegin();
     if (isChaos) chaosBanner(); else if (isRb) chaosBanner('Случайный билд · способности на этот раунд');
     if (stats.arena && stats.arena !== 'default') setTimeout(() => { if (running) toast(`Арена «${arenaDef().name}»: ${ARENA_FX[stats.arena]}`); }, 2600);
   }
   function setGameUi(on) {
     $('board').hidden = $('miniWrap').hidden = $('effects').hidden = $('actions').hidden = $('pauseBtn').hidden = !on; if (!on) $('modeTimer').hidden = true;
+    document.body.classList.toggle('ui-off', !on);   // the cards of «Хардкор» and «Случайный билд» wait under the pause window
     if (on) renderSlots();
   }

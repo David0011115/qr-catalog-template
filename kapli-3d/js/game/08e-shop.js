@@ -12,6 +12,9 @@
     for (const slot of [['skin'], ['skin'], ['fx'], ['pet', 'deco']]) { const it = pick(slot.flatMap(pool), out) || pick(['skin', 'fx', 'pet', 'deco'].flatMap(pool), out); if (it) { out.push(it); if (it[1].chest === 'legendary') { save.wshowLeg = week; } } }
     return out.map(([t, x]) => ({ t, id: x.id }));
   }
+  // is there anything else to show after a paid refresh? (the same choice as in wshMake)
+  const wshMore = W => { const legOk = W.week - (save.wshowLeg ?? -99) >= 4, on = W.items.map(o => o.id);
+    return [['skin', SKINS], ['fx', FX], ['pet', PETS], ['deco', DECOR.filter(d => !d.old)]].some(([t, L]) => L.some(x => x.chest && (legOk || x.chest !== 'legendary') && !wshOwned(t, x.id) && !on.includes(x.id))); };
   function wshState() {
     const week = raidWeek();
     if (!save.wshow || save.wshow.week !== week) { save.wshow = { week, items: wshMake(), re: false }; persist(); }
@@ -26,7 +29,7 @@
         (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" data-wsh="${i}" ${save.coins >= price ? '' : 'disabled'}>${price.toLocaleString('ru-RU')} ◆</button>`) + '<em aria-hidden="true">👁</em></div>'; };
     return `<p class="empty-note">Предметы, которые обычно выпадают только из сундуков. Своя витрина у каждого игрока: здесь только то, чего у тебя ещё нет. Обновится через ${days} дн.</p>` +
       (W.items.length ? `<div class="wsh-grid">${W.items.map(card).join('')}</div>` : '<p class="empty-note">🎉 У тебя уже есть все предметы из сундуков — витрине нечего предложить.</p>') +
-      `<div class="wsh-foot">${W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString('ru-RU')} ◆</button><small>Один раз в неделю.</small>`}</div>` +
+      `<div class="wsh-foot">${!wshMore(W) ? '' : W.re ? '<small>Витрину уже обновляли на этой неделе.</small>' : `<button class="btn ghost" type="button" data-wshre="1" ${save.coins >= WSH_REFRESH ? '' : 'disabled'}>🔄 Обновить витрину сейчас · ${WSH_REFRESH.toLocaleString('ru-RU')} ◆</button><small>Один раз в неделю.</small>`}</div>` +
       `<ul class="quests arch-odds">${Object.entries(WSH_PRICE).map(([r, p]) => `<li><span><b style="color:${RARITY[r].color}">${RARITY[r].name}</b></span><span class="rw">${p.toLocaleString('ru-RU')} ◆</span></li>`).join('')}</ul><small class="wsh-note">Легендарный предмет появляется на витрине не чаще раза в 4 недели.</small>`;
   }
   function renderShop() {
@@ -59,18 +62,18 @@
       $('shop').innerHTML = html || '<p class="empty-note">Все эффекты магазина уже твои.</p>';
     } else if (shopTab === 'wskin') {
       const own = sortOwned(SKINS.filter(k => save.skins.includes(k.id)), save.skins, 'wskin');
-      $('shop').innerHTML = sortBar('wskin') + `<p class="empty-note">Собрано ${own.length} из ${SKINS.filter(k => !k.old || save.skins.includes(k.id)).length}. Выбери группу.</p>` +
+      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${SKINS.filter(k => !k.old || save.skins.includes(k.id)).length}.`, 'wskin') +
         groupDrawers('ws_', own, sourceOf, ['Магазин', ...SOURCE_ORDER], part => `<div class="skins">${part.map(k => skinTile(k, 'own')).join('')}</div>`);
     } else if (shopTab === 'wfx') {
       const ownAll = sortOwned(FX.filter(f => save.fxOwned.includes(f.id)), save.fxOwned, 'wfx');
-      $('shop').innerHTML = sortBar('wfx') + `<p class="empty-note">Собрано ${ownAll.length} из ${FX.length}.</p>` +
+      $('shop').innerHTML = shopTools(`Собрано ${ownAll.length} из ${FX.length}.`, 'wfx') +
         (ownAll.length ? FX_SLOTS.map(([slot, title]) => {
           const list = ownAll.filter(f => f.slot === slot);
           return list.length ? drawer('wf_' + slot, `${title} <small class="cnt">${list.length}${save.fx[slot] ? ' · надет: ' + (FX.find(f => f.id === save.fx[slot]) || {}).name : ''}</small>`, list.map(f => fxRow(f, 'own')).join('')) : '';
         }).join('') : '<p class="empty-note">Пока пусто: купи эффект в магазине или открой сундук.</p>');
     } else if (shopTab === 'wpet') {
       const own = sortOwned(save.pets.map(petById).filter(Boolean), save.pets, 'wpet');
-      $('shop').innerHTML = sortBar('wpet') + `<p class="empty-note">Собрано ${own.length} из ${PETS.length}.</p>` +
+      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${PETS.length}.`, 'wpet') +
         (own.length ? groupDrawers('wp_', own, PET_SRC, PET_ORDER, part => part.map(pt => { const sel = save.pet === pt.id;
           return `<div class="fxrow ex" data-info="pet:${pt.id}" tabindex="0" role="button" aria-label="Подробнее: ${pt.name}"><span class="ico thumb">${thumbImg('pet', pt.id)}</span><span class="name">${pt.name} <span class="badge-ex">${pt.tier}</span>${save.archived && save.archived.includes(pt.id) ? ' <span class="badge-ex" style="color:#9fd8ff">из архива</span>' : ''}</span>` +
             `<span class="desc">${PET_SPECIES[pt.species]} · ${PET_BONUS[pt.bonus].name}: ${PET_BONUS[pt.bonus].text(pt.lv)}</span>` +
@@ -95,7 +98,7 @@
       const shop = shopTab === 'arena', list = ARENAS.filter(a => shop ? a.id !== 'default' && !save.arenas.includes(a.id) : a.id === 'default' || save.arenas.includes(a.id)).sort((x, y) => (x.price || 1e9) - (y.price || 1e9));
       $('shop').innerHTML = (list.length ? list.map(a => {
           const sel = save.arena === a.id, lvOk = playerLevel() >= (a.lvl || 1), can = save.coins >= a.price && lvOk;
-          const btn = shop && !a.price ? '<button class="buy" disabled>🔒</button>' : shop ? `<button class="buy" id="arena-${a.id}" data-arena="${a.id}" ${can ? '' : 'disabled'}>${lvOk ? `${a.price} ◆` : `С ур. ${a.lvl}`}</button>` : `<button class="buy ${sel ? 'sel' : ''}" id="arena-${a.id}" data-arena="${a.id}" ${sel ? 'disabled' : ''}>${sel ? 'Выбрана' : 'Выбрать'}</button>`;
+          const btn = shop && !a.price ? '<button class="buy" disabled>🔒</button>' : shop ? `<button class="buy" id="arena-${a.id}" data-arena="${a.id}" ${can ? '' : 'disabled'}>${lvOk ? `${fmtN(a.price)} ◆` : `С ур. ${a.lvl}`}</button>` : `<button class="buy ${sel ? 'sel' : ''}" id="arena-${a.id}" data-arena="${a.id}" ${sel ? 'disabled' : ''}>${sel ? 'Выбрана' : 'Выбрать'}</button>`;
           return `<div class="fxrow${a.exclusive ? ' ex' : ''}"${shop ? '' : ` data-info="arena:${a.id}" tabindex="0" role="button" aria-label="Подробнее: ${a.name}"`}><span class="ico"><span class="arena-pv" style="--fl:${a.floor};--gr:${a.grid};--rm:${a.rim}"></span></span><span class="name">${a.name}${a.exclusive ? ' <span class="badge-ex badge-legend">эксклюзив</span>' : ''}</span><span class="desc">${a.desc}.<br><span class="now">Особенность: ${ARENA_FX[a.id] || '—'}</span>${shop && !a.price ? `<br>Как получить: ${a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.src}` : ''}</span>${btn}<button class="apv-link" id="apv-${a.id}" data-apv="${a.id}" style="--rm:${a.rim}">👁 Посмотреть арену</button></div>`;
         }).join('') : '<p class="empty-note">Все темы арены уже твои.</p>');
     } else if (shopTab === 'wdeco') {
@@ -125,7 +128,7 @@
           return `<span class="${n === 3 ? 'full' : ''}" style="--ac:${a.color}" title="${a.name}"><i>${a.icon}</i>${ls.map(l => `<em style="background:${save.abil.looks.includes(l.id) ? l.c : 'transparent'};border-color:${l.c}" title="${l.name}"></em>`).join('')}${n === 3 ? '<b>✓</b>' : ''}</span>`; }).join('')}</div><small class="col-names">✓ — набор из 3 обликов собран</small>` : '';
         const rwRef = c.hat ? 'hat:' + c.hat : c.frame ? 'deco:' + c.frame : c.title ? 'deco:' + c.title : '';
         const reward0 = c.hat ? `<span class="hat-ico sm">${hatIcon(c.hat)}</span> ${HATS[c.hat].name}` : [c.title && `титул ${titleTag(c.title)}`, c.frame && `рамка <span ${frameAttr(c.frame)}>Ты</span>`].filter(Boolean).join(' + ');
-        const reward = rwRef ? `<span class="rwb" data-info="${rwRef}" tabindex="0" role="button" aria-label="Посмотреть награду">${reward0}${c.coins ? ` + ${c.coins} ◆` : ''}<em aria-hidden="true">👁</em></span>` : `${reward0}${c.coins ? ` + ${c.coins} ◆` : ''}`;
+        const reward = rwRef ? `<span class="rwb" data-info="${rwRef}" tabindex="0" role="button" aria-label="Посмотреть награду">${reward0}${c.coins ? ` + ${fmtN(c.coins)} ◆` : ''}<em aria-hidden="true">👁</em></span>` : `${reward0}${c.coins ? ` + ${fmtN(c.coins)} ◆` : ''}`;
         const miss = !got && !full ? (n => n ? `<small class="col-miss">не хватает: ${n} — нажми на тусклый, чтобы узнать, где взять</small>` : '')(items.length - have) : '';
         return `<div class="chal ${got ? 'done' : ''}"><div class="chal-top"><b>${got ? '✓ ' : ''}${c.name}</b><span>${have} / ${items.length}</span></div>` +
           `<div class="col-row">${chips}</div>${names}<div class="track"><div class="fill" style="width:${(have / items.length * 100).toFixed(0)}%"></div></div>` +
@@ -149,7 +152,7 @@
       $('shop').innerHTML = `<div class="g-sum" style="--hc:${HUB_ICON.g_ch[0]}">${hubLogoSVG('g_ch', 44)}<div><b>Испытания · ${cd} из ${cn}</b><small>Большие цели на всё время игры: прогресс копится между раундами. Награда — предмет, нажми 👁, чтобы посмотреть.</small><div class="track"><div class="fill" style="width:${(cd / cn * 100).toFixed(0)}%"></div></div></div></div>` +
         goalGroups(CHALLENGES.map(ch => {
           const done = save.chDone.includes(ch.id), v = Math.min(ch.goal, ch.prog());
-          const shown = ch.time ? `${fmtTime(v)} / ${fmtTime(ch.goal)}` : `${Math.floor(v)} / ${ch.goal}`;
+          const shown = ch.time ? `${fmtTime(v)} / ${fmtTime(ch.goal)}` : `${fmtN(Math.floor(v))} / ${fmtN(ch.goal)}`;
           return { done, pct: v / ch.goal, html: `<div class="chal ${done ? 'done' : ''}"><div class="chal-top"><b>${done ? '✓ ' : ''}${ch.name}</b><span>${shown}</span></div>` +
             `<small>${ch.desc}</small><div class="track"><div class="fill" style="width:${(v / ch.goal * 100).toFixed(0)}%"></div></div>` +
             `<div class="col-foot">${rewardChip(ch.reward, `${done ? '✓ ' : ''}${rewardName(ch.reward)}`)}</div></div>` };
@@ -162,7 +165,7 @@
       const nd = seasonData(nid), nDate = fmtDate(seasonEnd(nid)), nOffers = seasonOffers(nid).filter(o => !ownsOffer(o));
       const preview = !nOffers.length ? '<p class="empty-note">У тебя есть все сезонные награды игры — новых поступлений в архив не будет.</p>'
         : `<h3>Пополнение ${nDate}</h3><p class="empty-note">${nid === seasonNow ? `Когда закончится сезон ${nid}` : `Ближайшие новые награды — после сезона ${nid}`} «${nd.name}». В архив попадут:</p>` +
-        nOffers.map(o => `<div class="fxrow"><span class="ico thumb">${icon(o)}</span><span class="name">${offerName(o)}</span><span class="desc">${offerKind(o)} · будет стоить ${o.price} ◆</span><span class="rw" style="grid-column:3;grid-row:1/span 2;font-size:.78rem;color:var(--muted)">${nDate}</span></div>`).join('');
+        nOffers.map(o => `<div class="fxrow"><span class="ico thumb">${icon(o)}</span><span class="name">${offerName(o)}</span><span class="desc">${offerKind(o)} · будет стоить ${fmtN(o.price)} ◆</span><span class="rw" style="grid-column:3;grid-row:1/span 2;font-size:.78rem;color:var(--muted)">${nDate}</span></div>`).join('');
       if (lv < ARCHIVE_LVL) {
         $('shop').innerHTML = `<p class="empty-note">🔒 Архив сезонов откроется на ${ARCHIVE_LVL}-м уровне (сейчас ${lv}-й). В нём за монеты можно получить награды сезонов, которые ты пропустил.</p>`;
       } else if (!seasonStarted || seasonNow === 1) {
@@ -172,7 +175,7 @@
         const left = archBuysLeft(), tok = save.archTok || 0;
         const card = o => { const own = ownsOffer(o), t = ARCH_TOK[o.rar], can = save.coins >= o.price && tok >= t && left > 0;
           return `<div class="fxrow ex"><span class="ico thumb">${icon(o)}</span><span class="name">${offerName(o)} <span class="badge-ex">${offerKind(o)}</span> <span class="badge-r" style="color:${RARITY[archRarity(o)].color}">${RARITY[archRarity(o)].name}</span></span><span class="desc">из сезона «${o.from}»</span>` +
-            (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" id="arch-${o.id}" data-arch="${o.id}" ${can ? '' : 'disabled'}>${o.price} ◆ + ${t} 🎟</button>`) + '</div>'; };
+            (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" id="arch-${o.id}" data-arch="${o.id}" ${can ? '' : 'disabled'}>${fmtN(o.price)} ◆ + ${t} 🎟</button>`) + '</div>'; };
         $('shop').innerHTML = all.length
           ? `<div class="arch-tok"><span>🎟 Жетоны архива: <b>${tok}</b> из ${ARCH_TOK_CAP}</span><span>Покупок на этой неделе: <b>${ARCH_WEEK_LIMIT - left} из ${ARCH_WEEK_LIMIT}</b></span><small>Жетоны дают за каждый сезон лиги, в котором ты набрал очки (1–4 по итоговой лиге), за сезон Хаос-лиги (1) и за все задания недели (1).</small></div>` +
             `<p class="empty-note">Награды прошедших сезонов, которых у тебя нет: ${all.length}. Витрина обновится через ${days} дн.</p><h3>Витрина недели</h3>` + show.map(card).join('') +
@@ -192,12 +195,12 @@
       const vir = SKINS.find(k => k.id === 'sk_virtuoso'), done = save.skillDone.length;
       const fmtB = k => { const v = save.skillBest[k.id]; return v === undefined ? '' : `Лучшее: ${k.unit === 'с' ? fmtTime(v) : `${v.toLocaleString('ru-RU')} ${k.unit}`}`; };
       $('shop').innerHTML = `<div class="legend-head skill-head"><span class="legend-pics"><span class="legend-pic"><span class="${swClass(vir)}" style="${swatch(vir)}"></span></span><span class="legend-pic"><span ${frameAttr('fr_master')}>Ты</span></span></span>` +
-        `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты; за 3, 6, 9 и 13 выполненных — титулы ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}.</small>` +
+        `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small><span>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты, а за 9 и 13 выполненных — титулы:</span> ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}</small>` +
         `<small>За все — рамка «Мастер» и скин «Виртуоз»${save.decor.includes('fr_master') ? ' (получены)' : ''}.</small></div></div>` +
         goalGroups(SKILL.map(k => { const ok = save.skillDone.includes(k.id), b = fmtB(k);
           return { done: ok, pct: 0, html: `<div class="chal skill-card ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : '🎯 '}${k.name}</b><span>${ok ? 'выполнено' : b}</span></div><small>${k.desc}</small>` +
             `<small class="skill-hint">Подсказка: ${k.hint}</small>` +
-            `<div class="col-foot"><span class="rw">+${k.coins} ◆</span>${ok && b ? `<span class="rw" style="color:var(--muted)">${b}</span>` : ''}</div></div>` }; }), '', 'Не выполнено');
+            `<div class="col-foot"><span class="rw">+${fmtN(k.coins)} ◆</span>${ok && b ? `<span class="rw" style="color:var(--muted)">${b}</span>` : ''}</div></div>` }; }), '', 'Не выполнено');
     } else if (shopTab === 'legend') {
       const fmt = (L, v) => L.time ? `${Math.floor(v / 3600)} / ${L.goal / 3600} ч` : `${Math.min(v, L.goal).toLocaleString('ru-RU')} / ${L.goal.toLocaleString('ru-RU')}`;
       $('shop').innerHTML = `<div class="legend-head">${legendBadgeSVG(!!save.legendBadge)}<div><b>${save.legendBadge ? 'Ты — Легенда Капель!' : 'Значок «Легенда Капель»'}</b>` +
@@ -243,14 +246,13 @@
       $('shop').innerHTML = '<div class="up-grid">' + CATS.map(([title, ids]) => `<section class="up-sec"><h3 class="up-h">${drawerIcon(title)}${title} <small class="cnt">${ids.map(id => `${save.up[id]}/${UPG.find(u => u.id === id).cost.length}`).join(' · ')}</small></h3><div class="up-tiles">` + ids.map(id => UPG.find(u => u.id === id)).map(u => {
         const l = save.up[u.id], max = u.cost.length, price = u.cost[l], locked = lv < u.lvl;
         const pips = u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
-        const label = locked ? `С ур. ${u.lvl}` : l >= max ? 'Макс.' : `${price} ◆`;
+        const label = locked ? `С ур. ${u.lvl}` : l >= max ? 'Макс.' : `${fmtN(price)} ◆`;
         const dis = locked || l >= max || save.coins < price ? 'disabled' : '';
         return `<div class="up ${locked ? 'locked' : ''}"><span class="name">${u.name}</span><span class="desc">${u.desc}${u.info ? `<br><span class="now">Сейчас: ${u.info(l)}${l < max ? ` → дальше: ${u.info(l + 1)}` : ''}</span>` : ''}</span>
           <span class="pips">${pips}</span><button class="buy" id="buy-${u.id}" data-up="${u.id}" ${dis}>${label}</button></div>`;
       }).join('') + '</div></section>').join('') + '</div>';
     }
-    const tName = (view.tabs.find(t => t[0] === shopTab) || [, view.title])[1];
-    if (TAB_INFO[shopTab]) $('shop').insertAdjacentHTML('afterbegin', `<button class="tab-info-btn" id="tabInfoBtn" data-tabinfo="${shopTab}">ⓘ Информация · ${tName}</button>`);
+    { const b = $('tabInfoBtn'); b.hidden = !TAB_INFO[shopTab]; b.dataset.tabinfo = shopTab; }
   }
   // ---- «Способности»: build editor + list (buy / upgrade); dash and split upgrade through their old upgrade branches ----
   // ---- 2.3: icons for every drawer, matched by its title (the first match wins, so longer names go first) ----
@@ -304,6 +306,9 @@
     ticket: '<path d="M3 7.5a2.5 2.5 0 0 0 0 5v4h18v-4a2.5 2.5 0 0 1 0-5v-4H3zM14 3.5v13" stroke-dasharray="0"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   };
+  customElements.define('ui-i', class extends HTMLElement {
+    connectedCallback() { if (this.firstChild) return; const n = this.getAttribute('n'); this.setAttribute('aria-hidden', 'true'); if (UI_COL[n]) this.style.setProperty('--ic', UI_COL[n]); this.innerHTML = `<svg viewBox="0 0 24 24">${uiArt(n)}</svg>`; }
+  });
   const DRAWER_ICONS = [
     ['фоны чата', 'chatbg', '#ff6ad5'], ['арены', 'hub:arena'], ['эмоции', 'smile', '#ffd23f'],
     ['эволюция', 'dna', '#3dffa2'], ['обычные', 'palette', '#c9c2ff'], ['уровни', 'star', '#22e6ff'], ['коллекции', 'hub:col'], ['достижения', 'medal', '#3dffa2'], ['особые', 'ticket', '#ff4fd8'], ['архивные', 'hub:arch'], ['сундуки', 'hub:chest'], ['значки хаос', 'chaos', '#ff4fd8'], ['хаос', 'chaos', '#ff4fd8'], ['значки сезон', 'hex', '#ffd23f'], ['особые значки', 'hex', '#22e6ff'],
@@ -360,18 +365,18 @@
   function upRowHtml(u, lv) {
     const l = save.up[u.id], max = u.cost.length, price = u.cost[l], locked = lv < u.lvl;
     const pips = u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
-    const label = locked ? `С ур. ${u.lvl}` : l >= max ? 'Макс.' : `${price} ◆`;
+    const label = locked ? `С ур. ${u.lvl}` : l >= max ? 'Макс.' : `${fmtN(price)} ◆`;
     const dis = locked || l >= max || save.coins < price ? 'disabled' : '';
     return `<div class="up ${locked ? 'locked' : ''}"><span class="name">${u.name}</span><span class="desc">${u.desc}${u.info ? `<br><span class="now">Сейчас: ${u.info(l)}${l < max ? ` → дальше: ${u.info(l + 1)}` : ''}</span>` : ''}</span>
           <span class="pips">${pips}</span><button class="buy" id="buy-${u.id}" data-up="${u.id}" ${dis}>${label}</button></div>`;
   }
   function abStatLine(a, l) {
     const k = 1 + ABIL_CFG.powPerLv * l, parts = [];
-    if (a.cd && a.cd > 1) parts.push(`перезарядка ${(a.cd * (1 - ABIL_CFG.cdPerLv * l)).toFixed(1).replace('.', ',')} с`);
-    if (a.dur) parts.push(`действует ${(a.dur * (a.id === 'trap' ? 1 : k)).toFixed(1).replace('.', ',')} с`);
+    if (a.cd && a.cd > 1) parts.push(`перезарядка ${fmtD(a.cd * (1 - ABIL_CFG.cdPerLv * l))} с`);
+    if (a.dur) parts.push(`действует ${fmtD(a.dur * (a.id === 'trap' ? 1 : k))} с`);
     if (a.radius) parts.push(`радиус ${Math.round(a.radius * k)}`);
     if (a.id === 'blink') parts.push(`дальность ${Math.round(a.dist * k)}`);
-    if (a.id === 'eject') parts.push(`скорость выброса ×${k.toFixed(1).replace('.', ',')}`);
+    if (a.id === 'eject') parts.push(`скорость выброса ×${fmtD(k)}`);
     if (a.id === 'push') parts.push(`сила ${Math.round(a.force * k)}`);
     return parts.join(' · ');
   }
@@ -400,8 +405,8 @@
     const own = save.abil.owned, row = (a, extra) => `<div class="ab-row own" style="--ac:${a.color}"><span class="ab-big">${a.icon}</span><div class="ab-txt"><b>${a.name}${save.build.includes(a.id) ? ' <span class="badge-ex">в билде</span>' : ''}</b><small class="ab-desc" title="${a.desc.replace(/"/g, '&quot;')}.">${a.desc}.</small><small class="now">${extra}</small></div></div>`;
     const up = BASE_ABIL.filter(a => own.includes(a.id)), fixed = XA_ABIL.filter(a => own.includes(a.id)), crafted = CR_ABIL.filter(a => own.includes(a.id));
     const lvNow = playerLevel(), chTile = c => { const lock = lvNow < c.lvl, on = save.char === c.id;
-      return `<button type="button" class="ch-tile${on ? ' on' : ''}" data-char="${c.id}" ${lock ? 'disabled' : ''} style="--ac:${c.color}" aria-pressed="${on}"><span class="ch-ic">${c.icon}</span><b>${c.name}</b>${lock ? `<small class="ch-lock">🔒 с ${c.lvl} уровня</small>` : `<small class="ch-p">＋ ${c.plus}</small><small class="ch-m">− ${c.minus}</small>`}</button>`; };
-    const charSec = `<h3>Характер капли · ${save.char ? charById(save.char)?.name : 'не выбран'}</h3><div class="ch-grid">${CHARS.map(chTile).join('')}<button type="button" class="ch-tile none${save.char ? '' : ' on'}" data-char="" aria-pressed="${!save.char}"><span class="ch-ic">○</span><b>Без характера</b><small class="ch-p">без плюсов и минусов</small></button></div>` +
+      return `<button type="button" class="ch-tile${on ? ' on' : ''}" data-char="${c.id}" ${lock ? 'disabled' : ''} style="--ac:${c.color}" aria-pressed="${on}"><span class="ch-ic">${uiEm(c.icon)}</span><b>${c.name}</b>${lock ? `<small class="ch-lock">🔒 с ${c.lvl} уровня</small>` : `<small class="ch-p">＋ ${c.plus}</small><small class="ch-m">− ${c.minus}</small>`}</button>`; };
+    const charSec = `<h3>Характер капли · ${save.char ? charById(save.char)?.name : 'не выбран'}</h3><div class="ch-grid">${CHARS.map(chTile).join('')}<button type="button" class="ch-tile none${save.char ? '' : ' on'}" data-char="" aria-pressed="${!save.char}"><span class="ch-ic">${uiEm('○')}</span><b>Без характера</b><small class="ch-p">без плюсов и минусов</small></button></div>` +
       `<p class="empty-note">Действует в одиночных режимах. В лиге, Хаос-лиге, обучении и режимах для двоих — нет.</p>`;
     return `<h3>Билд · ${save.build.filter(Boolean).length} из ${ABIL_CFG.slots}</h3><div class="b-slots">${buildSlotsHtml()}</div>` +   /* 2.7 (owner): characters are picked before a round only, not in the collection */
       `<p class="empty-note">Билд меняется только здесь, между боями. В рейтинге и «Королевской битве» у всех рывок, деление и выброс.</p>` +
@@ -443,7 +448,7 @@
   });
   // per-tab help: what the tab is for and how its items are earned (opened by the ⓘ button at the top of each tab)
   const TAB_INFO = {
-    chaosAbil: () => ABILITIES.map(a => `<span style="color:${a.color}">${a.icon}</span> <b>${a.name}</b>${a.xa ? ' <small>(эксклюзив)</small>' : a.cr ? ' <small>(мастерская, не в Хаос-лиге)</small>' : ''} — ${a.desc}.${a.cd > 1 ? ` Перезарядка ${a.cd} с.` : a.id === 'dash' ? ' Перезарядка 4 с.' : a.id === 'split' ? ' Перезарядка 10 с, до 10 частей.' : ''}`),
+    chaosAbil: () => ABILITIES.map(a => `<span style="color:${a.color}">${a.icon}</span> <b>${a.name}</b>${a.xa ? ' <small>(эксклюзив)</small>' : a.cr ? ' <small>(мастерская, не в Хаос-лиге)</small>' : ''} — <span>${a.desc}</span>. <span>${a.cd > 1 ? `Перезарядка ${a.cd} с.` : a.id === 'dash' ? 'Перезарядка 4 с.' : a.id === 'split' ? 'Перезарядка 10 с, до 10 частей.' : ''}</span>`),
     chaos: () => [`Хаос-лига открывается с ${CHAOS_CFG.entryLevel} уровня. Сезон длится ${CHAOS_CFG.seasonDays} дней, режим боя меняется по кругу, как в основной лиге.`,
       'В начале боя выдаются 3 случайные способности из 24 (12 обычных и 12 эксклюзивных); одна из них всегда рывок или деление. Набор не меняется до конца боя. Купленные способности и улучшения не действуют — у всех равные условия.',
       `Свои ступени: Искра, Помеха, Сбой, Шторм, Разлом, Сингулярность; очков нужно вдвое меньше, чем в основной лиге. Взнос за бой со «Сбоя»: ${CHAOS_CFG.fee.slice(2).join(' / ')}. Ниже порога своей ступени не опустишься. Монеты за бой — как в рейтинге (×1,5).`,
@@ -482,7 +487,7 @@
   }
   let tiReturn = null;
   const closeTabInfo = () => { $('tabInfoModal').hidden = true; if (tiReturn && tiReturn.isConnected) tiReturn.focus(); };
-  $('shop').addEventListener('click', e => { const b = e.target.closest('[data-tabinfo]'); if (b) openTabInfo(b.dataset.tabinfo); });
+  $('tabInfoBtn').addEventListener('click', () => openTabInfo($('tabInfoBtn').dataset.tabinfo));
   $('shop').addEventListener('click', e => { const b = e.target.closest('[data-char]'); if (!b || b.disabled) return; const id = b.dataset.char || null; save.char = id; persist(); renderShop(); const c = charById(id); toast(c ? `Характер «${c.name}»: ${c.plus}; ${c.minus}` : 'Без характера'); });   // 2.7
   $('tiOk').addEventListener('click', closeTabInfo); $('tiClose').addEventListener('click', closeTabInfo);
   $('tabInfoModal').addEventListener('click', e => { if (e.target === $('tabInfoModal')) closeTabInfo(); });
@@ -513,6 +518,7 @@
     if (mode === 'bonus') arr.sort((a, b) => BONUS_KEYS.indexOf(a.bonus) - BONUS_KEYS.indexOf(b.bonus) || b.lv - a.lv || byName(a, b));
     return arr;
   }
+  const shopTools = (count, tab) => `<div class="shop-tools"><p class="empty-note">${count}</p>${sortBar(tab)}</div>`;   // the count and the sorting share one line
   function sortBar(tab) {
     const cur = (save.settings.sort || {})[tab] || 'new';
     const opts = Object.entries(SORTS).filter(([k]) => k !== 'bonus' || tab === 'wpet');
@@ -572,7 +578,7 @@
       toast(`Витрина недели: «${x.name}» теперь твой`); Sound.play('chest'); persist(); renderShop(); renderAll(); return;
     }
     if (b.dataset.wshre) {
-      const W = wshState(); if (W.re || save.coins < WSH_REFRESH) return;
+      const W = wshState(); if (W.re || save.coins < WSH_REFRESH || !wshMore(W)) return;
       coinsSpend(WSH_REFRESH, 'showcase-refresh'); W.items = wshMake(W.items.map(o => o.id)); W.re = true; persist(); toast('Витрина обновлена'); renderShop(); renderAll(); return;
     }
     if (b.dataset.arch) {
@@ -589,7 +595,7 @@
       if (c.title && !save.decor.includes(c.title)) save.decor.push(c.title);
       if (c.frame && !save.decor.includes(c.frame)) save.decor.push(c.frame);
       if (c.arena && !save.arenas.includes(c.arena)) save.arenas.push(c.arena);
-      toast(`Коллекция «${c.name}» собрана: ${colRewardName(c)} + ${c.coins} ◆`);
+      toast(`Коллекция «${c.name}» собрана: ${colRewardName(c)} + ${fmtN(c.coins)} ◆`);
     } else if (b.dataset.arena) {
       const a = ARENAS.find(x => x.id === b.dataset.arena);
       if (a.price && !save.arenas.includes(a.id)) { if (save.coins < a.price || playerLevel() < (a.lvl || 1)) return; coinsSpend(a.price, 'arena'); save.arenas.push(a.id); toast(`Арена «${a.name}» куплена и включена`); }

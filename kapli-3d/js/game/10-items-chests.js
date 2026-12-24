@@ -52,7 +52,7 @@
     if (x.ex) { const ch = CHALLENGES.find(c => c.reward && c.reward[1] === x.id); return ch ? `испытание «${ch.name}»` : 'испытание'; }
     if (x.holiday) return `праздник «${HOLIDAYS[x.holiday].name}»`;
     if (x.season) return 'награда сезона лиги';
-    return x.price ? `магазин · ${x.price} ◆${x.lvl > 1 ? `, с ${x.lvl} уровня` : ''}` : 'есть с самого начала';
+    return x.price ? `магазин · ${fmtN(x.price)} ◆${x.lvl > 1 ? `, с ${x.lvl} уровня` : ''}` : 'есть с самого начала';
   }
   const colsWith = id => COLLECTIONS.filter(c => colItems(c).includes(id)).map(c => `«${c.name}» ${colOwned(c)}/${colItems(c).length}${save.colDone.includes(c.id) ? ' ✓' : ''}`).join(', ');
   function openItem(ref) {
@@ -138,7 +138,7 @@
       name = a.name; tag = '<span class="badge-ex">тема арены</span>' + (a.exclusive ? '<span class="badge-ex badge-legend">эксклюзив</span>' : '');
       flat = `<span class="arena-pv" style="--fl:${a.floor};--gr:${a.grid};--rm:${a.rim}"></span>`;
       rows.push(['Что меняет', a.desc], ['Особенность', `${ARENA_FX[a.id] || '—'} (только в обычных режимах)`], ['Частицы', ({ embers: 'искры', snow: 'снег', bubbles: 'пузыри', fireflies: 'светлячки', sand: 'песок', rain: 'цифровой дождь', cosmos: 'мерцающие звёзды', gold: 'золотые искры', petals: 'лепестки сакуры', ash: 'пепел и искры', aurora: 'переливы сияния в небе', retro: 'неоновые искры и солнце на горизонте' })[a.fx] || 'нет'],
-        ['Откуда', a.src ? a.src : a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.price ? `магазин · ${a.price} ◆` : 'есть с самого начала']);
+        ['Откуда', a.src ? a.src : a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.price ? `магазин · ${fmtN(a.price)} ◆` : 'есть с самого начала']);
       act = `<button class="btn ghost" data-apv="${id}">👁 Посмотреть арену</button>` + (on ? '<button class="btn ghost" disabled>Выбрана</button>' : `<button class="btn" data-act="arena-${id}">Выбрать</button>`);
     }
     $('imName').textContent = name; $('imTag').innerHTML = tag;
@@ -400,7 +400,7 @@
     const tot = Object.values(RARITY).reduce((a, r) => a + r.w, 0);
     $('odds').innerHTML = Object.values(RARITY).map(r => `<li><b style="color:${r.color}">${r.name}</b><span>${Math.round(r.w / tot * 100)}%</span></li>`).join('');
     $('legPityNote').textContent = `Гарантия легендарного: если ${LEG_PITY} сундуков за раунды и ежедневных подряд без легендарного, следующий — легендарный. Без легендарного уже: ${save.legPity || 0} из ${LEG_PITY}.`;
-    $('lgOdds').innerHTML = '<tr><th>Лига</th>' + Object.values(RARITY).map(r => `<th style="color:${r.color}" title="${r.name}">${r.name.slice(0, 5)}.</th>`).join('') + '</tr>' +
+    $('lgOdds').innerHTML = '<tr><th>Лига</th>' + Object.values(RARITY).map(r => `<th style="color:${r.color}" title="${r.name}">${r.name}</th>`).join('') + '</tr>' +
       [1, 2, 3, 4, 5].map(k => { const v = lgView(k, holidayOf(save.season.id)); return `<tr><td style="color:${v.color}">${v.name}</td>` + LEAGUE_CHEST_W[k].map(x => `<td>${x ? x + '%' : '—'}</td>`).join('') + '</tr>'; }).join('');
     $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today);
     { const gb = (save.giftBoxes || [])[0], ev = gb && GIFT_EVENTS.find(e => e.id === gb), box = $('chestBox'); if (ev && !chestBusy && $('reveal').hidden) { box.classList.add('gift'); box.setAttribute('style', chestLook('gift', null, ev)); } }

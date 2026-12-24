@@ -829,7 +829,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     const key = r + '_' + n + '_' + depth; if (gearGeoCache[key]) return gearGeoCache[key];
     const sh = new THREE.Shape(); for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * Math.PI * 2, rr = (i % 4 < 2) ? r : r * .8; i ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } sh.closePath();
     const hole = new THREE.Path(); hole.absarc(0, 0, r * .3, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); geo.translate(0, 0, -depth / 2); geo.userData.keep = true;
     return (gearGeoCache[key] = geo);
   }
   function skinTex(s) {
@@ -1007,7 +1007,7 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
     if (stars >= 3) { if (!vis.starGlow) { vis.starGlow = glowSprite('#ffffff', 4.6, .5); vis.mesh.add(vis.starGlow); } vis.starGlow.material.color.set(s.accent || s.color); vis.starGlow.visible = true; }
     else if (vis.starGlow) vis.starGlow.visible = false;
     applyLook(vis, s);
-    vis.ring.material.color.set(0xffffff);
+    vis.ring.material.color.set(0xffffff); vis._ringTone = vis._mergeTone = undefined;   // forget the remembered tone, or a dangerous drop keeps a white ring after it is dressed again
     evoApply(vis, s, !!vis.mine);
   }
   // items above the head for epic and legendary skins (the crown stays for the others)

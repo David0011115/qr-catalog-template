@@ -1,0 +1,29 @@
+{
+ "id": "r1",
+ "ver": "2.8.0",
+ "from": 513,
+ "items": [
+  "splash",
+  "menu",
+  "fixes"
+ ],
+ "main": "f02ee89",
+ "commits": {
+  "splash": [
+   "a10d75e",
+   "33f45d8"
+  ],
+  "menu": [
+   "cbf6541",
+   "fe9c815",
+   "3546da0",
+   "59190c5"
+  ],
+  "fixes": [
+   "a7cd9be",
+   "ef06294",
+   "754397f"
+  ]
+ },
+ "note": "from: the build of the test game the sections were taken from. fixes also has one line of d034180 (the back button of a private chat). Left out of the same commits: titles 2.8, the rules page, staff roles, the ring step of the new training."
+}

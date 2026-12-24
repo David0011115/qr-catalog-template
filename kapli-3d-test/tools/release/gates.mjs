@@ -104,7 +104,7 @@ const RELEASE = [
   ['Номера подняты, основная не ушла вперёд', () => { const g = (t, re) => (t.match(re) || [])[1], a = f => readFileSync(path.join(was, MAIN, f), 'utf8'), bad = [], V = /APP_LABEL = '([\d.]+)'/, C = /kapli3d-v(\d+)/; if (g(read(`${MAIN}/js/app.js`), V) !== R.ver || g(a('js/app.js'), V) === R.ver) bad.push('версия не поднята'); if (+g(read(`${MAIN}/sw.js`), C) <= +g(a('sw.js'), C)) bad.push('номер сборки не поднят');
     if (git('diff', '--name-only', git('merge-base', 'HEAD', 'origin/main'), 'origin/main', '--', MAIN)) bad.push('основная игра изменилась после сборки выпуска'); for (const u of JSON.parse(read(`${MAIN}/sw.js`).match(/const CORE = (\[[^\]]*\])/)[1])) if (u !== './' && !existsSync(path.join(ROOT, MAIN, u))) bad.push('нет файла ' + u); return some(bad); }],
 ];
-const TODO = R ? RELEASE : LIST;
+const TODO = (R ? RELEASE : LIST).filter(q => !process.env.ONLY || new RegExp(process.env.ONLY).test(q[0])); // ONLY=<part of a name>: one check by hand
 
 // three at a time: the heavy ones open a browser
 const out = new Array(TODO.length); let next = 0;

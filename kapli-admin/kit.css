@@ -134,3 +134,6 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 
 /* the journal */
 .log summary, .past summary { padding: 11px 14px; } .log summary b, .log summary small, .past summary b, .past summary small, .ver { display: block; } .past summary small { font-weight: 400; } .sq + .chips { margin-top: 12px; } .log summary small { font-weight: 400; margin-top: 2px; } .log .pill { flex: none; } .log li .pill { margin-left: 4px; } .sheet .log { margin: 0; } #builds .g { text-align: left; } #builds small { display: block; font-weight: 400; } .seg + .card { margin-top: 0; }
+
+/* the post for Telegram */
+.tgr { margin: 12px 0; } .tgp { margin-top: 12px; display: grid; gap: 8px; } .tgp p { margin: 0; } textarea.post { min-height: 400px; line-height: 1.35; font-size: .94rem; } .f small.long { color: var(--bad); } .post-pic { display: block; width: 100%; border-radius: 14px; margin-bottom: 12px; }

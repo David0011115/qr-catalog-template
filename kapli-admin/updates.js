@@ -202,6 +202,34 @@
     KINDS.forEach(q => c.append(press(btn('', () => { if (q[0] === r[0]) delete N().kind; else N().kind = q[0]; save(); draw(); document.querySelector('.kinds [aria-pressed=true]').focus({ preventScroll: true }); }, dot(q[0]), q[2]), q === k)));
     return el('div', 'card kinds', el('b', '', 'Вид обновления'), c, el('p', 'small', k[3] + (k === r && b ? ` Самое крупное здесь: «${line(b).h}».` : '')), k === r ? '' : el('p', 'note rep', I('info'), el('span', '', `По правилам игры это «${r[2]}»${b ? `: самое крупное здесь «${line(b).h}»` : ''}.`)));
   }
+  // ---------- the post for Telegram: Claude writes it for the release (U.post), before that it is put together from the news. The owner's own words are kept per release ----------
+  const GAME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/', TGMAX = 1024, TGROWS = 16, // Telegram: a caption of a picture is up to 1024 signs. There is no limit of lines, 16 with the empty ones is what fits a phone together with the picture
+    rowsOf = t => t.split('\n').length, P = U.post || {}, waits = () => !!P.rel && !P.out && (U.archive[0] || {}).rel === P.rel;
+  function postOf(id) {
+    if (P.rel === id) return { ...P, id };
+    const L = lines(), ver = (N().ver || '').trim() || nextVer(), all = [...L.main, ...L.more], t = (N().title || '').trim(), l = (N().lead || '').trim(), rows = all.slice(0, 6).map(x => `🔹 ${line(x).h.trim()}: ${line(x).l.trim()}`);
+    const make = () => [`💧 Капли 3D ${ver}${t ? ': ' + t : ''}`, l, rows.join('\n'), '▶️ Играть: ' + GAME].filter(Boolean).join('\n\n'); while (rows.length > 1 && (make().length > TGMAX || rowsOf(make()) > TGROWS)) rows.pop();
+    return { id, ver, auto: 1, text: make().slice(0, TGMAX) };
+  }
+  const myPost = id => (N().tg || {})[id], setPost = (id, v) => { const g = { ...(N().tg || {}) }; if (v === undefined) delete g[id]; else g[id] = v; N().tg = g; save(); };
+  const postEdited = () => { const p = postOf(rels()[0].id), t = myPost(p.id); return t !== undefined && t !== p.text ? t : ''; };
+  function post(id) {
+    const p = postOf(id); let file = null; // the picture is loaded beforehand: the phone opens «Поделиться» only right after a tap
+    if (p.pic) fetch(p.pic).then(r => r.ok ? r.blob() : null).then(b => { if (b) file = new File([b], `kapli-3d-${p.ver}.jpg`, { type: 'image/jpeg' }); }).catch(() => {});
+    sheet('Пост для Telegram', s => {
+      const t = el('textarea'), c = el('small'), val = () => t.value.trim(), n = () => { const r = rowsOf(t.value.trim()), long = r > TGROWS; c.textContent = `${t.value.length} из ${TGMAX} знаков, строк: ${r}` + (long ? `. Длинно: лучше до ${TGROWS}, чтобы пост был виден целиком` : ''); c.classList.toggle('long', long); }; c.id = 'tgCount'; t.id = 'tg'; t.className = 'post'; t.maxLength = TGMAX; t.value = myPost(id) ?? p.text; n();
+      const keep = btn('b wide', () => { const old = myPost(id); setPost(id); s.draw(); toast('Исходный текст вернулся', 'Отменить', () => { setPost(id, old); if (s.body.isConnected) s.draw(); }); }, 'Вернуть исходный текст'), upd = () => { keep.hidden = myPost(id) === undefined; }; t.oninput = () => { setPost(id, t.value === p.text ? undefined : t.value); n(); upd(); }; upd();
+      if (p.pic) { const i = el('img', 'post-pic'); i.src = p.pic; i.alt = 'Картинка к посту'; s.body.append(i); }
+      s.body.append(el('label', 'f', 'Текст поста', t, c), keep, el('p', 'small', p.auto ? 'Собран из новости. Окончательный текст и картинку Claude подготовит вместе с выпуском.' : waits() && id === P.rel ? 'Обновление уже у игроков, пост можно выкладывать.' : 'Выкладывай после выхода обновления: до него игроки ничего нового не увидят.'));
+      const share = btn('b main wide', async () => {
+        const text = val(); if (!text) return toast('Сначала напиши текст.'); const d = file && navigator.canShare && navigator.canShare({ files: [file] }) ? { files: [file], text } : { text }; copy(text); // some phones pass the picture without the words: they are in the clipboard then
+        if (navigator.share) { try { await navigator.share(d); toast('Если текст не вставился, вставь его сам: он скопирован.'); } catch (e) { if (e.name !== 'AbortError') toast('Не открылось. Скопируй текст и вставь в Telegram.'); } return; }
+        const link = (text.match(/https?:\/\/\S+/) || [GAME])[0]; window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text.replace(link, '').trim())}`, '_blank', 'noopener');
+      }, 'Поделиться в Telegram'), cp = btn('b', async () => { toast(await copy(val()) ? 'Текст скопирован' : 'Не скопировалось. Попробуй ещё раз.'); }, 'Скопировать текст'), row = el('div', 'two', cp); if (p.pic) { const a = el('a', 'b', 'Скачать картинку'); a.href = p.pic; a.download = `kapli-3d-${p.ver}.jpg`; row.append(a); }
+      s.foot.append(share, row);
+    }, draw);
+  }
+  const publish = () => toChat(`Публикуй пост о версии ${P.ver} в официальном Telegram.${myPost(P.rel) !== undefined && myPost(P.rel) !== P.text ? `\n\nТЕКСТ ПОСТА, я поправил:\n${myPost(P.rel)}` : ''}`);
   const headline = () => sheet('Название и вступление', s => {
     s.body.append(field('Название', 'title', 60, 'Например: Спокойная тема и новое меню', 0, N().title || '', v => { N().title = v; }), field('Вступление', 'lead', 160, 'Одна-две фразы о главном', 1, N().lead || '', v => { N().lead = v; }), field('Номер версии', 'ver', 12, 'Например: ' + nextVer(), 0, N().ver || '', v => { N().ver = v; }));
     s.foot.append(btn('b main wide', () => history.back(), 'Готово'));
@@ -216,6 +244,13 @@
     if (vis) s.body.append(block(`Место в списке: ${at + 1} из ${G2.length}`, el('div', 'two', up, dn))); s.foot.append(btn('b main wide', () => history.back(), 'Готово'));
     if (own && x.n) s.foot.append(btn('b wide', () => { delete nt()[x.id]; save(); s.draw(); toast('Исходный текст вернулся', 'Отменить', () => { nt()[x.id] = own; save(); if (s.body.isConnected) s.draw(); else draw(); }); }, 'Вернуть исходный текст'));
   }, () => { draw(); document.querySelector(`[data-line="${x.id}"]`)?.focus({ preventScroll: true }); });
+  const tgRow = () => { const id = rels()[0].id, b = btn('open', () => post(id), tile('send'), el('span', 'g', el('b', '', 'Для Telegram'), el('small', '', postEdited() ? 'Пост с твоими правками' : P.rel === id ? 'Пост готов, с картинкой' : 'Короткий пост из этой новости')), I('next')); b.id = 'tgRow'; return el('div', 'group tgr', el('div', 'rw c-b', b)); };
+  // after the release the post is the last step: first the main game is looked at, then «публикуй»
+  function postCard() {
+    if (!waits()) return P.out && (U.archive[0] || {}).rel === P.rel ? el('p', 'note', I('yes'), el('span', '', `Пост о ${P.ver} вышел в Telegram: ${P.out}.`)) : '';
+    const a = X.after(), ok = !a || a.done, see = btn('b s', () => post(P.rel), 'Посмотреть'); see.id = 'tgSee'; const pub = btn('b main s', publish, 'Публикуй'); pub.id = 'tgPub';
+    return el('div', 'card tgp', el('b', '', 'Пост в Telegram'), el('p', 'small', ok ? `Последний шаг выпуска ${P.ver}. «Публикуй» скопирует текст для чата, пост выложит бот.` : 'Сначала проверь основную игру, потом выкладывай пост.'), el('div', 'tags', see, ok ? pub : ''));
+  }
   function newsPage(A) {
     const L = lines(), v = N().v === 'game' ? 'game' : 'text', seg = el('div', 'seg'); [['text', 'Текст'], ['game', 'Как в игре']].forEach(([k, t]) => seg.append(press(btn('', () => { N().v = k; save(); draw(); document.querySelector('.seg [aria-pressed=true]').focus({ preventScroll: true }); }, t), v === k)));
     if (v === 'game') {
@@ -226,7 +261,7 @@
       A.append(seg, g, el('p', 'small foot-note', 'Примерный вид. Точный Claude покажет в тестовой игре перед выходом.')); return;
     }
     const m = missing(), t = (N().title || '').trim(), hd = btn('open', headline, tile('news', 1), el('span', 'g', el('b', 'big', t || 'Название новости'), el('small', '', (N().lead || '').trim() || 'Нажми, чтобы написать название и вступление')), I('edit')); hd.id = 'headline';
-    A.append(el('div', 'hero nh c-v', hd, el('div', 'nx' + (m.length ? '' : ' fine'), el('span', 'g', el('small', '', m.length ? 'Осталось' : 'Готово'), el('b', '', m.length ? m.join(', ').replace(/^./, c => c.toUpperCase()) : 'Новость заполнена')))), kinds(), seg);
+    A.append(el('div', 'hero nh c-v', hd, el('div', 'nx' + (m.length ? '' : ' fine'), el('span', 'g', el('small', '', m.length ? 'Осталось' : 'Готово'), el('b', '', m.length ? m.join(', ').replace(/^./, c => c.toUpperCase()) : 'Новость заполнена')))), tgRow(), kinds(), seg);
     const r = x => { const b = btn('open', () => lineEdit(x), tile(x.i), el('span', 'g', el('b', '', dot(size(x)), line(x).h), el('small', '', !line(x).l.trim() ? 'Текста пока нет' : (N().hide || {})[x.id] ? 'Скрыто: выйдет, но без строки в новости' : line(x).l)), I('edit')); b.dataset.line = x.id; return el('div', 'rw c-' + x.c, b); }, sec = (h, a) => { if (a.length) A.append(el('h3', 'day', h), el('div', 'group', ...a.map(r))); };
     sec(`Главное, ${L.main.length} из ${MAIN}`, L.main); if (L.auto.length) A.append(el('p', 'small', `Выбрано само: ${L.auto.map(x => `«${line(x).h}»`).join(', ')}. Чтобы поменять, нажми на строку.`)); sec(`${flat() ? 'Что изменилось' : 'Ещё в обновлении'}, ${L.more.length}`, L.more); sec(`Не попадёт в новость, ${L.off.length}`, L.off);
     A.append(el('p', 'small foot-note', 'Строки берутся из разделов, которые стоят в ближайшем выпуске. Твои правки сохраняются, даже если раздел перенести и вернуть.'));
@@ -326,7 +361,7 @@
   const PAGES = {
     now: ['Выбор', 'pick', now], draft: ['Новость', 'news', newsPage],
     sql: ['Сервер', 'db', serverPage],
-    archive: ['Архив', 'box', A => { const fix = S.view.ar === 'fix'; A.append(seg('ar', [['', 'Обновления'], ['fix', 'Исправления']], 'Что показать')); if (fix) return fixes(A); A.append(afterCard(), el('p', 'small gap', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card past', el('summary', '', r.k ? dot(r.k) : '', el('span', 'g', el('b', '', r.ver), ' ', el('small', '', r.date), el('small', 'vids', KD.mix([...String(r.title || '').split(','), ...(r.out || [])]).slice(0, 3).map(v => v.t).join(', ')))), b); d.open = !k; A.append(d); }); }],
+    archive: ['Архив', 'box', A => { const fix = S.view.ar === 'fix'; A.append(seg('ar', [['', 'Обновления'], ['fix', 'Исправления']], 'Что показать')); if (fix) return fixes(A); A.append(afterCard(), postCard(), el('p', 'small gap', 'Что уже вышло в основной игре.')); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card past', el('summary', '', r.k ? dot(r.k) : '', el('span', 'g', el('b', '', r.ver), ' ', el('small', '', r.date), el('small', 'vids', KD.mix([...String(r.title || '').split(','), ...(r.out || [])]).slice(0, 3).map(v => v.t).join(', ')))), b); d.open = !k; A.append(d); }); }],
   };
 
   // ---------- the launch ----------
@@ -340,7 +375,7 @@
       + part('СНАЧАЛА ДОДЕЛАТЬ:', early().map(x => `• ${x.t}: ${x.steps.filter(s => !isOk(x, s)).map(s => low(s.t)).join('; ')}`)) + part('ПРОБЛЕМЫ, исправить сначала:', bads().map(x => `• ${x.t} [${x.id}]: ${bad(x).t}${U.fixed(S, x) ? ' (исправлено, ещё не проверено)' : bad(x).sent ? ' (уже отправлено)' : ''}`)) + part('СВЯЗКИ, обрати внимание:', pairs().map(p => '• ' + p.m))
       + part('SQL В ОСНОВНОЙ БАЗЕ, по порядку:', q.length ? q.map((s, i) => `${i + 1}. ${s.f}, ${s.w === 'after' ? 'после' : 'до'} заливки.${s.hard ? ' НЕОБРАТИМЫЙ.' : ''} Тестовая: ${word(s, 't')}, основная: ${word(s, 'm')}`) : ['не нужен'])
       + (trialTell ? `\n\nПРОБНАЯ СБОРКА: ${trialTell}.` : '') + part('CLOUDFLARE:', jobsNow().map(j => { const l = j.steps.filter(v => !v.ok); return `• ${j.t}: ${l.length ? 'осталось: ' + l.map(v => low(v.t)).join('; ') : 'готово'}`; }))
-      + part('ПРОВЕРКА НА ТЕЛЕФОНЕ:', [`Проверено мной: ${names(seen()) || 'пока ничего'}`, `Ещё не проверено: ${names(phone()) || 'ничего'}`]) + part('ОСТАЛОСЬ ПЕРЕД ВЫХОДОМ:', U.steps.filter(s => !s.ok).map(s => '• ' + s.t)) + `\n\nНОВОСТЬ ДЛЯ ИГРОКОВ${missing().length ? ` (не заполнено: ${missing().join(', ')})` : ''}:\n${draft()}` + (w ? `\n\nПОЖЕЛАНИЕ: ${w}` : '')
+      + part('ПРОВЕРКА НА ТЕЛЕФОНЕ:', [`Проверено мной: ${names(seen()) || 'пока ничего'}`, `Ещё не проверено: ${names(phone()) || 'ничего'}`]) + part('ОСТАЛОСЬ ПЕРЕД ВЫХОДОМ:', U.steps.filter(s => !s.ok).map(s => '• ' + s.t)) + `\n\nНОВОСТЬ ДЛЯ ИГРОКОВ${missing().length ? ` (не заполнено: ${missing().join(', ')})` : ''}:\n${draft()}` + (postEdited() ? `\n\nПОСТ ДЛЯ TELEGRAM, я поправил:\n${postEdited()}` : '') + (w ? `\n\nПОЖЕЛАНИЕ: ${w}` : '')
       + '\n\nГотовь в отдельной ветке, проверь и покажи результат. В основную игру и базу ничего не заливай без моего «заливай».';
   }
   let trialTell = '';
@@ -352,7 +387,7 @@
 s.body.append(el('div', 'hero flat', el('b', 'big', 'Войдёт ' + count(y.length)), y.length ? el('small', 'ver', `Примерно ${guess(0)}, точную назначим при выходе`) : '', bars()), auto, trial, buildRow());
       if (w.length) s.body.append(el('p', 'note rep', I('info'), el('span', '', 'Ещё не готово, сначала доделать: ' + names(w) + '.'))); if (bads().length) s.body.append(el('p', 'note bad', I('flag'), el('span', '', 'С проблемой: ' + names(bads()) + '. Уйдёт вместе с командой.'))); pairs().forEach(p => s.body.append(el('p', 'note rep', I('link'), el('span', '', p.m))));
       [['before', 'SQL до заливки'], ['after', 'SQL после заливки']].forEach(([k, h]) => { const a = q.filter(v => v.w === k); if (a.length) s.body.append(block(h, ...a.map(v => el('div', 'card', el('b', '', `${q.indexOf(v) + 1}. ${v.r || v.f}`), v.hard ? el('div', 'tags', pill('Необратимый', 'bad')) : '', v.d ? el('p', 'small', v.d) : '', links(v))))); });
-      const ul = el('ul', 'rows'); if (!q.length) ul.append(el('li', '', 'SQL в основной базе', Object.assign(pill('Не нужен', 'good'), { id: 'noSql' }))); jobsNow().forEach(j => { const k = j.steps.every(v => v.ok); ul.append(el('li', '', 'Cloudflare: ' + j.t, pill(k ? 'Готово' : 'Не готов', k ? 'good' : 'warn'))); }); ul.append(el('li', '', 'Разделы, проверенные полностью', pill(`${y.length - ph} из ${y.length}`, ph ? 'warn' : 'good')), el('li', '', 'Новость', pill(missing().length ? 'Не до конца' : 'Заполнена', missing().length ? 'warn' : 'good'))); s.body.append(block('Что ещё проверить', ul), block('Войдёт', el('p', '', names(y))), block('Останется в очереди', el('p', '', names(rest()) || 'Ничего')));
+      const ul = el('ul', 'rows'); if (!q.length) ul.append(el('li', '', 'SQL в основной базе', Object.assign(pill('Не нужен', 'good'), { id: 'noSql' }))); jobsNow().forEach(j => { const k = j.steps.every(v => v.ok); ul.append(el('li', '', 'Cloudflare: ' + j.t, pill(k ? 'Готово' : 'Не готов', k ? 'good' : 'warn'))); }); ul.append(el('li', '', 'Разделы, проверенные полностью', pill(`${y.length - ph} из ${y.length}`, ph ? 'warn' : 'good')), el('li', '', 'Новость', pill(missing().length ? 'Не до конца' : 'Заполнена', missing().length ? 'warn' : 'good')), el('li', '', 'Пост для Telegram', pill(P.rel === rels()[0].id ? 'Готов' : 'Готовит Claude', P.rel === rels()[0].id ? 'good' : 'warn'))); s.body.append(block('Что ещё проверить', ul), block('Войдёт', el('p', '', names(y))), block('Останется в очереди', el('p', '', names(rest()) || 'Ничего')));
       const t = el('textarea'); t.id = 'wish'; t.maxLength = 600; t.placeholder = 'Например: версия 2.8.0, выйти в пятницу'; t.value = S.wish; t.oninput = () => { S.wish = t.value; save(); preview(); }; s.body.append(el('label', 'f', 'Пожелание ко всему обновлению', t), more);
       go.onclick = async () => {
         preview(); chat.hidden = false; const good = await copy(command()); s.body.scrollTop = 1e6;

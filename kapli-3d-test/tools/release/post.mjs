@@ -1,0 +1,17 @@
+// The post about a release goes to Telegram by the bot. GitHub runs it by hand (.github/workflows/kapli-post.yml): node post.mjs test|main
+// test: the closed channel, to look at the post. main: the official one, only after the owner's «публикуй», only when the release is out (rel in archive), and only once.
+// The key is only in the secrets of the repository (TELEGRAM_BOT_TOKEN). It is a part of the address of every request, so an address or an error of fetch is never printed. The repository is open, its logs too: no names or ids of channels.
+import { readFileSync } from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), HUB = path.join(ROOT, 'kapli-admin'), to = process.argv[2], KEY = process.env.TELEGRAM_BOT_TOKEN, API = process.env.TELEGRAM_API || 'https://api.telegram.org';
+const stop = t => { console.log('НЕ ОТПРАВЛЕНО: ' + t); process.exit(1); };
+const w = {}; w.window = w; vm.createContext(w); vm.runInContext(readFileSync(path.join(HUB, 'updates-data.js'), 'utf8'), w); const U = w.UPDATES, P = U.post;
+if (!['test', 'main'].includes(to)) stop('куда отправлять: test или main'); if (!P || !P.text) stop('пост не подготовлен'); if (P.text.length > 1024) stop('текст длиннее 1024 знаков'); if (!KEY) stop('в секретах GitHub нет TELEGRAM_BOT_TOKEN');
+if (to === 'main') { if (!(U.archive[0] || {}).rel || U.archive[0].rel !== P.rel) stop('этот выпуск ещё не вышел'); if (P.out) stop('пост уже выходил ' + P.out); if (process.env.POSTED === P.ver) stop(`пост о ${P.ver} уже отправлен`); if (!process.env.TELEGRAM_CHAT) stop('в секретах GitHub нет TELEGRAM_CHAT'); }
+const ask = async (m, body) => { let r; try { r = await (await fetch(`${API}/bot${KEY}/${m}`, { method: 'POST', body, signal: AbortSignal.timeout(30000) })).json(); } catch (e) { stop('Telegram не ответил. Проверь канал, прежде чем повторять: пост мог дойти'); } if (!r.ok) stop(`Telegram ответил отказом ${r.error_code}: ${{ 400: 'не найден канал или неверный пост', 401: 'неверный ключ бота', 403: 'бот не администратор канала', 404: 'неверный ключ бота' }[r.error_code] || 'попробуй позже'}`); return r.result; };
+let chat = to === 'main' ? process.env.TELEGRAM_CHAT : process.env.TELEGRAM_TEST_CHAT;
+if (!chat) { // the closed channel has no address: it is the one the bot was added to, or where something was written, in the last day
+  const seen = new Map(); for (const u of await ask('getUpdates', new URLSearchParams({ allowed_updates: '["my_chat_member","channel_post","message"]' }))) { const q = u.my_chat_member || u.channel_post || u.message, c = q && q.chat; if (c && c.type !== 'private' && !c.username) seen.set(c.id, !u.my_chat_member || ['administrator', 'member'].includes(u.my_chat_member.new_chat_member.status)); }
+  const l = [...seen].filter(q => q[1]).map(q => q[0]); if (l.length !== 1) stop(l.length ? 'бот добавлен в несколько закрытых каналов, оставь один' : 'не видно закрытого канала: напиши в нём любое сообщение и повтори'); chat = l[0];
+}
+const f = new FormData(); f.set('chat_id', String(chat)); if (P.pic) { f.set('photo', new Blob([readFileSync(path.join(HUB, P.pic))], { type: 'image/jpeg' }), path.basename(P.pic)); f.set('caption', P.text); } else f.set('text', P.text);
+await ask(P.pic ? 'sendPhoto' : 'sendMessage', f); console.log(`ОТПРАВЛЕНО: ${P.ver}, ${to === 'main' ? 'официальный канал' : 'закрытый канал для пробы'}`);

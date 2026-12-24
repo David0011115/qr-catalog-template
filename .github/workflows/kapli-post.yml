@@ -1,0 +1,51 @@
+name: Kapli post
+
+# The post about a release in Telegram (kapli-3d-test/tools/release/post.mjs). Never by itself: only by hand, main only after the owner's «публикуй».
+# The secrets of the repository: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT (the official channel). What has gone out is written to post.json of the branch kapli-checks, so the same post never goes twice.
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: 'test: the closed channel, main: the official one'
+        type: choice
+        options: [test, main]
+        default: test
+
+concurrency:
+  group: kapli-post
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          TELEGRAM_TEST_CHAT: ${{ secrets.TELEGRAM_TEST_CHAT }}
+          TO: ${{ inputs.to }}
+        run: |
+          git fetch -q --depth 1 origin kapli-checks
+          export POSTED=$(git show FETCH_HEAD:post.json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).ver)}catch(e){}})')
+          node kapli-3d-test/tools/release/post.mjs "$TO"
+      - name: Remember what went out
+        if: inputs.to == 'main'
+        run: |
+          ver=$(node -e 'global.window={};require("./kapli-admin/updates-data.js");console.log(window.UPDATES.post.ver)')
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/out"; git clone -q --depth 1 -b kapli-checks "$url" "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"
+            echo "{\"ver\":\"$ver\",\"at\":\"$(date -u +%FT%TZ)\"}" > post.json; git add post.json
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "post $ver"
+            git push -q "$url" kapli-checks && exit 0; sleep 5
+          done
+          exit 1

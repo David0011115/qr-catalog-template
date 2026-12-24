@@ -4,7 +4,7 @@
 // Two results: checks.json (the whole test game and the main game as it is now) and release.json (the nearest release put together from its own sections, a branch claude/release-<id>).
 window.CHECKS = (() => {
   const { el, I, btn, pill, toChat } = KIT, REPO = 'David0011115/qr-catalog-template', KEPT = 'kapliadmin:checks', X = window.STATE;
-  const get = (u, h) => fetch(u, { headers: h, cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.json(); });
+  const get = (u, h) => fetch(u, { headers: h, cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(r => { if (!r.ok) throw r.status; return r.json(); });
   const good = d => d && Array.isArray(d.list) && d.list.length && d.list.every(q => q && typeof q.t === 'string') ? d : null;
   const wait = {};
   // {at, build, list: [{t, ok: true | false | null, why}]}; ok null: the check itself could not run

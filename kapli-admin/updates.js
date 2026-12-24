@@ -307,13 +307,15 @@
     const b = btn('b main s', () => afterCheck(), a.done ? 'Открыть' : a.ok.length ? 'Дальше' : 'Начать'); b.id = 'after'; return el('div', 'hero', el('b', 'big', `Вышла версия ${a.r.ver}`), el('div', 'nx' + (a.done ? ' fine' : ''), el('span', 'g', el('small', '', 'Основная игра'), el('b', '', a.bad ? 'Есть проблема' : a.done ? 'Проверена, всё хорошо' : `Проверить: ${a.ok.length} из ${a.list.length}`)), b));
   }
   // ---------- the journal: what was mended in both games, and what each build of the test brought ----------
-  const L = window.LOG, WH = { test: ['Пока в тесте', 'warn'], out: ['В основной игре', 'good'], own: ['Только в тесте', ''] };
+  const L = window.LOG, WH = { out: ['В основной игре', 'good'], own: ['Для тебя', ''] };
+  // not out yet: the label names the release the section stands in now, by the owner's own queue
+  const whLabel = (e, w) => { if (WH[w.k]) return WH[w.k]; const x = by(e.in), i = x ? pos(x) : 99; return i === 99 ? ['На потом', ''] : [`Выйдет в ${guess(i)}`, 'warn']; };
   const seg = (k, l, name) => { const g = el('div', 'seg'), v = S.view[k] || ''; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); l.forEach(([q, t]) => g.append(press(btn('', () => { S.view[k] = q; save(); draw(); $('app').querySelector('.seg [aria-pressed=true]').focus(); }, t), v === q))); return g; };
   const said = t => Array.isArray(t) ? el('li', '', t[0] + ' ', pill('Твоя', 'warn')) : el('li', '', t), list = a => el('ul', '', ...a.map(said)), logRow = (t, sub, p, ...body) => el('details', 'card log', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', sub)), p), el('div', '', ...body));
   function fixes(A) {
-    const f = S.view.fx || '', all = L.filter(e => e.f), is = (e, k) => !k || (L.place(e).k === 'out') === (k === 'out'), c = el('div', 'chips wrap');
-    [['', 'Все'], ['test', 'Пока в тесте'], ['out', 'В основной игре']].forEach(([k, t]) => c.append(press(btn('', () => { S.view.fx = k; save(); draw(); $('app').querySelector('.chips [aria-pressed=true]').focus(); }, t), f === k)));
-    A.append(errCard(), c, ...all.filter(e => is(e, f)).map(e => { const w = L.place(e); return logRow(`${e.t}: ${e.f.length}`, w.k === 'out' ? e.d + (w.ver ? ', версия ' + w.ver : '') + (e.mb ? ', сборка ' + e.mb : '') : e.d + (e.b ? ', сборка ' + e.b : ''), pill(...WH[w.k]), list(e.f)); }));
+    const f = S.view.fx || '', all = L.filter(e => e.f), is = (e, k) => !k || L.place(e).k === k, c = el('div', 'chips wrap');
+    [['', 'Все'], ['test', 'Ещё не вышло'], ['out', 'В основной игре']].forEach(([k, t]) => c.append(press(btn('', () => { S.view.fx = k; save(); draw(); $('app').querySelector('.chips [aria-pressed=true]').focus(); }, t), f === k)));
+    A.append(errCard(), c, ...all.filter(e => is(e, f)).map(e => { const w = L.place(e); return logRow(`${e.t}: ${e.f.length}`, w.k === 'out' ? e.d + (w.ver ? ', версия ' + w.ver : '') + (e.mb ? ', сборка ' + e.mb : '') : e.d + (e.b ? ', сборка ' + e.b : ''), pill(...whLabel(e, w)), list(e.f)); }));
   }
   const builds = () => sheet('Сборки теста', s => {
     s.body.append(el('p', 'small', 'Сборка: одна заливка в тестовую игру. Новые сверху.')); L.filter(e => e.b).forEach(e => { const now = e.b === U.build, d = logRow(e.t, `Сборка ${e.b}, ${e.d}`, now ? pill('Сейчас', 'good') : e.f ? pill(`Исправлено: ${e.f.length}`) : '', ...(e.n ? [el('h3', '', 'Новое'), list(e.n)] : []), ...(e.f ? [el('h3', '', 'Исправлено'), list(e.f)] : [])); d.open = now; s.body.append(d); });

@@ -131,3 +131,6 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 .note.col { display: grid; gap: 8px; } .note.col p { display: flex; gap: 11px; } .note.col small { color: inherit; } .note.col .b { background: var(--card); color: var(--fg); }
 .chk .pill { flex: none; } .sq .step { margin-top: 4px; }
 .flow { list-style: none; padding: 0 !important; display: grid; gap: 0; } .flow li { position: relative; display: flex; align-items: center; gap: 12px; padding: 5px 0; } .flow .tile { width: 38px; height: 38px; border-radius: 11px; } .flow .tile svg { width: 20px; height: 20px; } .flow li + li::before { content: ""; position: absolute; left: 18px; top: -5px; width: 2px; height: 10px; background: var(--line2); } .flow b { font-weight: 650; line-height: 1.2; }
+
+/* the journal */
+.log summary, .past summary { padding: 11px 14px; } .log summary b, .log summary small, .past summary b, .past summary small, .ver { display: block; } .past summary small { font-weight: 400; } .sq + .chips { margin-top: 12px; } .log summary small { font-weight: 400; margin-top: 2px; } .log .pill { flex: none; } .log li .pill { margin-left: 4px; } .sheet .log { margin: 0; } #builds .g { text-align: left; } #builds small { display: block; font-weight: 400; } .seg + .card { margin-top: 0; }

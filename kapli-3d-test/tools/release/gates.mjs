@@ -42,16 +42,19 @@ const LIST = [
     const bad = [...names(TEST)].filter(n => !old.has(n) && !new RegExp(`\\b${n}\\b`).test(sql)); return bad.length ? 'нет файла для ' + some(bad) : '';
   }],
   // since the last passed check of this kind (or the upload before): a folder has changed, its number has not
-  ['Номера сборок подняты', () => {
+  ['Версия и номера сборок подняты', () => {
     if (!base) throw new Skip('не с чем сравнить'); const bad = [];
     for (const [d, n] of [[TEST, 'тестовая игра'], [MAIN, 'основная игра'], [HUB, '«Капли Админ»'], ['kapli-admin-test', 'панель модерации']]) {
       const num = t => (t.match(/CACHE\s*=\s*["'][a-z0-9]+-v(\d+)/) || [])[1], late = git('diff', '--name-only', base, 'HEAD', '--', d).split('\n').filter(f => f && !/\/(tools|sql|tests|server|docs)\/|\.md$/.test(f));
       if (late.length && num(git('show', `${base}:${d}/sw.js`)) === num(read(`${d}/sw.js`))) bad.push(n + ' изменена, номер прежний');
+      // every upload to the main game, a small mend too, has its own version
+      if (d === MAIN) { const ver = t => (t.match(/APP_LABEL = '([\d.]+)'/) || [])[1], v = ver(read(`${MAIN}/js/app.js`)), w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); if (late.length && ver(git('show', `${base}:${MAIN}/js/app.js`)) === v) bad.push(`основная игра изменена, версия прежняя (${v})`); if (w.UPDATES.archive[0].ver !== v) bad.push(`в основной игре версия ${v}, а в «Архиве» ${w.UPDATES.archive[0].ver}`); }
     } if (!bad.length) base = git('rev-parse', 'HEAD'); return some(bad);
   }],
   ['Списки «Капли Админ» без ошибок', () => {
-    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };
+    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };
     no(String(U.build) !== build, `список для сборки ${U.build}, а в тесте ${build}`); no(new Set(ids).size !== ids.length, 'два раздела с одним id');
+    no(!w.LOG.some(e => e.b === U.build), `в журнале нет записи о сборке ${U.build}`); for (const e of w.LOG) no(!e.d || !e.t || !(e.n || e.f) || (e.in && !ids.includes(e.in) && !U.archive.some(a => (a.items || []).includes(e.in))), `журнал: неверная запись «${e.t || e.b}»`);
     for (const x of U.items) { const n = (x.look || []).length; no(x.st === 'test' && !n, `«${x.t}»: нечего смотреть`); no([...(x.need || []), ...(x.pair || []).map(p => p.id)].some(i => !ids.includes(i) && !U.archive.some(r => (r.out || []).includes(i))), `«${x.t}»: связан с разделом, которого нет`); no(x.rel && !U.queue.some(q => q.id === x.rel), `«${x.t}»: нет такого выпуска`); no(!w.ABOUT[x.id], `«${x.t}»: нет описания`); for (const c of x.ch || []) no(c.b > U.build || !c.t || (c.i || []).some(i => i >= n), `«${x.t}»: неверная запись об изменении`); for (const q of x.sqls || []) no(q.p && !existsSync(path.join(ROOT, q.p)), `«${x.t}»: нет файла ${q.f}`); }
     for (const f of [`${HUB}/sw.js`, `${TEST}/sw.js`]) for (const u of JSON.parse(read(f).match(/const CORE = (\[[^\]]*\])/)[1])) no(u !== './' && !existsSync(path.join(ROOT, path.dirname(f), u.split('?')[0])), `${path.dirname(f)}: нет файла ${u}`);
     no(walk(HUB, /\.(js|html)$/).some(f => /eyJ[\w-]{20,}\.|sb_secret_|[\w.]+@(gmail|mail|yandex)\./.test(read(f))), 'в открытом списке ключ или почта'); return some(bad);
@@ -61,6 +64,6 @@ const LIST = [
 // three at a time: the heavy ones open a browser
 const out = new Array(LIST.length); let next = 0;
 await Promise.all([0, 1, 2].map(async () => { while (next < LIST.length) { const i = next++, [t, f] = LIST[i], from = Date.now(); try { const why = await f(); out[i] = why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || ''); } }));
-const res = { at: new Date().toISOString(), build, sha: git('rev-parse', '--short', 'HEAD'), base, list: out };
+const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), base, list: out };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(res, null, 1) + '\n');
 process.exitCode = out.some(q => q.ok === false) ? 1 : 0;

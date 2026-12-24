@@ -151,3 +151,6 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 .view .row { display: flex; align-items: flex-start; gap: 10px; } .view ul { margin: 8px 0 0; padding-left: 18px; } .view li { margin-top: 4px; } .view p { margin: 8px 0 0; }
 .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; } .keys span { display: inline-flex; align-items: center; gap: 6px; }
 .nav .dot { background: var(--p-warn); color: var(--p-warnf); box-shadow: 0 0 0 1px color-mix(in srgb, var(--p-warnf) 35%, transparent); } .rw .mk1.in { gap: 3px 6px; } .rw .mk1.in small { font-size: .8rem; } .rw .mk1.in .pill { padding-inline: 7px; } .keys span { gap: 2px; }
+/* «Правила» */
+.rule { font-size: 1.05rem; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cols span { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border: 2px solid var(--h); border-radius: 12px; background: #120a2c; color: #f4f1ff; } .cols i { width: 14px; height: 14px; flex: none; border-radius: 5px; background: var(--h); } .rw.hist { padding: 10px 13px; } .rw.hist b, .rw.hist small { display: block; }
+.rw small.cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

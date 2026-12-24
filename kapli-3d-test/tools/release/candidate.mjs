@@ -13,4 +13,6 @@ const KEEP = `<meta name="robots" content="noindex">\n<script>(function () { var
 })();</script>\n`;
 edit('index.html', ['<title>Капли 3D</title>', KEEP + '<title>Капли 3D · Кандидат</title>']);
 edit('sw.js', ['kapli3d-', 'kapli3dnext-']); edit('manifest.json', ['"name": "Капли 3D"', '"name": "Капли 3D · Кандидат"'], ['"short_name": "Капли 3D"', '"short_name": "Кандидат"']);
+const V = readFileSync(path.join(SRC, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1];
 console.log('Кандидат', sha, readFileSync(path.join(OUT, 'sw.js'), 'utf8').match(/kapli3dnext-v\d+/)[0], OUT);
+console.log(`В kapli-admin/updates-data.js: cand: { rel: '…', ver: '${V}', sha: '${sha}', url: 'https://david0011115.github.io/qr-catalog-template/kapli-3d-next/', look: [что посмотреть, 4-6 пунктов] },`);

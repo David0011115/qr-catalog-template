@@ -137,3 +137,7 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 
 /* the post for Telegram */
 .tgr { margin: 12px 0; } .tgp { margin-top: 12px; display: grid; gap: 8px; } .tgp p { margin: 0; } textarea.post { min-height: 400px; line-height: 1.35; font-size: .94rem; } .f small.long { color: var(--bad); } .post-pic { display: block; width: 100%; border-radius: 14px; margin-bottom: 12px; }
+/* a false alarm of the test bench, the candidate, the short queue */
+.pill.false { background: color-mix(in srgb, var(--v) 20%, var(--card)); color: inherit; } .log.alarm { border-style: dashed; } .why3 { margin: 0; } .why3 dt { font-size: .82rem; color: var(--mut); font-weight: 650; margin-top: 10px; } .why3 dt:first-child { margin-top: 2px; } .why3 dd { margin: 1px 0 0; line-height: 1.35; }
+.cand .row { display: flex; align-items: center; gap: 12px; } .cand .row b, .cand .row small { display: block; } .cand .rows { margin: 10px 0; } .cand .rows li { padding: 0; } .ck { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; } .cand p.small { margin: 8px 0 0; }
+.rest details + details { border-top: 1px solid var(--line); } .rest summary { padding: 10px 14px; min-height: 58px; } .rest summary b, .rest summary small { display: block; } .rest summary small { font-weight: 400; } .rest details > p { margin: 0; padding: 0 14px 12px; }

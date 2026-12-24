@@ -1,0 +1,61 @@
+'use strict';
+// The drop and its guide: the figure, «Найти», «Показать экран», «Что нового». Words are in guide.js.
+{
+  const { el, I, btn, tile, pill, block, sheet, memo } = KIT, G = window.GUIDE, SEEN = 'kapliadmin:guide', GO = 'kapliadmin:tour', calmly = matchMedia('(prefers-reduced-motion: reduce)');
+  const SCR = { home: ['Главный экран', './', 'grid'], now: ['Обновления', 'updates.html#now', 'pick'], draft: ['Новость', 'updates.html#draft', 'news'], sql: ['Сервер', 'updates.html#sql', 'db'], archive: ['Архив', 'updates.html#archive', 'box'], plans: ['Планы', 'plans.html', 'news'] };
+  const file = location.pathname.split('/').pop(), here = () => file === 'plans.html' ? 'plans' : file === 'updates.html' ? (SCR[location.hash.slice(1)] ? location.hash.slice(1) : 'now') : 'home';
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return {}; };
+  // ---------- the figure. mood: joy, smile, calm, worry, sleep ----------
+  let n = 0; const D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z';
+  const night = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
+  function face(mood, pct) {
+    const id = 'dropClip' + ++n, y = 99 - pct * .94, arc = x => `<path class="f arc" d="M${x - 6} 67q6-9 12 0"/>`, shut = x => `<path class="f" d="M${x - 6} 65q6 6 12 0"/>`, eye = x => mood === 'joy' ? arc(x).replace(' arc', '') : mood === 'sleep' ? shut(x) : `<g class="open-eye"><ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/></g>${arc(x)}`;
+    const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="${id}"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#${id})"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f mouth" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0', sleep: 'M46 79q4 4 8 0' }[mood]}"/><path class="f grin" d="M40 76q10 12 20 0z"/></g>${mood === 'sleep' ? '<text class="z" x="74" y="30">z</text><text class="z z2" x="85" y="17">z</text>' : ''}</svg>`; return t.content;
+  }
+  // a finger that moves over it: it squints with joy for a moment. A tap is a tap
+  function figure(mood, pct, tap) {
+    let way = 0, last = null, off = 0; const b = btn('drop ' + mood, () => { if (way > 40) { way = 0; return; } tap(b); }, face(mood, pct));
+    b.addEventListener('pointerdown', e => { way = 0; last = [e.clientX, e.clientY]; });
+    b.addEventListener('pointermove', e => { if (!last) return; way += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; if (way > 40 && !b.classList.contains('pet')) { b.classList.add('pet'); try { navigator.vibrate?.(12); } catch (_) {} } });
+    const end = () => { last = null; clearTimeout(off); off = setTimeout(() => b.classList.remove('pet'), 900); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => b.addEventListener(k, end)); return b;
+  }
+  const hop = b => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); };
+
+  // ---------- «Показать»: the rest goes dark, one thing is lit, the drop says what it is ----------
+  let stop = null;
+  function tour(list) {
+    list = list.map(x => [x, [...document.querySelectorAll(x.on[1])].find(e => e.getClientRects().length)]).filter(p => p[1]); if (!list.length) return KIT.toast('Сейчас этого на экране нет: появится, когда понадобится.');
+    if (stop) stop(true); let k = 0; const from = document.activeElement, lit = el('div', 'lit'), say = el('div', 'tell'), w = el('div', 'tour', lit, say), under = [...document.querySelectorAll('[data-under]')]; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Показ экрана'); w.tabIndex = -1;
+    const put = () => { const r = list[k][1].getBoundingClientRect(), p = 6, H = innerHeight, x = Math.max(4, r.left - p), y = Math.max(4, r.top - p), h = Math.min(r.bottom + p, H - 4) - y; lit.style.cssText = `left:${x}px;top:${y}px;width:${Math.min(r.right + p, innerWidth - 4) - x}px;height:${h}px`; const s = say.offsetHeight, below = y + h + 12; say.style.top = (below + s < H - 8 ? below : y - s - 12 > 8 ? y - s - 12 : H - s - 12) + 'px'; };
+    const show = () => { const [x, e] = list[k], one = list.length === 1, end = k === list.length - 1; let q = e; while ((q = q.parentElement)) if (q.tagName === 'DETAILS' && !(e.tagName === 'SUMMARY' && e.parentElement === q)) q.open = true; e.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const next = btn('b main s', () => { if (end) close(); else { k++; show(); } }, end ? 'Понятно' : 'Дальше'), out = btn('x', close, '×'), f = el('span', 'drop smile mini', face('smile', 60)); say.replaceChildren(el('div', 'row', f, el('div', 'g', el('b', '', x.t), el('p', '', x.d)), one ? '' : out), el('div', 'row', one ? '' : el('small', 'g', `${k + 1} из ${list.length}`), k ? btn('b s', () => { k--; show(); }, 'Назад') : '', next)); out.setAttribute('aria-label', 'Закрыть показ'); say.setAttribute('aria-live', 'polite'); put(); next.focus({ preventScroll: true }); };
+    const done = () => { removeEventListener('popstate', done); removeEventListener('resize', put); w.remove(); under.forEach(e => { e.inert = false; }); document.body.style.overflow = ''; stop = null; if (from && from.isConnected) from.focus({ preventScroll: true }); }, close = () => history.back();
+    w.onclick = e => { if (e.target === w || e.target === lit) close(); }; w.onkeydown = e => { if (e.key === 'Escape') close(); }; under.forEach(e => { e.inert = true; }); document.body.append(w); document.body.style.overflow = 'hidden'; history.pushState({ tour: 1 }, ''); addEventListener('popstate', done); addEventListener('resize', put); stop = done; show();
+  }
+  const run = v => { const [p, id] = v.split(':'); setTimeout(() => tour(G.list.filter(x => x.on && x.on[0] === p && (!id || x.id === id))), 260); };
+  // the place may be on another page: it is opened first, then shown there
+  const show = (p, id) => { const v = p + (id ? ':' + id : ''); const go = () => { if (here() === p) return run(v); try { sessionStorage.setItem(GO, v); } catch (e) {} const a = SCR[p][1]; if (a.split('#')[0] === file) { location.hash = a.split('#')[1]; begin(); } else location.href = a; }; if (KIT.busy()) { addEventListener('popstate', () => setTimeout(go, 30), { once: true }); history.back(); } else go(); };
+  const begin = () => { let v = null; try { v = sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch (e) {} if (v) run(v); };
+
+  // ---------- «Найти»: the places, then the notes behind «?» ----------
+  const low = s => s.toLowerCase().replace(/ё/g, 'е'), H = Object.entries(window.HELP).flatMap(([k, h]) => [...h.steps, ...(h.more || []), ...(h.tags || []).map(t => [`Метка «${t[0]}»`, t[2]])].map(([t, d]) => ({ t, d, memo: k })));
+  const find = q => { const ws = low(q).split(/[^a-zа-я0-9]+/).filter(w => w.length > 1).map(w => w.length > 5 ? w.slice(0, -2) : w.length > 4 ? w.slice(0, -1) : w); if (!ws.length) return []; const score = x => { const t = low(x.t), a = low(x.t + ' ' + (x.w || '') + ' ' + x.d); return ws.every(w => a.includes(w)) ? (ws.every(w => t.includes(w)) ? 4 : ws.every(w => low(x.t + ' ' + (x.w || '')).includes(w)) ? 2 : 1) + (x.id ? 1 : 0) : 0; }; return [...G.list, ...H].map(x => [x, score(x)]).filter(p => p[1]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(p => p[0]); };
+  const card = x => { const go = x.on ? btn('b s', () => show(x.on[0], x.id), 'Показать') : x.sum ? el('a', 'b s', 'Открыть') : x.memo ? btn('b s', () => { addEventListener('popstate', () => setTimeout(() => memo(x.memo), 30), { once: true }); history.back(); }, 'Памятка') : ''; if (x.sum) go.href = 'updates.html#sum'; return el('div', 'card fnd c-' + (x.c || 'b'), tile(x.i || 'ask'), el('span', 'g', el('b', '', x.t), el('small', '', x.d)), go); };
+  const fresh = () => { const s = store(SEEN).hub || 0; return G.news.filter(v => v[0] > s && v[2].length); }, read = () => { if (G.news[0]) store(SEEN, { ...store(SEEN), hub: G.news[0][0] }); };
+  function news() { const nu = fresh().map(v => v[0]); sheet('Что нового', s => { s.body.append(...G.news.filter(v => v[2].length).map(([v, d, l], i) => { const c = el('details', 'card past', el('summary', '', el('span', 'g', el('b', '', 'Версия ' + v), ' ', el('small', '', d)), nu.includes(v) ? el('i', 'new', 'Новое') : ''), el('ul', 'rq', ...l.map(([t, w, id]) => { const x = G.list.find(q => q.id === id); return el('li', 'row', el('span', 'g', el('b', '', t), el('small', '', w)), x && x.on ? btn('b s', () => show(x.on[0], x.id), 'Показать') : ''); }))); c.open = !i || nu.includes(v); return c; }), el('p', 'small', 'Здесь новое в самой «Капли Админ». Новости игры: «Обновления» → «Архив».')); s.foot.append(btn('b main wide', () => history.back(), 'Понятно')); read(); }, () => window.GUIDE.drawn?.()); }
+  const swap = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
+  // the drop's own sheet: what matters now, the search, the screens
+  function guide(m = {}) {
+    sheet('Гид', s => {
+      const nu = fresh(), q = el('input'), out = el('div', 'found'), rest = el('div', 'found'), c = figure(m.mood || 'smile', m.pct ?? 60, hop); c.setAttribute('aria-label', 'Капля'); q.type = 'search'; q.id = 'find'; q.placeholder = 'Например: канал, кандидат, жёлтая'; q.setAttribute('aria-label', 'Найти в приложении'); q.enterKeyHint = 'search'; out.setAttribute('aria-live', 'polite');
+      const words = ['Канал', 'Кандидат', 'Цвета меток', 'Копия', 'SQL'].map(w => btn('', () => { q.value = w; q.oninput(); }, w));
+      q.oninput = () => { const v = q.value.trim(), l = find(v); rest.hidden = !!v; out.replaceChildren(...(v ? l.length ? l.map(card) : [el('p', 'note', I('info'), el('span', '', 'Такого не нашёл. Попробуй другое слово или спроси в чате: Claude добавит ответ сюда.'))] : [])); };
+      const news1 = btn('open', () => swap(news), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', `Версия ${G.news[0][0]}, ${G.news[0][1]}`)), nu.length ? el('i', 'new', 'Новое') : '', I('next'));
+      rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = G.list.filter(x => x.on && x.on[0] === k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))));
+      s.body.append(el('div', 'talk', c, el('p', 'bub', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
+    });
+  }
+  Object.assign(G, { figure, hop, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
+  G.store = v => v ? store(SEEN, { ...store(SEEN), ...v }) : store(SEEN); if (calmly.matches) document.documentElement.classList.add('still');
+  begin();
+}

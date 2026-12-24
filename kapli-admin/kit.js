@@ -74,7 +74,7 @@ window.KIT = (() => {
     if (h.warn) s.body.append(el('p', 'note rep', I('shield'), el('span', '', h.warn)));
     if (h.tags) { const u = el('ul', 'rows tagrows'); h.tags.forEach(([t, c, d]) => u.append(el('li', '', pill(t, c), el('span', 'small', d)))); s.body.append(block('Что значат метки', u)); }
     if (h.more) s.body.append(block('Коротко о другом', ...h.more.map(([q, a]) => el('div', '', el('b', '', q), el('p', 'small', a)))));
-    s.foot.append(btn('b main wide', () => history.back(), 'Понятно'));
+    if (window.GUIDE) s.foot.append(btn('b wide', () => window.GUIDE.tour(), 'Показать на экране')); s.foot.append(btn('b main wide', () => history.back(), 'Понятно'));
   }); };
   try { localStorage['kapliadmin:here'] = '1'; } catch (e) {} // the test game shows its check button only on such a device
   // a few drops fly up from the middle: a thing is finished

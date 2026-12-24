@@ -17,6 +17,7 @@ const KA_LOGOS = { panel: 'Капля-пульт', gear: 'Капля в шест
 function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/' + k + '/' : ''; document.querySelector('link[rel=manifest]').href = own ? 'manifest-' + k + '.json' : 'manifest.json'; document.querySelector('link[rel=icon]').href = d + 'icon-192.png'; document.querySelector('link[rel=apple-touch-icon]').href = d + 'apple-touch-icon.png'; return d + 'icon-192.png'; }
 { let k = null; try { k = localStorage.getItem('kapliadmin:logo'); } catch (e) {} if (k) kaLogo(k); }</script>
 <link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -46,11 +47,13 @@ function kaLogo(k) { const own = k !== 'panel' && KA_LOGOS[k], d = own ? 'logo/'
   <p class="ver-line" id="ver"></p>
 </main>
 <script src="help.js"></script>
+<script src="guide.js"></script>
 <script src="kit.js"></script>
 <script src="updates-data.js"></script>
 <script src="plans.js"></script>
 <script src="state.js"></script>
 <script src="checks.js"></script>
+<script src="guide-ui.js"></script>
 <script src="app.js"></script>
 <script src="fresh.js"></script>
 </body>

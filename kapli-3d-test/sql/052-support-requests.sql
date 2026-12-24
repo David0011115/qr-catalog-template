@@ -1,7 +1,7 @@
 -- Карточка SQL
 -- Название: Обращения в поддержку
 -- Тема: Защита и уборка
--- Что делает: Игрок пишет в поддержку прямо в игре, ответ приходит туда же.
+-- Что делает: Игрок пишет в поддержку прямо в игре, ответ приходит туда же. Помощник поддержки пишет сам: принято, проверяем, исправлено, закрыто.
 -- Где используется: Окно «Поддержка» в тестовой игре и вкладка «Обращения» в панели, видна только администратору.
 -- Повтор: безопасен
 -- Обратим: да
@@ -20,7 +20,7 @@ create table if not exists public.kapli_support_requests (
   contact text not null default '' check (char_length(contact) <= 254 and (contact = '' or contact ~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$' or contact ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')),   -- Telegram or mail, never a phone number
   version text not null default '' check (char_length(version) <= 40),
   report text not null default '' check (char_length(report) <= 3000),
-  status text not null default 'new' check (status in ('new','replied','answered','closed')),   -- answered: the player wrote again
+  status text not null default 'new' check (status in ('new','checking','replied','answered','closed')),   -- checking: an answer is promised; answered: the player wrote again
   seen_id bigint not null default 0,
   closed_at timestamptz,
   created_at timestamptz not null default now(),
@@ -31,8 +31,10 @@ create index if not exists kapli_support_requests_key_idx on public.kapli_suppor
 create table if not exists public.kapli_support_messages (
   id bigint generated always as identity primary key,
   request_id bigint not null references public.kapli_support_requests(id) on delete cascade,
-  author text not null check (author in ('player','support')),
-  body text not null check (char_length(body) between 1 and 1000),
+  author text not null check (author in ('player','helper','support')),   -- helper: the system writes by a decision of the administration, support: a person
+  code text not null default '' check (code in ('','got','check','fixed','more','closed')),   -- the text of a code lives in the game, so it is translated
+  body text not null default '' check (char_length(body) <= 1000),
+  check ((author = 'helper') = (code <> '') and (code <> '') <> (body <> '')),
   created_at timestamptz not null default now()
 );
 create index if not exists kapli_support_messages_request_idx on public.kapli_support_messages (request_id, id);
@@ -43,8 +45,9 @@ revoke all on table public.kapli_support_requests, public.kapli_support_messages
 create or replace function public.kapli_support_clean() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  update public.kapli_support_requests set status = 'closed', closed_at = now(), updated_at = now()
-    where status = 'replied' and updated_at < now() - interval '30 days';   -- answered long ago and the player is silent
+  with c as (update public.kapli_support_requests set status = 'closed', closed_at = now(), updated_at = now()
+    where status = 'replied' and updated_at < now() - interval '30 days' returning id)   -- answered long ago and the player is silent
+  insert into public.kapli_support_messages (request_id, author, code) select c.id, 'helper', 'closed' from c;
   update public.kapli_support_requests set contact = '' where contact <> '' and closed_at < now() - interval '30 days';   -- the contact goes earlier than the talk
   delete from public.kapli_support_requests where closed_at < now() - interval '90 days';
 end; $$;
@@ -57,7 +60,7 @@ language sql stable set search_path = '' as $$
 create or replace function public.kapli_support_send(p_key text, p_topic text, p_text text, p_contact text default '', p_version text default '', p_report text default '')
 returns text
 language plpgsql security definer set search_path = '' as $$
-declare v_print text := public.kapli_recover_print(p_key); v_uid uuid := auth.uid(); v_text text := btrim(coalesce(p_text, '')); v_id bigint; v_day timestamptz := now() - interval '1 day';
+declare v_print text := public.kapli_recover_print(p_key); v_uid uuid := auth.uid(); v_text text := btrim(coalesce(p_text, '')); v_id bigint; v_msg bigint; v_day timestamptz := now() - interval '1 day';
 begin
   if coalesce(p_topic, '') not in ('bug','login','reward','other') or char_length(v_text) not between 3 and 1000 then raise exception 'Bad request'; end if;
   if coalesce(p_contact, '') <> '' and (char_length(p_contact) > 254 or (p_contact !~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$' and p_contact !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')) then raise exception 'Bad contact'; end if;
@@ -72,6 +75,8 @@ begin
   insert into public.kapli_support_requests (key_print, user_id, topic, contact, version, report)
     values (v_print, v_uid, p_topic, coalesce(p_contact, ''), left(coalesce(p_version, ''), 40), left(coalesce(p_report, ''), 3000)) returning id into v_id;
   insert into public.kapli_support_messages (request_id, author, body) values (v_id, 'player', v_text);
+  insert into public.kapli_support_messages (request_id, author, code) values (v_id, 'helper', 'got') returning id into v_msg;
+  update public.kapli_support_requests set seen_id = v_msg where id = v_id;   -- the player sees it at once, it is not a new answer
   return 'ok';
 end; $$;
 
@@ -80,8 +85,8 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   return coalesce((select jsonb_agg(x.j order by x.id desc) from (
     select r.id, jsonb_build_object('id', r.id, 'topic', r.topic, 'status', r.status, 'created_at', r.created_at, 'updated_at', r.updated_at,
-      'fresh', exists (select 1 from public.kapli_support_messages m where m.request_id = r.id and m.author = 'support' and m.id > r.seen_id),
-      'messages', (select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'text', m.body, 'at', m.created_at) order by m.id)
+      'fresh', exists (select 1 from public.kapli_support_messages m where m.request_id = r.id and m.author <> 'player' and m.id > r.seen_id),
+      'messages', (select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
         from public.kapli_support_messages m where m.request_id = r.id)) j
     from public.kapli_support_requests r where public.kapli_support_mine(r.user_id, r.key_print, p_key) order by r.id desc limit 10) x), '[]'::jsonb);
 end; $$;
@@ -125,7 +130,7 @@ begin
     select r.updated_at, jsonb_build_object('id', r.id, 'topic', r.topic, 'status', r.status, 'contact', r.contact, 'version', r.version, 'report', r.report,
       'user_id', r.user_id, 'nick', (select p.nickname from public.player_profiles p where p.user_id = r.user_id),
       'created_at', r.created_at, 'updated_at', r.updated_at, 'closed_at', r.closed_at,
-      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'text', m.body, 'at', m.created_at) order by m.id)
+      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
         from public.kapli_support_messages m where m.request_id = r.id)) j
     from public.kapli_support_requests r where (r.status = 'closed') = coalesce(p_closed, false) order by r.updated_at desc limit 200) x), '[]'::jsonb);
 end; $$;
@@ -141,15 +146,49 @@ begin
     if v_text = '' then raise exception 'empty_text' using errcode = 'P0001'; end if;
     insert into public.kapli_support_messages (request_id, author, body) values (r.id, 'support', v_text);
     update public.kapli_support_requests set status = 'replied', updated_at = now() where id = r.id;
+  elsif p_act in ('check','fixed','more') then
+    insert into public.kapli_support_messages (request_id, author, code) values (r.id, 'helper', p_act);
+    update public.kapli_support_requests set status = case when p_act = 'check' then 'checking' else 'replied' end, updated_at = now() where id = r.id;
   elsif p_act = 'close' then
+    insert into public.kapli_support_messages (request_id, author, code) values (r.id, 'helper', 'closed');
     update public.kapli_support_requests set status = 'closed', closed_at = now(), updated_at = now() where id = r.id;
   else raise exception 'invalid_action' using errcode = 'P0001'; end if;
   return true;
 end; $$;
 
+-- numbers for «Статистика»: no names, texts or contacts. A closed request is kept for 90 days, so there is nothing to compare 90 days with
+create or replace function public.kapli_support_admin_stats(p_days integer default 7) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n integer := greatest(1, least(coalesce(p_days, 7), 90)); v_day date := (now() at time zone 'Asia/Almaty')::date;
+  t0 timestamptz := (v_day - (n - 1))::timestamp at time zone 'Asia/Almaty'; tp timestamptz := (v_day - (2 * n - 1))::timestamp at time zone 'Asia/Almaty';
+begin
+  if not public.kapli_mod_is_admin() then raise exception 'admin_only' using errcode = 'P0001'; end if;
+  return jsonb_build_object('days', n,
+    'support', (select jsonb_build_object(
+        'received', count(*) filter (where r.created_at >= t0),
+        'received_before', case when n <= 30 then count(*) filter (where r.created_at >= tp and r.created_at < t0) end,
+        'closed', count(*) filter (where r.closed_at >= t0),
+        'waiting', count(*) filter (where r.status in ('new','answered')),
+        'checking', count(*) filter (where r.status = 'checking'),
+        'oldest', min(r.updated_at) filter (where r.status in ('new','answered')),
+        'minutes', round((percentile_cont(0.5) within group (order by extract(epoch from f.at - r.created_at)) filter (where r.created_at >= t0 and f.at is not null) / 60)::numeric),
+        'topics', jsonb_build_object('bug', count(*) filter (where r.topic = 'bug' and r.created_at >= t0), 'login', count(*) filter (where r.topic = 'login' and r.created_at >= t0),
+          'reward', count(*) filter (where r.topic = 'reward' and r.created_at >= t0), 'other', count(*) filter (where r.topic = 'other' and r.created_at >= t0)))
+      from public.kapli_support_requests r
+      left join lateral (select min(m.created_at) as at from public.kapli_support_messages m
+        where m.request_id = r.id and m.author <> 'player' and m.code not in ('got','check','closed')) f on true),   -- the first real answer
+    'pass', (select jsonb_build_object(
+        'received', count(*) filter (where q.created_at >= t0),
+        'received_before', case when n <= 30 then count(*) filter (where q.created_at >= tp and q.created_at < t0) end,
+        'waiting', count(*) filter (where q.status in ('new','answered')),
+        'done', count(*) filter (where q.status = 'done' and q.closed_at >= t0),
+        'denied', count(*) filter (where q.status = 'denied' and q.closed_at >= t0))
+      from public.kapli_account_requests q));
+end; $$;
+
 revoke all on function public.kapli_support_clean(), public.kapli_support_mine(uuid, text, text) from public, anon, authenticated;
-revoke all on function public.kapli_support_admin_list(boolean), public.kapli_support_admin_act(bigint, text, text) from public, anon;
-grant execute on function public.kapli_support_admin_list(boolean), public.kapli_support_admin_act(bigint, text, text) to authenticated;
+revoke all on function public.kapli_support_admin_list(boolean), public.kapli_support_admin_act(bigint, text, text), public.kapli_support_admin_stats(integer) from public, anon;
+grant execute on function public.kapli_support_admin_list(boolean), public.kapli_support_admin_act(bigint, text, text), public.kapli_support_admin_stats(integer) to authenticated;
 revoke all on function public.kapli_support_send(text, text, text, text, text, text), public.kapli_support_list(text), public.kapli_support_seen(text, bigint),
   public.kapli_support_reply(text, bigint, text), public.kapli_support_close(text, bigint) from public;
 grant execute on function public.kapli_support_send(text, text, text, text, text, text), public.kapli_support_list(text), public.kapli_support_seen(text, bigint),

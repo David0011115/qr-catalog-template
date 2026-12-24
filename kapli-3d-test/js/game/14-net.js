@@ -908,6 +908,23 @@
     const EMO_RE = /:[a-z]+:/g;
     // a Court Arbiter message is written by the server in Russian: translated line by line (a staff comment stays as written)
     const sysTr = b => String(b || '').split('\n').map(l => (window.T ? window.T(l) : l)).join('\n');
+    // the same message for the player: what was decided in plain words; the server text stays as it is (sql/036, 038). An unknown text is shown line by line
+    const COURT_T = { yes: ['Подтвердилась', 'g'], no: ['Не подтвердилась', ''], free: ['Наказание снято', 'g'], keep: ['Наказание остаётся', 'r'], work: ['На рассмотрении', 'y'] };
+    function courtRead(body) {
+      const b = String(body || ''), one = re => ((b.match(re) || [])[1] || '').trim(), appeal = /апелляци/i.test(b.replace(/«[^]*»/, ''));
+      const id = one(appeal ? /апелляци[яи] [№#](\d+)/i : /(?:жалоба(?: на соперника)?|обращение) №(\d+)/i), head = b.split(/\n(?:КОММЕНТАРИЙ|РАССМОТРЕЛ)/)[0];
+      const k = /принята в работу/.test(head) ? 'work' : /Апелляция удовлетворена\./i.test(head) ? 'free' : /Апелляция отклонена\./i.test(head) ? 'keep' : /Жалоба удовлетворена\./.test(head) ? 'yes' : /Жалоба отклонена\./.test(head) ? 'no' : '';
+      return { k: id ? k : '', id, appeal, foe: one(/^Игрок, на которого подана жалоба: (.+)$/m), mode: one(/^Режим: (.+)$/m), who: one(k === 'work' ? /^Рассматривает: (.+)$/m : /\nРАССМОТРЕЛ\n(.+)/), note: one(/\nКОММЕНТАРИЙ[^\n]*\n«([^]*?)»(?=\n\nРАССМОТРЕЛ|\s*$)/) };
+    }
+    const courtNo = c => c.appeal ? `Апелляция №${c.id}` : `Жалоба №${c.id}`;
+    const COURT_MORE = { work: 'Решение придёт сюда же.', yes: 'Спасибо за помощь!' };
+    const courtLines = b => sysTr(String(b || '').split('\n').filter(l => !/^(⚖️ АРБИТР СУДА|━+)$/.test(l.trim())).join('\n').trim());
+    function courtHtml(m) {
+      const c = courtRead(m.body), t = COURT_T[c.k], at = new Date(m.created_at).toLocaleString(KAPLI_LOC, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      return `<b class="ct-h"><ui-i n="court"></ui-i> <span>Арбитр Суда</span> <i class="recv-sys">Система</i> <small translate="no">${at}</small></b>` + (!t ? `<p translate="no">${escHtml(courtLines(m.body))}</p>` :
+        `<p><b>${courtNo(c)}</b> <em class="ct-s ${t[1]}">${t[0]}</em>${COURT_MORE[c.k] ? ` <span>${COURT_MORE[c.k]}</span>` : ''}</p>` + (c.foe ? `<p class="ct-d"><span>Соперник:</span> <b translate="no">${escHtml(c.foe)}</b>${c.mode ? `, <span>${escHtml(c.mode)}</span>` : ''}</p>` : '') +
+        (c.note ? `<p class="ct-q" translate="no">${escHtml(c.note)}</p>` : '') + (c.who ? `<p class="ct-d"><span>${c.k === 'work' ? 'Рассматривает:' : 'Кто решил:'}</span> ${/^(Администрация|Сотрудник модерации)$/.test(c.who) ? `<b>${c.who}</b>` : `<b translate="no">${escHtml(c.who)}</b>`}</p>` : ''));
+    }
     function chatBodyHtml(body, play) {
       return escHtml(String(body || '')).replace(EMO_RE, t => KapliEmo.E[t] ? `<span class="chat-inline-emoji ${play ? 'emo-play' : ''}" data-emote="${t}" role="img" aria-label="${KapliEmo.E[t].n}">${KapliEmo.svg(t)}</span>` : t);
     }
@@ -1186,7 +1203,7 @@
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
         : FR.threads.length ? FR.threads.map(t => t.system
-            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b>⚖️ Арбитр Суда</b><time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv" translate="no">${escHtml(sysTr(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
+            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b class="ct-h"><ui-i n="court"></ui-i> <span>Арбитр Суда</span> <i class="recv-sys">Система</i></b><time class="th-tm">${thrTime(t.last_at)}</time>${(c => `<small class="th-pv"${c.k ? '' : ' translate="no"'}>${c.k ? `<span>${courtNo(c)}</span>: <span>${COURT_T[c.k][0]}</span>` : escHtml(courtLines(t.last_body))}</small>`)(courtRead(t.last_body))}${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
             : `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
               `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
           : emptyHTML('Переписок пока нет. Напиши другу — кнопка 💬 во вкладке «Друзья».', 'sleep');
@@ -1365,8 +1382,8 @@
       FR.dmLast = Math.max(FR.dmLast, m.id);
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
       li.dataset.dm = m.id; if (m.system && m.expires_at) li.dataset.expires = String(new Date(m.expires_at).getTime()); if (m.mine) li.className = 'me';
-      li.innerHTML = `<b>${m.system ? '⚖️ Арбитр Суда' : m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
-        (!m.mine && !m.system ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p translate="no">${chatBodyHtml(m.system ? sysTr(m.body) : m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
+      if (m.system) { li.className = 'court'; li.innerHTML = courtHtml(m); } else li.innerHTML = `<b>${m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
+        (!m.mine ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p translate="no">${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
       if (near || m.mine) list.scrollTop = list.scrollHeight;
     }
@@ -1379,7 +1396,7 @@
       if (system) {
         const now = Date.now();
         $('dmList').querySelectorAll('li[data-expires]').forEach(li => { const until = Number(li.dataset.expires); if (until && until <= now) li.remove(); });
-        if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.', 'sleep');
+        if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Новых сообщений нет.', 'sleep');
       }
       if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
       else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
@@ -1395,19 +1412,21 @@
       FR.dm = nick; FR.dmLast = 0; showCard('dmCard');
       applySavedChatTheme('dmCard', 'kapli3d-dm-theme:' + encodeURIComponent(nick.toLowerCase()));
       const system = nick === '__kapli_arbiter__';
+      // the arbiter only writes: no field, no themes, the explanation is above the messages
+      $('dmForm').hidden = $('dmThemeGear').hidden = system; if (system) { $('dmThemePanel').hidden = true; paintChatTheme('dmCard', 'default'); $('dmList').before($('dmNote')); } else $('dmForm').after($('dmNote'));
       const f = system ? null : FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), st = system ? null : (f || FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase()));
-      $('dmHead').innerHTML = system ? '<b>⚖️ Арбитр Суда</b><i class="recv-sys">Система</i>' :
+      $('dmHead').innerHTML = system ? '<b class="ct-h"><ui-i n="court"></ui-i> <span>Арбитр Суда</span> <i class="recv-sys">Система</i></b>' :
         `<button type="button" class="ch-who" data-pc="${escHtml(keepN(nick))}" data-who="${escHtml(keepN(nick))}" aria-label="Профиль игрока ${escHtml(keepN(nick))}">${whoHTML(nick, null)}</button>` +
         (st ? `<small class="fr-st ${st.online ? 'on' : ''}">${st.online ? '● в игре' : agoTxt(st.last_seen)}</small>` : '');
       if (!system) decorateWho($('dmHead'));
-      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Арбитр Суда — это система: он пишет автоматически по решениям администрации и модераторов. Ответить ему или заблокировать его нельзя.' : 'Сообщения автоматически проверяются на оскорбления и спам. Сотрудники видят текст, только если на него пожаловались или проверка что-то нашла. ⚑ — пожаловаться.';
+      $('dmList').innerHTML = skelHTML(4); $('dmNote').textContent = system ? 'Арбитр Суда — это система: он пишет автоматически по решениям администрации и модераторов. Ответить ему нельзя, сообщения видны 48 часов.' : 'Сообщения автоматически проверяются на оскорбления и спам. Сотрудники видят текст, только если на него пожаловались или проверка что-то нашла. ⚑ — пожаловаться.';
       const th = system ? null : FR.threads.find(x => x.nickname.toLowerCase() === nick.toLowerCase());
       const canWrite = !system && (!!(f && f.status === 'friend') || !!(th && th.can_write) || !!(save.badges || {}).creator);
       $('dmCard').dataset.canWrite = canWrite ? '1' : '0'; $('dmCard').dataset.system = system ? '1' : '0';
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
       if (!system && dmInfo()) { /* the first private chat on this device: how messages are checked */ } else if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
-      try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Срок отображения постановлений — 48 часов. Новые сообщения появятся здесь.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
+      try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Новых сообщений нет.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
       catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }

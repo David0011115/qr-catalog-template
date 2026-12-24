@@ -41,7 +41,7 @@ input::placeholder, textarea::placeholder { color: var(--dim); }
 .icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; flex: none; }
 .icon.spin svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #100d22f5; border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
+.nav { position: fixed; z-index: 10; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); background: #100d22f5; border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
 .nav button { position: relative; height: var(--nav); border: 0; background: none; color: var(--dim); display: grid; place-items: center; align-content: center; gap: 3px; font-size: .78rem; font-weight: 600; }
 .nav button svg { width: 24px; height: 24px; }
 .nav button[aria-current] { color: #fff; } .nav button[aria-current] svg { color: var(--pink); }
@@ -171,3 +171,7 @@ summary { display: flex; align-items: center; gap: 10px; list-style: none; } sum
   #login { max-width: 760px; grid-template-columns: 1fr 1.2fr; column-gap: 28px; } #login img { justify-self: center; align-self: end; } #login > div { align-self: start; } #login form { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+/* requests «forgot the password» */
+.checks { gap: 0; padding-block: 4px; } .checks .chk { padding: 11px 0; } .checks .chk + .chk { border-top: 1px solid var(--line); } .chk small, .card .row .g > small { display: block; color: var(--dim); overflow-wrap: anywhere; } .chk .b { min-height: 40px; }
+.letters { display: grid; gap: 8px; } .letters .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line2); line-height: 1.4; overflow-wrap: anywhere; } .letters .msg.ours { justify-self: end; background: #113446; } .letters .msg small { display: block; color: var(--dim); margin-bottom: 3px; } textarea.tall { min-height: 260px; }
+:root { --ask: #46c7bd; }

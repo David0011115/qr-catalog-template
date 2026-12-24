@@ -19,3 +19,4 @@
 .cells .hot { min-width: 34px; padding: 0 9px; border-radius: 14px; background: var(--p-warn); color: var(--p-warnf); text-align: center; } .cells .hot.r { background: var(--p-bad); color: var(--p-badf); }
 @media (max-width: 379px) { .app .pill { padding-inline: 5px; font-size: .7rem; } }
 .app .new { margin: 0; font-size: .77rem; padding: 2px 9px; border-radius: 20px; }
+.cells .hot.n { background: var(--main); color: #fff; } .today .open.due { background: var(--p-warn); color: var(--p-warnf); } .today .open.due small, .today .open.due > svg:last-child { color: inherit; }

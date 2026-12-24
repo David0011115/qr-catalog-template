@@ -39,6 +39,9 @@
   }
   // what the store asks for: four blinds, the trouble is open at once. Checked by Claude on the official page
   const REQ = [['no', 'Мешает', 'bad', 'сейчас не пропустят'], ['ask', 'Уточнить', 'warn', 'пока неизвестно'], ['do', 'Придётся сделать', '', 'ещё не готово'], ['ok', 'Уже подходит', 'good', 'делать ничего не нужно']];
+  // what Claude thinks of the store: the verdict, why, and when to come back to it
+  const VIEW = { go: ['Стоит', 'good'], later: ['Позже', ''], no: ['Не сейчас', 'warn'] };
+  const view1 = x => block('Моё мнение', el('div', 'card view', el('div', 'row', el('b', 'g', x.op.t), pill(...VIEW[x.op.v])), el('ul', '', ...x.op.y.map(t => el('li', '', t))), x.op.w ? el('p', '', el('b', '', 'Вернуться, когда '), x.op.w + '.') : '', el('p', 'small', `Claude, ${x.op.at}.`)));
   const needs = x => { const kinds = REQ.map(k => [k, x.req.filter(r => r[0] === k[0])]).filter(k => k[1].length); return el('div', 'reqs', ...kinds.map(([[k, t, c, h], l], i) => { const d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', h)), pill(String(l.length), c)), el('ul', 'rq ' + k, ...l.map(r => el('li', '', el('b', '', r[1]), r[2] ? el('small', '', r[2]) : '')))); d.open = !i && k !== 'ok'; return d; }), el('p', 'small', `Сверено ${P.REQ} с основной игрой. Правила меняются, перед началом Claude проверит их снова.`), link('Правила на сайте', x.src)); };
   const HERE = 'kapliadmin:plan', mem = v => { try { if (v === undefined) return sessionStorage.getItem(HERE); if (v) sessionStorage.setItem(HERE, v); else sessionStorage.removeItem(HERE); } catch (e) {} return null; };
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
@@ -48,6 +51,7 @@
     if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
     if ((x.st === 'work' || stop) && x.w) s.body.append(el('p', 'note', I('clock'), el('span', '', x.w))); else if (sent) s.body.append(el('p', 'note', I('chat'), el('span', '', `Текст скопирован ${day(sent)}. Как идёт работа, видно в чате.`)));
     s.body.append(ties(x));
+    if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
     if (x.parts) { s.body.append(block('Шаги', KIT.steps(x.parts.map(([t, ok, who]) => ({ t, ok, who }))))); }
     if (x.tree) s.body.append(block('Ветки', branches(x)));
@@ -76,7 +80,7 @@
   }
 
   // ---------- the tab ----------
-  const row = x => { const r = btn('open', () => open(x), tile(x.i), el('span', 'g', el('b', '', x.t + ' ', X.fresh('p:', x) ? el('i', 'new', 'Новое') : ''), el('small', '', x.st && x.w || (x.tree ? treeSay(x) : x.s)), !busy(x) && holds(x) ? el('small', 'lk', I('link'), 'Держит раздел обновления') : '', note(x) ? el('small', 'has', 'Есть заметка') : '')); r.dataset.open = x.id; return el('div', 'rw c-' + x.g[2], r, x.st === 'work' ? pill('Делается', 'good') : x.st === 'pause' && !busy(x) ? pill('Отложено') : busy(x) ? pill('Скопировано') : x.g[0] === 'you' ? pill('Реши', 'warn') : prio(x) === 3 ? pill('Важное', 'warn') : prio(x) === 1 && x.g[0] !== 'idea' ? pill('Потом') : x.z === 3 ? pill('Большое') : ''); };
+  const row = x => { const r = btn('open', () => open(x), tile(x.i), el('span', 'g', el('b', '', x.t + ' ', X.fresh('p:', x) ? el('i', 'new', 'Новое') : ''), el('small', '', x.st && x.w || (x.tree ? treeSay(x) : x.s)), !busy(x) && holds(x) ? el('small', 'lk', I('link'), 'Держит раздел обновления') : '', note(x) ? el('small', 'has', 'Есть заметка') : '')); r.dataset.open = x.id; return el('div', 'rw c-' + x.g[2], r, x.st === 'work' ? pill('Делается', 'good') : x.st === 'pause' && !busy(x) ? pill('Отложено') : busy(x) ? pill('Скопировано') : x.g[0] === 'you' ? pill('Реши', 'warn') : x.op ? pill(...VIEW[x.op.v]) : prio(x) === 3 ? pill('Важное', 'warn') : prio(x) === 1 && x.g[0] !== 'idea' ? pill('Потом') : x.z === 3 ? pill('Большое') : ''); };
   const mine = q => { const r = btn('open', () => idea(q), tile('bulb'), el('span', 'g', el('b', '', q.t), el('small', '', q.sent ? `Скопировано ${day(q.sent)}` : 'Ещё не отправлено'))); r.dataset.open = q.id; const b = q.sent ? pill(N.places.some(p => p.t === q.k) ? q.k : 'Скопировано') : btn('b s', () => tell({ bad: [], i: [q], p: [], n: [] }), 'Отправить'); if (!q.sent) b.setAttribute('aria-label', 'Отправить идею: ' + q.t); return el('div', 'rw c-v', r, b); };
   const list = (A, h, a) => { if (a.length) A.append(el('h3', 'day', h), el('div', 'group', ...a)); }, empty = t => el('p', 'note', I('info'), el('span', '', t));
   // what holds the update goes first, then the important, then what Claude can do alone, then the short

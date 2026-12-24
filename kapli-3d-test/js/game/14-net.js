@@ -14,14 +14,28 @@
       const { data, error } = await withTimeout(sb.rpc('kapli_has_privacy_consent'), 8000);
       if (error) throw error;
       privacyPending = data !== true;
-      if (privacyPending) canPush = false;
+      if (privacyPending) canPush = false; else deviceSeen();
       return !privacyPending;
     }
     async function acceptPrivacyConsent() {
       if (!sess) throw new Error('Сначала войди в аккаунт');
       const { error } = await withTimeout(sb.rpc('kapli_accept_privacy_policy'), 8000);
       if (error) throw error;
-      privacyPending = false;
+      privacyPending = false; deviceSeen();
+    }
+    // a random mark of this device, so that the owner can be recognised after a forgotten password. The base keeps only its fingerprint, and only once the policy 1.1 is accepted
+    const DEVICE_KEY = 'kapli3d-device';
+    function deviceMark() {
+      try {
+        let m = localStorage.getItem(DEVICE_KEY);
+        if (!/^[0-9a-f]{64}$/.test(m || '')) { m = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(DEVICE_KEY, m); if (localStorage.getItem(DEVICE_KEY) !== m) return ''; }
+        return m;
+      } catch (e) { return ''; }
+    }
+    async function deviceSeen() {
+      const uid = sess && sess.user.id; if (!uid || deviceSeen.uid === uid) return; const m = deviceMark(); if (!m) return; deviceSeen.uid = uid;
+      try { const { error } = await withTimeout(sb.rpc('kapli_device_seen', { p_mark: m }), 8000); if (error) throw error; }
+      catch (e) { if (netErr(e)) deviceSeen.uid = null; }   // no file in the base yet: quietly leave it till the next start
     }
     let meta = {}; try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
     meta.recSent = meta.recSent || {};

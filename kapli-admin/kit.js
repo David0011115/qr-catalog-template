@@ -59,8 +59,8 @@ window.KIT = (() => {
       const b = foot && foot(s); s.foot.append(b || btn('b main wide', () => history.back(), 'Понятно'));
     }), I('book'), 'Подробнее');
   }
-  // steps [{t, ok, who: 'you' | 'pc' | nothing for Claude}]: who does it is a label, never words in the text
-  const steps = a => { const cur = a.find(q => !q.ok), ol = el('ol', 'stp2 who2'); a.forEach((q, i) => { const li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '', el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t), q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '')); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); }); return ol; };
+  // steps [{t, ok, who: 'you' | 'pc' | nothing for Claude, half: what is done of an unfinished step, nu: appeared since the owner last looked}]: who does it is a label, never words in the text
+  const steps = a => { const cur = a.find(q => !q.ok), ol = el('ol', 'stp2 who2'); a.forEach((q, i) => { const li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '', el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t, q.nu ? pill('Новый шаг', 'warn') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : ''), q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '')); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); }); return ol; };
   // one branch of a tree of ties: a button or a link with the state under the name
   const nd = (x, c, state, go, kids = []) => { const body = [tile(x.i), el('span', 'g', el('b', '', x.t), el('small', '', state)), go ? I('back') : ''], n = !go ? el('div', 'nd me c-' + c, ...body) : typeof go === 'string' ? el('a', 'nd c-' + c, ...body) : btn('nd c-' + c, go, ...body); if (!go) n.setAttribute('aria-current', 'true'); else if (typeof go === 'string') n.href = go; n.dataset.tie = x.id; return el('li', '', n, kids.length ? el('ul', 'kid', ...kids) : ''); };
   addEventListener('popstate', () => { if (dlg) dlg(); else if (cur) cur.end(); });

@@ -45,7 +45,9 @@
   const needs = x => { const kinds = REQ.map(k => [k, x.req.filter(r => r[0] === k[0])]).filter(k => k[1].length); return el('div', 'reqs', ...kinds.map(([[k, t, c, h], l], i) => { const d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', h)), pill(String(l.length), c)), el('ul', 'rq ' + k, ...l.map(r => el('li', '', el('b', '', r[1]), r[2] ? el('small', '', r[2]) : '')))); d.open = !i && k !== 'ok'; return d; }), el('p', 'small', `Сверено ${P.REQ} с основной игрой. Правила меняются, перед началом Claude проверит их снова.`), link('Правила на сайте', x.src)); };
   const HERE = 'kapliadmin:plan', mem = v => { try { if (v === undefined) return sessionStorage.getItem(HERE); if (v) sessionStorage.setItem(HERE, v); else sessionStorage.removeItem(HERE); } catch (e) {} return null; };
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
-  const open = (x, keep) => sheet(x.t, s => {
+  // steps that came since the last look at this plan: the first look only remembers them
+  const SEEN = 'kapliadmin:plansteps', added = x => { let m = {}; try { m = JSON.parse(localStorage.getItem(SEEN)) || {}; } catch (e) {} const now = (x.parts || []).map(q => q[0]), was = m[x.id], r = new Set(Array.isArray(was) ? now.filter(t => !was.includes(t)) : []); m[x.id] = now; try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch (e) {} return r; };
+  const open = (x, keep, nu = added(x)) => sheet(x.t, s => {
     mem(x.id); X.saw('p:', x); const k = x.g[0], stop = x.st === 'pause' && !busy(x), sent = !stop && S.sent[x.id], again = () => { s.draw(); s.h.focus(); };
     s.body.append(el('div', 'who c-' + x.g[2], tile(x.i, 1), el('div', 'g', el('b', '', x.st === 'work' ? 'В работе' : sent ? 'Скопировано' : stop ? 'Отложено' : STAND[k]), el('small', '', `${SIZE[x.z || 2]}, ${x.at === 'pc' ? 'за ПК' : 'начать можно с телефона'}`)), prio(x) === 3 ? pill('Важное', 'warn') : ''), el('div', 'tags', pill(N.of(x).t), ...N.where(x).map(w => pill(w.t, 'rep'))), el('p', '', x.d), KIT.about(x, x.g[2], () => N.where(x)[0].t));
     if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
@@ -53,7 +55,7 @@
     s.body.append(ties(x));
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
-    if (x.parts) { s.body.append(block('Шаги', KIT.steps(x.parts.map(([t, ok, who]) => ({ t, ok, who }))))); }
+    if (x.parts) s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.steps(x.parts.map(([t, ok, who, , half]) => ({ t, ok, who, half, nu: nu.has(t) })))));
     if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); s.body.append(block('Важность', c));

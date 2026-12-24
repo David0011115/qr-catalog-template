@@ -547,7 +547,7 @@
         online: 'Переезд в полный онлайн', evo: 'Скины растут: формы I–III', skins: 'Новый облик и анимации', deco: 'Титулы стали жетонами',
         gear: '23 предмета и «Скелетон»', tabs: 'Новые экраны и иконки', pause: 'Видно выбранные бафы', fps: 'Меньше рывков' };
     const tiles = n.cards.map((c, i) => `<button type="button" class="nw-mini" style="--c:${COL[c.g] || '#22e6ff'}" data-nw="${i}" aria-haspopup="dialog" aria-label="${c.t}: ${c.l}"><i aria-hidden="true">${c.i || IC[c.v] || '•'}</i><b>${c.s ? c.t : TT[c.v] || c.t}</b><span>${c.s || SH[c.v] || c.l}</span></button>`).join('');
-    return `<section class="nw-poster nw-compact" aria-label="Обновление ${n.ver}"><div class="nw-ph"><b class="nw-logo">Капли <i>3D</i></b><span class="nw-pill">Обновление ${n.ver}</span>` +
+    return `<section class="nw-poster nw-compact${n.cards.length <= 8 ? ' nw-few' : ''}" aria-label="Обновление ${n.ver}"><div class="nw-ph"><b class="nw-logo">Капли <i>3D</i></b><span class="nw-pill">Обновление ${n.ver}</span>` +
       `<span class="nw-hint">Нажми на плитку</span>${nwPatch ? `<button type="button" class="nw-ov-btn nw-patch" data-nw="-2">Патч ${nwPatch.ver} ›</button>` : ''}<button type="button" class="nw-ov-btn" data-nw="-1">Обзор ›</button></div><div class="nw-minis">${tiles}</div></section>` +
       (newsGift(n) ? `<p class="news-gift">🎁 Подарок: ${newsGift(n)} ◆</p>` : '');
   }

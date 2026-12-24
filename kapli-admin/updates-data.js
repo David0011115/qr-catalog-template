@@ -17,7 +17,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 514,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 31,
+  hub: 32,
   // чат, куда уходит команда. Новый чат: заменить ссылку
   chat: 'https://claude.ai/code/session_01BGg67QGFc2pPgh9iksJ3Cf',
   // очередь выпусков: первый и есть ближайший. Вышел: поставить его id в поле rel записи archive, из очереди не убирать, следующий станет ближайшим сам (и у владельца тоже)
@@ -163,6 +163,8 @@ window.UPDATES = {
   const marked = (s, x) => { const all = U.points(x).map((_, i) => i), l = obj(s.look)[x.id]; return tick(s, x) ? all : all.filter(i => Array.isArray(l) && l.includes(i)); }, since = (s, x, i) => tick(s, x) ? obj(s.tb)[x.id] : part(s, 'lb', x)[i];
   U.marks = (s, x) => marked(s, x).filter(i => !later(x, i, since(s, x, i)));
   U.again = (s, x) => marked(s, x).filter(i => later(x, i, since(s, x, i))); // was looked at, but has changed since
+  // the builds of the test game the living marks were made on, old first; 0: a mark from before builds were kept
+  U.builds = (s, x) => [...new Set(U.marks(s, x).map(i => since(s, x, i) || 0))].sort((a, b) => a - b);
   U.mark = (s, x, i) => { const on = !U.marks(s, x).includes(i), l = marked(s, x), lb = Object.fromEntries(l.map(k => [k, since(s, x, k) || 0])); if (tick(s, x)) set(s, 'tick', x, false); set(s, 'look', x, on ? [...new Set([...l, i])] : l.filter(k => k !== i)); if (on) lb[i] = U.build; else delete lb[i]; set(s, 'lb', x, lb); return on; };
   U.accept = (s, x, v) => { set(s, 'tick', x, v); set(s, 'tb', x, v ? U.build : undefined); set(s, 'bad', x); if (!v) { set(s, 'look', x); set(s, 'lb', x); } };
   U.report = (s, x, t) => { set(s, 'bad', x, { t, at: Date.now(), b: U.build }); set(s, 'tick', x, false); set(s, 'look', x); set(s, 'lb', x); };

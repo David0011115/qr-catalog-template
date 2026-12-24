@@ -14,3 +14,4 @@
 .snow { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; contain: strict; } .snow i { position: absolute; top: -12px; border-radius: 50%; background: #dfe9ff; will-change: transform; animation: snow 12s linear infinite; } .calm .snow i { background: #9fc3e6; } @keyframes snow { to { transform: translate3d(var(--dx), calc(100vh + 24px), 0); } } body:has(.sheet, .dlg, .tour) .snow { display: none; }
 .drop .hat { transform-box: view-box; } .talk .fest { display: block; } small.fest { color: var(--acc); font-weight: 650; } .set { padding: 11px 13px; } .set b, .set small { display: block; } .set small { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+.outer { display: block; } .outer .row { padding: 0 0 10px; }

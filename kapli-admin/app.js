@@ -52,27 +52,32 @@
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
-  // ---------- a copy of the marks: a text file, so a phone can also share it ----------
-  function saveCopy() {
-    const d = new Date(), z = n => String(n).padStart(2, '0'), text = X.pack(), name = `kapli-admin-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`, f = new File([text], name, { type: 'text/plain' }), can = !!(navigator.canShare && navigator.canShare({ files: [f] })), ok = () => { X.kept(); draw(); };
-    try { navigator.storage?.persist?.(); } catch (e) {}
-    sheet('Сохранить копию', s => {
-      s.body.append(el('div', 'who c-v', tile('save', 1), el('div', 'g', el('b', '', 'Копия отметок'), el('small', '', X.copied().tell))), el('p', '', 'Файл пригодится, если очистишь браузер, сменишь телефон или захочешь открыть отметки на ПК.'), el('p', 'note rep', I('shield'), el('span', '', 'Внутри твои заметки и идеи. Не выкладывай файл в открытый доступ.')));
-      s.foot.append(btn('b main wide', () => { const a = el('a'), u = URL.createObjectURL(f); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); ok(); toast('Файл сохранён в загрузки.'); }, 'Сохранить файл'));
-      if (can) s.foot.append(btn('b wide', () => navigator.share({ files: [f], title: 'Копия «Капли Админ»' }).then(() => { ok(); toast('Копия отправлена.'); }, e => { if (e.name !== 'AbortError') toast('Не отправилось. Сохрани файл.'); }), 'Отправить себе'));
+  // ---------- copies of the marks: one sheet, the store on this device and a file outside it ----------
+  const when = at => { const w = new Date(at); return isNaN(w) ? '' : w.toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+  // q: a copy from the store; without it the marks as they are now
+  function saveFile(q, then) {
+    const d = new Date(q ? q.at : Date.now()), z = n => String(n).padStart(2, '0'), name = `kapli-admin-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`, f = new File([X.pack(q)], name, { type: 'text/plain' }), can = !!(navigator.canShare && navigator.canShare({ files: [f] })), ok = () => { if (!q) X.kept(); draw(); then?.(); };
+    const down = () => { const a = el('a'), u = URL.createObjectURL(f); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); ok(); toast('Файл сохранён в загрузки.'); }, share = () => navigator.share({ files: [f], title: 'Копия «Капли Админ»' }).then(() => { ok(); toast('Копия отправлена.'); }, e => { if (e.name !== 'AbortError') toast('Не отправилось. Сохрани в загрузки.'); });
+    choose('Копия файлом', 'Внутри твои заметки и идеи: не выкладывай файл в открытый доступ. Удобное место: «Избранное» в Telegram.', [...(can ? [['Отправить себе', 'main', share]] : []), ['Сохранить в загрузки', can ? '' : 'main', down]]);
+  }
+  // c: {at, tell, data}. The marks of now go to the store first, so nothing is lost by a wrong tap
+  const swap = c => choose('Заменить отметки?', `Копия${when(c.at) ? ' от ' + when(c.at) : ''}: ${c.tell}. Сейчас на устройстве: ${X.copied().tell}. Нынешние отметки сначала лягут в хранилище.`, [['Заменить', 'main', () => { X.stash(0, 'Перед заменой'); const good = X.apply(c.data); history.back(); if (!good) return toast('Не получилось: браузер не дал сохранить.'); look(); toast('Отметки восстановлены.', 'Вернуть', () => { X.undo(); look(); toast('Вернул как было.'); }); }]]);
+  function copies() {
+    sheet('Копия отметок', s => {
+      const file = el('input'), say = el('p', 'note bad', I('info'), el('span')); file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json'; file.hidden = true; file.id = 'file'; say.hidden = true; say.setAttribute('role', 'alert');
+      file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let x = ''; try { x = f.size > 2e6 ? '' : await f.text(); } catch (e) {} const c = X.open(x); say.hidden = !!c; if (c) swap(c); else say.lastChild.textContent = 'Это не копия «Капли Админ» или файл повреждён. Отметки не изменились.'; };
+      const fill = () => {
+        const c = X.copied(), l = X.vault(), out = !c.at ? KIT.pill('Файла ещё нет', 'warn') : c.due ? KIT.pill('Пора обновить', 'warn') : KIT.pill(c.same ? 'Файл свежий' : 'Файл есть', 'ok');
+        const row = q => el('div', 'rw', btn('open', () => choose('Копия от ' + when(q.at), q.tell + '.', [['Восстановить', 'main', () => swap(q)], ['Отправить файлом', '', () => saveFile(q)], ['Удалить', '', () => { X.unstash(q.at); fill(); toast('Копия удалена.'); }]]), el('span', 'g', el('b', '', when(q.at)), el('small', '', q.tell)), KIT.pill(q.why || (q.own ? 'Твоя' : 'Авто'), ''), I('next')));
+        s.body.replaceChildren(el('div', 'who c-v', tile('save', 1), el('div', 'g', el('b', '', 'Сейчас отмечено'), el('small', '', c.tell))), say,
+          KIT.block('Хранилище на телефоне', l.length ? el('div', 'group', ...l.map(row)) : el('p', 'note', I('info'), el('span', '', 'Пока пусто. Нажми «Сохранить копию», а раз в день приложение сохранит её само.')), el('p', 'small', 'Новые сверху. Хранятся три твоих и три автоматических, самые старые уходят сами.')),
+          KIT.block('Файл на случай потери телефона', el('div', 'card outer', el('div', 'row', el('span', 'g', c.at ? 'Последний ' + X.day(c.at) : 'Хранилище пропадёт вместе с данными браузера, файл останется'), out), el('div', 'tags', btn('b s', () => saveFile(null, fill), 'Сохранить файлом'), btn('b s', () => file.click(), 'Восстановить из файла')))), file);
+      };
+      fill(); s.foot.append(btn('b main wide', () => { try { navigator.storage?.persist?.(); } catch (e) {} const r = X.stash(1); fill(); toast(r === 'new' ? 'Копия в хранилище.' : r ? 'С прошлой копии ничего не изменилось.' : 'Браузер не дал сохранить. Сделай копию файлом.'); }, 'Сохранить копию'));
     });
   }
-  function restore() {
-    sheet('Восстановить', s => {
-      const file = el('input'), t = el('textarea'), say = el('p', 'note bad', I('info'), el('span')), use = btn('b wide', () => take(t.value), 'Восстановить из текста'); file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json'; file.hidden = true; file.id = 'file'; say.hidden = true; say.setAttribute('role', 'alert'); use.disabled = true;
-      const take = text => { const c = X.open(text); if (!c) { say.hidden = false; say.lastChild.textContent = 'Это не копия «Капли Админ» или файл повреждён. Отметки не изменились.'; return; } say.hidden = true; const w = new Date(c.at); choose('Заменить отметки?', `Копия${isNaN(w) ? '' : ` от ${w.toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}: ${c.tell}. Сейчас на устройстве: ${X.copied().tell}.`, [['Заменить', 'main', () => { const good = X.apply(c.data); history.back(); if (!good) return toast('Не получилось: браузер не дал сохранить.'); look(); toast('Отметки восстановлены.', 'Вернуть', () => { X.undo(); look(); toast('Вернул как было.'); }); }]]); };
-      file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let x = ''; try { x = f.size > 2e6 ? '' : await f.text(); } catch (e) {} take(x); };
-      t.placeholder = 'Или вставь сюда текст из файла'; t.oninput = () => { use.disabled = !t.value.trim(); }; t.setAttribute('aria-label', 'Текст копии');
-      s.body.append(el('p', '', 'Выбери файл kapli-admin с датой. Перед заменой покажу, что внутри.'), say, file, t); s.foot.append(btn('b main wide', () => file.click(), 'Выбрать файл'), use);
-    });
-  }
-  function marks() { const c = X.copied(), need = c.due, v = $('vCopy'); v.replaceChildren(need ? KIT.pill('Сохранить', 'warn') : c.at ? 'От ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Ещё нет', 'warn')); }
-  $('marks').onclick = () => { const c = X.copied(); choose('Копия отметок', `На этом устройстве: ${c.tell}. ${!c.at ? 'Копии ещё нет.' : c.same ? `Копия свежая, ${X.day(c.at)}.` : `Копия от ${X.day(c.at)}, с тех пор есть новое.`}`, [['Сохранить копию', 'main', saveCopy], ['Восстановить', '', restore]]); };
+  function marks() { const c = X.copied(); $('vCopy').replaceChildren(c.due ? KIT.pill('Обновить файл', 'warn') : c.at ? 'Файл от ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Нет файла', 'warn')); }
+  $('marks').onclick = copies; X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';
   const ready = () => POST && !POST.out;

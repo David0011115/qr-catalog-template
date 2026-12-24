@@ -1,7 +1,7 @@
 'use strict';
 // What the owner has marked on this device, counted in one place for the main screen, «Обновления» and «Планы».
 window.STATE = (() => {
-  const U = window.UPDATES, P = window.PLANS, K = { u: 'kapliadmin:updates', p: 'kapliadmin:plans', seen: 'kapliadmin:seen', after: 'kapliadmin:after', copy: 'kapliadmin:copy', old: 'kapliadmin:before', drop: 'kapliadmin:drop' };
+  const U = window.UPDATES, P = window.PLANS, K = { u: 'kapliadmin:updates', p: 'kapliadmin:plans', seen: 'kapliadmin:seen', after: 'kapliadmin:after', copy: 'kapliadmin:copy', old: 'kapliadmin:before', drop: 'kapliadmin:drop', vault: 'kapliadmin:vault' };
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, get = k => { try { return obj(JSON.parse(localStorage.getItem(k))); } catch (e) { return {}; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const n3 = (n, a, b, c) => { const d = n % 10, h = n % 100; return n + ' ' + (d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c); };
   const day = t => new Date(t).toLocaleDateString('ru', { day: 'numeric', month: 'long' });
@@ -62,11 +62,18 @@ window.STATE = (() => {
   const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.at) + n(u.sql), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
   const tell = c => [c.marks && n3(c.marks, 'отметка', 'отметки', 'отметок'), c.notes && n3(c.notes, 'заметка', 'заметки', 'заметок'), c.ideas && n3(c.ideas, 'идея', 'идеи', 'идей'), c.bad && n3(c.bad, 'проблема', 'проблемы', 'проблем')].filter(Boolean).join(', ') || 'отметок нет';
   const print = d => { let h = 7; for (const c of JSON.stringify([d[K.u], d[K.p]])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
-  const pack = () => JSON.stringify({ app: 'kapli-admin', v: 1, at: new Date().toISOString(), data: raw() }, null, 1);
+  const pack = q => JSON.stringify({ app: 'kapli-admin', v: 1, at: new Date(q ? q.at : Date.now()).toISOString(), data: q ? q.data : raw() }, null, 1);
   const sum = n => n.marks + n.notes + n.ideas + n.bad, kept = () => put(K.copy, { at: Date.now(), h: print(raw()), n: sum(count(raw())) }), copied = () => { const c = get(K.copy), d = raw(), n = sum(count(d)), same = c.h === print(d), fresh = Math.max(0, n - (c.n || 0)); return { at: c.at || 0, same, some: n, due: !same && (c.at && c.n === undefined ? false : fresh >= 10) || !!c.at && !same && Date.now() - c.at > 7 * 864e5, tell: tell(count(d)) }; }; // due: ten new marks, or a week with any change
+  // the store of copies on this device, newest first: 3 of the owner's own and 3 made by itself. The games keep their saves in the same storage of the browser, so it never grows over 300 KB
+  const vault = () => { const l = get(K.vault).l; return Array.isArray(l) ? l.filter(q => q && q.at && obj(q.data) === q.data).map(q => ({ ...q, tell: tell(count(q.data)) })) : []; };
+  const shelve = l => { const n = { own: 0, auto: 0 }; l = l.filter(q => ++n[q.own ? 'own' : 'auto'] <= 3).map(({ at, own, why, data }) => ({ at, own, why, data })); while (l.length > 1 && JSON.stringify(l).length > 3e5) l.pop(); return put(K.vault, { l }); };
+  // own: the owner asked; otherwise once a day and only when something changed. → 'new', 'same' or '' when the browser refused
+  function stash(own, why) { const l = vault(), d = raw(), top = l[0], same = top && JSON.stringify(top.data) === JSON.stringify(d); if (same) { if (!own || top.own) return 'same'; top.own = 1; top.at = Date.now(); delete top.why; return shelve(l) ? 'new' : ''; }
+    if (!own && !why && (!sum(count(d)) || top && (print(top.data) === print(d) || new Date(top.at).toDateString() === new Date().toDateString()))) return 'same'; return shelve([{ at: Date.now(), ...(own ? { own: 1 } : {}), ...(why ? { why } : {}), data: d }, ...l]) ? 'new' : ''; }
+  const unstash = at => shelve(vault().filter(q => q.at !== at));
   // → {at, tell, data} or null when it is not our copy
   function open(t) { try { if (t.length > 2e6) return null; const f = JSON.parse(t.trim()), d = {}; if (f.app !== 'kapli-admin' || f.v !== 1 || !f.data) return null; for (const k of KEEP) if (typeof f.data[k] === 'string') { if (![...KEEP.slice(5)].includes(k)) { const v = JSON.parse(f.data[k]); if (!v || typeof v !== 'object' || Array.isArray(v)) return null; } d[k] = f.data[k]; } return Object.keys(d).length ? { at: f.at, tell: tell(count(d)), data: d } : null; } catch (e) { return null; } }
   function apply(d) { const was = raw(); if (!put(K.old, was)) return false; if (d[K.drop] === undefined && was[K.drop]) d = { ...d, [K.drop]: was[K.drop] }; /* a copy from before the drop had anything of its own: it does not lose it */ try { KEEP.forEach(k => localStorage.removeItem(k)); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); return true; } catch (e) { Object.entries(was).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} }); return false; } }
   const undo = () => { const o = get(K.old); if (Object.keys(o).length) { apply(o); return true; } return false; };
-  return { K, get, put, n3, day, updates, release, all, KNOWN, ideas, unsent, size, what, text, send, ready, build: () => build, fresh, saw, after, pack, kept, copied, open, apply, undo };
+  return { K, get, put, n3, day, updates, release, all, KNOWN, ideas, unsent, size, what, text, send, ready, build: () => build, fresh, saw, after, pack, vault, stash, unstash, kept, copied, open, apply, undo };
 })();

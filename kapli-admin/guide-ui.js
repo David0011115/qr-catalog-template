@@ -8,13 +8,15 @@
   // ---------- the figure. mood: joy, smile, calm, worry, sleep ----------
   let n = 0; const D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z';
   const night = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
-  function face(mood, pct) {
+  function face(mood, pct, sk) {
     const id = 'dropClip' + ++n, y = 99 - pct * .94, arc = x => `<path class="f arc" d="M${x - 6} 67q6-9 12 0"/>`, shut = x => `<path class="f" d="M${x - 6} 65q6 6 12 0"/>`, eye = x => mood === 'joy' ? arc(x).replace(' arc', '') : mood === 'sleep' ? shut(x) : `<g class="open-eye"><ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/></g>${arc(x)}`;
-    const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="${id}"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#${id})"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f mouth" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0', sleep: 'M46 79q4 4 8 0' }[mood]}"/><path class="f grin" d="M40 76q10 12 20 0z"/></g>${mood === 'sleep' ? '<text class="z" x="74" y="30">z</text><text class="z z2" x="85" y="17">z</text>' : ''}${HATS[(season() || {}).hat] || ''}</svg>`; return t.content;
+    const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="${id}"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#${id})"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g>${sk ? `<g class="skin"><path d="${D}" fill="${sk.c}"/>${sk.p}<ellipse cx="36" cy="44" rx="6" ry="11" fill="#fff" opacity=".28" transform="rotate(28 36 44)"/></g>` : ''}</g><path class="edge" d="${D}"/>${sk && sk.o ? `<g class="skin">${sk.o}</g>` : ''}<g class="face">${eye(38)}${eye(62)}<path class="f mouth" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0', sleep: 'M46 79q4 4 8 0' }[mood]}"/><path class="f grin" d="M40 76q10 12 20 0z"/></g>${mood === 'sleep' ? '<text class="z" x="74" y="30">z</text><text class="z z2" x="85" y="17">z</text>' : ''}${HATS[(season() || {}).hat] || ''}</svg>`; return t.content;
   }
   // a finger that moves over it: it squints with joy for a moment. A tap is a tap
-  function figure(mood, pct, tap) {
-    let way = 0, last = null, off = 0, beat = 0; const b = btn('drop ' + mood, () => { if (way > 40) { way = 0; return; } tap(b); }, face(mood, pct));
+  // skin: an id, '' for the drop as it was born; without it the chosen one. In trouble it is red in any skin
+  function figure(mood, pct, tap, skin = my().skin) {
+    const sk = mood !== 'worry' && window.DROP.skin(skin);
+    let way = 0, last = null, off = 0, beat = 0; const b = btn('drop ' + mood, () => { if (way > 40) { way = 0; return; } tap(b); }, face(mood, pct, sk)); if (sk) { b.classList.add('sk', 'sk-' + sk.id); b.style.cssText = `--sa:${sk.a};--sf:${sk.f};--sw:${sk.w || 3}`; }
     b.addEventListener('pointerdown', e => { way = 0; last = [e.clientX, e.clientY]; });
     b.addEventListener('pointermove', e => { if (!last) return; way += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; if (way < 40) return; if (!b.classList.contains('pet')) { b.classList.add('pet'); beat = way; buzz([22, 45, 22]); } else if (way - beat > 70) { beat = way; buzz(16); } });
     const end = e => { if (last && way > 40 && e.type === 'pointerup') buzz([14, 40, 30]); last = null; clearTimeout(off); off = setTimeout(() => b.classList.remove('pet'), 900); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => b.addEventListener(k, end)); return b;
@@ -56,18 +58,38 @@
   // switches: kept at once, nothing to save
   const flip = (t, d, k, then) => { const on = () => my()[k] !== false, b = btn('switch', () => { my({ [k]: !on() }); b.setAttribute('aria-checked', on()); then(on()); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on()); b.setAttribute('aria-label', t); return el('div', 'rw set', el('span', 'g', el('b', '', t), el('small', '', d)), b); };
   const sets = () => { const s = window.SEASONS.now(); return [can ? flip('Вибрация', 'Когда гладишь каплю', 'vib', v => v && buzz([22, 45, 22])) : el('div', 'rw set', el('span', 'g', el('b', '', 'Вибрация'), el('small', '', 'Этот браузер её не умеет. Работает на Android'))), s ? flip('Праздник: ' + s.t, `Сам закончится после ${+s.to.slice(3)} ${['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][s.to.slice(0, 2) - 1]}`, 'fest', () => { snow(); window.GUIDE.drawn?.(); }) : '']; };
+  // ---------- «Моя капля» ----------
+  const DR = window.DROP, sticker = (r, c = '') => { const i = el('img'), s = el('span', 'stk ' + c, i); i.alt = ''; i.onerror = () => s.replaceChildren(el('b', '', r.ver.replace(/\.0$/, ''))); i.src = `stick/${r.ver}.webp`; return s; };
+  const pinned = () => DR.stickers().find(r => r.ver === my().pin), gifts = () => { const s = my().seen || []; return [...DR.stickers().filter(r => !s.includes(r.ver)).map(r => 'стикер ' + r.ver), ...DR.SKINS.filter(k => DR.has(k) && !s.includes(k.id)).map(k => `скин «${k.t}»`)]; };
+  const redraw = () => window.GUIDE.drawn?.(); let turn = 0;
+  function showSticker(r, then) {
+    KIT.over('Стикер ' + r.ver, s => { const on = my().pin === r.ver, a = el('a', 'b wide', 'Что вошло в выпуск'); a.href = 'updates.html#archive'; s.body.append(el('div', 'bigstk', sticker(r, 'big'), el('h3', '', r.title), el('p', 'small', 'Вышла ' + r.date))); s.foot.append(btn('b main wide', () => { my({ pin: on ? '' : r.ver }); s.leave(() => { then(); redraw(); }); }, on ? 'Убрать от капли' : 'Поставить рядом с каплей'), a); });
+  }
+  function mine(body, m) {
+    const fill = () => {
+      const top = body.scrollTop, l = DR.stickers(), t = DR.tips(), q = DR.quiet(), tip = t[turn % (t.length || 1)], c = figure(m.mood || 'smile', m.pct ?? 60, hop); c.setAttribute('aria-label', 'Капля'); const go = tip && el('a', 'b s', 'Открыть'); if (go) go.href = 'plans.html#p-' + tip.id;
+      const next = DR.SKINS.find(k => k.n && !DR.has(k)), blank = (4 - l.length % 4) % 4 || 4;
+      const shelf = el('div', 'card shelfs', ...[...l, ...Array(blank).fill(null)].reduce((a, r, i) => { if (i % 4 === 0) a.push([]); a[a.length - 1].push(r); return a; }, []).map(row => el('div', 'shelf', ...row.map(r => { if (!r) return el('span', 'spot', el('span', 'stk no', '?'), el('small', '', '')); const b = btn('spot', () => showSticker(r, fill), sticker(r), el('small', '', r.ver)); b.setAttribute('aria-label', `Стикер ${r.ver}${my().pin === r.ver ? ', рядом с каплей' : ''}`); if (my().pin === r.ver) b.classList.add('on'); return b; }))));
+      const pick = [{ id: '', t: 'Своя' }, ...DR.SKINS].map(k => { const open = !k.id || DR.has(k), on = (my().skin || '') === k.id, f = figure('smile', 60, hop, k.id), pic = el('span', f.className); pic.style.cssText = f.style.cssText; pic.append(...f.childNodes); const b = btn('skn' + (open ? '' : ' off'), () => { if (!open) return KIT.toast(`«${k.t}» откроется ${DR.need(k)}. Сейчас ${DR.step(k)}.`); my({ skin: k.id }); fill(); redraw(); hop(body.querySelector('.talk .drop')); }, pic, el('b', '', k.t), el('small', '', open ? on ? 'Надет' : 'Открыт' : DR.step(k) + (k.d ? ' дн.' : ''))); b.setAttribute('aria-pressed', String(on)); return b; });
+      body.replaceChildren(...[body.firstChild, el('div', 'talk', c, tip ? el('div', 'bub', el('small', '', 'Совет дня, с телефона'), el('b', '', tip.t), el('small', '', tip.s), el('div', 'tags', go, t.length > 1 ? btn('b s', () => { turn++; fill(); }, 'Другое') : '')) : el('p', 'bub', (season() || {}).line || m.say || 'Погладь меня!')),
+        el('div', 'two4', el('div', 'card cnt', el('small', '', 'Без срочных исправлений'), el('b', 'big', DR.days(q.n)), el('small', '', DR.word(q.n)), q.best > q.n ? el('small', '', 'Рекорд: ' + DR.days(q.best)) : ''), el('div', 'card cnt', el('small', '', 'Вышло выпусков'), el('b', 'big', String(l.length)), el('small', '', next ? `Ещё ${next.n - l.length}, и откроется «${next.t}»` : 'Все скины за выпуски открыты'))),
+        block('Полка стикеров', shelf), block('Скины', el('div', 'skins', ...pick)), block('Настройки', el('div', 'group', ...sets()))]); body.scrollTop = top;
+    }; fill();
+  }
   // the drop's own sheet: what matters now, the search, the screens
-  function guide(m = {}) {
-    sheet('Гид', s => {
+  function guide(m = {}, tab = 'g') {
+    sheet('Капля', s => {
+      const news0 = gifts().length, seg = el('div', 'seg', ...[['g', 'Гид'], ['my', 'Моя капля']].map(([k, t]) => { const b = btn('', () => { if (tab !== k) { tab = k; s.draw(); } }, t, k === 'my' && news0 && tab !== 'my' ? el('i', 'new', 'Новое') : ''); b.setAttribute('aria-pressed', String(tab === k)); return b; })); s.body.append(seg);
+      if (tab === 'my') { mine(s.body, m); if (news0) { my({ seen: [...DR.stickers().map(r => r.ver), ...DR.SKINS.filter(DR.has).map(k => k.id)] }); redraw(); } return; }
       const nu = fresh(), q = el('input'), out = el('div', 'found'), rest = el('div', 'found'), c = figure(m.mood || 'smile', m.pct ?? 60, hop); c.setAttribute('aria-label', 'Капля'); q.type = 'search'; q.id = 'find'; q.placeholder = 'Например: канал, кандидат, жёлтая'; q.setAttribute('aria-label', 'Найти в приложении'); q.enterKeyHint = 'search'; out.setAttribute('aria-live', 'polite');
       const words = ['Канал', 'Кандидат', 'Цвета меток', 'Копия', 'SQL'].map(w => btn('', () => { q.value = w; q.oninput(); }, w));
       q.oninput = () => { const v = q.value.trim(), l = find(v); rest.hidden = !!v; out.replaceChildren(...(v ? l.length ? l.map(card) : [el('p', 'note', I('info'), el('span', '', 'Такого не нашёл. Попробуй другое слово или спроси в чате: Claude добавит ответ сюда.'))] : [])); };
       const news1 = btn('open', () => swap(news), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', `Версия ${G.news[0][0]}, ${G.news[0][1]}`)), nu.length ? el('i', 'new', 'Новое') : '', I('next'));
-      rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = G.list.filter(x => x.on && x.on[0] === k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))), block('Капля', el('div', 'group', ...sets())));
+      rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = G.list.filter(x => x.on && x.on[0] === k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))));
       s.body.append(el('div', 'talk', c, el('p', 'bub', (season() || {}).line ? el('b', 'fest', season().line) : '', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
     });
   }
-  Object.assign(G, { match, figure, hop, my, buzz, season, snow, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
+  Object.assign(G, { gifts, pinned, sticker, match, figure, hop, my, buzz, season, snow, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
   G.store = v => v ? store(SEEN, { ...store(SEEN), ...v }) : store(SEEN); if (calmly.matches) document.documentElement.classList.add('still');
   // midnight may pass while the app is asleep
   let day = new Date().toDateString(); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || day === new Date().toDateString() || KIT.busy()) return; day = new Date().toDateString(); G.drawn?.(); });

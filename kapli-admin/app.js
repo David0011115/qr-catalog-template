@@ -42,9 +42,11 @@
   function next() {
     const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length || u.wait.length ? 'worry' : r.a ? 'smile' : 'calm', G = window.GUIDE, look = G.night() && mood !== 'joy' && mood !== 'worry' ? 'sleep' : mood;
     const say = u.pair && mood !== 'worry' ? `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.` : { joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и Claude займётся.' : u.sent.length ? 'Исправленное ждёт твоей проверки.' : 'Жду исправлений от Claude.', smile: `Проверено уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. А пока спроси, где что лежит.' }[mood];
-    const drop = G.figure(look, r.pct, b => { G.hop(b); setTimeout(() => G.open({ mood, pct: r.pct, say }), 180); }); drop.setAttribute('aria-label', `Капля, открыть гид. Проверено ${r.pct}%`);
+    let drop = G.figure(look, r.pct, b => { G.hop(b); setTimeout(() => G.open({ mood, pct: r.pct, say }), 180); }); drop.setAttribute('aria-label', `Капля, открыть гид. Проверено ${r.pct}%`);
+    const fig = drop, pin = G.pinned(); if (pin) { drop = el('span', 'withpin', fig, G.sticker(pin, 'pin')); }
+    const gift = G.gifts(); if (gift.length) first.push(btn('also', () => G.open({ mood, pct: r.pct, say }, 'my'), el('span', 'g', el('b', '', 'Капле подарок'), el('small', '', gift.join(', '))), el('i', 'new', 'Новое')));
     // it notices what was done since the last look: a check, or a release that came out
-    const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(drop), 350); G.store({ a: r.a, ver });
+    const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
     if (G.fresh().length) first.push(btn('also', () => G.showNews(), el('span', 'g', el('b', '', 'Что нового в «Капли Админ»'), el('small', '', `Версия ${G.news[0][0]}`)), el('i', 'new', 'Новое')));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));

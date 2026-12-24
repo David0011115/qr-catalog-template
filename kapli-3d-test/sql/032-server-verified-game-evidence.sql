@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Сведения о матче от сервера
+-- Тема: Матчи онлайн
+-- Что делает: Хранит сведения о матче, которые прислал сервер.
+-- Где используется: Разбор игры в панели модерации.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- 032-server-verified-game-evidence.sql
 -- TEST ONLY: adds a trusted server-evidence path for Kapli-3D P4.
 -- The existing browser RPC remains untrusted and is explicitly marked client_reported.

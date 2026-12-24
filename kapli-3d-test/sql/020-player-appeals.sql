@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Апелляции игроков
+-- Тема: Модерация: жалобы
+-- Что делает: Игрок может оспорить наказание и видеть ответ.
+-- Где используется: Окно наказания в игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 020 · player appeals for every sanction
 -- Apply manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- Adds a player-facing appeal history endpoint and restricts submissions to active sanctions.

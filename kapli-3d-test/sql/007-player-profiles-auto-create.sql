@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Профиль сразу при регистрации
+-- Тема: Игроки и общение
+-- Что делает: Создаёт профиль игрока, как только он зарегистрировался.
+-- Где используется: Чтобы у новых игроков тестовой игры сразу был ник.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · restore player profiles and create them on signup
 -- Target: Supabase test project kccwtpveezsrgwfnflhf
 -- Apply manually in the TEST project's SQL Editor only.

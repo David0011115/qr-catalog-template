@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Временные баны одним файлом
+-- Тема: Проверки и черновики
+-- Что делает: То же, что восемь частей 015, но целиком.
+-- Где используется: Части уже выполнены, этот файл лишний.
+-- Повтор: нельзя, файл не нужен
+-- Обратим: да
+-- Вид: не запускать
+-- По записи: тестовая нет, основная нет
+
 -- KAPLI-3D TEST ONLY · temporary account bans, moderation evidence and action history
 -- Apply manually in Supabase SQL Editor for test project kccwtpveezsrgwfnflhf.
 -- Extends only moderation tables/functions created by migrations 001 and 014.

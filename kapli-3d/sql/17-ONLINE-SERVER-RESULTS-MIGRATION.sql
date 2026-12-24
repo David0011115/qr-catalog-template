@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Итоги матчей от сервера
+-- Тема: Матчи онлайн
+-- Что делает: Записывает результат матча вдвоём на сервере.
+-- Где используется: Режимы вдвоём. В основной они пока закрыты.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Server-authoritative online match results.
 -- Apply after DUO-RECORDS-MIGRATION.sql. No second rating system is created:
 -- verified results are written into the existing kapli_duo_territory and

@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Статистика
+-- Тема: Модерация: сотрудники
+-- Что делает: Считает по дням игроков и работу сотрудников.
+-- Где используется: Экран «Статистика» в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: the «Статистика» screen of the moderation panel.
 -- Who played on which day is written from now on: until today only the last visit of a player was kept.
 -- An administrator gets everything, a moderator only their own row. A day is a day in Almaty.

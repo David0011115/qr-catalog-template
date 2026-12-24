@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Рекорды на проверке
+-- Тема: Рейтинг и рекорды
+-- Что делает: Часть рекордов сначала показывает тебе, а потом в рейтинге.
+-- Где используется: Рейтинг и отметка «на проверке».
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: suspicious records wait for the owner's look before they appear in the rating.
 -- Run once in Supabase SQL Editor (running it again is safe).
 --

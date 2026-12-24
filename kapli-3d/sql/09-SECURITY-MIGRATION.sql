@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Значки и промокоды
+-- Тема: Защита и уборка
+-- Что делает: Выдаёт особые значки и промокоды через сервер, принимает отчёты об ошибках.
+-- Где используется: Профиль, окно промокода и отчёты об ошибках.
+-- Повтор: безопасен
+-- Обратим: частично, карточки игроков уже поправлены
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: protection of what other players see, error reports, the game version with the online mark.
 -- Run once in Supabase SQL Editor (running it again is safe). Needs SHOWCASE-FIELDS-MIGRATION.sql to have been run before.
 --

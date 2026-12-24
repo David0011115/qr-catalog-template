@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Кошелёк
+-- Тема: Кошелёк и предметы
+-- Что делает: Хранит монеты игрока на сервере.
+-- Где используется: Баланс монет, одинаковый на всех устройствах.
+-- Повтор: нельзя, вернёт старый дневной лимит монет
+-- Обратим: частично, монеты игроков уже хранятся в нём
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: the coin wallet lives on the server (economy V1).
 -- Needs SECURITY-MIGRATION.sql and FRIENDS-DM-MIGRATION.sql (already run). Run once in SQL Editor (running it again is safe).
 --

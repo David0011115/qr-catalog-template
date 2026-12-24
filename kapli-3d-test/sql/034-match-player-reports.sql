@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Жалоба на соперника
+-- Тема: Матчи онлайн
+-- Что делает: После матча вдвоём можно пожаловаться на второго игрока.
+-- Где используется: Жалоба приходит в панель. Наказаний сама не выдаёт.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: Сначала нужен файл 17.
+-- По записи: тестовая да, основная нет
+
 -- 034-match-player-reports.sql
 -- TEST ONLY: report the other participant of a completed server-authoritative online match.
 -- Uses kapli_duo_server_matches as the trusted participant ledger.

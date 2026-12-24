@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: За что наказали
+-- Тема: Модерация: жалобы
+-- Что делает: Показывает игроку сообщение, из-за которого он наказан.
+-- Где используется: Окно апелляции в игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 021 · player nickname and sanction evidence on appeals
 -- Apply manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- Shows the player's game nickname and saved evidence for each own sanction.

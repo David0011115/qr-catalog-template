@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Стрелки в рейтинге
+-- Тема: Рейтинг и рекорды
+-- Что делает: Раз в день запоминает места, чтобы показать, кто поднялся и кто опустился.
+-- Где используется: Стрелки возле мест, одинаковые у всех.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.7.15: ▲ / ▼ in the rating are the same for everyone — how many places a player moved today (since 00:00 Moscow time).
 -- Needs 07 (modes for two), 10 (records «на проверке») and 13 (coins rating), already run.
 -- Run once in SQL Editor (running it again is safe).

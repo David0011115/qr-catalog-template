@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Подробности апелляции
+-- Тема: Модерация: жалобы
+-- Что делает: Показывает сотруднику, кто наказал и за какое сообщение.
+-- Где используется: Апелляции в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 022 · complete context in staff appeals
 -- Apply manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- Extends the staff appeals RPC with sanction issuer and original message evidence.

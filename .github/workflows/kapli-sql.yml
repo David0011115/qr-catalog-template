@@ -1,0 +1,44 @@
+name: Kapli SQL
+
+# Which SQL files are really in the two bases, for «Файлы SQL» of «Капли Админ». Only asks, never writes to a base (sql-facts.mjs, base.mjs).
+# The answer goes to sql.json in the branch kapli-checks. When neither base answers, the previous answer stays; when one is silent, the app says so.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'kapli-3d/sql/**'
+      - 'kapli-3d-test/sql/**'
+      - 'kapli-3d-test/tools/release/sql-*.mjs'
+      - '.github/workflows/kapli-sql.yml'
+
+concurrency:
+  group: kapli-sql
+
+permissions:
+  contents: write
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask the bases
+        run: node kapli-3d-test/tools/release/sql-cards.mjs --state "$RUNNER_TEMP/sql.json"
+      - name: Keep the answer for «Капли Админ»
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          # twice and once more, in case the checks write at the same moment
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/out"; git clone -q --depth 1 -b kapli-checks "$url" "$RUNNER_TEMP/out"
+            cd "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/sql.json" sql.json; git add sql.json
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "sql.json for ${GITHUB_SHA::7}" || exit 0
+            git push -q "$url" kapli-checks && exit 0; sleep 5
+          done
+          exit 1

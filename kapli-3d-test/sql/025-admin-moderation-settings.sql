@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Настройки модерации
+-- Тема: Модерация: сотрудники
+-- Что делает: Длина автоматического мута и пороги важности дел.
+-- Где используется: Экран настроек в панели, меняет только администратор.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 025
 -- Admin-managed moderation settings with server-side role enforcement and audit history.
 -- Defaults preserve current TEST behavior: 5 minutes per violation; severity cutoffs 35/60/80.

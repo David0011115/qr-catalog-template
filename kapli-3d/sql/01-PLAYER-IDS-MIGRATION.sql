@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Номера игроков
+-- Тема: Игроки и общение
+-- Что делает: Даёт каждому игроку короткий номер по порядку.
+-- Где используется: Номер виден в профиле, по нему ищут друзей.
+-- Повтор: нельзя, рассчитан на один запуск
+-- Обратим: частично, номера уже у игроков
+-- По записи: тестовая не проверить, основная да
+
 -- Sequential public player IDs for Kapli 3D.
 -- Run once in Supabase SQL Editor before the updated game code is deployed.
 -- The Supabase Auth UUID remains the internal key and is not changed.

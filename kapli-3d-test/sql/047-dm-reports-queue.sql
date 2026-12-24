@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Жалобы на личные сообщения
+-- Тема: Модерация: жалобы
+-- Что делает: Превращает жалобу из переписки в дело.
+-- Где используется: Очередь дел. Видно только само сообщение, не вся переписка.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: a report on a private message becomes a case of the moderation panel (until now it only stayed in kapli_dm_reports).
 -- The staff get the reported message itself, not the conversation. Several messages of one sender reported by one player are one case.
 -- A trigger: kapli_dm_report is not replaced. Can be run again.

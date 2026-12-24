@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Рекорды режимов вдвоём
+-- Тема: Рейтинг и рекорды
+-- Что делает: Хранит итоги «Захвата территории» и «Спина к спине».
+-- Где используется: Рейтинг режимов вдвоём.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная да
+
 -- Kapli 3D 2.5: records of the modes for two, visible to everyone in «Рейтинг».
 -- Run once in Supabase SQL Editor (it can be run again safely). Nothing existing is changed.
 --

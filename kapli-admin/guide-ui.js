@@ -2,8 +2,8 @@
 // The drop and its guide: the figure, «Найти», «Показать экран», «Что нового». Words are in guide.js.
 {
   const { el, I, btn, tile, pill, block, sheet, memo } = KIT, G = window.GUIDE, SEEN = 'kapliadmin:guide', GO = 'kapliadmin:tour', calmly = matchMedia('(prefers-reduced-motion: reduce)');
-  const SCR = { home: ['Главный экран', './', 'grid'], now: ['Обновления', 'updates.html#now', 'pick'], draft: ['Новость', 'updates.html#draft', 'news'], sql: ['Сервер', 'updates.html#sql', 'db'], archive: ['Архив', 'updates.html#archive', 'box'], plans: ['Планы', 'plans.html', 'news'] };
-  const file = location.pathname.split('/').pop(), here = () => file === 'plans.html' ? 'plans' : file === 'updates.html' ? (SCR[location.hash.slice(1)] ? location.hash.slice(1) : 'now') : 'home';
+  const SCR = { home: ['Главный экран', './', 'grid'], now: ['Обновления', 'updates.html#now', 'pick'], draft: ['Новость', 'updates.html#draft', 'news'], sql: ['Сервер', 'updates.html#sql', 'db'], archive: ['Архив', 'updates.html#archive', 'box'], plans: ['Планы', 'plans.html', 'news'], sqls: ['Файлы SQL', 'sql.html', 'db'] };
+  const file = location.pathname.split('/').pop(), here = () => file === 'plans.html' ? 'plans' : file === 'sql.html' ? 'sqls' : file === 'updates.html' ? (SCR[location.hash.slice(1)] ? location.hash.slice(1) : 'now') : 'home';
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return {}; };
   // ---------- the figure. mood: joy, smile, calm, worry, sleep ----------
   let n = 0; const D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z';
@@ -48,7 +48,7 @@
 
   // ---------- «Найти»: the places, then the notes behind «?» ----------
   const low = s => s.toLowerCase().replace(/ё/g, 'е'), H = Object.entries(window.HELP).flatMap(([k, h]) => [...h.steps, ...(h.more || []), ...(h.tags || []).map(t => [`Метка «${t[0]}»`, t[2]])].map(([t, d]) => ({ t, d, memo: k })));
-  const find = q => { const ws = low(q).split(/[^a-zа-я0-9]+/).filter(w => w.length > 1).map(w => w.length > 5 ? w.slice(0, -2) : w.length > 4 ? w.slice(0, -1) : w); if (!ws.length) return []; const score = x => { const t = low(x.t), a = low(x.t + ' ' + (x.w || '') + ' ' + x.d); return ws.every(w => a.includes(w)) ? (ws.every(w => t.includes(w)) ? 4 : ws.every(w => low(x.t + ' ' + (x.w || '')).includes(w)) ? 2 : 1) + (x.id ? 1 : 0) : 0; }; return [...G.list, ...H].map(x => [x, score(x)]).filter(p => p[1]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(p => p[0]); };
+  const match = (q, all, most = 99) => { const ws = low(q).split(/[^a-zа-я0-9]+/).filter(w => w.length > 1).map(w => w.length > 5 ? w.slice(0, -2) : w.length > 4 ? w.slice(0, -1) : w); if (!ws.length) return []; const score = x => { const t = low(x.t), a = low(x.t + ' ' + (x.w || '') + ' ' + x.d); return ws.every(w => a.includes(w)) ? (ws.every(w => t.includes(w)) ? 4 : ws.every(w => low(x.t + ' ' + (x.w || '')).includes(w)) ? 2 : 1) + (x.id ? 1 : 0) : 0; }; return all.map(x => [x, score(x)]).filter(p => p[1]).sort((a, b) => b[1] - a[1]).slice(0, most).map(p => p[0]); }, find = q => match(q, [...G.list, ...H], 12);
   const card = x => { const go = x.on ? btn('b s', () => show(x.on[0], x.id), 'Показать') : x.sum ? el('a', 'b s', 'Открыть') : x.memo ? btn('b s', () => { addEventListener('popstate', () => setTimeout(() => memo(x.memo), 30), { once: true }); history.back(); }, 'Памятка') : ''; if (x.sum) go.href = 'updates.html#sum'; return el('div', 'card fnd c-' + (x.c || 'b'), tile(x.i || 'ask'), el('span', 'g', el('b', '', x.t), el('small', '', x.d)), go); };
   const fresh = () => { const s = store(SEEN).hub || 0; return G.news.filter(v => v[0] > s && v[2].length); }, read = () => { if (G.news[0]) store(SEEN, { ...store(SEEN), hub: G.news[0][0] }); };
   function news() { const nu = fresh().map(v => v[0]); sheet('Что нового', s => { s.body.append(...G.news.filter(v => v[2].length).map(([v, d, l], i) => { const c = el('details', 'card past', el('summary', '', el('span', 'g', el('b', '', 'Версия ' + v), ' ', el('small', '', d)), nu.includes(v) ? el('i', 'new', 'Новое') : ''), el('ul', 'rq', ...l.map(([t, w, id]) => { const x = G.list.find(q => q.id === id); return el('li', 'row', el('span', 'g', el('b', '', t), el('small', '', w)), x && x.on ? btn('b s', () => show(x.on[0], x.id), 'Показать') : ''); }))); c.open = !i || nu.includes(v); return c; }), el('p', 'small', 'Здесь новое в самой «Капли Админ». Новости игры: «Обновления» → «Архив».')); s.foot.append(btn('b main wide', () => history.back(), 'Понятно')); read(); }, () => window.GUIDE.drawn?.()); }
@@ -67,7 +67,7 @@
       s.body.append(el('div', 'talk', c, el('p', 'bub', (season() || {}).line ? el('b', 'fest', season().line) : '', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
     });
   }
-  Object.assign(G, { figure, hop, my, buzz, season, snow, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
+  Object.assign(G, { match, figure, hop, my, buzz, season, snow, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
   G.store = v => v ? store(SEEN, { ...store(SEEN), ...v }) : store(SEEN); if (calmly.matches) document.documentElement.classList.add('still');
   // midnight may pass while the app is asleep
   let day = new Date().toDateString(); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || day === new Date().toDateString() || KIT.busy()) return; day = new Date().toDateString(); G.drawn?.(); });

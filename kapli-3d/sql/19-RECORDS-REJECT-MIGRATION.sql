@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Причина отказа по рекорду
+-- Тема: Рейтинг и рекорды
+-- Что делает: Игрок получает сообщение, почему рекорд отклонён, и может ответить.
+-- Где используется: Проверка рекордов и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.5.3–2.5.4: a rejected record comes with a reason, sent to the player as a private message from the «Создатель».
 -- Needs RECORDS-REVIEW-MIGRATION.sql, RECORDS-DETAILS-MIGRATION.sql, FRIENDS-DM-MIGRATION.sql and DM-THREADS-MIGRATION.sql (already run).
 -- Run once in SQL Editor (running it again is safe).

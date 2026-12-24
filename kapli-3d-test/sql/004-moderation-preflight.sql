@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Проверка перед модерацией
+-- Тема: Проверки и черновики
+-- Что делает: Показывает, что уже есть в базе.
+-- Где используется: Нужна была один раз, в самом начале.
+-- Повтор: безопасен
+-- Обратим: да, данных не меняет
+-- Вид: проверка
+-- По записи: тестовая нет, основная нет
+
 -- KAPLI-3D TEST ONLY. Diagnostic query; it changes no data or schema.
 -- Run in Supabase SQL Editor for project kccwtpveezsrgwfnflhf and send the single JSON result.
 select jsonb_pretty(jsonb_build_object(

@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: История матча
+-- Тема: Матчи онлайн
+-- Что делает: Сохраняет краткий ход каждого завершённого матча.
+-- Где используется: Администратор видит его в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- 033-match-evidence-history.sql
 -- TEST ONLY: stores a compact authoritative timeline for completed online matches.
 -- Only the TEST Cloudflare Worker may write; only administrators may read via RPC.

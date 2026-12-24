@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Список переписок
+-- Тема: Игроки и общение
+-- Что делает: Собирает переписки в один список: последнее сообщение и сколько непрочитано.
+-- Где используется: Вкладка «Сообщения».
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В тестовой вместо него стоит 003.
+-- По записи: тестовая нет, основная да
+
 -- «Сообщения» tab for Kapli 3D: the list of private conversations, newest first.
 -- Run once in the Supabase SQL Editor after FRIENDS-DM-MIGRATION.sql (safe to run again).
 -- Returns one row per player you have exchanged messages with: last message, its time and the unread count.

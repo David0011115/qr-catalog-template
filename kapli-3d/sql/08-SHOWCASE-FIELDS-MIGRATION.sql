@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Полная карточка игрока
+-- Тема: Игроки и общение
+-- Что делает: Сохраняет календарь активности, витрину достижений, итог сезона и звёзды престижа.
+-- Где используется: Профиль, который видят другие игроки.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D: the player's card on the server keeps the newer parts too.
 -- kapli_set_showcase saved only bg, frame, title, badge, skin and six numbers; everything added later was dropped on the way:
 --   act   — the activity calendar (2.2)

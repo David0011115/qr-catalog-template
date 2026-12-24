@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Список переписок для теста
+-- Тема: Игроки и общение
+-- Что делает: То же, что 03, но для тестовой базы.
+-- Где используется: Вкладка «Сообщения» в тестовой игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В основной не нужен: там уже работает 03.
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY. Apply only to Supabase project kccwtpveezsrgwfnflhf.
 -- Copied as a test-scoped prerequisite; production files are not modified.
 -- «Сообщения» tab for Kapli 3D: the list of private conversations, newest first.

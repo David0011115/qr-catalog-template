@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Основа модерации
+-- Тема: Модерация: сотрудники
+-- Что делает: Наказания, очередь дел, апелляции и права сотрудников.
+-- Где используется: На нём держится вся панель модерации.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: Перед переносом в основную нужна подготовка.
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST ONLY · moderation core
 -- Apply manually in the SQL Editor of test project kccwtpveezsrgwfnflhf.
 -- Does not modify the production database or existing game tables.

@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Проверка личных сообщений
+-- Тема: Модерация: чат
+-- Что делает: Проверяет личные сообщения на оскорбления.
+-- Где используется: Переписка в тестовой игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · private-message moderation integration
 -- Apply manually in Supabase SQL Editor for test project kccwtpveezsrgwfnflhf.
 -- Requires 001-moderation-core.sql and 002-friends-dm-base.sql.

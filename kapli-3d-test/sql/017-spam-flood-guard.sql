@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Защита от спама
+-- Тема: Модерация: чат
+-- Что делает: Ограничивает частые сообщения.
+-- Где используется: Чат и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 017
 -- Server-side spam/flood guard for public chat and DMs.
 -- Approved thresholds: 3 sec global cooldown; 5 attempts/10 sec; 3 identical messages/60 sec;

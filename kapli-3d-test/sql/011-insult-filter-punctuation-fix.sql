@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Уточнение фильтра
+-- Тема: Модерация: чат
+-- Что делает: Делает проверку текста точнее.
+-- Где используется: Чат и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · punctuation handling fix for the insult filter
 -- Target: Supabase test project kccwtpveezsrgwfnflhf
 -- Apply manually in TEST SQL Editor after 009-safe-insult-token-filter.sql.

@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Список забаненных
+-- Тема: Модерация: сотрудники
+-- Что делает: Все баны, прошлые и нынешние, и досрочное снятие с причиной.
+-- Где используется: Экран в панели, только для администратора.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- 037: administrator-only banned players register and audited early unban
 -- TEST ONLY. Apply manually in Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Lists only account bans (temporary/permanent), preserving expired and revoked history.

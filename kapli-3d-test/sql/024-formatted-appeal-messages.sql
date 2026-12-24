@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Вид письма Арбитра
+-- Тема: Модерация: жалобы
+-- Что делает: Делает текст решения аккуратным и понятным.
+-- Где используется: Переписка «Арбитр».
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · formatted official appeal decisions
 -- Apply manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- Replaces only the appeal-review RPC body; does not change tables, RLS, or grants.

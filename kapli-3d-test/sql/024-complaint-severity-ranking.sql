@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Важность жалоб
+-- Тема: Модерация: жалобы
+-- Что делает: Ставит серьёзные дела выше остальных.
+-- Где используется: Порядок дел в панели.
+-- Повтор: безопасен
+-- Обратим: частично, важность старых дел пересчитана
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 024
 -- Explainable hybrid severity ranking for moderation cases.
 -- Uses category rules, message/evidence signals, and repeated incoming reports.

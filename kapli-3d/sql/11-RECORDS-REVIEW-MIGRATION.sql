@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Проверка рекордов в игре
+-- Тема: Рейтинг и рекорды
+-- Что делает: Позволяет тебе показать или удалить задержанный рекорд прямо в игре.
+-- Где используется: Кнопка «На проверке» в рейтинге, её видит только создатель.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: records «на проверке» are reviewed right in the game.
 -- Needs RECORDS-GUARD-MIGRATION.sql and SECURITY-MIGRATION.sql (already run). Run once in SQL Editor (running it again is safe).
 --   * the player with the «Создатель» badge (kapli_badge_grants) sees «🕵 На проверке (N)» in the rating and can show or delete a record;

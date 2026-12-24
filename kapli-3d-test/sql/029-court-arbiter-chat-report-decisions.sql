@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Решение по жалобе
+-- Тема: Модерация: жалобы
+-- Что делает: Арбитр присылает официальное решение по жалобе на чат.
+-- Где используется: Переписка «Арбитр».
+-- Повтор: безопасен
+-- Обратим: частично, у старых сообщений появился срок показа
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 029 · court-arbiter decisions for public chat reports
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Extends the existing official Arbiter thread used by appeals.

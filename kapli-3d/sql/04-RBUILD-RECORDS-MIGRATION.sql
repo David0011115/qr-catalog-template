@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Рекорды «Случайного билда»
+-- Тема: Рейтинг и рекорды
+-- Что делает: Добавляет режим в рейтинг, рекорды проверяются по правилам «Классики».
+-- Где используется: Вкладка режима в рейтинге.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая не проверить, основная да
+
 -- «Случайный билд» (mode 'rbuild') in the rating: records are checked by the same rules as «Классика».
 -- Run once in the Supabase SQL Editor (safe to run again).
 -- If you ran the first version of this file (before RATING-FIX.sql existed), run RATING-FIX.sql instead.

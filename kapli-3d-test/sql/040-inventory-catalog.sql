@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Список предметов и цен
+-- Тема: Кошелёк и предметы
+-- Что делает: Загружает на сервер все предметы игры с ценами.
+-- Где используется: По нему сервер проверяет покупку.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: Запускать после 039 и каждый раз, когда меняются предметы или цены.
+-- По записи: тестовая нет, основная нет
+
 -- Капли 3D · the item catalog for the server (economy V2, stage 1). MADE BY tools/catalog/build-catalog.js — do not edit by hand.
 -- Needs 039-inventory-core.sql. Run in SQL Editor after every change of items or prices; running it again is safe.
 -- abil 27, arena 11, deco 99, fx 56, hat 11, pbg 45, pet 36, skin 81, up 15

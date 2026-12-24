@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Повторные жалобы
+-- Тема: Модерация: жалобы
+-- Что делает: Правильно считает, сколько раз жаловались на одного игрока.
+-- Где используется: Порядок дел в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 026
 -- Correct complaint recurrence thresholds and refresh all cases for the affected player.
 -- Depends on 024-complaint-severity-ranking.sql and 025-admin-moderation-settings.sql.

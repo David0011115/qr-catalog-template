@@ -40,5 +40,5 @@ window.CHECKS = (() => {
       r.k === 'bad' && rest.length ? el('details', 'more', el('summary', '', `Прошли остальные: ${rest.length}`), el('div', '', el('ul', 'rows', ...rest.map(row)))) : '', r.k === 'part' ? el('p', 'small', '«Не вышло» значит, что проверка не смогла запуститься. Это не ошибка игры.') : '', r.k === 'bad' || r.k === 'note' ? btn('b main wide', () => toChat(tell(r)), 'Отправить Claude') : el('div', 'tight', el('p', 'small', /^\d+$/.test(r.d.run) ? 'Их запустил GitHub после заливки, результат записал он же. Красоту и удобство программа не видит: это смотришь ты.' : 'Их запустил Claude у себя.'), /^\d+$/.test(r.d.run) ? KIT.link('Открыть на GitHub', `https://github.com/${REPO}/actions/runs/${r.d.run}`) : '')));
     d.open = r.k === 'bad'; return d;
   }
-  return { state, card, trial, trialCard };
+  return { load, state, card, trial, trialCard };
 })();

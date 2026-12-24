@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Ответ тому, кто пожаловался
+-- Тема: Модерация: жалобы
+-- Что делает: Решение получает каждый, кто подал жалобу.
+-- Где используется: Переписка «Арбитр».
+-- Повтор: безопасен
+-- Обратим: частично, у старых решений другой получатель
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 031 · send court decisions to complaint reporters
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Requires 028-public-chat-reports.sql and 029-court-arbiter-chat-report-decisions.sql.

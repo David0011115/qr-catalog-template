@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Предел мута модератора
+-- Тема: Модерация: сотрудники
+-- Что делает: Ограничивает срок мута, который даёт модератор.
+-- Где используется: Выдача наказания в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: a moderator may mute for one day at most; an administrator for up to 30 days, as before.
 -- A trigger, so the order of 038 and 041 does not matter. Automatic mutes and bans are not touched.
 begin;

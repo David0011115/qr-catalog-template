@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Новая политика 1.1
+-- Тема: Защита и уборка
+-- Что делает: Просит каждого игрока один раз принять новую политику.
+-- Где используется: Пока не примет, облако и онлайн ждут.
+-- Повтор: безопасен
+-- Обратим: частично, согласия игроков останутся
+-- Важно: Только когда политика 1.1 уже в игре.
+-- По записи: тестовая нет, основная нет
+
 -- Kapli-3D TEST: the privacy policy 1.1. After this every signed-in player is asked to accept it once; until then cloud saving and online play wait.
 -- Run only when the game with the policy 1.1 is on the site. Earlier acceptances of 1.0 stay in the table. Can be run again.
 begin;

@@ -15,3 +15,5 @@
 .drop .hat { transform-box: view-box; } .talk .fest { display: block; } small.fest { color: var(--acc); font-weight: 650; } .set { padding: 11px 13px; } .set b, .set small { display: block; } .set small { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 .outer { display: block; } .outer .row { padding: 0 0 10px; }
+.sqout { display: grid; gap: 10px; margin-top: 12px; } .sqout .card, .sqout .group { margin-top: 0; } #picks { margin: 12px 0; } .sqg > summary { padding: 11px 13px; min-height: 66px; } .sqg > summary b, .sqg > summary small { display: block; } .sqg > summary small { font-weight: 400; } .sqg > div { padding: 0; border-top: 1px solid var(--line); }
+.sq1 .no { flex: none; min-width: 38px; padding: 5px 6px; border-radius: 10px; text-align: center; font-weight: 700; font-size: .85rem; background: color-mix(in srgb, var(--c) 18%, transparent); } .sq1 .g b, .sq1 .g small { display: block; } .sq1 .mk1 { margin-top: 5px; } .sq1 .mk1:empty { display: none; } .bases small { display: block; } .bases li { padding: 10px 0; }

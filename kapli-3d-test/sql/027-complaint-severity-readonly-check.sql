@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Проверка важности жалоб
+-- Тема: Проверки и черновики
+-- Что делает: Показывает, верно ли считается важность дел.
+-- Где используется: Проверка файлов 024, 025 и 026.
+-- Повтор: безопасен
+-- Обратим: да, данных не меняет
+-- Вид: проверка
+-- По записи: тестовая нет, основная нет
+
 -- KAPLI-3D TEST ONLY · read-only verification for migrations 024/025/026
 -- Run manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- This file performs SELECTs only. It does not insert/update/delete data or issue sanctions.

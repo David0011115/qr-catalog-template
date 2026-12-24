@@ -1,3 +1,7 @@
+-- Карточка SQL
+-- Часть файла: 015-part-01
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 015, part 3/8
 -- Run parts strictly in order, one at a time, in Supabase SQL Editor.
 -- Supabase project: kccwtpveezsrgwfnflhf

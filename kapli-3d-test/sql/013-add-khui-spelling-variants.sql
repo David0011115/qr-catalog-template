@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Дополнение словаря
+-- Тема: Модерация: чат
+-- Что делает: Добавляет слова в словарь фильтра.
+-- Где используется: Чат и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · add missing spellings of one insult token
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Apply manually in TEST SQL Editor after 012-curated-insult-dictionary.sql.

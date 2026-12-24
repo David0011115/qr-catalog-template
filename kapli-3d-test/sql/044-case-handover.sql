@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Передача дел
+-- Тема: Модерация: сотрудники
+-- Что делает: Дело можно отдать администратору или вернуть в новые.
+-- Где используется: Кнопки в карточке дела.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: give a case to an administrator or put it back among the new ones.
 -- Needs 036. Does not replace any function of 036 or 038, so their order does not matter. Can be run again.
 begin;

@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Общий чат с проверкой
+-- Тема: Модерация: чат
+-- Что делает: Хранит сообщения общего чата и проверяет каждое.
+-- Где используется: Чат тестовой игры.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В основной чат уже есть, сделан раньше. Перед переносом сравнить.
+-- По записи: тестовая да, основная своё
+
 -- KAPLI-3D TEST ONLY · public chat table + server-side moderation
 -- Target: test project kccwtpveezsrgwfnflhf
 -- Requires 001-moderation-core.sql and player_profiles / kapli_banned_words.

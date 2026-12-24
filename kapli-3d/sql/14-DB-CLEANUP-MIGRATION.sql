@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Уборка старых записей
+-- Тема: Защита и уборка
+-- Что делает: Сама удаляет старые отчёты об ошибках, журнал монет и забранные подарки.
+-- Где используется: Чтобы бесплатная база не переполнилась. Игроки ничего не замечают.
+-- Повтор: безопасен
+-- Обратим: нет, удалённые записи не вернуть
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: old journal rows are removed by themselves, so the free plan's 500 MB is not eaten by logs.
 -- Needs WALLET-MIGRATION.sql. Run once in SQL Editor (running it again is safe).
 -- What is removed (nothing a player sees):

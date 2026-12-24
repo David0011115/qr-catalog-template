@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Удаление записей по срокам
+-- Тема: Защита и уборка
+-- Что делает: Каждую ночь удаляет то, чему вышел срок по политике 1.1.
+-- Где используется: Выполняет обещание из политики конфиденциальности.
+-- Повтор: безопасен
+-- Обратим: нет, удалённые записи не вернуть
+-- Важно: Удаляет безвозвратно. Сначала смотрим вместе, что именно уйдёт.
+-- По записи: тестовая нет, основная нет
+
 -- Kapli-3D TEST: the retention periods promised in the privacy policy 1.1, once a day.
 -- This file deletes nothing by itself: the first clean-up runs the next night at 03:20 (Almaty).
 -- See beforehand what it will remove:  select * from public.kapli_privacy_cleanup(true);

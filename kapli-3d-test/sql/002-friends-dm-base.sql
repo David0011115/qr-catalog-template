@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Друзья и личные сообщения для теста
+-- Тема: Игроки и общение
+-- Что делает: То же, что 02, но для тестовой базы.
+-- Где используется: Раздел «Друзья» в тестовой игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В основной не нужен: там уже работает 02.
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY. Apply only to Supabase project kccwtpveezsrgwfnflhf.
 -- Copied as a test-scoped prerequisite; production files are not modified.
 -- Friends, private messages, block list, reports, daily gifts and online status for Kapli 3D.

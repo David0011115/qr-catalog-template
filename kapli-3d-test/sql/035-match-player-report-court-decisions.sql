@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Старые решения по сопернику
+-- Тема: Проверки и черновики
+-- Что делает: Первый вариант решений по жалобам на соперника.
+-- Где используется: Заменён файлом 038.
+-- Повтор: нельзя, файл не нужен
+-- Обратим: да
+-- Вид: не запускать
+-- По записи: тестовая нет, основная нет
+
 -- 035-match-player-report-court-decisions.sql
 -- KAPLI-3D TEST ONLY. Requires 029, 031 and 034.
 -- Sends final match-player complaint decisions through the official Arbiter Court DM thread.

@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Предметы игроков на сервере
+-- Тема: Кошелёк и предметы
+-- Что делает: Переносит купленные предметы на сервер, покупки проверяет он.
+-- Где используется: Нужен разделу «Предметы на сервере», игра им ещё не пользуется.
+-- Повтор: безопасен
+-- Обратим: частично, предметы игроков будут храниться в нём
+-- Важно: Сначала нужны файлы 12 и 21.
+-- По записи: тестовая нет, основная нет
+
 -- Капли 3D · economy V2, stage 1: the inventory lives on the server, coin purchases are checked by the server.
 -- Plan: PLAN-INVENTORY.md. Needs the coin wallet (kapli-3d/sql/12-WALLET-MIGRATION.sql + 21-WALLET-LIMIT-MIGRATION.sql).
 -- Run once in SQL Editor, then 040-inventory-catalog.sql (the item list). Running both again is safe.

@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Дневной лимит монет
+-- Тема: Кошелёк и предметы
+-- Что делает: Ограничивает дневное получение монет.
+-- Где используется: Кошелёк игрока.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: Запускать после файла 12.
+-- По записи: тестовая нет, основная не проверить
+
 -- Kapli 3D 2.7.5: the day limit of earned coins goes from 100 000 to 250 000 (owner's decision after the coin audit:
 -- a strong player hit 100 000 in about 75 minutes — a normal evening, not cheating). One earning is still at most 20 000.
 -- The same function as in 12-WALLET-MIGRATION.sql with one number changed. Safe to run again.

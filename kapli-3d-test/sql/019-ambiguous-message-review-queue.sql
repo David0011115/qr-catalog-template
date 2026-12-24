@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Спорные фразы
+-- Тема: Модерация: чат
+-- Что делает: Отправляет неясное сообщение на проверку человеку.
+-- Где используется: Очередь дел в панели.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 019
 -- Hold explicitly configured context-dependent phrases for administrator review.
 -- No automatic mute/ban is issued for review matches.

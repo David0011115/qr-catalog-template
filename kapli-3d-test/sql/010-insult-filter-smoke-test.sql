@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Пробный прогон фильтра
+-- Тема: Проверки и черновики
+-- Что делает: Проверяет фильтр на четырёх словах и сразу всё отменяет.
+-- Где используется: Запускался перед загрузкой словаря.
+-- Повтор: безопасен
+-- Обратим: да, данных не меняет
+-- Вид: проверка
+-- По записи: тестовая нет, основная нет
+
 -- KAPLI-3D TEST ONLY · temporary smoke test for the insult filter
 -- Run only after 009-safe-insult-token-filter.sql.
 -- Inserts four temporary dictionary entries inside a transaction,

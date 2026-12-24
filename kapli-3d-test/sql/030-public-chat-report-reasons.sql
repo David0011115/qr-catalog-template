@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Причина жалобы
+-- Тема: Модерация: жалобы
+-- Что делает: К жалобе можно выбрать причину и дописать пояснение.
+-- Где используется: Окно жалобы в чате.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · migration 030 · reasons for public chat reports
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Requires 028-public-chat-reports.sql (and its moderation core prerequisites).

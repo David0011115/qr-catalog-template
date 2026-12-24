@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Исправление рейтинга
+-- Тема: Рейтинг и рекорды
+-- Что делает: Чинит ошибку после файла 04: рейтинг не открывался, рекорды не сохранялись.
+-- Где используется: Весь рейтинг.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая не проверить, основная да
+
 -- Rating and records fix after RBUILD-RECORDS-MIGRATION.sql. Run once in the Supabase SQL Editor (safe to run again).
 -- The wrapper public.kapli_mode_rule was created as "returns record" without its output columns
 -- (lo, hi, lower_better), so the rating and record saving failed with

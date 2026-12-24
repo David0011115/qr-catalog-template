@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Решения по делам
+-- Тема: Модерация: сотрудники
+-- Что делает: Собирает решения по делам в одно место и задаёт правила для сотрудников.
+-- Где используется: Решения в панели. Заменил файл 035.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- 038-merged-decisions-and-staff-protection.sql
 -- KAPLI-3D TEST ONLY. Apply manually in Supabase TEST project kccwtpveezsrgwfnflhf after 034, 036 and 037.
 -- 1) One kapli_mod_admin_resolve_queue: the assignment workflow of 036 + the match-opponent rulings of 035.

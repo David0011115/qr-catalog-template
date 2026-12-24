@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Словарь оскорблений
+-- Тема: Модерация: чат
+-- Что делает: Загружает проверенный список слов для фильтра.
+-- Где используется: Чат и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · curated initial insult dictionary
 -- Target: Supabase TEST project kccwtpveezsrgwfnflhf.
 -- Apply manually in TEST SQL Editor only, after migrations 009 and 011.

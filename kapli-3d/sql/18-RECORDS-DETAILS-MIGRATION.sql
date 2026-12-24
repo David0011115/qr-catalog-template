@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Отчёт о рекорде
+-- Тема: Рейтинг и рекорды
+-- Что делает: Хранит, как шёл раунд: масса по секундам, события, билд.
+-- Где используется: Помогает тебе решить, честный ли рекорд.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.5.2: a record carries a report of its round (mass second by second, events, totals, build, device).
 -- Needs RECORDS-GUARD-MIGRATION.sql and RECORDS-REVIEW-MIGRATION.sql (already run). Run once in SQL Editor (running it again is safe).
 --   * the game sends a record with kapli_submit_record_d; the record itself is checked exactly as before (kapli_submit_record),

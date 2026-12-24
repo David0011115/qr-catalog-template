@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Уведомления на телефон
+-- Тема: Модерация: сотрудники
+-- Что делает: Сообщает о новом деле, когда панель закрыта.
+-- Где используется: Панель модерации. Отправка ждёт настройки за ПК.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: phone notifications about new cases while the moderation panel is closed.
 -- Run after 044. The sender is the Edge Function server/mod-push/index.ts: it makes its own keys at the first use.
 -- A notification carries no text of the case, only «there is a new case». Can be run again: keys and phones are kept.

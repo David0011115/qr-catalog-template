@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Фильтр оскорблений
+-- Тема: Модерация: чат
+-- Что делает: Проверяет текст на оскорбления.
+-- Где используется: Чат и личные сообщения.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В основной уже есть свой фильтр. Перед переносом сравнить.
+-- По записи: тестовая да, основная своё
+
 -- KAPLI-3D TEST ONLY · safe insult filter with token boundaries
 -- Target: Supabase test project kccwtpveezsrgwfnflhf
 -- Apply manually in TEST SQL Editor only.

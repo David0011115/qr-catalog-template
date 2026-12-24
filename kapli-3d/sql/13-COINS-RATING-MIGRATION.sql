@@ -1,5 +1,15 @@
+-- Карточка SQL
+-- Название: Рейтинг по монетам
+-- Тема: Рейтинг и рекорды
+-- Что делает: Считает, сколько монет игрок заработал.
+-- Где используется: Вкладка «Монеты» в рейтинге.
+-- Повтор: нельзя, заново посчитает монеты и может убавить рейтинг
+-- Обратим: да
+-- Важно: Сначала нужен кошелёк, файл 12.
+-- По записи: тестовая нет, основная да
+
 -- Kapli 3D 2.6: the rating «Заработано монет» — coins earned in the game since 2.6, counted by the server.
--- Needs WALLET-MIGRATION.sql (run it first). Run once in SQL Editor (running it again is safe).
+-- Needs WALLET-MIGRATION.sql (run it first). Run ONCE: a second run counts the totals again from the journal, and 14 removes its old rows.
 -- Only earnings the wallet accepted count (rounds, achievements, chests, leagues…). Promo codes, gifts from friends,
 -- the coins moved from the phone at the start and the owner's fixes do not.
 -- Reset (for the release): update public.kapli_wallet set total = 0;

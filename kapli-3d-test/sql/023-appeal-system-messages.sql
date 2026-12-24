@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Письма Арбитра
+-- Тема: Модерация: жалобы
+-- Что делает: Ответ по апелляции приходит игроку официальным сообщением.
+-- Где используется: Переписка «Арбитр» в тестовой игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- KAPLI-3D TEST ONLY · official appeal messages and staff appeal alerts
 -- Apply manually in Supabase SQL Editor for TEST project kccwtpveezsrgwfnflhf.
 -- Does not touch production, player_saves, or game data.

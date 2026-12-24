@@ -1,3 +1,13 @@
+-- Карточка SQL
+-- Название: Друзья и личные сообщения
+-- Тема: Игроки и общение
+-- Что делает: Заявки в друзья, переписка, чёрный список, жалобы, подарки и отметка «в сети».
+-- Где используется: Раздел «Друзья» в игре.
+-- Повтор: безопасен
+-- Обратим: да
+-- Важно: В тестовой вместо него стоит 002.
+-- По записи: тестовая нет, основная да
+
 -- Friends, private messages, block list, reports, daily gifts and online status for Kapli 3D.
 -- Run once in the Supabase SQL Editor before the updated game code is deployed (safe to run again).
 --

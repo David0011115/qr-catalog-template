@@ -1,3 +1,12 @@
+-- Карточка SQL
+-- Название: Мут администратора
+-- Тема: Модерация: сотрудники
+-- Что делает: Задаёт, кто может снять мут администратора.
+-- Где используется: Снятие наказаний и апелляции.
+-- Повтор: безопасен
+-- Обратим: да
+-- По записи: тестовая да, основная нет
+
 -- Kapli-3D TEST: only an administrator lifts a mute that an administrator gave, directly or by accepting an appeal.
 -- A moderator still lifts automatic mutes and mutes given by moderators, and may still reject such an appeal.
 -- A trigger, so the order of 038, 041 and 043 does not matter. Can be run again.

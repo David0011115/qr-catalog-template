@@ -24,7 +24,7 @@
   const add = (a, f) => a.reduce((n, x) => n + f(x), 0), tally = () => {
     const y = chosen(), t = y.filter(inTest), w = y.filter(x => !inTest(x)), m = U.steps, r = x => inTest(x) ? rest1(x) : x.steps.filter(q => !q.u), all = [...y.flatMap(r), ...m];
     const part = (name, a, say) => [name, a.filter(q => q.ok).length, a.length, say], me = all.filter(q => q.me);
-    return [['Написано и в тесте', t.length, y.length], ['Проверено тобой на телефоне', add(t, lookOk) + w.filter(phoneOk).length, add(t, lookN) + w.length, 'Проверено на телефоне'], ...(me.length ? [part('Твои решения и запуски SQL', me, 'Решения владельца и SQL')] : []), part('Подготовлено Claude к выходу', all.filter(q => !q.me), 'Подготовка к выходу (Claude)')]; // the last word is for the command
+    return [['Написано и в тесте', t.length, y.length], ['Проверено тобой в тесте', add(t, lookOk) + w.filter(phoneOk).length, add(t, lookN) + w.length, 'Проверено на телефоне'], ...(me.length ? [part('Твои решения и запуски SQL', me, 'Решения владельца и SQL')] : []), part('Подготовлено Claude к выходу', all.filter(q => !q.me), 'Подготовка к выходу (Claude)')]; // the last word is for the command
   };
   const bars = () => el('div', 'bars', ...tally().map(([t, n, m]) => { const b = el('i'); b.style.width = pct(n, m) + '%'; return el('div', n === m ? 'full' : '', el('span', '', t), el('b', '', `${n} из ${m}`), el('span', 'pbar', b)); }));
   const phone = () => chosen().filter(x => x.steps.some(s => s.u && !isOk(x, s))), seen = () => chosen().filter(x => x.steps.some(s => s.u && isOk(x, s)));
@@ -81,14 +81,18 @@
   const TODO = ['Проверить', 'warn'], DONE = ['Проверено', 'good'];
   const stateOf = x => bad(x) ? U.fixed(S, x) ? ['Проверь исправленное', 'warn', bad(x).t] : bad(x).sent ? ['Исправляет Claude', '', bad(x).t] : ['Проблема', 'bad', bad(x).t]
     : U.again(S, x).length && !isOk(x, mine(x) || {}) ? [`Проверь снова: ${U.again(S, x).length}`, 'warn'] : !inTest(x) || (others(x) && x.left) ? null : isOk(x, mine(x)) ? DONE : lookOk(x) === lookN(x) ? ['Нажми «Всё хорошо»', 'warn'] : [`Проверено ${lookOk(x)} из ${lookN(x)}`, 'warn'];
-  const under = x => { const v = stateOf(x); return !v ? [el('small', '', `${KD.of(x).t}. ${says(x)}`)] : [el('span', 'mk1 in', pill(v[0], v[1]), el('small', '', KD.of(x).t)), v[2] ? el('small', v[1] === 'bad' ? 'no' : '', v[2]) : '']; };
+  const under = x => { const v = stateOf(x); return !v ? [el('small', '', `${KD.of(x).t}. ${says(x)}`)] : [el('span', 'mk1 in', pill(v[0], v[1]), el('small', '', v[1] === 'warn' ? 'Смотреть ' + U.spots(x).map(k => U.AT[k][3]).join(' и ') : KD.of(x).t)), v[2] ? el('small', v[1] === 'bad' ? 'no' : '', v[2]) : '']; };
   function row(x) {
     const o = btn('open', () => openItem(x), ring(x), el('span', 'g', el('b', '', x.t + ' ', X.fresh('u:', x) ? el('i', 'new', 'Новое') : ''), ...under(x), ...linked(x).map(p => el('small', 'lk', I('link'), p.s || `Отложен «${p.to.t}»`)), note(x) ? el('small', 'has', 'Есть заметка') : '')); o.dataset.open = x.id;
     return el('div', 'rw c-' + x.c, o, x.lock ? pill('Всегда') : mv(x));
   }
   const setOk = (x, v) => { U.accept(S, x, v); save(); };
-  const boxes = (h, list, done, flip, again = []) => { const u = el('ul', 'rows chk'); list.map((t, i) => [t, i]).sort((a, b) => again.includes(b[1]) - again.includes(a[1])).forEach(([t, i]) => { let m = pill(...(done.includes(i) ? DONE : again.includes(i) ? ['Снова', 'warn'] : TODO)); const b = btn('', () => { const v = flip(i), n = pill(...(v ? DONE : TODO)); b.setAttribute('aria-checked', v); m.replaceWith(n); m = n; }, el('i', '', I('yes')), el('span', 'g', t), m); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
-  const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); save(); if (seen) seen(); return v; }, U.again(S, x));
+  // where to look: always said in words and opened from here. A point in another place carries its own mark
+  const spot = k => { const [t, url, pic,, d] = U.AT[k], a = el('a', 'b s', 'Открыть'), i = el('img'); i.src = pic; i.alt = ''; a.href = url; a.setAttribute('aria-label', 'Открыть: ' + t); a.onclick = () => { if (k === 'test') try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return el('div', 'whr', el('span', 'im', i, k === 'test' ? el('i', '', 'ТЕСТ') : ''), el('span', 'g', el('b', '', t), el('small', '', d)), a); };
+  const spots = l => block('Где проверять', el('div', 'whrs', ...l.map(spot)));
+  const stepT = (x, q) => q.u && /на телефоне$/.test(q.t) ? 'Проверено тобой ' + U.spots(x).map(k => U.AT[k][3]).join(' и ') : q.t;
+  const boxes = (h, list, done, flip, again = [], at = {}) => { const u = el('ul', 'rows chk'); list.map((t, i) => [t, i]).sort((a, b) => again.includes(b[1]) - again.includes(a[1])).forEach(([t, i]) => { let m = pill(...(done.includes(i) ? DONE : again.includes(i) ? ['Снова', 'warn'] : TODO)); const b = btn('', () => { const v = flip(i), n = pill(...(v ? DONE : TODO)); b.setAttribute('aria-checked', v); m.replaceWith(n); m = n; }, el('i', '', I('yes')), el('span', 'g', t, at[i] ? el('small', 'else', 'Смотреть ' + U.AT[at[i]][3]) : ''), m); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
+  const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); save(); if (seen) seen(); return v; }, U.again(S, x), x.at);
   // the section changed after he had looked at it: what exactly, and that the other marks are kept
   const news1 = x => { const n = U.again(S, x).length, c = (x.ch || []).at(-1); return n ? el('p', 'note rep', I('info'), el('span', '', el('b', '', 'Проверь ещё раз. '), `После твоей проверки изменилось: ${c.t}.${n < lookN(x) ? ' Остальные отметки остались.' : ''}`)) : ''; };
   const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };
@@ -123,8 +127,8 @@
     // what it is tied to, by name, both ways: from here the other section opens or joins the update
     const go = y => { x = y; mem({ item: y.id }); s.h.textContent = y.t; s.h.closest('.sheet').setAttribute('aria-label', y.t); s.draw(); s.body.scrollTop = 0; s.h.focus(); };
     s.body.append(ties(x, go, again));
-    if (testable(x) && !u) s.body.append(news1(x), looks(x, tell), game());
-    s.body.append(block('Шаги', KIT.steps(x.steps.map(q => ({ t: q.t, ok: isOk(x, q), who: q.u || q.me ? 'you' : '' })))));
+    if (testable(x)) { s.body.append(spots(U.spots(x))); if (!u) s.body.append(news1(x), looks(x, tell)); } else s.body.append(block('Где проверять', el('p', 'note', I('info'), el('span', '', 'Пока нигде: в тестовой игре этого ещё нет.'))));
+    s.body.append(block('Шаги', KIT.steps(x.steps.map(q => ({ t: stepT(x, q), ok: isOk(x, q), who: q.u || q.me ? 'you' : '' })))));
     if (x.sqls) { const l = el('ul', 'rows'); x.sqls.forEach(q => l.append(el('li', '', el('span', '', q.r || q.f), pill(!q.p && q.t !== 'ok' ? 'Нет файла' : sqlAt(q) === 'done' ? 'Запущен' : 'Ждёт', sqlAt(q) === 'done' ? 'good' : 'warn')))); s.body.append(block('SQL', l)); }
     const c = el('div', 'chips third'); [[1, 'Низкая'], [2, 'Обычная'], [3, 'Высокая']].forEach(([k, t]) => c.append(press(btn('', () => { S.p[x.id] = k; again(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, t), prio(x) === k))); s.body.append(block('Важность', c));
     if (line(x).l) s.body.append(block('В новости', el('p', 'quote c-' + x.c, el('b', '', line(x).h), el('br'), line(x).l))); const t = el('textarea'); t.maxLength = 500; t.placeholder = 'Уйдёт в чат вместе с командой'; t.value = S.my[x.id] || ''; t.oninput = () => { S.my[x.id] = t.value; save(); }; s.body.append(el('label', 'f', 'Твоя заметка', t));
@@ -144,7 +148,7 @@
       }
       const n = st.ids.length, bar = el('i'), p = el('span', 'pbar', bar); bar.style.width = st.i / n * 100 + '%';
       s.body.append(el('div', 'pr', el('small', '', `${st.i + 1} из ${n}`), p), el('div', 'end c-' + x.c, tile(x.i, 1), el('h2', '', x.t), el('p', 'small', x.d)), about(x)); if (bad(x)) s.body.append(trouble(x, () => s.draw()));
-      if (held(x)) s.body.append(el('p', 'note rep', I('link'), el('span', '', 'Ещё не решено, войдёт ли этот раздел. Можно пропустить.'))); s.body.append(news1(x), looks(x), game(), el('p', 'small', 'В игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте.')); verdict(x, s, step, step);
+      if (held(x)) s.body.append(el('p', 'note rep', I('link'), el('span', '', 'Ещё не решено, войдёт ли этот раздел. Можно пропустить.'))); s.body.append(spots(U.spots(x)), news1(x), looks(x), el('p', 'small', 'В тестовой игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте.')); verdict(x, s, step, step);
     }, () => { mem(null); draw(); if (X.copied().due) toast('Отметок уже много. Сохрани копию, чтобы не потерять.', 'Сохранить', () => { location.href = './#copy'; }); }, keep);
   }
   const start = a => check({ ids: a.map(x => x.id), i: 0 });
@@ -334,8 +338,8 @@
   }
   function afterCheck(keep) {
     const a = X.after(); if (!a) return; sheet('Проверка после выхода', s => {
-      mem({ after: 1 }); const tick = i => { const c = X.after(), l = new Set(c.ok); l.has(i) ? l.delete(i) : l.add(i); c.save({ ok: [...l] }); return l.has(i); }, a = X.after(), r = a.r, open = el('a', 'b wide', I('web'), 'Открыть основную игру'); open.href = '../kapli-3d/';
-      s.body.append(el('div', 'who c-k', tile('flag', 1), el('div', 'g', el('b', '', r.ver), el('small', '', r.date)), a.done ? pill('✓ Всё хорошо', 'good') : ''), ...(a.now ? [boxes('Сразу: пост уже в канале', a.list.slice(0, a.now), a.ok, tick), boxes('Когда удобно', a.list.slice(a.now), a.ok.map(i => i - a.now), i => tick(i + a.now))] : [boxes('Что посмотреть', a.list, a.ok, tick)]), open, el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад». Отметки сохранятся.'));
+      mem({ after: 1 }); const tick = i => { const c = X.after(), l = new Set(c.ok); l.has(i) ? l.delete(i) : l.add(i); c.save({ ok: [...l] }); return l.has(i); }, a = X.after(), r = a.r;
+      s.body.append(el('div', 'who c-k', tile('flag', 1), el('div', 'g', el('b', '', r.ver), el('small', '', r.date)), a.done ? pill('✓ Всё хорошо', 'good') : ''), spots(['main']), ...(a.now ? [boxes('Сразу: пост уже в канале', a.list.slice(0, a.now), a.ok, tick), boxes('Когда удобно', a.list.slice(a.now), a.ok.map(i => i - a.now), i => tick(i + a.now))] : [boxes('Что посмотреть', a.list, a.ok, tick)]), el('p', 'small', 'Вернуться сюда из игры: кнопка или жест «назад». Отметки сохранятся.'));
       if (a.bad) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', 'Проблема: '), a.bad)));
       const no = btn('b wide', () => {
         const l = plea(r, a.bad, async (T, txt) => { X.after().save({ bad: T, done: false }); if (await toChat(txt)) { s.draw(); s.h.focus(); } }); s.foot.replaceChildren(...l, btn('b wide', () => s.draw(), 'Отмена')); l[0].querySelector('textarea').focus();

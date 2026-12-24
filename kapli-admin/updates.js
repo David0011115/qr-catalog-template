@@ -383,7 +383,7 @@
   let id = '';
   // a mark says nothing without the build it was made on: the test game is not the candidate
   const onBuild = xs => { const l = [...new Set(xs.filter(inTest).flatMap(x => U.builds(S, x)))].sort((a, b) => a - b), n = l.filter(Boolean); return !l.length ? '' : ` на ${n.length ? (n.length > 1 ? 'сборках' : 'сборке') + ' теста ' + n.join(', ') : 'тесте'}${l[0] ? '' : n.length ? ' и раньше' : ', номер сборки не записан'}`; };
-  const candSay = () => { const c = cand(), n = c ? candOk(c).length : 0, m = c ? c.look.length : 0; return !c ? 'КАНДИДАТ: ещё не собран, на нём ничего не проверено.' : `КАНДИДАТ ${c.ver}, сборка ${c.sha}: ${n === m ? `пройден, ${n} из ${m}` : n ? `ещё не пройден, проверено ${n} из ${m}` : `ещё не пройден, 0 из ${m}`}.`; };
+  const candSay = () => { const c = cand(), n = c ? candOk(c).length : 0, m = c ? c.look.length : 0; return !c ? '⚪ Кандидат: ещё не собран, на нём ничего не проверено.' : `${n === m ? '🟢' : '🟡'} Кандидат ${c.ver}, сборка ${c.sha}: ${n === m ? `пройден, ${n} из ${m}` : n ? `ещё не пройден, проверено ${n} из ${m}` : `ещё не пройден, 0 из ${m}`}.`; };
   const readySay = () => { const c = cand(); return !c ? 'готово к сборке кандидата' : candOk(c).length < c.look.length ? 'ждёт проверки на кандидате' : 'готово к публикации'; };
   function command() {
     const y = chosen(), n = rest(), q = sqlOf(y), w = (S.wish || '').trim(), row = x => `• ${x.t} [${x.id}]: ${inTest(x) ? 'проверено' : 'сделано'} ${inTest(x) ? lookOk(x) : got(x)} из ${inTest(x) ? lookN(x) : pts(x)}${onBuild([x])}, ${stat(x) === 'ready' ? readySay() : ST[stat(x)].toLowerCase()}` + (S.p[x.id] && S.p[x.id] !== x.p ? `, важность: ${PR[prio(x)].toLowerCase()}` : '') + (note(x) ? `\n  Заметка: ${note(x)}` : '');

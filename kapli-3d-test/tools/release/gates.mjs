@@ -41,6 +41,11 @@ const LIST = [
     const names = d => new Set(walk(`${d}/js`, /\.js$/).flatMap(f => [...read(f).matchAll(/'(kapli_[a-z0-9_]+)'/g)].map(m => m[1]))), old = names(MAIN), sql = [...walk(`${MAIN}/sql`, /\.sql$/), ...walk(`${TEST}/sql`, /\.sql$/)].map(read).join('\n');
     const bad = [...names(TEST)].filter(n => !old.has(n) && !new RegExp(`\\b${n}\\b`).test(sql)); return bad.length ? 'нет файла для ' + some(bad) : '';
   }],
+  // the main base itself: only asked whether the names are there, nothing is run or written (base.mjs)
+  ['Всё, что просит основная игра, есть в основной базе', async () => {
+    const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); if (code) return 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила');
+    const later = parseInt(g('ПОЗЖЕ')); return { s: `Найдено всё: ${g('ВСЕГО')}.${later ? ` Ещё ${later} понадобятся модерации и покупкам, их SQL в основной базе не запускали.` : ''}` };
+  }],
   // since the last passed check of this kind (or the upload before): a folder has changed, its number has not
   ['Версия и номера сборок подняты', () => {
     if (!base) throw new Skip('не с чем сравнить'); const bad = [];
@@ -63,7 +68,7 @@ const LIST = [
 
 // three at a time: the heavy ones open a browser
 const out = new Array(LIST.length); let next = 0;
-await Promise.all([0, 1, 2].map(async () => { while (next < LIST.length) { const i = next++, [t, f] = LIST[i], from = Date.now(); try { const why = await f(); out[i] = why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || ''); } }));
+await Promise.all([0, 1, 2].map(async () => { while (next < LIST.length) { const i = next++, [t, f] = LIST[i], from = Date.now(); try { const why = await f(); out[i] = why && why.s ? { t, ok: true, s: why.s } : why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || out[i].s || ''); } }));
 const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), base, list: out };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(res, null, 1) + '\n');
 process.exitCode = out.some(q => q.ok === false) ? 1 : 0;

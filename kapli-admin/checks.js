@@ -18,7 +18,7 @@ window.CHECKS = (() => {
   const tell = r => `Не прошли автоматические проверки «Капли 3D». Сборка теста: ${r.d.build}.\n\nНЕ ПРОШЛИ:\n${r.bad.map(q => `• ${q.t}${q.why ? ': ' + q.why : ''}`).join('\n')}\n\nИсправь в тестовой версии, проверь и покажи результат. Заливай только после моего «заливай».`;
   function card(r) {
     const n = r.d ? r.d.list.length : 0, [c, i, t, s] = { ok: ['k', 'yes', `Автопроверки: прошли все ${n}`], bad: ['r', 'flag', `Автопроверки: не прошли ${r.bad.length} из ${n}`], part: ['g', 'info', `Автопроверки: прошли ${n - r.skip.length} из ${n}`], old: ['g', 'clock', 'Автопроверки ещё идут', `Есть только для сборки ${r.d && r.d.build}, сейчас ${r.now}`], none: ['g', 'info', navigator.onLine ? 'Автопроверки: результата нет' : 'Нет сети', 'Запуску это не мешает'] }[r.k];
-    const row = q => el('li', '', el('span', 'g', q.t, q.ok !== true && q.why ? el('small', '', q.why) : ''), q.ok === true ? pill('Да', 'good') : q.ok === false ? pill('Нет', 'bad') : pill('Не вышло', 'warn'));
+    const row = q => el('li', '', el('span', 'g', q.t, q.ok !== true && q.why ? el('small', '', q.why) : q.ok === true && q.s ? el('small', '', q.s) : ''), q.ok === true ? pill('Да', 'good') : q.ok === false ? pill('Нет', 'bad') : pill('Не вышло', 'warn'));
     const head = [el('span', 'tile', I(i)), el('span', 'g', el('b', '', t), el('small', '', s || `${/^\d+$/.test(r.d.run) ? 'GitHub' : 'Компьютер Claude'}, ${when(r.d.at).replace('Сегодня', 'сегодня')}, сборка ${r.d.build}`))];
     if (r.k === 'none') return el('div', 'card row auto c-' + c, ...head);
     const rest = r.d.list.filter(q => q.ok === true), d = el('details', 'card sq auto c-' + c + (r.k === 'bad' ? ' stop' : ''), el('summary', '', ...head), el('div', '',

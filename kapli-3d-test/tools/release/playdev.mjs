@@ -1,0 +1,24 @@
+// The game for playdev.ru: a ZIP with index.html at the root. Made from the main game as it is in the current commit. Run: node playdev.mjs <empty folder> → <folder>/kapli-3d-playdev and .zip
+// Sends nothing anywhere: the owner uploads the file himself. The code of the game is the same, different only: no service worker (their page serves the files), fonts inside the build,
+// the letter for a new password leads to the main address, no «install the app» hint. The base is the main one: after signing in it is the same account.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+if (!process.argv[2]) throw new Error('куда положить сборку?');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'kapli-3d'), TO = path.resolve(process.argv[2]), OUT = path.join(TO, 'kapli-3d-playdev'), HOME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/';
+if (execFileSync('git', ['status', '--porcelain', '--', 'kapli-3d'], { cwd: ROOT, encoding: 'utf8' })) throw new Error('сначала коммит: сборка делается из коммита');
+mkdirSync(TO, { recursive: true }); rmSync(OUT, { recursive: true, force: true });
+cpSync(SRC, OUT, { recursive: true, filter: f => !/^(sql|server|tests|tools|docs|sw\.js|manifest\.json|icon-512\.png|icon-maskable-512\.png)(\/|$)|\.md$/.test(path.relative(SRC, f)) });
+const edit = (f, ...pairs) => { const p = path.join(OUT, f); let s = readFileSync(p, 'utf8'); for (const [a, b] of pairs) { if (s.split(a).length !== 2) throw new Error(`${f}: «${a}» должно быть ровно один раз`); s = s.replace(a, () => b); } writeFileSync(p, s); };
+// fonts: Google's style sheet asked as a modern browser, only Cyrillic and Latin; both fonts are free (SIL Open Font License)
+const FONT = 'https://fonts.googleapis.com/css2?family=Russo+One&family=Golos+Text:wght@400;600&display=swap', get = (u, enc) => execFileSync('curl', ['-sSf', '-A', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', u], { encoding: enc, maxBuffer: 1e8 });
+mkdirSync(path.join(OUT, 'fonts')); let css = '', n = 0;
+for (const m of get(FONT, 'utf8').matchAll(/\/\* ([a-z-]+) \*\/\s*(@font-face \{[^}]+\})/g)) { if (!/^(cyrillic|latin)(-ext)?$/.test(m[1])) continue; const f = `f${++n}.woff2`; css += m[2].replace(/url\((https:[^)]+)\)/, (_, u) => { writeFileSync(path.join(OUT, 'fonts', f), get(u)); return `url(${f})`; }) + '\n'; }
+if (n < 6) throw new Error('шрифты не скачались'); writeFileSync(path.join(OUT, 'fonts/fonts.css'), css); writeFileSync(path.join(OUT, 'fonts/LICENSE.txt'), 'Russo One, Golos Text: SIL Open Font License 1.1, https://openfontlicense.org\n');
+edit('index.html', ['<link rel="manifest" href="manifest.json">\n', ''], ['<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''], [`<link rel="stylesheet" href="${FONT}">`, '<link rel="stylesheet" href="fonts/fonts.css">']);
+edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // PlayDev: their page serves the files, no copy of our own'], ['if (ios && !standalone) hint.hidden = false;', '']);
+edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);
+if (/TEST_FLAG = true/.test(readFileSync(path.join(OUT, 'js/game/01-config.js'), 'utf8'))) throw new Error('включён тестовый режим');
+const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; }), all = files(OUT), miss = [];
+const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
+rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip', '.'], { cwd: OUT });
+console.log(readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1], '· файлов', all.length, '· архив', (statSync(OUT + '.zip').size / 1048576).toFixed(1), 'МБ', OUT + '.zip');
+console.log('Адреса для Студии:', [...new Set(all.filter(f => /\.(js|html|css)$/.test(f) && !f.endsWith('supabase.js')).flatMap(f => [...readFileSync(f, 'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/gi)].map(m => m[1])))].join(', '));

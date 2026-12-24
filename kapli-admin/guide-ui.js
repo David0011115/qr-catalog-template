@@ -10,14 +10,23 @@
   const night = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
   function face(mood, pct) {
     const id = 'dropClip' + ++n, y = 99 - pct * .94, arc = x => `<path class="f arc" d="M${x - 6} 67q6-9 12 0"/>`, shut = x => `<path class="f" d="M${x - 6} 65q6 6 12 0"/>`, eye = x => mood === 'joy' ? arc(x).replace(' arc', '') : mood === 'sleep' ? shut(x) : `<g class="open-eye"><ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/></g>${arc(x)}`;
-    const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="${id}"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#${id})"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f mouth" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0', sleep: 'M46 79q4 4 8 0' }[mood]}"/><path class="f grin" d="M40 76q10 12 20 0z"/></g>${mood === 'sleep' ? '<text class="z" x="74" y="30">z</text><text class="z z2" x="85" y="17">z</text>' : ''}</svg>`; return t.content;
+    const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="${id}"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#${id})"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f mouth" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0', sleep: 'M46 79q4 4 8 0' }[mood]}"/><path class="f grin" d="M40 76q10 12 20 0z"/></g>${mood === 'sleep' ? '<text class="z" x="74" y="30">z</text><text class="z z2" x="85" y="17">z</text>' : ''}${HATS[(season() || {}).hat] || ''}</svg>`; return t.content;
   }
   // a finger that moves over it: it squints with joy for a moment. A tap is a tap
   function figure(mood, pct, tap) {
-    let way = 0, last = null, off = 0; const b = btn('drop ' + mood, () => { if (way > 40) { way = 0; return; } tap(b); }, face(mood, pct));
+    let way = 0, last = null, off = 0, beat = 0; const b = btn('drop ' + mood, () => { if (way > 40) { way = 0; return; } tap(b); }, face(mood, pct));
     b.addEventListener('pointerdown', e => { way = 0; last = [e.clientX, e.clientY]; });
-    b.addEventListener('pointermove', e => { if (!last) return; way += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; if (way > 40 && !b.classList.contains('pet')) { b.classList.add('pet'); try { navigator.vibrate?.(12); } catch (_) {} } });
-    const end = () => { last = null; clearTimeout(off); off = setTimeout(() => b.classList.remove('pet'), 900); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => b.addEventListener(k, end)); return b;
+    b.addEventListener('pointermove', e => { if (!last) return; way += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; if (way < 40) return; if (!b.classList.contains('pet')) { b.classList.add('pet'); beat = way; buzz([22, 45, 22]); } else if (way - beat > 70) { beat = way; buzz(16); } });
+    const end = e => { if (last && way > 40 && e.type === 'pointerup') buzz([14, 40, 30]); last = null; clearTimeout(off); off = setTimeout(() => b.classList.remove('pet'), 900); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => b.addEventListener(k, end)); return b;
+  }
+  // what the owner chose for the drop. It goes into the copy of the marks (state.js, K.drop)
+  const MY = 'kapliadmin:drop', my = v => v ? store(MY, { ...store(MY), ...v }) : store(MY), can = typeof navigator.vibrate === 'function', buzz = p => { if (can && my().vib !== false) try { navigator.vibrate(p); } catch (e) {} };
+  // the season by the date of the phone (seasons.js); the owner may switch it off
+  const season = () => my().fest === false ? null : window.SEASONS.now(), HATS = { santa: '<g class="hat" transform="translate(50 26) rotate(-9)"><path d="M-25 7Q-10-34 26-26q-8 6-5 33z" fill="#d6293e"/><path d="M-14-6Q-2-26 20-23" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="4"/><rect x="-29" y="2" width="57" height="12" rx="6" fill="#fff" stroke="#0002"/><circle class="pom" cx="28" cy="-24" r="7" fill="#fff" stroke="#0002"/></g>' };
+  // light snow over the main screen: only moved by the graphics card, stands still under an opened sheet, takes no taps
+  function snow() {
+    const on = !!(season() || {}).snow && here() === 'home', w = document.getElementById('snow'); if (!on) { if (w) w.remove(); return; } if (w) return;
+    const s = el('div', 'snow'); s.id = 'snow'; s.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 22; i++) { const f = el('i'), d = 3 + i * 7 % 4; f.style.cssText = `left:${(i * 61 + 17) % 100}%;width:${d}px;height:${d}px;opacity:${(.45 + i % 4 * .15).toFixed(2)};--dx:${(i % 2 ? 1 : -1) * (8 + i * 5 % 22)}px;animation-duration:${9 + i * 3 % 8}s;animation-delay:-${(i * 37 % 160) / 10}s`; s.append(f); } document.body.append(s);
   }
   const hop = b => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); };
 
@@ -44,6 +53,9 @@
   const fresh = () => { const s = store(SEEN).hub || 0; return G.news.filter(v => v[0] > s && v[2].length); }, read = () => { if (G.news[0]) store(SEEN, { ...store(SEEN), hub: G.news[0][0] }); };
   function news() { const nu = fresh().map(v => v[0]); sheet('Что нового', s => { s.body.append(...G.news.filter(v => v[2].length).map(([v, d, l], i) => { const c = el('details', 'card past', el('summary', '', el('span', 'g', el('b', '', 'Версия ' + v), ' ', el('small', '', d)), nu.includes(v) ? el('i', 'new', 'Новое') : ''), el('ul', 'rq', ...l.map(([t, w, id]) => { const x = G.list.find(q => q.id === id); return el('li', 'row', el('span', 'g', el('b', '', t), el('small', '', w)), x && x.on ? btn('b s', () => show(x.on[0], x.id), 'Показать') : ''); }))); c.open = !i || nu.includes(v); return c; }), el('p', 'small', 'Здесь новое в самой «Капли Админ». Новости игры: «Обновления» → «Архив».')); s.foot.append(btn('b main wide', () => history.back(), 'Понятно')); read(); }, () => window.GUIDE.drawn?.()); }
   const swap = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
+  // switches: kept at once, nothing to save
+  const flip = (t, d, k, then) => { const on = () => my()[k] !== false, b = btn('switch', () => { my({ [k]: !on() }); b.setAttribute('aria-checked', on()); then(on()); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on()); b.setAttribute('aria-label', t); return el('div', 'rw set', el('span', 'g', el('b', '', t), el('small', '', d)), b); };
+  const sets = () => { const s = window.SEASONS.now(); return [can ? flip('Вибрация', 'Когда гладишь каплю', 'vib', v => v && buzz([22, 45, 22])) : el('div', 'rw set', el('span', 'g', el('b', '', 'Вибрация'), el('small', '', 'Этот браузер её не умеет. Работает на Android'))), s ? flip('Праздник: ' + s.t, `Сам закончится после ${+s.to.slice(3)} ${['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][s.to.slice(0, 2) - 1]}`, 'fest', () => { snow(); window.GUIDE.drawn?.(); }) : '']; };
   // the drop's own sheet: what matters now, the search, the screens
   function guide(m = {}) {
     sheet('Гид', s => {
@@ -51,11 +63,13 @@
       const words = ['Канал', 'Кандидат', 'Цвета меток', 'Копия', 'SQL'].map(w => btn('', () => { q.value = w; q.oninput(); }, w));
       q.oninput = () => { const v = q.value.trim(), l = find(v); rest.hidden = !!v; out.replaceChildren(...(v ? l.length ? l.map(card) : [el('p', 'note', I('info'), el('span', '', 'Такого не нашёл. Попробуй другое слово или спроси в чате: Claude добавит ответ сюда.'))] : [])); };
       const news1 = btn('open', () => swap(news), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', `Версия ${G.news[0][0]}, ${G.news[0][1]}`)), nu.length ? el('i', 'new', 'Новое') : '', I('next'));
-      rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = G.list.filter(x => x.on && x.on[0] === k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))));
-      s.body.append(el('div', 'talk', c, el('p', 'bub', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
+      rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = G.list.filter(x => x.on && x.on[0] === k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))), block('Капля', el('div', 'group', ...sets())));
+      s.body.append(el('div', 'talk', c, el('p', 'bub', (season() || {}).line ? el('b', 'fest', season().line) : '', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
     });
   }
-  Object.assign(G, { figure, hop, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
+  Object.assign(G, { figure, hop, my, buzz, season, snow, night, open: guide, fresh, news: G.news, showNews: news, tour: () => show(here()), start: begin });
   G.store = v => v ? store(SEEN, { ...store(SEEN), ...v }) : store(SEEN); if (calmly.matches) document.documentElement.classList.add('still');
+  // midnight may pass while the app is asleep
+  let day = new Date().toDateString(); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || day === new Date().toDateString() || KIT.busy()) return; day = new Date().toDateString(); G.drawn?.(); });
   begin();
 }

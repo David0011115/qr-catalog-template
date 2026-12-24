@@ -48,7 +48,7 @@
     if (G.fresh().length) first.push(btn('also', () => G.showNews(), el('span', 'g', el('b', '', 'Что нового в «Капли Админ»'), el('small', '', `Версия ${G.news[0][0]}`)), el('i', 'new', 'Новое')));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
-    $('next').className = 'hero top1'; $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', el('b', 'big', 'Ближайший выпуск'), row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), all ? go : ''), ...first);
+    $('next').className = 'hero top1'; $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', el('b', 'big', 'Ближайший выпуск'), row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), all ? go : ''), ...first);
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
@@ -85,7 +85,7 @@
   const SRV = [['База данных', 'db', [['Тестовая база', 'Здесь ты запускаешь SQL сначала', 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf'], ['Основная база', 'Настоящие игроки', 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje', 'bad']]], ['Сервер игры', 'cloud', [['Cloudflare', 'Сервер режимов вдвоём', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages']]], ['Код и заливки', 'doc', [['Заливки и проверки', 'Прошла ли последняя заливка', 'https://github.com/David0011115/qr-catalog-template/actions'], ['Файлы проекта', 'Весь код на GitHub', 'https://github.com/David0011115/qr-catalog-template']]]];
   $('srv').onclick = () => sheet('Сервисы', s => { s.body.append(...SRV.map(([h, i, l]) => block(h, el('div', 'group', ...l.map(([t, d, to, c]) => { const a = el('a', 'open', tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), c ? KIT.pill('Осторожно', c) : '', I('next')); a.href = to; a.target = '_blank'; a.rel = 'noopener'; return el('div', 'rw c-' + (c ? 'r' : 'b'), a); })))), el('p', 'note', I('shield'), el('span', '', 'Здесь только ссылки. Войти нужно на самих сайтах, пароли и ключи тут не хранятся.'))); });
   window.GUIDE.drawn = () => draw();
-  const draw = () => { today(); next(); marks(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; };
+  const draw = () => { today(); next(); marks(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   let logo = 'panel'; const own = () => { try { logo = localStorage.getItem('kapliadmin:logo') || 'panel'; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel'; }; own();

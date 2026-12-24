@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { plans } from './plans.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), TEST = 'kapli-3d-test', MAIN = 'kapli-3d', HUB = 'kapli-admin';
 const read = f => readFileSync(path.join(ROOT, f), 'utf8'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -79,6 +80,7 @@ const LIST = [
         for (const e of rec.filter(e => !e.own)) { const x = w.UPDATES.items.find(q => q.id === e.in); if (!e.in) bad.push(`журнал, сборка ${e.b}: не указан раздел`); else if (x && w.LOG.some(o => o.in === e.in && o.b < e.b) && !(x.ch || []).some(c => c.b === e.b)) bad.push(`«${x.t}» изменён, а галочки не сняты`); } }
     } if (!bad.length) base = git('rev-parse', 'HEAD'); return some(bad);
   }],
+  ['Планы совпадают с тестом, SQL и выпусками', () => { const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js']) vm.runInContext(read(`${HUB}/${f}`), w); return some(plans(w, f => existsSync(path.join(ROOT, f)))); }],
   ['Списки «Капли Админ» без ошибок', () => {
     const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };
     no(String(U.build) !== build, `список для сборки ${U.build}, а в тесте ${build}`); no(new Set(ids).size !== ids.length, 'два раздела с одним id'); no(String(U.hub) !== (read(`${HUB}/sw.js`).match(/kapliadmin-v(\d+)/) || [])[1], 'номер «Капли Админ» в списке не совпал с настоящим');

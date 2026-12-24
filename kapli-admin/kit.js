@@ -22,7 +22,9 @@ window.KIT = (() => {
   function toast(text, name, f) { let t = $('toast'); if (!t) { t = el('div', 'toast'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); } t.replaceChildren(el('span', 'g', text), name ? btn('b s', () => { t.replaceChildren(); f(); }, name) : ''); clearTimeout(tm); tm = setTimeout(() => t.replaceChildren(), 8000); }
   const chat = () => { const o = window.open(window.UPDATES.chat, '_blank'); if (o) try { o.opener = null; } catch (e) {} };
   // the text goes to the chat through the clipboard: the owner pastes and sends it, so the page holds no keys
-  async function toChat(text) { const ok = await copy(text); if (ok) { toast('Скопировано. Вставь в чат и отправь.', 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok; }
+  // copied is not received: every text has a number, and the answer in the chat repeats it. Returns the number, or false
+  let was = ''; const number = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); let n = `${z(d.getDate())}${z(d.getMonth() + 1)}-${z(d.getHours())}${z(d.getMinutes())}`; if (was.startsWith(n)) n += `-${(+was.split('-')[2] || 1) + 1}`; return n; };
+  async function toChat(text) { const no = number(), ok = await copy(`${text}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; toast(`Скопировано, № ${no}. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
   // one opened screen at a time; the phone's «back» closes it
   let cur = null;
   function sheet(title, fill, closed, keep) {
@@ -67,7 +69,7 @@ window.KIT = (() => {
   // the «?» of a tab: the same memo as in the moderation panel
   const step = ([a, b], i) => el('div', 'step', el('i', '', String(i + 1)), el('div', '', el('b', '', a), el('p', 'small', b)));
   const memo = k => { const h = window.HELP[k]; sheet(h.t, s => {
-    s.body.append(el('p', '', h.lead), el('div', 'block steps', ...h.steps.map(step)));
+    s.body.append(el('p', '', h.lead), h.flow ? block('Путь каждого дела', el('ol', 'flow', ...h.flow.map(([i, c, t, d]) => el('li', 'c-' + c, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)))))) : '', el('div', 'block steps', ...h.steps.map(step)));
     if (h.warn) s.body.append(el('p', 'note rep', I('shield'), el('span', '', h.warn)));
     if (h.tags) { const u = el('ul', 'rows tagrows'); h.tags.forEach(([t, c, d]) => u.append(el('li', '', pill(t, c), el('span', 'small', d)))); s.body.append(block('Что значат метки', u)); }
     if (h.more) s.body.append(block('Коротко о другом', ...h.more.map(([q, a]) => el('div', '', el('b', '', q), el('p', 'small', a)))));

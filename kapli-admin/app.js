@@ -15,9 +15,11 @@
     // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
     const add = (i, c, t, to, n, name) => rows.push({ i, c, t, to, n, name });
     if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить версию ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход');
+    if (red) add('flag', 'r', `Не прошли проверки: ${red}`, 'updates.html#sum', red, 'Ошибки');
     if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
     if (u.check.length) add('pick', 't', `Проверить на телефоне: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
+    if (u.wait.length) add('chat', 'v', `Claude исправляет: ${names(u.wait)}`, `updates.html#s-${u.wait[0].id}`, u.wait.length, 'У Claude');
     const you = X.all.filter(x => x.g[0] === 'you' && !window.PLANS.busy(S, x)); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
     const [f, ...rest] = rows, go = (r, c, ...x) => { const o = el('a', c, ...x); o.href = r.to; return o; }, line = (t, s) => el('span', 'g', el('small', '', s), el('b', '', t)), box = el('div', 'hero today', f ? go(f, 'open c-' + f.c, tile(f.i), line(f.t, 'Начни с этого'), I('back')) : el('div', 'open c-k', tile('yes'), line('Всё сделано', 'Новых дел нет')));
@@ -27,12 +29,15 @@
     T.replaceChildren(box); $('vPlans').textContent = 'В планах: ' + P.left(); $('vUpd').textContent = u.check.length ? 'Проверить: ' + u.check.length : 'Всё проверено';
   }
 
+  // the automatic checks are shown here only when something is wrong
+  let red = 0; window.CHECKS.state().then(v => { red = v.k === 'bad' ? v.bad.length : 0; if (red) today(); });
+
   // ---------- the next update: the drop fills with what was checked, its face tells how things are ----------
   let was = null;
   function next() {
-    const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length ? 'worry' : r.a ? 'smile' : 'calm', D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z', eye = x => mood === 'joy' ? `<path class="f" d="M${x - 6} 67q6-9 12 0"/>` : `<ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/>`, y = 99 - r.pct * .94;
+    const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length || u.wait.length ? 'worry' : r.a ? 'smile' : 'calm', D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z', eye = x => mood === 'joy' ? `<path class="f" d="M${x - 6} 67q6-9 12 0"/>` : `<ellipse class="e" cx="${x}" cy="65" rx="4.6" ry="6.4"/><circle class="s" cx="${x + 1.6}" cy="62.6" r="1.7"/>`, y = 99 - r.pct * .94;
     const t = el('template'); t.innerHTML = `<svg viewBox="0 0 100 104" aria-hidden="true"><defs><clipPath id="dropClip"><path d="${D}"/></clipPath></defs><path class="bg" d="${D}"/><g clip-path="url(#dropClip)"><g class="lvl" style="--y:${y.toFixed(1)}px"><path class="wave" d="M-100 0q12.5-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0V120H-100z"/></g></g><path class="edge" d="${D}"/><g class="face">${eye(38)}${eye(62)}<path class="f" d="${{ joy: 'M40 76q10 12 20 0z', smile: 'M42 77q8 7 16 0', calm: 'M44 79h12', worry: 'M43 81q7-6 14 0' }[mood]}"/></g></svg>`;
-    const drop = btn('drop ' + mood, () => { drop.classList.remove('hop'); void drop.offsetWidth; drop.classList.add('hop'); toast({ joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и я займусь.' : 'Исправленное ждёт твоей проверки.', smile: `Уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. Начнём с любого раздела.' }[u.pair && mood !== 'worry' ? 0 : mood] || `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.`); }, t.content); drop.setAttribute('aria-label', `Проверено ${r.pct}%`);
+    const drop = btn('drop ' + mood, () => { drop.classList.remove('hop'); void drop.offsetWidth; drop.classList.add('hop'); toast({ joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и я займусь.' : u.sent.length ? 'Исправленное ждёт твоей проверки.' : 'Жду исправлений от Claude.', smile: `Уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. Начнём с любого раздела.' }[u.pair && mood !== 'worry' ? 0 : mood] || `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.`); }, t.content); drop.setAttribute('aria-label', `Проверено ${r.pct}%`);
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
     $('next').replaceChildren(el('div', 'hero next', drop, el('div', 'g', el('b', 'big', 'Ближайший выпуск'), el('div', 'two2', el('div', 'g', row('Проверено', r.a, r.b), u.pair ? el('small', 'stop', `Сначала реши: ${u.pair[0].t}`) : row('Готовит Claude', r.c, r.d)), go))));

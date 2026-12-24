@@ -8,17 +8,17 @@ window.STATE = (() => {
 
   // ---------- «Обновления» ----------
   function updates() {
-    const s = get(K.u), tick = obj(s.tick), bad = obj(s.bad), look = obj(s.look), has = x => U.has(s, x), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
-    const check = yes.filter(x => x.st === 'test' && mine(x) && !(tick[x.id] ?? mine(x).ok) && !bad[x.id]), left = check.reduce((n, x) => n + Math.max(0, (x.look || [0, 0]).length - (look[x.id] || []).length), 0);
-    const pair = yes.flatMap(x => (x.pair || []).filter(p => p.must).map(p => [x, U.items.find(y => y.id === p.id), p])).find(([, y]) => y && !has(y));
-    return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => bad[x.id].sent), bad };
+    const s = get(K.u), bad = obj(s.bad), has = x => U.has(s, x), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
+    const check = yes.filter(x => x.st === 'test' && mine(x) && !U.ok(s, x) && !bad[x.id]), left = check.reduce((n, x) => n + U.points(x).length - U.marks(s, x).length, 0);
+    const pair = yes.flatMap(x => U.musts(x).map(p => [x, U.items.find(y => y.id === p.id), p])).find(([, y]) => y && !has(y));
+    return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => U.fixed(s, x)), wait: bads.filter(x => bad[x.id].sent && !U.fixed(s, x)), bad };
   }
 
   // how far the next update is: what the owner has looked at and what Claude has prepared (the numbers of «Обновления»)
   function release() {
-    const s = get(K.u), tick = obj(s.tick), look = obj(s.look), u = updates(), yes = U.items.filter(u.has), r = { n: yes.length, a: 0, b: 0, c: 0, d: 0 };
+    const s = get(K.u), u = updates(), yes = U.items.filter(u.has), r = { n: yes.length, a: 0, b: 0, c: 0, d: 0 };
     for (const x of yes) {
-      const m = x.steps.find(q => q.u), ok = m && !!(tick[x.id] ?? m.ok), n = x.st === 'test' && m ? (x.look || [0, 0]).length : 0; if (n) { r.b += n; r.a += ok ? n : Math.min(n, (look[x.id] || []).length); } else if (m) { r.b++; r.a += ok ? 1 : 0; }
+      const m = x.steps.find(q => q.u), ok = m && U.ok(s, x), n = x.st === 'test' && m ? U.points(x).length : 0; if (n) { r.b += n; r.a += U.marks(s, x).length; } else if (m) { r.b++; r.a += ok ? 1 : 0; }
       const rest = x.steps.filter(q => !q.u && !q.me && !(n && q.ok && ['Сделано', 'Переведено на английский', 'В тестовой версии'].includes(q.t))); r.d += rest.length; r.c += rest.filter(q => q.ok).length;
     }
     r.d += U.steps.length; r.c += U.steps.filter(q => q.ok).length; r.pct = r.b ? Math.floor(r.a / r.b * 100) : 0; return { ...r, u };
@@ -45,8 +45,8 @@ window.STATE = (() => {
     return `Новое из «Капли Админ» для «Капли 3D». ${b} Планы от ${P.date}.\n${part('ПРОБЛЕМЫ, исправь в тестовой версии:', pr)}${pl}\nПроблемы исправь, проверь и покажи результат. Заливай только после моего «заливай». Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.`;
   }
   async function send(v = unsent()) {
-    if (!await KIT.toChat(text(v))) return false;
-    if (v.bad.length) { const s = get(K.u); v.bad.forEach(x => { s.bad[x.id].sent = 1; }); put(K.u, s); }
+    const no = await KIT.toChat(text(v)); if (!no) return false;
+    if (v.bad.length) { const s = get(K.u); v.bad.forEach(x => { s.bad[x.id].sent = no;  }); put(K.u, s); }
     if (v.i.length + v.p.length + v.n.length) { const s = get(K.p), out = s.out = obj(s.out), ids = v.i.map(q => q.id); ideas(s).forEach(q => { if (ids.includes(q.id)) q.sent = Date.now(); }); v.p.forEach(x => { (out[x.id] ||= {}).p = s.p[x.id]; }); v.n.forEach(x => { (out[x.id] ||= {}).n = note(s, x); }); put(K.p, s); }
     return true;
   }
@@ -68,5 +68,5 @@ window.STATE = (() => {
   function open(t) { try { if (t.length > 2e6) return null; const f = JSON.parse(t.trim()), d = {}; if (f.app !== 'kapli-admin' || f.v !== 1 || !f.data) return null; for (const k of KEEP) if (typeof f.data[k] === 'string') { if (![...KEEP.slice(4)].includes(k)) { const v = JSON.parse(f.data[k]); if (!v || typeof v !== 'object' || Array.isArray(v)) return null; } d[k] = f.data[k]; } return Object.keys(d).length ? { at: f.at, tell: tell(count(d)), data: d } : null; } catch (e) { return null; } }
   function apply(d) { const was = raw(); if (!put(K.old, was)) return false; try { KEEP.forEach(k => localStorage.removeItem(k)); Object.entries(d).forEach(([k, v]) => localStorage.setItem(k, v)); return true; } catch (e) { Object.entries(was).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} }); return false; } }
   const undo = () => { const o = get(K.old); if (Object.keys(o).length) { apply(o); return true; } return false; };
-  return { K, get, put, n3, day, updates, release, all, KNOWN, ideas, unsent, size, what, text, send, ready, fresh, saw, after, pack, kept, copied, open, apply, undo };
+  return { K, get, put, n3, day, updates, release, all, KNOWN, ideas, unsent, size, what, text, send, ready, build: () => build, fresh, saw, after, pack, kept, copied, open, apply, undo };
 })();

@@ -6,9 +6,13 @@
 // k вид изменения по правилам новостей игры: patch мелкие исправления, update новый контент и удобство (без поля), season большие перемены. Вид всего обновления равен самому крупному. У записи archive то же поле
 // br 'clans:base' раздел сделан из ветки большого дела в plans.js (дело:ветка). Вышел: перенести br списком в запись archive
 // upd ['24 декабря', 'что изменилось'] ставит метку «Новое», пока владелец не откроет раздел (так же у планов),
-// sqls [{n порядок, f имя, r по-русски, p путь, w before|after, d пояснение, c проверка, t и m тестовая и основная база no|ok|ask, go можно в основную}]
+// ch [{b: 514, i: [3], t: 'рейтинг'}] раздел изменился в сборке b после того, как владелец мог его проверить: i номера пунктов look (с нуля; без i все), t что изменилось. Отметки этих пунктов снимаются сами, проблема получает «Исправлено».
+//   Пункты look не переставлять: новый в конец и в ch. Раздел вышел или проверен заново: ch убрать
+// sqls [{n порядок, f имя, r по-русски, p путь, w before|after, d пояснение, c проверка, t и m тестовая и основная база no|ok|ask, go можно в основную, hard: true необратимый: удаляет или переписывает данные}]
 window.UPDATES = {
   date: '24 декабря 2026',
+  // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
+  build: 512,
   // чат, куда уходит команда. Новый чат: заменить ссылку
   chat: 'https://claude.ai/code/session_01BGg67QGFc2pPgh9iksJ3Cf',
   // очередь выпусков: первый и есть ближайший. Вышел: поставить его id в поле rel записи archive, из очереди не убирать, следующий станет ближайшим сам (и у владельца тоже)
@@ -75,7 +79,7 @@ window.UPDATES = {
       "look": ["В личном чате видна пометка о проверке", "Политика открывается по ссылке и читается", "Сообщение другу доходит"],
       "steps": [{"ok": true, "t": "Сделано"}, {"ok": true, "t": "Переведено на английский"}, {"ok": true, "t": "В тестовой версии"}, {"ok": false, "t": "Проверено на телефоне", "u": true}, {"ok": false, "t": "048 и 049 проверены в тестовой базе", "me": true}, {"ok": false, "t": "Политику посмотрел юрист", "me": true}, {"ok": false, "t": "SQL запущен в основной базе", "me": true}],
       "sqls": [
-        {"c": "select count(*) = 1 as ok from cron.job where jobname = 'kapli-privacy-cleanup' and active;", "d": "Удаляет безвозвратно, первый раз ночью. Перед запуском напиши Claude: сначала смотрим, что удалит.", "f": "048-privacy-retention", "r": "Удаление старых записей по срокам", "m": "no", "n": 20, "p": "kapli-3d-test/sql/048-privacy-retention.sql", "t": "no", "w": "before"},
+        {"hard": true, "c": "select count(*) = 1 as ok from cron.job where jobname = 'kapli-privacy-cleanup' and active;", "d": "Удаляет безвозвратно, первый раз ночью. Перед запуском напиши Claude: сначала смотрим, что удалит.", "f": "048-privacy-retention", "r": "Удаление старых записей по срокам", "m": "no", "n": 20, "p": "kapli-3d-test/sql/048-privacy-retention.sql", "t": "no", "w": "before"},
         {"c": "select coalesce(position('1.1' in pg_get_functiondef(to_regprocedure('public.kapli_has_privacy_consent()'))) > 0, false) as ok;", "d": "В основной: только когда политика 1.1 уже в игре, и с заменой адреса в файле.", "f": "049-privacy-policy-1-1", "r": "Новая политика 1.1", "m": "no", "n": 90, "p": "kapli-3d-test/sql/049-privacy-policy-1-1.sql", "t": "no", "w": "after"}
       ] },
     { "id": "inventory", "i": "cart", "c": "o", "g": 2, "t": "Покупки через сервер", "d": "Кошелёк и предметы хранятся на сервере.", "w": "Сначала запускаем и проверяем в тестовой базе, это делаем вместе за компьютером.", "rel": "", "p": 2, "st": "work", "left": "Сначала 4 файла в тестовой базе",
@@ -130,4 +134,20 @@ window.UPDATES = {
   const by = id => U.items.find(x => x.id === id);
   U.wants = x => [...(x.pair || []).filter(p => p.must).map(p => by(p.id)), ...(x.need || []).map(by)].filter(Boolean); U.fans = x => U.items.filter(y => U.wants(y).includes(x));
   U.has = (s, x) => U.relOf(s, x) === U.rels(s)[0].id;
+  // what must go together: the pairs marked must, and need: a section never goes out before what it stands on
+  U.musts = x => [...(x.pair || []).filter(p => p.must && by(p.id)), ...(x.need || []).filter(id => by(id) && !(x.pair || []).some(p => p.must && p.id === id)).map(id => ({ id, must: true, m: `«${x.t}» не работает без «${by(id).t}».`, s: `Нужен раздел «${by(id).t}»` }))];
+
+  // the owner's marks, one rule for every page and for the check in the test game. A mark remembers the build it was made on (lb for a point, tb for the whole section):
+  // when the section changes later (ch), only the marks of the changed points go off
+  const mine = x => x.steps.find(q => q.u), part = (s, k, x) => obj(obj(s[k])[x.id]), set = (s, k, x, v) => { s[k] = obj(s[k]); if (v === undefined) delete s[k][x.id]; else s[k][x.id] = v; };
+  const later = (x, i, b) => (x.ch || []).some(c => c.b > (b || 0) && (!c.i || c.i.includes(i))), tick = (s, x) => { const m = mine(x); return !!m && !!(obj(s.tick)[x.id] ?? m.ok); };
+  U.points = x => x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'];
+  U.ok = (s, x) => tick(s, x) && !(x.ch || []).some(c => c.b > (obj(s.tb)[x.id] || 0));
+  const marked = (s, x) => { const all = U.points(x).map((_, i) => i), l = obj(s.look)[x.id]; return tick(s, x) ? all : all.filter(i => Array.isArray(l) && l.includes(i)); }, since = (s, x, i) => tick(s, x) ? obj(s.tb)[x.id] : part(s, 'lb', x)[i];
+  U.marks = (s, x) => marked(s, x).filter(i => !later(x, i, since(s, x, i)));
+  U.again = (s, x) => marked(s, x).filter(i => later(x, i, since(s, x, i))); // was looked at, but has changed since
+  U.mark = (s, x, i) => { const on = !U.marks(s, x).includes(i), l = marked(s, x), lb = Object.fromEntries(l.map(k => [k, since(s, x, k) || 0])); if (tick(s, x)) set(s, 'tick', x, false); set(s, 'look', x, on ? [...new Set([...l, i])] : l.filter(k => k !== i)); if (on) lb[i] = U.build; else delete lb[i]; set(s, 'lb', x, lb); return on; };
+  U.accept = (s, x, v) => { set(s, 'tick', x, v); set(s, 'tb', x, v ? U.build : undefined); set(s, 'bad', x); if (!v) { set(s, 'look', x); set(s, 'lb', x); } };
+  U.report = (s, x, t) => { set(s, 'bad', x, { t, at: Date.now(), b: U.build }); set(s, 'tick', x, false); set(s, 'look', x); set(s, 'lb', x); };
+  U.fixed = (s, x) => { const b = obj(s.bad)[x.id]; return !!b && !!b.sent && (x.ch || []).some(c => c.b > (b.b || 0)); }; // the section changed after the problem was told
 }

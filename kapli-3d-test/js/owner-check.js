@@ -27,14 +27,13 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
   // the game listens on the page: nothing typed or pressed here may steer it
   ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mousemove', 'mouseup', 'click', 'wheel'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') shut(); e.stopPropagation(); }, { passive: true }));
 
-  // ---------- the marks: the same rules as in kapli-admin/updates.js ----------
+  // ---------- the marks: the rules are at the end of kapli-admin/updates-data.js ----------
   let U = null, cur = '', pan = null, typing = false;
-  const state = () => { const s = read(localStorage, KEY); for (const k of ['on', 'tick', 'bad', 'look']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; return s; };
-  const points = x => x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'], mine = x => x.steps.find(q => q.u);
-  const has = (s, x) => U.has ? U.has(s, x) : !!(x.lock || (s.on[x.id] ?? x.on)); // the section goes with the nearest release
-  const held = (x, s) => (x.pair || []).some(p => { const y = U.items.find(v => v.id === p.id); return p.must && y && !has(s, y); }); // may still stay out of the update: looked at last
+  const state = () => { const s = read(localStorage, KEY); for (const k of ['on', 'tick', 'bad', 'look', 'lb', 'tb']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; return s; };
+  const mine = x => x.steps.find(q => q.u), has = (s, x) => U.has(s, x);
+  const held = (x, s) => U.musts(x).some(p => !has(s, U.items.find(v => v.id === p.id))); // may still stay out of the update: looked at last
   // what goes into the update and was not accepted yet; a sent problem is here too: look at it again
-  const list = () => { const s = state(); return U.items.filter(x => has(s, x) && x.st === 'test' && mine(x) && !(s.tick[x.id] ?? mine(x).ok)).sort((a, b) => held(a, s) - held(b, s)); };
+  const list = () => { const s = state(); return U.items.filter(x => has(s, x) && x.st === 'test' && mine(x) && !U.ok(s, x)).sort((a, b) => held(a, s) - held(b, s)); };
   const load = () => U ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../kapli-admin/updates-data.js'; s.onload = () => { U = window.UPDATES; U ? ok() : no(); }; s.onerror = no; document.head.append(s); });
   const say = t => { const p = tab.lastChild; p.textContent = t; p.hidden = !t; };
   const badge = () => { if (U) { const s = state(); say(list().filter(x => !s.bad[x.id]).length || ''); } };
@@ -45,13 +44,14 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
     if (!x) { head.append(el('b', 'ttl', ' '), close); head.firstChild.style.flex = 1; body.append(el('div', 'end', el('b', '', 'Всё проверено'), el('p', '', 'Открой «Капли Админ»: там итог и отправка.'))); foot.append(back); badge(); close.focus(); return; }
     const sel = el('select'), go = d => { const b = btn('ico', () => { cur = xs[at + d].id; draw(); }, svg(d < 0 ? L : R)); b.disabled = !xs[at + d]; b.setAttribute('aria-label', d < 0 ? 'Предыдущий раздел' : 'Следующий раздел'); return b; };
     xs.forEach(y => sel.append(new Option((s.bad[y.id] ? '! ' : '') + y.t, y.id))); sel.value = x.id; sel.setAttribute('aria-label', 'Раздел'); sel.onchange = () => { cur = sel.value; draw(); }; head.append(go(-1), sel, go(1), close);
-    const done = s.look[x.id] || [], bad = s.bad[x.id]; if (bad) body.append(el('p', 'was', (bad.sent ? 'Было не так, проверь снова: ' : 'Проблема записана: ') + bad.t));
+    const done = U.marks(s, x), old = U.again(s, x), bad = s.bad[x.id]; if (bad) body.append(el('p', 'was', (U.fixed(s, x) ? 'Исправлено, проверь снова: ' : bad.sent ? 'Ждёт исправления: ' : 'Проблема записана: ') + bad.t));
+    if (old.length) body.append(el('p', 'was', `Проверь ещё раз, изменилось: ${x.ch.at(-1).t}.`));
     if (held(x, s)) body.append(el('p', '', 'Ещё не решено, войдёт ли этот раздел. Реши это в «Капли Админ».'));
-    points(x).forEach((t, i) => { const b = btn('pt', () => { const s = state(), a = new Set(s.look[x.id] || []); a.has(i) ? a.delete(i) : a.add(i); s.look[x.id] = [...a]; write(localStorage, KEY, s); b.setAttribute('aria-checked', a.has(i)); }, el('i', '', svg(YES)), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
+    U.points(x).map((t, i) => [t, i]).sort((a, b) => old.includes(b[1]) - old.includes(a[1])).forEach(([t, i]) => { const b = btn('pt', () => { const s = state(), v = U.mark(s, x, i); write(localStorage, KEY, s); b.setAttribute('aria-checked', v); }, el('i', '', svg(YES)), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
     const hide = btn('b t', () => { shut(); host.remove(); try { localStorage[OFF] = 'off'; } catch (e) {} }, 'Убрать кнопку из игры'); body.append(el('p', '', `Осталось разделов: ${xs.length}`), back, hide);
     const next = f => { const s = state(); f(s); write(localStorage, KEY, s); const m = read(sessionStorage, HERE); if (Array.isArray(m.ids) && m.ids[m.i] === x.id) { m.i++; write(sessionStorage, HERE, m); } const y = xs[at + 1] || xs.find(y => y.id !== x.id); cur = y ? y.id : ''; draw(true); };
-    foot.append(btn('b ok', () => next(s => { s.tick[x.id] = true; delete s.bad[x.id]; }), 'Всё хорошо'), btn('b', () => {
-      const t = el('textarea'), y = btn('b go', () => next(s => { s.bad[x.id] = { t: t.value.trim(), at: Date.now() }; s.tick[x.id] = false; delete s.look[x.id]; }), 'Записать'); typing = true; t.maxLength = 500; t.placeholder = 'Например: текст вылезает за кнопку'; t.value = bad ? bad.t : ''; y.disabled = !t.value.trim(); t.oninput = () => { y.disabled = !t.value.trim(); };
+    foot.append(btn('b ok', () => next(s => U.accept(s, x, true)), 'Всё хорошо'), btn('b', () => {
+      const t = el('textarea'), y = btn('b go', () => next(s => U.report(s, x, t.value.trim())), 'Записать'); typing = true; t.maxLength = 500; t.placeholder = 'Например: текст вылезает за кнопку'; t.value = bad ? bad.t : ''; y.disabled = !t.value.trim(); t.oninput = () => { y.disabled = !t.value.trim(); };
       foot.replaceChildren(el('label', '', 'Что не так?', t), btn('b', () => draw(true), 'Отмена'), y); t.focus();
     }, bad ? 'Изменить проблему' : 'Есть проблема')); badge(); if (focus) pan.focus({ preventScroll: true });
   }

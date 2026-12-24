@@ -1,0 +1,52 @@
+name: Kapli checks
+
+# Everything a machine can check (kapli-3d-test/tools/release/gates.mjs) after every upload.
+# The result goes to the branch kapli-checks as one file: «Капли Админ» reads it. That branch is not deployed.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'kapli-3d/**'
+      - 'kapli-3d-test/**'
+      - 'kapli-admin/**'
+      - 'kapli-admin-test/**'
+      - '.github/workflows/kapli-checks.yml'
+
+concurrency:
+  group: kapli-checks
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          npm i --no-audit --no-fund --prefix kapli-3d-test/tools/i18n
+          npm i --no-audit --no-fund --prefix kapli-3d-test/tools/theme
+          npm i -g --no-audit --no-fund playwright@1.63.0
+          playwright install --with-deps chromium
+      - name: Checks
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: NODE_PATH=$(npm root -g) node kapli-3d-test/tools/release/gates.mjs "$RUNNER_TEMP/checks.json"
+      - name: Keep the result for «Капли Админ»
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/checks.json" || exit 0
+          mkdir "$RUNNER_TEMP/out" && cp "$RUNNER_TEMP/checks.json" "$RUNNER_TEMP/out/" && cd "$RUNNER_TEMP/out"
+          git init -q -b kapli-checks && git add checks.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "checks for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kapli-checks

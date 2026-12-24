@@ -1,7 +1,7 @@
   // ================= save =================
   let save = { best: 0, coins: 0, xp: 0, up: {}, skin: 'coral', skins: ['coral'], quests: [] };
   UPG.forEach(u => save.up[u.id] = 0);
-  let saveRestored = false;
+  let saveRestored = false, saveFresh = false;   // saveFresh: the very first launch, nothing to tell about old items
   {
     const SAFE = SAVE_KEY + '-safe';
     let raw = null, s = null, broken = false;
@@ -9,6 +9,7 @@
     if (raw) { try { s = JSON.parse(raw); if (!s || typeof s !== 'object') throw new Error('save is not an object'); } catch (e) { broken = true; s = null; KapliErr.log(e, 'save-load'); } }
     if (broken) { try { localStorage.setItem(SAVE_KEY + '-corrupt', raw.slice(0, 400000)); } catch (e) {} }
     if (!s) { try { const safe = JSON.parse(localStorage.getItem(SAFE)); if (safe && safe.save && typeof safe.save === 'object') { s = safe.save; saveRestored = broken || 'missing'; } } catch (e) {} }
+    saveFresh = !s;
     if (s) save = { ...save, ...s, up: { ...save.up, ...s.up }, skins: s.skins || ['coral'], quests: s.quests || [] };
   }
   // ---------- 2.6 economy V1: every change of coins goes through coinsAdd / coinsSpend ----------
@@ -363,7 +364,7 @@
       if (save.skin === 'cyber') save.skin = 'neon'; }
     arsenalTitleCheck();
     if (coins) coinsAdd(coins, 'refund');
-    save.deco27 = { lines: lines.length, coins }; if (lines.length) save.notice27 = lines;
+    save.deco27 = { lines: lines.length, coins }; if (lines.length && !saveFresh) save.notice27 = lines;
     persist();
   }
   // 2.7.5 (owner): «Хардкор» got its bar moved to 250 000 and was made harder — everything it gave in 2.7 is taken back once,

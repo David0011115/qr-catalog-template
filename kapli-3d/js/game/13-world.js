@@ -580,17 +580,17 @@
     else if (player.slowT > 0) add('', '· Замедление', `−${Math.round((1 - ABIL_CFG.slowFactor) * 100)}%`, sec(player.slowT), true);
     // food and growth
     const gk = ModeX.gainK();
-    if (U.digest) add('🍽', 'Пищеварение', `+${(1.5 * U.digest).toFixed(1).replace('.', ',')}%`, 'крошки');
+    if (U.digest) add('🍽', 'Пищеварение', `+${fmtD(1.5 * U.digest)}%`, 'крошки');
     if (effects.double > 0) add('🍽', 'Бонус «Двойная еда»', '×2', sec(effects.double));
     if (abOn('pulse')) add('🍽', 'Насыщение', 'крошки ×2, боты +30%, не таешь', sec(player.abT.pulse));
-    if (gk < .995 || gk > 1.005) add('🍽', mode === 'hardcore' ? 'Еда в «Хардкоре»' : 'Рост большой массы', `×${gk.toFixed(2).replace('.', ',')}`, 'крошки и боты', gk < 1);
+    if (gk < .995 || gk > 1.005) add('🍽', mode === 'hardcore' ? 'Еда в «Хардкоре»' : 'Рост большой массы', `×${fmtD(gk, 2)}`, 'крошки и боты', gk < 1);
     // melting, protection, magnet
     const mk = ModeX.meltK() * (1 - .04 * U.guard) * (charIs('predator') ? 1.1 : 1);
-    if (mk < .995 || mk > 1.005) add('🧊', 'Таяние', `×${mk.toFixed(2).replace('.', ',')}`, mk > 1 ? 'тает быстрее обычного' : 'тает медленнее', mk > 1);
+    if (mk < .995 || mk > 1.005) add('🧊', 'Таяние', `×${fmtD(mk, 2)}`, mk > 1 ? 'тает быстрее обычного' : 'тает медленнее', mk > 1);
     if (effects.shield > 0) add('🛡', 'Неуязвимость', sec(effects.shield));
-    if (player.cells.length) { const er = eatRatio(mainOf(player)); if (er > 1.255) add('🛡', 'Защита', `съесть можно в ${er.toFixed(2).replace('.', ',')} раза крупнее`, 'обычно 1,25'); }
+    if (player.cells.length) { const er = eatRatio(mainOf(player)); if (er > 1.255) add('🛡', 'Защита', `съесть можно в ${fmtD(er, 2)} раза крупнее`, 'обычно 1,25'); }
     const mg = 0.8 * U.magnet + (effects.magnet > 0 ? 6 : 0) + petLv('magnet') + starBonus('magnet');
-    if (mg > 0) add('🧲', 'Притяжение крошек', `+${mg.toFixed(1).replace('.', ',')}`, effects.magnet > 0 ? 'бонус «Магнит» ' + sec(effects.magnet) : '');
+    if (mg > 0) add('🧲', 'Притяжение крошек', `+${fmtD(mg)}`, effects.magnet > 0 ? 'бонус «Магнит» ' + sec(effects.magnet) : '');
     // abilities working now, hardcore cards and debuffs, the character
     for (const id of Object.keys(player.abT || {})) if (player.abT[id] > 0 && !['pulse', 'shrink', 'shieldB'].includes(id)) { const a = abilById(id); if (a) add(a.icon, a.name, 'действует', sec(player.abT[id])); }
     for (const [ic, name, v, n] of ModeX.hcBuffs()) add(ic, name, v, `итог карточек ${n}`);
@@ -610,10 +610,10 @@
       return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${q.text}<span class="g-bar"><i style="width:${(v / q.goal * 100).toFixed(0)}%;background:${ok ? '#3dffa2' : 'var(--food)'}"></i></span></span>` +
         `<span class="g-rw"><b>${ok ? 'готово' : `${v.toLocaleString('ru-RU')} / ${q.goal.toLocaleString('ru-RU')}`}</b><small>+${qCoins(q)} ◆</small></span></li>`; }).join('');
     const picked = ModeX.pickedHtml(), pickTitle = mode === 'hardcore' ? 'Улучшения этого раунда' : 'Замены способностей';
-    const pickedSec = picked ? `<h3>${pickTitle}</h3><ul class="ps-picks">${picked}</ul>` : (mode === 'hardcore' ? '<h3>Улучшения этого раунда</h3><p class="ps-note">Пока ни одного: первое — на 2 000 массы.</p>' : '');
+    const pickedSec = picked ? `<h3>${pickTitle}</h3><ul class="ps-picks">${picked}</ul>` : (mode === 'hardcore' ? `<h3>Улучшения этого раунда</h3><p class="ps-note">Пока ни одного: первое — на ${ModeX.info().HC_MILES[0].toLocaleString(KAPLI_LOC)} массы.</p>` : '');
     const br = buffRows();
-    const buffs = `<h3>Твои бафы</h3>` + (br.length ? `<ul class="ps-buffs">${br.map(r => `<li class="${r.bad ? 'bad' : ''}${r.name.startsWith('·') ? ' sub' : ''}"><span class="pb-n">${r.ic ? `<i>${r.ic}</i>` : ''}${r.name}${r.note ? `<small>${r.note}</small>` : ''}</span><b>${r.val}</b></li>`).join('')}</ul>` : '<p class="ps-note">Бафов нет.</p>');
-    box.innerHTML = `<div class="ps-grid">${tiles}</div>` + pickedSec + buffs + (goals ? `<h3>Цели на сегодня</h3><ul class="goal-list">${goals}</ul>` : '<p class="ps-note">В рейтинговом бою цели дня не считаются.</p>');
+    const buffs = `<h3>Твои бафы</h3>` + (br.length ? `<ul class="ps-buffs">${br.map(r => `<li class="${r.bad ? 'bad' : ''}${r.name.startsWith('·') ? ' sub' : ''}"><span class="pb-n">${r.ic ? `<i>${uiEm(r.ic)}</i>` : ''}${r.name}${r.note ? `<small>${r.note}</small>` : ''}</span><b>${r.val}</b></li>`).join('')}</ul>` : '<p class="ps-note">Бафов нет.</p>');
+    box.innerHTML = `<div class="ps-l"><div class="ps-grid">${tiles}</div>${buffs}</div><div class="ps-r">` + pickedSec + (goals ? `<h3>Цели на сегодня</h3><ul class="goal-list">${goals}</ul>` : '<p class="ps-note">В рейтинговом бою цели дня не считаются.</p>') + '</div>';
   }
   // 2.2: one daily goal may be swapped once a day
   $('menuQuests').addEventListener('click', e => {

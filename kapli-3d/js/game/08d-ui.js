@@ -15,6 +15,33 @@
     workshop: '<circle cx="9" cy="14" r="4.2"/><circle cx="9" cy="14" r="1.4"/><path d="M9 8.3v1.5M9 18.2v1.5M3.3 14h1.5M13.2 14h1.5M5 10l1 1M12 17l1 1M5 18l1-1M12 11l1-1"/><path d="M14.5 3.5l6 6-2 2-6-6zM15.5 8.5l-3.2 3.2"/>',
     back: '<path d="M15 5l-7 7 7 7"/>'
   };
+  // <ui-i n="chat"></ui-i>: a neon icon inside a line of text, instead of an emoji (those look different on every phone). Draws itself wherever it is put.
+  const UI_SVG = {
+    flask: '<path d="M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M7.7 15h8.6"/>',
+    swords: '<path d="M4 4l10.5 10.5M4 4h3.2M4 4v3.2M20 4L9.5 14.5M20 4h-3.2M20 4v3.2M12.5 16.5l4-4M7.5 12.5l4 4M15.5 15.5L20 20M8.5 15.5L4 20"/>',
+    share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V20h14v-7.5"/>',
+    cloud: '<path d="M7 18.5a4.3 4.3 0 0 1-.4-8.6 5.8 5.8 0 0 1 11.2 1.2 3.8 3.8 0 0 1-.6 7.4z"/>',
+    user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3.3-6.7 7.5-6.7s7.5 2.7 7.5 6.7"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z"/>',
+    scroll: '<path d="M6 3.5h11.5v13M6 3.5A2.5 2.5 0 0 0 3.5 6v2H8M6 3.5A2.5 2.5 0 0 1 8 6v12a2.5 2.5 0 0 0 2.5 2.5H18a2.5 2.5 0 0 0 2.5-2.5v-1.5H13V18a2.5 2.5 0 0 1-2.5 2.5M11 8h4M11 11.5h4"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+    mail: '<rect x="3" y="5.5" width="18" height="13.5" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
+    ban: '<circle cx="12" cy="12" r="8.8"/><path d="M5.8 5.8l12.4 12.4"/>',
+    send: '<path d="M21 3.5L3 10.5l6.5 3L21 3.5zM21 3.5l-6 17-5.5-7"/>',
+    ghost: '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.5l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2z"/><circle cx="9.5" cy="11" r=".9" fill="currentColor"/><circle cx="14.5" cy="11" r=".9" fill="currentColor"/>',
+    magnet: '<path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 7.5h4M15 7.5h4"/>',
+    ice: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
+    down: '<path d="M4 7h16l-8 11z"/>',
+    food: '<circle cx="12" cy="12" r="4"/><circle cx="4.8" cy="7" r="1.4"/><circle cx="19" cy="6" r="1.6"/><circle cx="5.5" cy="18.5" r="1.6"/><circle cx="19" cy="17.5" r="1.3"/>',
+    none: '<circle cx="12" cy="12" r="8"/>',
+  };
+  const UI_COL = { chat: '#22e6ff', shield: '#7fe8ff', friends: '#3dffa2', flask: '#b9a8ff', swords: '#ff6a8a', pad: '#22e6ff', share: '#22e6ff', cloud: '#7fe8ff', palette: '#ff4fd8', bars: '#22e6ff', medal: '#3dffa2', hex: '#ffd23f', calendar: '#ffd23f', flame: '#ff9a3d',
+    eye: '#22e6ff', compass: '#22e6ff', trophy: '#ffd23f', star: '#ffd23f', scroll: '#ffd27a', lock: '#b9a8ff', sparkle: '#ffd23f', mail: '#ffd23f', ban: '#ff5a7a', gift: '#ff9a3d', settings: '#b9a8ff', smile: '#ffd23f', info: '#22e6ff', sprout: '#3dffa2', bolt: '#ffd23f', drop: '#ff2d55', ghost: '#c9c2ff', magnet: '#ff6ad5', ice: '#9fe8ff', down: '#ff5a7a', food: '#3dffa2' };
+  const uiArt = n => UI_SVG[n] || ICON_SVG[n] || DI[n] || '';
+  // emoji that come from the game's tables (characters, buffs) -> the same icons; an unknown one stays as it is
+  const UI_EMO = { '🩸': 'drop', '🍃': 'sprout', '🛡': 'shield', '👻': 'ghost', '⚡': 'bolt', '🍽': 'food', '🧊': 'ice', '🧲': 'magnet', '🔻': 'down', '○': 'none' };
+  const uiEm = e => UI_EMO[e] ? `<ui-i n="${UI_EMO[e]}"></ui-i>` : e;
   const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_SVG[k]}</svg>`;
   document.querySelectorAll('.ic[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
   // every window gets ← in its header (landscape); it does what its own back button does, or closes an open section first
@@ -27,24 +54,24 @@
     b.addEventListener('click', () => { const g = [...card.querySelectorAll('[data-grpback]')].find(x => x.offsetParent); (g || own).click(); });
     card.prepend(b);
   });
-  // goals: fade the bottom and say how many are below when the list scrolls
-  function goalFade() {
-    const l = $('menuQuests'), box = l.closest('.goals'); let m = box.querySelector('.goal-more');
-    const below = [...l.children].filter(li => li.offsetTop + li.offsetHeight / 2 > l.scrollTop + l.clientHeight).length;
-    l.classList.toggle('more', below > 0);
-    if (below) { if (!m) { m = document.createElement('span'); m.className = 'goal-more'; m.setAttribute('aria-hidden', 'true'); box.appendChild(m); } m.textContent = `ещё ${below} ↓`; } else if (m) m.remove();
-  }
-  $('menuQuests').addEventListener('scroll', goalFade, { passive: true }); addEventListener('resize', () => requestAnimationFrame(goalFade));
+  // «Цели»: the tile in the menu opens the window with the tabs, the rewards and ↻
+  const goalsClose = () => { $('goalsModal').hidden = true; $('goalsBtn').focus(); };
+  $('goalsBtn').addEventListener('click', () => { renderAll(); $('goalsModal').hidden = false; $(save.settings.goalTab === 'week' ? 'gtabWeek' : 'gtabDay').focus({ preventScroll: true }); });
+  $('goalsClose').addEventListener('click', goalsClose);
+  $('goalsModal').addEventListener('click', e => { if (e.target === $('goalsModal')) goalsClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('goalsModal').hidden) { e.stopPropagation(); goalsClose(); } }, true);
   // a little drop for empty lists
-  function emptyHTML(text, mood = 'sad') {
+  let emptyN = 0;
+  function emptyHTML(text, mood = 'sad', retry = '') {
+    const gid = 'emg' + (++emptyN);   // each drop has its own gradient: one that sits in a hidden window does not paint the others
     const eyes = mood === 'sleep' ? '<path d="M37 47q4 3 8 0M55 47q4 3 8 0" stroke="#0b0624" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
       : '<circle cx="41" cy="47" r="4.2" fill="#0b0624"/><circle cx="59" cy="47" r="4.2" fill="#0b0624"/><circle cx="42.3" cy="45.6" r="1.4" fill="#fff"/><circle cx="60.3" cy="45.6" r="1.4" fill="#fff"/>';
     const mouth = mood === 'sad' ? '<path d="M44 62q6-5 12 0" stroke="#0b0624" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : mood === 'search' ? '<circle cx="50" cy="61" r="3" fill="#0b0624"/>' : '';
-    return `<div class="empty-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="emg" cx=".35" cy=".3"><stop offset="0" stop-color="#bff8ff"/><stop offset=".55" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a6e8a"/></radialGradient></defs>` +
-      `<path d="M50 10 C66 32 78 44 78 60 a28 28 0 0 1 -56 0 C22 44 34 32 50 10 Z" fill="url(#emg)"/><ellipse cx="40" cy="36" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(25 40 36)"/>${eyes}${mouth}` +
+    return `<div class="empty-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${gid}" cx=".35" cy=".3"><stop offset="0" stop-color="#bff8ff"/><stop offset=".55" stop-color="#22e6ff"/><stop offset="1" stop-color="#0a6e8a"/></radialGradient></defs>` +
+      `<path d="M50 10 C66 32 78 44 78 60 a28 28 0 0 1 -56 0 C22 44 34 32 50 10 Z" fill="url(#${gid})"/><ellipse cx="40" cy="36" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(25 40 36)"/>${eyes}${mouth}` +
       (mood === 'sleep' ? '<text x="74" y="26" font-size="13" fill="#bff8ff" font-family="sans-serif" font-weight="700">z</text><text x="82" y="16" font-size="9" fill="#bff8ff" font-family="sans-serif" font-weight="700">z</text>' : '') +
       (mood === 'search' ? '<circle cx="76" cy="74" r="9" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M82.5 80.5l7 7" stroke="#ffd23f" stroke-width="3.5" stroke-linecap="round"/>' : '') +
-      `</svg><p class="empty-note">${text}</p></div>`;
+      `</svg><p class="empty-note">${text}</p>${retry ? `<button type="button" class="btn ghost empty-retry" data-retry="${retry}">Повторить</button>` : ''}</div>`;
   }
   // «new» in the shop: items your level has just opened that you have not looked at yet
   function shopNewCount() {
@@ -61,19 +88,30 @@
       MB.r = new THREE.WebGLRenderer({ canvas: $('mbCanvas'), antialias: true, alpha: true }); MB.r.setClearColor(0x000000, 0);
       MB.scene = new THREE.Scene(); MB.scene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
       const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); MB.scene.add(d);
-      MB.cam = new THREE.PerspectiveCamera(35, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
+      MB.cam = new THREE.PerspectiveCamera(30, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
     }
     if (MB.vis) MB.scene.remove(MB.vis.mesh);
     const k = skin(); MB.vis = previewBlob(k, starsOf(k), save.hat); MB.vis.look = k;
     const au = save.fx && save.fx.aura; if (au && !evoOn()) setAura(MB.vis, au, k.color);
-    MB.scene.add(MB.vis.mesh); $('mbName').textContent = k.name;
+    MB.scene.add(MB.vis.mesh); $('mbName').textContent = k.name; mbFit();
+  }
+  // the canvas is larger than its place (06-fit.css, .mc-blob canvas): the drop is as big as its hat allows, and never smaller than it was
+  const MB_BIG = 1.42;
+  function mbFit() {
+    const o = MB.vis.mesh, box = new THREE.Box3(), one = new THREE.Box3(), top = new THREE.Vector3();
+    o.updateWorldMatrix(true, true); MB.cam.zoom = 1; MB.cam.updateProjectionMatrix(); MB.cam.updateMatrixWorld();
+    o.traverseVisible(m => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(one.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); });
+    const y = top.set(0, Math.max(1, box.max.y) + .08, 0).project(MB.cam).y;
+    const side = $('menuBlob').clientWidth * .97 / (($('mbCanvas').clientHeight || 1) * .56) || 1;   // a narrow phone: not wider than its place
+    MB.cam.zoom = Math.max(1 / MB_BIG, Math.min(1, side, .6 / Math.max(.01, y))); MB.cam.updateProjectionMatrix();
+    const free = Math.max(0, Math.min(1, (.6 / Math.max(.01, y) - .7) / .3)); $('mbCanvas').style.setProperty('--mb-y', (-48 - 6 * free).toFixed(1) + '%');   // no hat: a little higher, off its name; a tall hat keeps the room above
   }
   function mbRefresh() { try { const k = JSON.stringify([save.skin, save.hat, save.fx && save.fx.aura, starsOf(skin()), EVO[save.skin] ? evoForm(save.skin) : 0]); if (k !== MB.key) { MB.key = k; mbBuild(); } } catch (e) { try { MB.key = ''; } catch (e2) {} } }   // too early at start-up: try again on the next render
   (function mbLoop(now) {
     requestAnimationFrame(mbLoop);
     const el = $('menuBlob'); if (!MB.on || !MB.vis || running || $('overlay').hidden || $('menuCard').hidden || document.hidden || !el.offsetParent) return;
     const c = $('mbCanvas'), w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!w) return;
-    if (w !== MB.w) { MB.w = w; MB.r.setPixelRatio(1); MB.r.setSize(w, w, false); }
+    if (w !== MB.w) { MB.w = w; MB.r.setPixelRatio(1); MB.r.setSize(w, w, false); mbFit(); }
     const v = MB.vis, m = v.mesh.material, lk = v.look;
     v.mesh.rotation.y = .4 + Math.sin(now / 1900) * .7; v.mesh.position.y = Math.sin(now / 700) * .08;
     animateHead(v, now); if (v.aura) animateAura(v, now);
@@ -89,20 +127,23 @@
     for (const b of SPECIAL) { if (save.badges[b.id]) continue; const [v, n] = b.prog(); if (v >= n) { save.badges[b.id] = today; toast(`Новый особый значок «${b.name}»! Он в профиле.`); persist(); } }
   }
   function renderAll() {
-    checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {} requestAnimationFrame(goalFade);
+    checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {}
     // menu chip = a mini profile: your avatar with its frame and the emblem of your league
     { const av = $('acctChip').querySelector('.ac-ava'), sc = myShowcase(), li = leagueOf(save.season.pts), k = JSON.stringify([sc.skin, sc.frame, li]);
       if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = rankEmblem(li, 18, { still: true }); } }
     const li = levelInfo(save.xp);
     const pst = li.max ? prestigeOf(save.xp) : null;
     $('lvlName').innerHTML = `Уровень ${li.level}${li.max ? '' : ` из ${MAX_LEVEL}`}` + (pst && (pst.s || pst.n) ? `<span class="ps-badge${pst.tier === 2 ? ' nova' : ''}">${pst.label}</span>` : '');
-    $('lvlXp').textContent = !li.max ? `${li.into} / ${li.need} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString('ru-RU')} / ${pst.need.toLocaleString('ru-RU')} до ${pst.next}`;
+    $('lvlXp').textContent = !li.max ? `${fmtN(li.into)} / ${fmtN(li.need)} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString('ru-RU')} / ${pst.need.toLocaleString('ru-RU')} до ${pst.next}`;
     $('lvlFill').style.width = (pst ? (pst.top ? 100 : pst.into / pst.need * 100) : li.into / li.need * 100) + '%';
     $('lvlFill').classList.toggle('ps', !!pst && pst.tier === 1); $('lvlFill').classList.toggle('nova', !!pst && pst.tier === 2);
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
       const TIER = { easy: 'Лёгкое', mid: 'Среднее', hard: 'Сложное' };
       const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - Date.now() / 864e5)), tab = save.settings.goalTab === 'week' ? 'week' : 'day';
-      $('gtDay').textContent = `${save.quests.length}`; $('gtWeek').textContent = `${W.done.length}/3`;
+      const qd = save.qDay && save.qDay.d === today ? save.qDay : null, dn = qd ? Math.min(3, qd.n) : 0, wn = W.done.length;
+      $('gtDay').textContent = `${dn}/3`; $('gtWeek').textContent = `${wn}/3`;
+      $('gbDay').textContent = `${dn} из 3`; $('gbWeek').textContent = `${wn} из 3`; $('gbDayBar').style.width = dn / 3 * 100 + '%'; $('gbWeekBar').style.width = wn / 3 * 100 + '%';
+      $('gbNote').textContent = qd && qd.sh ? 'Сундук осколков сегодня получен' : 'За три цели — сундук осколков';
       $('gtabDay').setAttribute('aria-selected', tab === 'day'); $('gtabWeek').setAttribute('aria-selected', tab === 'week');
       $('menuQuests').innerHTML = tab === 'day'
         ? (sw => save.quests.map(id => QUESTS.find(q => q.id === id)).map(q => `<li><span class="g-txt">${q.text}</span>` +
@@ -113,14 +154,14 @@
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
             return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${t.text(t.n)}<span class="g-bar"><i style="width:${(v / t.n * 100).toFixed(0)}%;background:${R.color}"></i></span></span>` +
               `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString('ru-RU')}/${t.n.toLocaleString('ru-RU')}</small></span></li>`; }).join('') +
-          `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${WEEK_BONUS} ◆ и 🎟`}</li>`;
+          `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${fmtN(WEEK_BONUS)} ◆ и 🎟`}</li>`;
     }
-    ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${save.coins} ◆`);
-    $('coins').textContent = save.coins;
-    $('best').textContent = fmtBest(save.mode, save.bests[save.mode] || 0);
+    ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${fmtN(save.coins)} ◆`);
+    $('coins').textContent = fmtN(save.coins);
+    { const m = running ? mode : save.mode; $('best').textContent = fmtBest(m, save.bests[m] || 0); }   // in the league — the record of the mode being played
     { const id = save.mode, a = modeArt(id), ms = modeMastery(id), mb = $('modeBtn');
       mb.classList.add('mt'); mb.style.setProperty('--mc', a.c); mb.style.setProperty('--mc2', a.c2);
-      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '👥 Вдвоём · локально' : id === ModeX.dayMode() ? '🔥 Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
+      mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · онлайн' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
         (isDuoMode(id) ? `<span class="ln">${duoLine(id)}</span>` : `<span class="ln"><span>Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство <b style="color:#ffd23f">${ms.name ? `«${ms.name}»` : '—'}</b></span></span>`) + `<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>`; }
     { const plv = playerLevel(), tab = modesTab();
       const ids = MODE_IDS.filter(id => !!MODES[id].duo === (tab === 'duo'));
@@ -348,7 +389,7 @@
   }
   const fxThumb = f => f.slot === 'aura' ? auraThumb(f) : fxThumb3D(f);
   // previews are filled in a few per frame so long lists open instantly
-  const thumbImg = (kind, id) => `<img class="thumb-img" data-th="${kind}:${id}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`;
+  const thumbImg = (kind, id) => `<img class="thumb-img" data-th="${kind}:${id}" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">`;
   function fillThumbs() {
     const imgs = [...document.querySelectorAll('img[data-th]')];
     let i = 0;
@@ -384,7 +425,7 @@
     let label, cls = 'buy', dis = '';
     if (mode === 'own') { if (sel) { label = 'Выбран'; cls += ' sel'; dis = 'disabled'; } else label = 'Выбрать'; }
     else if (lv < (s.lvl || 1)) { label = `С ур. ${s.lvl}`; dis = 'disabled'; }
-    else { label = `${s.price} ◆`; if (save.coins < s.price) dis = 'disabled'; }
+    else { label = `${fmtN(s.price)} ◆`; if (save.coins < s.price) dis = 'disabled'; }
     const inf = ` data-info="skin:${s.id}" tabindex="0" role="button" aria-label="Предпросмотр: ${s.name}"`;
     const dna = EVO[s.id] ? `${(save.evoNew || {})[s.id] ? '<span class="evo-newmark">новое</span>' : ''}<span class="evo-dna" title="Скин с эволюцией${save.skins.includes(s.id) && evoForm(s.id) ? ` · форма ${['', 'I', 'II', 'III'][evoForm(s.id)]}` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${DI.dna}</svg>${save.skins.includes(s.id) && evoForm(s.id) ? ['', 'I', 'II', 'III'][evoForm(s.id)] : ''}</span>` : '';
     return `<div class="skin ${dis && mode !== 'own' ? 'locked' : ''}"${inf}>${dna}<div class="${swClass(s)}" style="${swatch(s)}">${headIcon(s)}</div>
@@ -395,7 +436,7 @@
     let label, cls = 'buy', dis = '';
     if (mode === 'own') { if (sel) { label = 'Снять'; cls += ' sel'; } else label = 'Выбрать'; }
     else if (lv < f.lvl) { label = `С ур. ${f.lvl}`; dis = 'disabled'; }
-    else { label = `${f.price} ◆`; if (save.coins < f.price) dis = 'disabled'; }
+    else { label = `${fmtN(f.price)} ◆`; if (save.coins < f.price) dis = 'disabled'; }
     const inf = ` data-info="fx:${f.id}" tabindex="0" role="button" aria-label="Предпросмотр: ${f.name}"`;
     return `<div class="fxrow ${f.ex || f.chest || f.season || f.craft ? 'ex' : ''}"${inf}><span class="ico thumb">${thumbImg('fx', f.id)}</span><span class="name">${f.name} ${sourceBadge(f)}</span>` +
       `<span class="desc">${f.desc}.</span><button class="${cls}" id="fx-${f.id}" data-fx="${f.id}" ${dis}>${label}</button></div>`;

@@ -228,6 +228,7 @@
 @media (prefers-reduced-motion: reduce) { .srv-status.st-waiting::after { animation: none; } }
 #hcPick { border-color: #ff6a00; box-shadow: 0 0 28px rgba(255, 106, 0, .35); width: min(400px, calc(100vw - 32px)); }
 #hcPick p { color: #ffb36b; }
+.ui-off #hcPick, .ui-off #rbPick { display: none; }
 .db-opts.two { grid-template-columns: repeat(2, 1fr); }
 /* «Режим дня»: the mode that pays ×1,25 coins today */
 .day-mark { display: inline-block; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; margin-bottom: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .03em;
@@ -976,3 +977,73 @@ body.raid-ink #stage { filter: brightness(.45) saturate(.7); transition: filter 
   #tabInfoModal .ti-body .lg-odds { font-size: .76rem; }
   #tabInfoModal .im-actions { flex: none; margin: 0; display: flex !important; justify-content: flex-end; } #tabInfoModal .im-actions #tiOk { flex: none; width: auto !important; min-width: 140px; min-height: 36px; padding: 6px 22px; }
 }
+
+/* ===== interface polish (22.12) ===== */
+/* neon icons inside lines of text (js: <ui-i n="…">) */
+ui-i { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; flex: none; vertical-align: -.27em; color: var(--ic, var(--food)); }
+ui-i svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 70%, transparent)); }
+.btn:not(.ghost) > ui-i { color: #fff; } .btn:not(.ghost) > ui-i svg { filter: none; }
+.fr-b > ui-i { width: 20px; height: 20px; vertical-align: middle; } .ch-tile .ch-ic ui-i { width: 26px; height: 26px; color: var(--ac, var(--ic)); } .ch-tile.none .ch-ic ui-i { color: #c9c2ff; }
+.empty-retry { width: auto; margin: 8px auto 0; padding: 9px 22px; }
+.rank-list li.rk-empty:has(.empty-retry) { background: none; border: 0; }
+/* shop, wardrobe, pets: the count and the sorting share a line, «Информация» is a round button by the title */
+.shop-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; }
+.shop-tools .empty-note { margin: 0; padding: 0; text-align: left; font-size: .8rem; }
+.shop-tools .sortbar { background: none; padding: 0; } .shop-tools .sortbar select { padding: 5px 8px; font-size: .8rem; }
+.shop-tools .sortbar span { font-size: .74rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.tab-info-i { display: grid; place-items: center; width: 34px; height: 34px; margin-right: auto; padding: 0; border-radius: 50%; border: 1px solid rgba(34, 230, 255, .35); background: rgba(34, 230, 255, .08); cursor: pointer; }
+.tab-info-i ui-i { width: 20px; height: 20px; vertical-align: 0; } .tab-info-i:focus-visible { outline: 2px solid var(--food); outline-offset: 2px; }
+#shopCard .shop-head { align-items: center; }
+@media (orientation: landscape) and (min-width: 700px) {
+  /* every window: the title stands next to ← */
+  .card:has(> .card-back) > h1 { text-align: left; padding-left: 48px; min-height: 30px; }
+  #profileCard > .tab-info-btn, #chestCard > .tab-info-btn { position: absolute; top: 9px; right: 14px; z-index: 2; width: auto; margin: 0; padding: 6px 12px; }
+  #rankCard .rank-modes { justify-content: flex-start; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 520px) {
+  #shopCard { gap: 7px; padding-top: 10px; }
+  #shopCard .tabs { padding: 3px; } #shopCard .tabs .tab { min-height: 32px; padding-block: 4px; }
+  #shopCard .skin { padding: 8px 6px; gap: 5px; }
+  #shopCard .cat-chips { margin-bottom: 2px; }
+  /* pause: the buttons stay in sight while the lists scroll */
+  #pauseCard > .btns { position: sticky; bottom: -10px; z-index: 2; margin: 0 -8px; padding: 8px; border-radius: 16px; background: rgba(16, 9, 42, .94); }
+}
+/* main menu: your drop is the hero */
+@media (orientation: landscape) and (min-width: 700px) {
+  #menuCard { grid-template-columns: 68px minmax(0, .95fr) minmax(0, .9fr) minmax(0, 1.15fr) auto !important; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "rail me me me title" "rail blob play goals goals" "rail blob mode goals goals" "rail hubs hubs hubs hubs"; }
+  #panePlay .mc-blob { position: relative; min-height: 190px; align-self: stretch; overflow: hidden;
+    background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), transparent 72%), radial-gradient(ellipse 38% 7% at 50% 84%, rgba(255, 255, 255, .28), transparent 70%), radial-gradient(circle at 50% 46%, rgba(123, 61, 255, .42), rgba(255, 79, 216, .1) 48%, transparent 70%); }
+  #panePlay .mc-blob canvas { position: absolute; left: 50%; top: 50%; width: auto; height: 100%; max-height: 320px; transform: translate(-50%, -52%); }
+  #panePlay .mc-blob small { bottom: 4px; font-size: .78rem; color: var(--fg); }
+  #panePlay #modeBtn { align-self: stretch; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 1024px) {
+  #menuCard { grid-template-columns: 62px minmax(0, .95fr) minmax(0, .85fr) minmax(0, 1.2fr) auto !important; }
+}
+.hub-btn:has(> ui-i) { display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; column-gap: 9px; } .hub-btn:has(> ui-i) > small { grid-column: 1 / -1; }
+.hub-btn > ui-i { width: 22px; height: 22px; }
+#resCoins { white-space: nowrap; } #modeBtn.mt { grid-template-columns: auto minmax(0, 1fr); }
+@media (orientation: landscape) and (min-width: 700px) {
+  #chestCard > .tab-info-btn { right: 74px; }
+  #rankCard > h1 { padding: 0 0 0 48px; }
+  .overlay:has(> #pauseCard:not([hidden])) { padding-top: 16px; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 520px) { #pauseCard > .btns { bottom: -24px; padding-bottom: 12px; } }
+@media (orientation: landscape) and (min-width: 700px) {
+  .card > .card-back { grid-area: auto !important; }   /* in the grid windows (Сундуки, Настройки) ← was measured from the grid cell, 20px off */
+  #rankCard > h1 { margin-inline: 0; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 820px) {   /* small phones: more room for the mode's name and the bottom buttons */
+  #menuCard { grid-template-columns: 62px minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.1fr) auto !important; }
+  #panePlay #modeBtn { padding-inline: 8px; column-gap: 7px; }
+  #panePlay #modeBtn.mt b.n { font-size: .82rem; } #panePlay #modeBtn.mt .art { width: 34px; height: 34px; }
+  #menuCard .mc-hubs .hub-live > .ic { display: none; }   /* the counters no longer cover the names */
+}
+@media (orientation: landscape) and (min-width: 700px) { #infoCard { max-width: min(860px, 100%); } }
+/* 2.8.0 news: real screens, icons and name rows in the cards */
+.nw-big .nw-pic { padding: 0; background: #07031a; } .nw-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.nw-icons { gap: 10px; } .nw-icons ui-i { font-size: 2rem; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: #1d1242; color: #22e6ff; } .nw-icons ui-i:nth-child(3n) { color: #ff4fd8; } .nw-icons ui-i:nth-child(3n+1) { color: #ffd23f; }
+.nw-names { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; } .nw-names > span { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #1d1242; }
+.nw-names i { font: 700 .9rem/1 var(--body); color: #ffd23f; } .nw-names b { font-size: .84rem; } .nw-names small { display: block; margin-top: 2px; font: 500 .7rem/1.2 var(--body); color: #b8afe0; } .nw-names em { font: 700 .82rem/1 var(--body); color: #22e6ff; } .nw-fixes i { color: #3dff9a; }
+@media (orientation: landscape) and (max-width: 760px) { #tutModal.nw-wide .nw-few .nw-mini { height: 56px; } #tutModal.nw-wide .nw-few .nw-mini > b { white-space: normal; grid-row: 1 / 3; } #tutModal.nw-wide .nw-few .nw-mini > span { display: none; } }   /* a small phone: whole names, the line is in the card */

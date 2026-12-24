@@ -230,21 +230,47 @@
       step('arena', 'ok', result === 'choice' ? 'Нужно выбрать сохранение' : 'Готово');
       return result;
     }
+    // Three drops run along the raven's ring, fly off it and land exactly on the drops over the game's name. Transform and opacity only: smooth while the game loads.
+    function flyDrops() {
+      const em = $('spEm').getBoundingClientRect(), cx = em.left + em.width * .5, cy = em.top + em.height * .452, R = em.width * .436, H = R * 1.36;
+      const ends = [...$('spTitle').querySelectorAll('.sp-drops i')].map(i => { const r = i.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const on = deg => { const a = deg * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
+      return [-150, -30, 90].map((from, n) => {
+        const f = [], add = (x, y, o, s) => f.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s})`, opacity: o });
+        for (let i = 0; i <= 10; i++) { const t = i / 10, [x, y] = on(from + 100 * t * t); add(x, y, Math.min(1, t * 4), .4 + .6 * Math.min(1, t * 2.5)); }
+        const a = (from + 100) * Math.PI / 180, A = on(from + 100), B = [A[0] - Math.sin(a) * H, A[1] + Math.cos(a) * H], D = ends[n], C = [D[0], D[1] - 40];
+        for (let i = 1; i <= 10; i++) { const t = i / 10, e = t * (2 - t), q = 1 - e, p = k => q * q * q * A[k] + 3 * q * q * e * B[k] + 3 * q * e * e * C[k] + e * e * e * D[k]; add(p(0), p(1), 1, 1); }
+        const el = document.createElement('i'); el.className = 'sp-fly d' + (n + 1); $('splash').append(el);
+        el.animate(f, { duration: 1750, fill: 'both' }); return el;
+      });
+    }
     async function boot() {
       let fast = false; try { fast = sessionStorage.getItem('kapliFast') === '1'; sessionStorage.removeItem('kapliFast'); } catch (e) {}
       const sp = $('splash'), logo = $('spLogo'), title = $('spTitle');
       let skip = false, wake = null; const nap = ms => new Promise(r => { wake = r; setTimeout(r, ms); });
       $('spSkip').addEventListener('click', () => { skip = true; if (wake) wake(); });
       const prep = prepare();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let flying = null;
       if (!fast) {
-        setTimeout(() => { $('spSkip').hidden = false; }, 900);
-        requestAnimationFrame(() => logo.classList.add('on'));
-        await nap(2600); logo.classList.add('off'); if (!skip) await nap(700);
+        setTimeout(() => { $('spSkip').hidden = !logo.isConnected || logo.hidden || logo.classList.contains('off'); }, 900);
+        await Promise.race([Promise.all([...logo.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), sleep(1500)]);   // the parts of the logo appear together
+        if (!skip) {
+          title.classList.toggle('fly', !calm); logo.classList.add('on');
+          await nap(1850);
+          if (!skip && !calm) flying = flyDrops();
+          if (!skip) await nap(900);
+        }
+        logo.classList.add('off');
       }
-      logo.hidden = true; $('spSkip').hidden = true; title.classList.add('on'); title.setAttribute('aria-hidden', 'false');
+      $('spSkip').hidden = true;
+      const settle = () => { title.classList.remove('fly'); logo.hidden = true; if (flying) flying.forEach(e => e.remove()); flying = null; };
+      if (skip || !flying) settle();
+      title.classList.add('on'); title.setAttribute('aria-hidden', 'false');
+      const landed = flying ? sleep(860).then(settle) : null;
       const r = await Promise.race([prep, sleep(30000).then(() => 'slow')]);
       if (r === 'reload') return;   // the page reloads with the cloud save
-      await sleep(fast ? 150 : 600);
+      if (landed) { await landed; await sleep(500); } else await sleep(fast ? 150 : 600);
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
       if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy');
@@ -445,7 +471,12 @@
         try { await ensureClient(); const { error } = await withTimeout(sb.rpc('kapli_set_showcase', { p: d }), 9000); if (!error) scLast = js; } catch (e) {} }, 1500);
     }
     // a small avatar + title next to a nickname; tapping opens the player's card
-    const whoHTML = (nick, d) => `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}${escHtml(nick)}${d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : ''}${d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : ''}</span>`;
+    const whoHTML = (nick, d) => {
+      const ps = d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : '';
+      const tt = d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : '';
+      // line 1: emblem, name; line 2: prestige and title
+      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(nick)}</span></span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
+    };
     async function decorateWho(root) {
       const els = [...root.querySelectorAll('[data-who]')]; if (!els.length) return;
       const m = await getShowcases(els.map(e => e.dataset.who));
@@ -505,10 +536,12 @@
         chatCh = sb.channel('kapli-chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kapli_chat' }, p => { if (p.new && p.new.id) chatAdd(p.new); }).subscribe();
         chatPoll = setInterval(() => chatFetch(true).catch(() => {}), 7000);
       } catch (e) {
-        list.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.'}</p>`;
+        list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
       }
     }
     function closeChat() { clearInterval(chatPoll); chatPoll = null; if (chatCh && sb) { sb.removeChannel(chatCh); chatCh = null; } showCard('menuCard'); $('chatBtn').focus(); }
+    // «Повторить» under «Нет связи»
+    $('overlay').addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (!b) return; ({ chat: () => { clearInterval(chatPoll); openChat(); }, rank: () => loadRank(rankMode), friends: () => openFriends(true) })[b.dataset.retry](); });
     let chatBusy = false;
     $('chatForm').addEventListener('submit', async e => {
       e.preventDefault(); const t = emoGuard($('chatIn').value.trim()); if (!t || !sess || chatBusy) return;
@@ -623,21 +656,21 @@
         FR.list = l || []; FR.blocks = b || []; if (t) { FR.threads = t; FR.thrErr = null; }
         FR.counts.requests = FR.list.filter(f => f.status === 'incoming').length; FR.counts.unread = FR.list.reduce((a, f) => a + (f.unread || 0), 0); frBadge();
         if (!$('friendsCard').hidden) frRender(); }
-      catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; throw e; }
+      catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = emptyHTML(frErr(e), 'sad', 'friends'); throw e; }
     }
     function frRender() {
       const fr = FR.list.filter(f => f.status === 'friend'), rq = FR.list.filter(f => f.status !== 'friend');
       const inc = rq.filter(f => f.status === 'incoming').length;
       const unr = FR.threads.reduce((a, t) => a + (t.unread || 0), 0) || FR.counts.unread;
-      $('frTabs').innerHTML = [['friends', `👥 Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `💬 Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `📨 Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '⛔ Чёрный список']]
+      $('frTabs').innerHTML = [['friends', `<ui-i n="friends"></ui-i> Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `<ui-i n="chat"></ui-i> Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `<ui-i n="mail"></ui-i> Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '<ui-i n="ban"></ui-i> Чёрный список']]
         .map(([k, n]) => `<button class="tab" role="tab" data-frt="${k}" aria-selected="${FR.tab === k}">${n}</button>`).join('');
       const who = f => `<span class="rk-who" data-who="${escHtml(f.nickname)}">${whoHTML(f.nickname, null)}</span>`;
       const nk = f => escHtml(f.nickname);
       let html = '';
       if (FR.tab === 'friends') html = fr.length ? fr.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` +
-          `<span class="fr-acts"><button class="fr-b" data-fa="dm" data-nick="${nk(f)}" aria-label="Написать ${nk(f)}${f.unread ? `, непрочитанных ${f.unread}` : ''}">💬${f.unread ? `<i class="fr-n">${f.unread}</i>` : ''}</button>` +
-          `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}">🎁</button></span></li>`).join('')
+          `<span class="fr-acts"><button class="fr-b" data-fa="dm" data-nick="${nk(f)}" aria-label="Написать ${nk(f)}${f.unread ? `, непрочитанных ${f.unread}` : ''}"><ui-i n="chat"></ui-i>${f.unread ? `<i class="fr-n">${f.unread}</i>` : ''}</button>` +
+          `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}"><ui-i n="gift"></ui-i></button></span></li>`).join('')
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
       else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
         : FR.threads.length ? FR.threads.map(t => `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
@@ -703,11 +736,11 @@
       const rel = frRel(nick), f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), n = escHtml(nick);
       const B = (a, t, cls = 'ghost', dis) => `<button class="btn ${cls}" data-fa="${a}" data-nick="${n}" ${dis ? 'disabled' : ''}>${t}</button>`;
       box.innerHTML = (f && f.status === 'friend' ? `<small class="fr-st ${f.online ? 'on' : ''}">${f.online ? '● в игре' : agoTxt(f.last_seen)}</small>` : '') + '<div class="pc-acts">' + (
-        rel === 'friend' ? B('dm', `💬 Написать${f.unread ? ` · ${f.unread}` : ''}`, '') + B('gift', f.gift_sent ? '🎁 Подарено сегодня' : '🎁 Подарить 100 ◆', 'ghost', f.gift_sent) + B('remove', 'Удалить из друзей') + B('block', '⛔ Заблокировать')
-        : rel === 'incoming' ? B('accept', '✓ Принять заявку', '') + B('decline', 'Отклонить') + B('block', '⛔ Заблокировать')
-        : rel === 'outgoing' ? B('cancel', 'Отменить заявку') + B('block', '⛔ Заблокировать')
+        rel === 'friend' ? B('dm', `<ui-i n="chat"></ui-i> Написать${f.unread ? ` · ${f.unread}` : ''}`, '') + B('gift', f.gift_sent ? '<ui-i n="gift"></ui-i> Подарено сегодня' : '<ui-i n="gift"></ui-i> Подарить 100 ◆', 'ghost', f.gift_sent) + B('remove', 'Удалить из друзей') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
+        : rel === 'incoming' ? B('accept', '✓ Принять заявку', '') + B('decline', 'Отклонить') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
+        : rel === 'outgoing' ? B('cancel', 'Отменить заявку') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')
         : rel === 'blocked' ? B('unblock', 'Разблокировать')
-        : B('add', '👥 Добавить в друзья', '') + B('block', '⛔ Заблокировать')) + '</div>';
+        : B('add', '<ui-i n="friends"></ui-i> Добавить в друзья', '') + B('block', '<ui-i n="ban"></ui-i> Заблокировать')) + '</div>';
     }
     async function pcSocialClick(e, box) {
       const b = e.target.closest('[data-fa]'); if (!b) return;
@@ -843,7 +876,7 @@
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
       try { await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep'); }
-      catch (e) { $('dmList').innerHTML = `<p class="empty-note">${frErr(e)}</p>`; }
+      catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }
     function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; FR.dm = null; openFriends(true); }
@@ -892,7 +925,7 @@
     let rankMode = 'classic';
     let rankDiff = 0;
     $('rankModes').innerHTML = RANK_MODES.map(m => `<button type="button" data-rm="${m}" aria-pressed="false">${MODES[m].name}</button>`).join('') +
-      ['territory', 'duoback'].map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false">👥 ${MODES[m].name}</button>`).join('') +
+      ['territory', 'duoback'].map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false"><ui-i n="friends"></ui-i> ${MODES[m].name}</button>`).join('') +
       `<button type="button" data-rm="coins" class="rm-coins" aria-pressed="false">◆ Монеты</button>`;
     // 2.6: coins earned in the game since 2.6, counted by the server wallet (COINS-RATING-MIGRATION.sql)
     async function loadCoinsRank() {
@@ -944,7 +977,7 @@
         if (held) { const li = list.querySelector('li.me .sc'); if (li) li.insertAdjacentHTML('beforeend', '<small class="rk-held">⏳ на проверке</small>'); }
         $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves(m + ':me', [['me', row.place]]).get('me'))} из ${row.total} · ${fmtBest(m, row.score)}${held ? ' · ⏳ рекорд на проверке: другие увидят его после одобрения' : ''}` : 'У тебя пока нет рекорда в этом режиме — сыграй раунд.';
       } catch (e) {
-        list.innerHTML = `<p class="empty-note">${netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.'}</p>`;
+        list.innerHTML = `<li class="rk-empty">` + emptyHTML(netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.', 'sad', 'rank') + '</li>';
       }
     }
     $('rankModes').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) loadRank(b.dataset.rm); });

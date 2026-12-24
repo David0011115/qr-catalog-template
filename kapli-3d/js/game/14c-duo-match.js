@@ -141,7 +141,7 @@
         Duo.send({ t: 'hi', name: Net.nick || 'Игрок', skin: save.skin, pid: Net.shortId ? +Net.shortId : null });
       }
       if (!serverMode) Duo.touch(); if (TEST_MODE) console.log('duo begin ms', Math.round(performance.now() - t0));
-      toast(r === 'host' ? 'Матч начался! Ты слева' : 'Матч начался! Ты справа');
+      toastBig(r === 'host' ? 'Матч начался! Ты слева' : 'Матч начался! Ты справа');
     }
     function cleanup() {
       if (rl && rl.end) rl.end();
@@ -223,7 +223,7 @@
       if (serverMode) {
         // 2.7 «Метка»: the server keeps the mark; this phone only draws it and the slot text (a cast on cooldown is not sent)
         if (k === 'slot' && runBuild[i] === 'blink' && !((player.abCd || {}).blink > 0) && player.cells.length) {
-          if (player.blinkMark) { scene.remove(player.blinkMark.mesh); player.blinkMark = null; }
+          if (player.blinkMark) { fxDrop(player.blinkMark.mesh); player.blinkMark = null; }
           else { const m = mainOf(player), a = abilById('blink'); player.blinkMark = { x: m.x, z: m.z, t: a.dur, mesh: markMesh(m.x, m.z, cellR(m), a.color) }; }
         }
         if (k === 'slot') window.KapliOnlineServer?.useAbility(k, i); else window.KapliOnlineServer?.useAction(k); return;
@@ -241,7 +241,7 @@
       if (rl && rl.lost) rl.lost(o, eater);
       const rs = rl && rl.respawnS ? rl.respawnS(o) : RESPAWN_S;
       o.respawnAt = stats.time + rs;
-      toast(o === player ? `Тебя съел ${eater.name}! Возвращение через ${Math.round(rs)} с` : `${o.name} съеден!`);
+      toastBig(o === player ? `Тебя съел ${eater.name}! Возвращение через ${Math.round(rs)} с` : `${o.name} съеден!`);
       return true;
     }
 
@@ -424,7 +424,7 @@
       // 2.7: the bonus timers (the 3 s start shield too) never ran down in a server match — «вечная неуязвимость» on the HUD;
       // they tick here, and what the server says about this player wins
       for (const k in effects) effects[k] = Math.max(0, effects[k] - dt);
-      if (player.blinkMark) { player.blinkMark.t -= dt; player.blinkMark.mesh.material.opacity = .45 + .4 * Math.abs(Math.sin(player.blinkMark.t * 4)); if (player.blinkMark.t <= 0 || !player.cells.length) { scene.remove(player.blinkMark.mesh); player.blinkMark = null; } }
+      if (player.blinkMark) { player.blinkMark.t -= dt; player.blinkMark.mesh.material.opacity = .45 + .4 * Math.abs(Math.sin(player.blinkMark.t * 4)); if (player.blinkMark.t <= 0 || !player.cells.length) { fxDrop(player.blinkMark.mesh); player.blinkMark = null; } }
       if (player.eff) for (const k of ['speed', 'shield', 'double', 'magnet']) if (Number.isFinite(player.eff[k])) effects[k] = player.eff[k];
       const [dx, dz] = localDir(), now = performance.now();
       if (now - inAt > INPUT_MS) {
@@ -521,7 +521,7 @@
     }
     function linkState() { stallView(); if (on && !botMate && Duo.state !== 'ready') endMatch('Связь со вторым телефоном потеряна', false, false); }
     // the match cannot stop: the pause button opens the menu while the round goes on; «Завершить» leaves the match for both
-    function menu() { renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus(); }
+    function menu() { renderPauseInfo(); showCard('pauseCard'); $('overlay').hidden = false; setGameUi(false); $('resumeBtn').focus({ preventScroll: true }); $('overlay').scrollTop = 0; }
     $('quitBtn').addEventListener('click', () => {
       if (serverMode) { window.KapliOnlineServer?.finishMatch(); return; }
       if (on) { if (role === 'host' && rl && rl.abandon) rl.abandon(); Duo.send({ t: 'end' }); cleanup(); }   // 2.7: a run left early still counts (abandon)

@@ -15,6 +15,17 @@
   $('myAbilBtn').addEventListener('click', () => openView('abilities'));
   $('backBtn').addEventListener('click', closeShop);
   $('startBtn').addEventListener('click', () => { pendingRanked = false; if (isDuoMode(save.mode)) { openDuoLobby(save.mode); return; } startRound(); });
+  // «Ещё раунд» repeats the kind of round that has just ended: the league, Chaos League or the chosen mode; modes for two go back to the room
+  function playAgain() {
+    if (isDuoMode(mode)) { openDuoLobby(mode); return; }
+    pendingRanked = !!(stats && stats.ranked); pendingChaos = pendingRanked && !!stats.chaos;
+    startRound();
+  }
+  // Enter / Space outside a round: the main button of the open card
+  function keyStart() {
+    if (document.querySelector('.modal:not([hidden]), #raidTiers:not([hidden])')) return;
+    if (!$('resultCard').hidden) playAgain(); else if (!$('menuCard').hidden) $('startBtn').click();
+  }
   // ================= tutorial for new players =================
   const TUT_COINS = 500;
   const MODE_SHORT = {
@@ -50,7 +61,7 @@
       init: t => { t.e0 = stats.ejects; }, prog: t => stats.ejects - t.e0 },
     { title: 'Опасность!', text: t => `Красноватая на мини-карте капля больше тебя и охотится. Не дай себя съесть: убегай и используй рывок. Продержись ${Math.max(0, Math.ceil(15 - (t.surv || 0)))} с.`,
       init: t => { t.surv = 0; t.lives0 = lives; const m = Math.max(40, total(player) * 2.5); tutBot(3, m, 30, false); }, prog: t => (t.surv || 0) / 15,
-      tick: (t, dt) => { t.surv += dt; if (lives < t.lives0) { t.lives0 = lives; t.surv = 0; toast('Тебя съели! Крупных капель нужно избегать. Ещё раз'); } } },
+      tick: (t, dt) => { t.surv += dt; if (lives < t.lives0) { t.lives0 = lives; t.surv = 0; toastBig('Тебя съели! Крупных капель нужно избегать. Ещё раз'); } } },
   ];
   function tutShow() {
     const st = TUT_STEPS[tut.i];
@@ -82,7 +93,7 @@
       if (first) { save.tutDone = today; coinsAdd(TUT_COINS, 'tut'); save.legend.coins = (save.legend.coins || 0) + TUT_COINS; if (!save.skins.includes('tut_student')) save.skins.push('tut_student'); }
       const k = SKINS.find(x => x.id === 'tut_student');
       body = (first ? `<div class="tut-reward"><span class="${swClass(k)}" style="${swatch(k)};width:56px;height:56px">${headIcon(k)}</span><div><b>Награда: +${TUT_COINS} ◆ и скин «Ученик»</b><small>Скин уже в гардеробе.</small></div></div>` : '<p>Награда уже была получена раньше.</p>') +
-        '<ul><li>Монеты трать в «Магазине» на улучшения и способности: щит, скачок, маскировку и другие. Выброс массы из обучения тоже покупается там.</li><li>Задания под кнопкой «Играть» и задания недели дают монеты и сундуки.</li><li>С «Лиги» начинаются рейтинговые бои и сезонные награды.</li><li>Всё об игре — в «Информации», а в каждой вкладке есть кнопка ⓘ.</li></ul>';
+        '<ul><li>Монеты трать в «Магазине» на улучшения и способности: щит, скачок, маскировку и другие. Выброс массы из обучения тоже покупается там.</li><li>Плитка «Цели» в меню: задания на день и на неделю дают монеты и сундуки.</li><li>С «Лиги» начинаются рейтинговые бои и сезонные награды.</li><li>Всё об игре — в «Информации», а в каждой вкладке есть кнопка ⓘ.</li></ul>';
     } else { title = 'Обучение прервано'; body = '<p>Его можно пройти в любой момент: «Информация» → «Пройти обучение». За прохождение — монеты и скин «Ученик».</p>'; }
     persist(); renderAll();
     tutModal(title, body, done && !save.tourSeen ? [['tourGo', 'Дальше: тур по меню', 'btn'], ['tutOk', 'Пропустить тур', 'btn ghost']] : [['tutOk', 'В меню', 'btn']]);
@@ -101,6 +112,7 @@
   // ---- menu tour: shown once after the first finished tutorial, repeatable from «Информация» ----
   const TOUR = [
     ['startBtn', 'Играть', 'Начни раунд в выбранном режиме. Режим и рекорд меняются в кнопке «Режим».'],
+    ['goalsBtn', 'Цели', 'Три цели на раунд и три задания на неделю: за них монеты, опыт и сундуки. Нажми, чтобы увидеть список.'],
     ['hubLeagueBtn', 'Лиги', 'Рейтинговые бои: очки, ступени и награды сезона. С 25-го уровня открывается Хаос-лига.'],
     ['hubColBtn', 'Коллекция', 'Гардероб, питомцы, коллекции и твой билд способностей.'],
     ['hubRewBtn', 'Награды', 'Сундуки и достижения — здесь забираешь всё заработанное.'],

@@ -65,12 +65,14 @@
     if (!has && !(raw && same && meta.fp && !live) || clean && (same || meta.who && meta.who !== 'guest')) { if (live) return wantAsk(c); if (adopt(c)) open(); return; }
     wantAsk(c);
   }
+  // no answer at the start, or the sign-in of the place came later than the page waited: the copy is read again before anything is sent
+  function again2() { if (!loaded && !P.pending) read(true).catch(function () { state = 'off'; }); }
   function push(now, any) {
     clearTimeout(timer); if (hold || P.leaving || !loaded) return; if (busy) { again = true; return; }
     var o = parse(get(KEY)); if (!o || !earned(o) && !any) return; var at = Date.now(); if (!now && meta.who === who && sent && sent.raw === JSON.stringify(o)) return;
     busy = true; sent = { at: at, o: o, raw: JSON.stringify(o) }; meta.sent = at; put(META, JSON.stringify(meta));
     // one letter at a time: after a refusal «the copy was changed elsewhere» nothing more may be standing in the queue
-    PD.save({ v: 1, at: at, save: o }); Promise.resolve(PD.flush({ unloading: document.visibilityState === 'hidden' })).then(function (r) { if (r !== false) { link(o, at); if (state === 'off') open(); } }, function (e) { if (!P.pending && !(e && e.code === 'save_conflict')) { state = 'off'; } })
+    PD.save({ v: 1, at: at, save: o }); Promise.resolve(PD.flush({ unloading: document.visibilityState === 'hidden' })).then(function (r) { if (r === false) { hold = true; loaded = false; state = 'off'; again2(); return; } link(o, at); if (state === 'off') open(); }, function (e) { if (!P.pending && !(e && e.code === 'save_conflict')) { state = 'off'; } })
       .then(function () { busy = false; if (again) { again = false; P.saved(); } });
   }
   function read(live) {
@@ -80,7 +82,6 @@
   if (!PD) P.ready = Promise.resolve(); else {
     PD.on('saveConflict', function (e) { var c = e && e.data; hold = true; clearTimeout(timer); if (good(c)) { if (sent && fp(sent.o) === fp(c.save)) { link(c.save, c.at); open(); } else wantAsk(c); } else open(); });
     PD.on('saved', function () { if (sent && !P.pending) { link(sent.o, sent.at); if (state === 'off') open(); } });
-    var again2 = function () { if (!loaded) read(true).catch(function () { state = 'off'; }); };
     P.ready = Promise.race([read(false).catch(function () { state = 'off'; }), wait(7000)]).then(function () { P.started = true; });
     addEventListener('online', again2); setInterval(again2, 60000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') setTimeout(function () { P.flush(); }, 0); });

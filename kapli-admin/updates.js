@@ -379,9 +379,9 @@
     const b = btn('b main s', () => afterCheck(), a.done ? 'Открыть' : a.ok.length ? 'Дальше' : 'Начать'); b.id = 'after'; return el('div', 'hero', el('b', 'big', `Вышла версия ${a.r.ver}`), el('div', 'nx' + (a.done ? ' fine' : ''), el('span', 'g', el('small', '', 'Основная игра'), el('b', '', a.bad ? 'Есть проблема' : a.done ? 'Проверена, всё хорошо' : `Проверить: ${a.ok.length} из ${a.list.length}`)), b));
   }
   // ---------- the journal: what was mended in both games, and what each build of the test brought ----------
-  const L = window.LOG, WH = { out: ['В основной игре', 'good'], own: ['Для тебя', ''], alarm: ['Ложная тревога', 'false'] };
+  const L = window.LOG, WH = { out: ['В основной игре', 'good'], alarm: ['Ложная тревога', 'false'] };
   // not out yet: the label names the release the section stands in now, by the owner's own queue
-  const whLabel = (e, w) => { if (WH[w.k]) return WH[w.k]; const x = by(e.in), i = x ? pos(x) : 99; return i === 99 ? ['На потом', ''] : [`Выйдет в ${guess(i)}`, 'warn']; };
+  const whLabel = (e, w) => { if (w.k === 'own') return [e.pl || 'HUGIN ID', '']; if (WH[w.k]) return WH[w.k]; const x = by(e.in), i = x ? pos(x) : 99; return i === 99 ? ['На потом', ''] : [`Выйдет в ${guess(i)}`, 'warn']; };
   const seg = (k, l, name) => { const g = el('div', 'seg'), v = S.view[k] || ''; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); l.forEach(([q, t]) => g.append(press(btn('', () => { S.view[k] = q; save(); draw(); $('app').querySelector('.seg [aria-pressed=true]').focus(); }, t), v === q))); return g; };
   const said = t => Array.isArray(t) ? el('li', '', t[0] + ' ', pill('Твоя', 'warn')) : el('li', '', t), list = a => el('ul', '', ...a.map(said)), logRow = (t, sub, p, ...body) => el('details', 'card log', el('summary', '', el('span', 'g', el('b', '', t), el('small', '', sub)), p), el('div', '', ...body));
   // it looked like a fault on the test bench, and the game turned out to be fine

@@ -369,6 +369,13 @@
         late ? el('p', 'note rep', I('info'), el('span', '', 'Выпуск с тех пор изменился. Claude соберёт кандидата заново.')) : '', ul, KIT.link('Открыть кандидата', c.url, 'main wide'), el('p', 'small', 'Это будущая версия с настоящей базой и твоим аккаунтом. Сообщения уходят настоящим людям, «Выйти» выйдет и из основной игры. Ссылка нигде не указана, но открыта любому, кто знает адрес.'));
     }; draw1(); return box;
   }
+  // returns of the main game to an earlier version: the summary stands here before the owner decides, the outcome after
+  function backs(A) {
+    const B = window.BACKS, ST = { ask: ['Ждёт твоего решения', 'warn'], done: ['Откат сделан', 'good'], off: ['Отменён', ''] };
+    A.append(...(B.list.length ? B.list.map((r, k) => { const [n, c, t] = B.LV[r.lv - 1], d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', `${r.ver} → ${r.to}`), el('small', '', r.d)), pill(n, c)), el('div', 'bk', el('div', 'tags', pill(...ST[r.st])), ...[['Причина', r.why], ['Что откачено', r.back], ['Как пострадали игроки', r.hurt], ['Степень', t], ['Что сказано игрокам', r.say || 'Ещё не написано'], ['Компенсация', r.comp || 'Ещё не назначена, размер называешь ты']].flatMap(([h, v]) => [el('h3', '', h), Array.isArray(v) ? el('ul', '', ...v.map(x => el('li', '', x))) : el('p', '', v)]))); d.open = !k; return d; })
+      : [el('div', 'hero auc', el('b', 'big', 'Откатов не было'), el('p', 'small', 'Перед откатом здесь появится сводка: причина, что вернётся назад и пострадают ли игроки. Решаешь ты.'))]),
+      el('h2', '', 'Степени'), el('div', 'group', ...B.LV.map(([n, c, t]) => el('div', 'rw hist', el('span', 'g', el('small', '', t)), pill(n, c)))));
+  }
   function fixes(A) {
     const f = S.view.fx || '', all = L.filter(e => e.f || e.a), is = (e, k) => !k || L.place(e).k === k, c = el('div', 'chips wrap');
     [['', 'Все'], ['test', 'Не вышло'], ['out', 'Вышло'], ['alarm', 'Ложные']].forEach(([k, t]) => c.append(press(btn('', () => { S.view.fx = k; save(); draw(); $('app').querySelector('.chips [aria-pressed=true]').focus(); }, t), f === k)));
@@ -385,7 +392,7 @@
   const PAGES = {
     now: ['Выбор', 'pick', now], draft: ['Новость', 'news', newsPage],
     sql: ['Сервер', 'db', serverPage],
-    archive: ['Архив', 'box', A => { const fix = S.view.ar === 'fix'; A.append(seg('ar', [['', 'Обновления'], ['fix', 'Исправления']], 'Что показать')); if (fix) return fixes(A); A.append(afterCard(), postCard(), el('p', 'small gap', 'Что уже вышло в основной игре.'), el('p', 'small keys', ...KINDS.map(k => el('span', '', dot(k[0]), k[2])))); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card past', el('summary', '', r.k ? dot(r.k) : '', el('span', 'g', el('b', '', r.ver), ' ', el('small', '', r.date), el('small', 'vids', KD.mix([...String(r.title || '').split(','), ...(r.out || [])]).slice(0, 3).map(v => v.t).join(', ')))), b); d.open = !k; A.append(d); }); }],
+    archive: ['Архив', 'box', A => { const fix = S.view.ar === 'fix'; A.append(seg('ar', [['', 'Обновления'], ['fix', 'Исправления'], ['back', 'Откаты']], 'Что показать')); if (fix) return fixes(A); if (S.view.ar === 'back') return backs(A); A.append(afterCard(), postCard(), el('p', 'small gap', 'Что уже вышло в основной игре.'), el('p', 'small keys', ...KINDS.map(k => el('span', '', dot(k[0]), k[2])))); U.archive.forEach((r, k) => { const b = el('div', '', r.title ? el('p', '', r.title) : '', r.tag ? el('p', 'small', 'Метка для отката: ' + r.tag) : ''); [['Вышло', r.out], ['Отложено', r.later]].forEach(([h, a]) => { if (!a || !a.length) return; const u = el('ul'); a.forEach(t => u.append(el('li', '', t))); b.append(el('h3', '', h), u); }); const d = el('details', 'card past', el('summary', '', r.k ? dot(r.k) : '', el('span', 'g', el('b', '', r.ver), ' ', el('small', '', r.date), el('small', 'vids', KD.mix([...String(r.title || '').split(','), ...(r.out || [])]).slice(0, 3).map(v => v.t).join(', ')))), b); d.open = !k; A.append(d); }); }],
   };
 
   // ---------- the launch ----------

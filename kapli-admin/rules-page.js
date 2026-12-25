@@ -12,6 +12,13 @@
       s.body.append(el('div', 'who c-' + grp(x)[3], tile(grp(x)[2], 1), el('div', 'g', el('b', '', x.t), el('small', '', grp(x)[1]))), el('label', 'f', x.st === 'you' ? 'Твоё решение' : 'Как должно быть', t, n), el('p', 'note', I('info'), el('span', '', 'Claude запишет твои слова дословно. Если увидит противоречие, сначала спросит.'))); s.foot.append(ok);
     });
   }
+  // accepted, and something to add to it: the comment goes to the chat beside «Принимаю»
+  function note(x) {
+    over(`Правило ${x.id}`, s => {
+      const t = el('textarea'); t.maxLength = 600; t.rows = 6; t.id = 'say'; t.value = said(x).c || ''; t.placeholder = 'Напиши, что добавить или спросить';
+      s.body.append(el('p', '', 'Правило остаётся принятым, комментарий уйдёт вместе с ним.'), el('label', 'f', 'Комментарий', t)); s.foot.append(btn('b main wide', () => { const c = t.value.trim(); s.leave(() => { answer(x, { y: 1, ...(c && { c }) }); then?.(); }); }, 'Сохранить'));
+    });
+  }
   function show(x) {
     sheet(`Правило ${x.id}`, s => {
       const [, gt, i, c] = grp(x), q = said(x), wait = R.open(x), redo = () => s.draw(); then = redo;
@@ -20,7 +27,9 @@
       if (x.cols) s.body.append(block('Цвет рамки по группе', el('div', 'cols', ...x.cols.map(([t, h]) => { const e = el('span', '', el('i'), t); e.style.setProperty('--h', h); return e; })), el('p', 'small', x.colsOn)));
       if (x.ps) s.body.append(block('Наблюдение', el('p', 'note', I('info'), el('span', '', x.ps))));
       if (q && q.t) s.body.append(block(q.sent ? 'Твоя правка отправлена' : 'Твоя правка', el('p', 'quote c-' + c, q.t)));
+      if (q && q.c) s.body.append(block('Твой комментарий', el('p', 'quote c-' + c, q.c)));
       if (x.was) s.body.append(block('Что менялось', el('div', 'group', ...x.was.map(([d, t]) => el('div', 'rw hist', el('span', 'g', el('b', '', d), el('small', '', t)))))));
+      if (q && q.y && !q.sent) s.foot.append(btn('b wide', () => note(x), q.c ? 'Изменить комментарий' : 'Добавить комментарий'));
       if (q) s.foot.append(btn('b wide', () => { answer(x); redo(); }, q.sent ? 'Ответить заново' : 'Убрать ответ'));
       else if (wait && x.st !== 'you') s.foot.append(btn('b wide', () => edit(x), 'Изменить'), btn('b main wide', () => { answer(x, { y: 1 }); redo(); }, x.st === 'ask' ? 'Принимаю' : 'Принимаю дополнение'));
       else s.foot.append(btn('b main wide', () => edit(x), x.st === 'you' ? 'Решить' : 'Предложить изменение'));
@@ -28,7 +37,7 @@
   }
   async function send() {
     const l = fresh(), yes = l.filter(x => said(x).y), own = l.filter(x => said(x).t), part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '';
-    const no = await KIT.toChat(`Правила «Капли 3D»: мои ответы. Список от ${R.date}.\n${part('ПРИНИМАЮ:', yes.map(x => `• ${x.id}. ${x.t}${x.add ? ' (дополнение)' : ''}`))}${part('ДОЛЖНО БЫТЬ ТАК:', own.map(x => `• ${x.id}. ${x.t}: ${said(x).t}`))}\nЗапиши мои слова дословно и покажи, что получилось. Если что-то противоречит другому правилу, сначала спроси. Ничего не заливай без моего «заливай».`);
+    const no = await KIT.toChat(`Правила «Капли 3D»: мои ответы. Список от ${R.date}.\n${part('ПРИНИМАЮ:', yes.map(x => `• ${x.id}. ${x.t}${x.add ? ' (дополнение)' : ''}${said(x).c ? '. Комментарий: ' + said(x).c : ''}`))}${part('ДОЛЖНО БЫТЬ ТАК:', own.map(x => `• ${x.id}. ${x.t}: ${said(x).t}`))}\nЗапиши мои слова дословно и покажи, что получилось. Если что-то противоречит другому правилу, сначала спроси. Ничего не заливай без моего «заливай».`);
     if (!no) return; l.forEach(x => { A()[x.id].sent = no; }); save();
   }
   const row = x => { const b = btn('open sq1', () => show(x), el('span', 'no', String(x.id)), el('span', 'g', el('b', '', x.t), el('small', 'cut', x.d), el('span', 'mk1 in', state(x))), I('next')); b.dataset.r = x.id; return el('div', 'rw c-' + grp(x)[3], b); };

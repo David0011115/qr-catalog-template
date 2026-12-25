@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       to:
-        description: 'test: the closed channel, main: the official one'
+        description: 'test: the closed channel, main: the official one, edit: new words of the post already there'
         type: choice
-        options: [test, main]
+        options: [test, main, edit]
         default: test
 
 concurrency:

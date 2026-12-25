@@ -22,7 +22,7 @@ create table if not exists public.kapli_account_requests (
   key_print text not null unique,
   user_id uuid references auth.users(id) on delete cascade,
   nick text not null check (char_length(nick) between 1 and 16),
-  mail text not null check (char_length(mail) between 5 and 254),
+  mail text check (char_length(mail) between 5 and 254),
   telegram text check (telegram is null or telegram ~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$'),
   nick_ok boolean not null default false,
   device_ok boolean not null default false,
@@ -36,6 +36,7 @@ create table if not exists public.kapli_account_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.kapli_account_requests alter column mail drop not null;   -- the contact goes earlier than the request; an older copy of the table gets it too
 create index if not exists kapli_account_requests_user_idx on public.kapli_account_requests (user_id) where closed_at is null;
 create index if not exists kapli_account_requests_mail_idx on public.kapli_account_requests (lower(mail), created_at);
 create table if not exists public.kapli_account_messages (
@@ -85,7 +86,7 @@ begin
   with c as (update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now()
     where closed_at is null and updated_at < now() - interval '30 days' returning id)
   insert into public.kapli_account_messages (request_id, author, code) select c.id, 'keeper', 'closed' from c;   -- the player is told about every end of a request
-  update public.kapli_account_requests set telegram = null where telegram is not null and closed_at < now() - interval '30 days';
+  update public.kapli_account_requests set telegram = null, mail = null where (telegram is not null or mail is not null) and closed_at < now() - interval '30 days';   -- as the privacy policy 1.1 says
   delete from public.kapli_account_requests where closed_at < now() - interval '90 days';
 end; $$;
 

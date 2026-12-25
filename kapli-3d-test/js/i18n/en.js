@@ -5333,7 +5333,7 @@
   "Электронная почта": "Email",
   "Правила игры и сообщества — Капли 3D": "Game and community rules — Капли 3D",
   "Правила игры и сообщества Kapli 3D": "Game and community rules of Kapli 3D",
-  "Игра «Капли 3D» · HUGIN Studio": "The game «Капли 3D» · HUGIN Studio",
+  "Игра «Капли 3D» · HUGIN Studio · Дата редакции: 25 декабря 2026 года": "The game «Капли 3D» · HUGIN Studio · Revision date: December 25, 2026",
   "1. Общие правила": "1. General rules",
   "Каждый игрок обязан соблюдать настоящие правила и уважительно относиться к другим участникам.": "Every player must follow these rules and treat other participants with respect.",
   "Запрещено мешать другим игрокам и намеренно портить игровой процесс.": "It is forbidden to interfere with other players or deliberately spoil the game.",
@@ -5375,7 +5375,7 @@
   "Страна оператора: Республика Казахстан. По вопросам обработки данных, реализации прав и удаления информации можно написать оператору:": "Operator's country: Republic of Kazakhstan. For questions about data processing, exercising your rights and deleting information, you can write to the operator:",
   "@turbodrager в Telegram": "@turbodrager on Telegram",
   "2. Какие данные обрабатываются": "2. What data is processed",
-  "Игра «Капли 3D» · Версия 1.1 · Дата редакции: 24 декабря 2026 года": "The game «Капли 3D» · Version 1.1 · Revision date: December 24, 2026",
+  "Игра «Капли 3D» · Версия 1.1 · Дата редакции: 25 декабря 2026 года": "The game «Капли 3D» · Version 1.1 · Revision date: December 25, 2026",
   "Метка устройства:": "Device mark:",
   "случайный набор символов, который игра создаёт сама, чтобы защитить аккаунт и помочь его вернуть, если забыт пароль. Она не содержит номер телефона, модель или местоположение и не используется для рекламы.": "a random string of characters that the game creates by itself to protect the account and help return it if the password is forgotten. It contains no phone number, model or location and is not used for advertising.",
   "Игра сохраняет тот адрес почты, который указан при регистрации, и не проверяет, кому он принадлежит. Адрес нужен для входа и для проверки владельца аккаунта. Рассылок игра не делает. Не указывайте чужую почту.": "The game stores the email address given at sign-up and does not check who it belongs to. The address is needed to sign in and to verify the owner of the account. The game sends no mailings. Do not enter someone else's email.",
@@ -5642,7 +5642,7 @@
   "Напиши, что случилось": "Tell us what happened",
   "Браузер не даёт сохранить обращение, ответ потеряется": "The browser won't save the request, the reply would be lost",
   "Можно отправить 3 обращения в день. Дополни прошлое или попробуй завтра": "You can send 3 requests a day. Add to an earlier one or try tomorrow",
-  "Сегодня обращений слишком много. Попробуй завтра": "Too many requests today. Try again tomorrow",
+  "Сейчас обращений от гостей слишком много. Попробуй через час или войди в аккаунт": "Too many requests from guests right now. Try again in an hour or sign in",
   "Дополнить или ответить": "Add or reply",
   "Вопрос решён": "Solved",
   "Все обращения": "All requests",
@@ -5746,5 +5746,7 @@
   "Игра закрылась во время боя в режиме «{1}». Бой засчитан как поражение, награда посчитана по последнему сохранению.": "The game closed during a battle in \"{1}\" mode. The battle counts as a defeat, the reward is counted from the last save.",
   "Начислено {1} ◆ и {2} опыта": "You got {1} ◆ and {2} XP",
   "И сундук: он в меню «Награды».": "And a chest: it is in the \"Rewards\" menu.",
-  "Нажми «Назад» ещё раз, чтобы выйти из игры": "Press \"Back\" again to leave the game"
+  "Нажми «Назад» ещё раз, чтобы выйти из игры": "Press \"Back\" again to leave the game",
+  "Отчёты о сбоях:": "Error reports:",
+  "если в игре произошла ошибка, игра сама отправляет её текст и место в коде, версию игры, строку браузера (в ней бывает модель телефона), случайный номер устройства и, если игрок вошёл, номер аккаунта. Это происходит и без аккаунта. Отчёты нужны только для исправления ошибок и удаляются примерно через 14 дней.": "if an error happens, the game itself sends its text and place in the code, the game version, the browser string (it may contain the phone model), a random device number and, if the player is signed in, the account number. This happens without an account too. The reports are only for fixing errors and are deleted after about 14 days."
 };

@@ -722,6 +722,7 @@
     async function supLoad() {
       supList = await recvRpc('kapli_support_list', { p_key: supKey() }) || [];
       if (supList.length || supGet()) supSave(supList.some(r => r.status !== 'closed'));
+      if (sess && supList.some(r => r.messages.some(m => m.code === 'coins'))) try { await coinLoad(); } catch (e) {}   // coins given while the game is open: the button «Забрать монеты» at once
       return supList;
     }
     function supForm() {
@@ -747,7 +748,7 @@
           await rwdSync();   // the records of the rounds come before the words
           const r = await recvRpc('kapli_support_send', { p_key: supKey(), p_topic: d.topic, p_text: text, p_contact: tg, p_version: APP_LABEL, p_report: d.report ? errReport().slice(0, 3000) : '' });
           if (r === 'limit') return supMsg('Можно отправить 3 обращения в день. Дополни прошлое или попробуй завтра');
-          if (r !== 'ok') return supMsg('Сегодня обращений слишком много. Попробуй завтра');
+          if (r !== 'ok') return supMsg('Сейчас обращений от гостей слишком много. Попробуй через час или войди в аккаунт');
           d.text = ''; await supLoad(); if (supList[0]) supOne(supList[0].id, true); else supForm();
         }, $('supSend'));
       });

@@ -1241,7 +1241,7 @@
     if (save.hc100k) { save.badges = save.badges || {}; if (!save.badges.hc100k) { save.badges.hc100k = save.hc100kAt || Date.now(); badgeAdded = true; } }
     for (const b of PBG) if (!save.pbg.includes(b.id) && b.test()) { save.pbg.push(b.id); got.push(b); }
     if ((save.totals.chaosMax || 0) >= 5 && !save.decor.includes('fr_sing')) { save.decor.push('fr_sing'); if (!quiet) toast('Новая рамка: «Горизонт сингулярности»'); }
-    if (!quiet) got.forEach(b => toast(`Новый фон профиля: «${b.name}»`));
+    if (!quiet) setTimeout(() => got.forEach(b => toast(`Новый фон профиля: «${b.name}»`)), $('toast').classList.contains('big') && $('toast').classList.contains('show') ? 4700 : 0);   // after the big line of the battle, not over it
     if (badgeAdded) persist();
     return got;
   }

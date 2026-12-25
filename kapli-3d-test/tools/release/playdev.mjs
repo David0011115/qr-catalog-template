@@ -15,7 +15,8 @@ for (const m of get(FONT, 'utf8').matchAll(/\/\* ([a-z-]+) \*\/\s*(@font-face \{
 if (n < 6) throw new Error('шрифты не скачались'); writeFileSync(path.join(OUT, 'fonts/fonts.css'), css); writeFileSync(path.join(OUT, 'fonts/LICENSE.txt'), 'Russo One, Golos Text: SIL Open Font License 1.1, https://openfontlicense.org\n');
 edit('index.html', ['<link rel="manifest" href="manifest.json">\n', ''], ['<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''], [`<link rel="stylesheet" href="${FONT}">`, '<link rel="stylesheet" href="fonts/fonts.css">']);
 edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // PlayDev: their page serves the files, no copy of our own'], ['if (ios && !standalone) hint.hidden = false;', '']);
-edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);
+// the letter for a new password: gone since «Забыл пароль» became a request in the game
+if (/redirectTo:/.test(readFileSync(path.join(OUT, 'js/game/14-net.js'), 'utf8'))) edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);
 if (/TEST_FLAG = true/.test(readFileSync(path.join(OUT, 'js/game/01-config.js'), 'utf8'))) throw new Error('включён тестовый режим');
 const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; }), all = files(OUT), miss = [];
 const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);

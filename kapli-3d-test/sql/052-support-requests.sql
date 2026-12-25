@@ -75,8 +75,8 @@ begin
   if exists (select 1 from public.kapli_support_requests r join public.kapli_support_messages m on m.request_id = r.id
     where r.key_print = v_print and r.user_id is not distinct from v_uid and r.created_at > now() - interval '10 minutes' and m.author = 'player' and m.body = v_text) then return 'ok'; end if;
   if (select count(*) from public.kapli_support_requests r where r.created_at > v_day and (r.key_print = v_print or r.user_id = v_uid)) >= 3 then return 'limit'; end if;
-  -- a crowd of guests must not close the door for the accounts
-  if v_uid is null and (select count(*) from public.kapli_support_requests r where r.created_at > v_day and r.user_id is null) >= 200 then return 'busy'; end if;
+  -- a crowd of guests must not close the door for the accounts, and for the other guests only for an hour, not for the day
+  if v_uid is null and (select count(*) from public.kapli_support_requests r where r.created_at > now() - interval '1 hour' and r.user_id is null) >= 60 then return 'busy'; end if;
   insert into public.kapli_support_requests (key_print, user_id, topic, contact, version, report)
     values (v_print, v_uid, p_topic, coalesce(p_contact, ''), left(coalesce(p_version, ''), 40), left(coalesce(p_report, ''), 3000)) returning id into v_id;
   insert into public.kapli_support_messages (request_id, author, body) values (v_id, 'player', v_text);

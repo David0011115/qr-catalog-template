@@ -57,6 +57,7 @@ const LIST = [
   ['Старые сохранения открываются без потерь', twice(() => old())],
   ...(LIVE ? [['Игры открываются по адресу сайта', async () => { const a = await live(MAIN)(), b = await live(TEST)(); return [a, b].filter(q => q && !q.s).map((q, i) => q).join('; '); }]] : []),
   ['Тексты и карточки предметов переведены', async () => { const a = await run('node', ['check.js'], `${TEST}/tools/i18n`), b = await run('node', ['check-cards.js'], `${TEST}/tools/i18n`, 540); return a.code ? line(a.out, /without a translation/).replace(/(\w+): (\d+) without a translation/, 'без перевода строк: $2 ($1)') || 'есть строки без перевода' : b.code || !/every item card translated/.test(b.out) ? 'есть карточки предметов без перевода' : ''; }],
+  ['Магазин на английском без русских строк', twice(async () => { const { code, out } = await run('node', [path.join(HERE, 'shop-en.js')], '.', 150); return code ? line(out, /ОШИБКИ/).replace('ОШИБКИ: ', '') || 'магазин не открылся' : { s: `Просмотрено в самой игре: ${line(out, /^OK/).replace('OK: ', '')}.` }; })],
   ['Спокойная тема собрана', async () => { const { code } = await run('node', ['build.js', '--check'], `${TEST}/tools/theme`); return code ? 'после правки оформления тему не пересобрали' : ''; }],
   // every request of the test game to the base: the main game already has it, or there is an SQL file for it
   ['Для запросов к базе есть файлы SQL', () => {

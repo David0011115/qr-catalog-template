@@ -155,7 +155,7 @@
       $('menuQuests').innerHTML = tab === 'day'
         ? (sw => save.quests.map(id => QUESTS.find(q => q.id === id)).map(q => `<li><span class="g-txt">${q.text}</span>` +
             (sw ? `<button type="button" class="g-swap" data-qswap="${q.id}" title="Заменить эту цель (раз в день)" aria-label="Заменить цель «${q.text}»">↻</button>` : '') +
-            `<span class="g-rw"><b>+${qCoins(q)} ◆</b><small>+${qXp(q)} оп.</small></span></li>`).join('') +
+            `<span class="g-rw"><b>+${qCoins(q)} ◆</b><small>+${qXpGot(q)} оп.</small></span></li>`).join('') +
           `<li class="g-note">За один раунд · ${sw ? 'неудобную цель можно заменить ↻ раз в день' : 'замена цели уже использована сегодня'}</li>` +
           `<li class="g-note">${(q => q && q.sh ? 'Сундук осколков за три цели сегодня получен' : `Три цели за день — сундук осколков: ${q ? Math.min(3, q.n) : 0}/3`)(save.qDay && save.qDay.d === today ? save.qDay : null)}</li>`)(save.qSwapDay !== today)
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];

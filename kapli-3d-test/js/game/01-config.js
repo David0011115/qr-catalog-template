@@ -120,7 +120,7 @@
     // modes for two phones on one network (a room by code): marked «вдвоём · локально» everywhere; 2.5 — replaces «Испытание дня»
     territory: { name: 'Захват территории', desc: 'Вдвоём, через сервер игры. Поле разделено границей: ешь ботов на своей половине, расти — и граница ползёт к сопернику. 4 минуты, досрочная победа при 90% поля (не раньше 2:00)', duo: true },
     duoback:  { name: 'Спина к спине', desc: 'Вдвоём, через сервер игры. Вместе против 50 волн боссов: перерывы с едой, усиления, особый босс каждую 5-ю волну, финал на 50-й. Три сложности: от неё зависят сила и число боссов, еда и таяние', duo: true },   // 2.5 — replaces «Гонка массы»
-    raid:     { name: 'Босс-рейд',      desc: 'Пара колоссов недели и 5 ступеней сложности. Колоссы атакуют: волны, рывки, взрывы и особая атака босса недели; слабые ядра дают тройной урон. 3 попытки в день на непройденные ступени, пройденные — без ограничений. Награда за ступень раз в неделю, на III — трофей недели' },
+    raid:     { name: 'Босс-рейд',      desc: 'Пара колоссов недели и 5 ступеней сложности. Колоссы атакуют: волны, рывки, взрывы и особая атака босса недели; слабые ядра сразу дают 5% урона ступени. 3 попытки в день на непройденные ступени, пройденные — без ограничений. Награда за ступень раз в неделю, на III — трофей недели' },
     royale:   { name: 'Королевская битва', desc: 'Зона сужается ступенями и смещается — следующий круг виден заранее, в нём падают бонусы. Боты не возрождаются, побеждает последний. Только в лиге, в свой сезон' },
   };
   const TIMED_LEN = 300, PLACE_BONUS = [40, 25, 15];
@@ -165,7 +165,7 @@
   const psReached = (p, t, n) => !!p && (t === 1 ? p.s >= n : p.n >= n);
   // [tier, step, kind, id or description]
   const PS_REWARDS = [[1, 1, 'look', 'Серебряная обводка уровня'], [1, 10, 'look', 'Золотая обводка и звёзды у ника в рейтинге'], [1, 18, 'pbg', 'bg_ps_const'], [1, 25, 'deco', 'tt_ps25'],
-    [2, 1, 'deco', 'fr_ps_orbit'], [2, 5, 'fx', 'psDust'], [2, 10, 'fx', 'psNova'], [2, 20, 'pbg', 'bg_ps_nova'], [2, 25, 'deco', 'tt_ps_lg'], [2, 25, 'pbg', 'bg_ps_gal']];
+    [2, 1, 'deco', 'fr_ps_orbit'], [2, 5, 'fx', 'psDust'], [2, 10, 'fx', 'psNova'], [2, 15, 'deco', 'tt_ps_sn'], [2, 20, 'pbg', 'bg_ps_nova'], [2, 25, 'deco', 'tt_ps_lg'], [2, 25, 'pbg', 'bg_ps_gal']];
   // level hexagon outline by prestige: none → cyan/pink, ★1 silver, ★10 gold, ✦25 rainbow
   const psStops = p => !p || (!p.s && !p.n) ? ['#22e6ff', '#ff4fd8'] : p.n >= 25 ? ['#ff4fd8', '#ffd23f', '#3dffa2', '#22e6ff', '#b26bff'] : p.s >= 10 ? ['#fff6a0', '#ffd23f', '#ff9a3d'] : ['#ffffff', '#c0c8e0', '#7d86a6'];
   const xpForLevel = L => { let t = 0; for (let k = 1; k < L; k++) t += levelNeed(k); return t; };
@@ -277,13 +277,13 @@
     { id: 'speed',    lvl: 1, name: 'Обтекаемость',     desc: '+1% к скорости за уровень. Бонус «Ускорение» даёт +45%. Рывок: ×3,2 от стартовой скорости у маленькой капли, у крупной меньше', cost: costs(40, 10), info: l => `скорость ${100 + l}% (+${l}%)` },
     { id: 'dash',     lvl: 1, name: 'Реактивный рывок', desc: 'Рывок перезаряжается на 3% быстрее за уровень', cost: costs(35, 8), info: l => `перезарядка ${fmtD(4 * (1 - 0.03 * l), 2)} с` },
     { id: 'greed',    lvl: 1, name: 'Жадность',         desc: '+2% монет за раунд за уровень', cost: costs(50, 10), info: l => `+${2 * l}% монет` },
-    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${fmtD(0.8 * l)} к радиусу` },
-    { id: 'splitmax', lvl: 3, name: 'Больше частей',    desc: '+1 к максимуму частей за уровень (базово 4)', cost: costs(80, 6, 1.5), info: l => `${4 + l} частей` },
+    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${fmtD(0.8 * l, l ? 1 : 0)} к радиусу` },
+    { id: 'splitmax', lvl: 3, name: 'Больше частей',    desc: '+1 к максимуму частей за уровень (базово 4)', cost: costs(80, 6, 1.5), info: l => l ? `${4 + l} частей` : `${4 + l} части` },
     { id: 'bonus',    lvl: 3, name: 'Удачливость',      desc: 'Бонусы действуют на 5% дольше за уровень', cost: costs(50, 8), info: l => `+${5 * l}% к длительности` },
-    { id: 'digest',   lvl: 4, name: 'Пищеварение',      desc: '+1,5% массы от еды и крошек за уровень (съеденные капли — без бонуса)', cost: costs(60, 10), info: l => `+${String(1.5 * l).replace('.', ',')}% массы с еды` },
+    { id: 'digest',   lvl: 4, name: 'Пищеварение',      desc: '+1,5% массы от еды и крошек за уровень (съеденные капли — без бонуса)', cost: costs(60, 10), info: l => `+${fmtD(1.5 * l, l % 2)}% массы с еды` },
     { id: 'merge',    lvl: 4, name: 'Быстрое слияние',  desc: 'Части сливаются на 3% быстрее за уровень', cost: costs(50, 8), info: l => `слияние ${fmtD(14 * (1 - 0.03 * l))} с` },
     { id: 'life',     lvl: 5, name: 'Второй шанс',      desc: '+1 спасение за раунд: возрождаешься с 40% массы. В «Хардкоре» не действует', cost: costs(300, 3, 2.5), info: l => `спасений: ${l}` },
-    { id: 'light',    lvl: 5, name: 'Лёгкий рывок',     desc: 'Рывок длиннее, а массы забирает на 8% меньше за уровень', cost: costs(40, 6), info: l => `рывок ${(0.35 + 0.035 * l).toFixed(2)} с (×${((0.35 + 0.035 * l) / 0.35).toFixed(2)} длины), −${(3 * (1 - 0.08 * l)).toFixed(1)}% массы` },
+    { id: 'light',    lvl: 5, name: 'Лёгкий рывок',     desc: 'Рывок длиннее, а массы забирает на 8% меньше за уровень', cost: costs(40, 6), info: l => `рывок ${fmtD(0.35 + 0.035 * l, 2)} с (×${fmtD((0.35 + 0.035 * l) / 0.35, 2)} длины), −${fmtD(3 * (1 - 0.08 * l))}% массы` },
     { id: 'spike',    lvl: 4, name: 'Шипостойкость',    desc: 'Шип разрывает тебя на 1 часть меньше за уровень (без улучшения — до 8 частей)', cost: costs(45, 4), info: l => `не больше ${8 - l} частей` },
     { id: 'guard',    lvl: 6, name: 'Защита',           desc: 'Крупная капля теряет массу на 4% медленнее, а врагу нужно быть на 1% крупнее, чтобы съесть тебя — за каждый уровень', cost: costs(80, 8), info: l => `−${4 * l}% потерь, +${l}% к защите` },
     { id: 'keep',     hidden: true, lvl: 6, name: 'Сохранность',      desc: 'Крупная капля теряет массу на 10% медленнее за уровень', cost: costs(50, 8), info: l => `−${10 * l}% потерь` },
@@ -450,7 +450,7 @@
     { id: 'lg_eternal',   name: 'Вечный чемпион',   color: '#fff6a0', accent: '#ffd23f', pattern: 'laurel', holo: true, holoBase: .1, holoSpan: .04, glow: true, head: 'laurel', shine: 'stripe', legend: 'wins3', sig: 'лавры и сияние' },
     // special
     { id: 'tut_student', name: 'Ученик',  color: '#9fe8ff', accent: '#ffd23f', pattern: 'dots', glow: true, head: 'gradcap', tut: true, sig: 'шапочка выпускника' },
-    { id: 'sk_virtuoso', name: 'Виртуоз', color: '#22e6ff', accent: '#ff4fd8', pattern: 'zigzag', glow: true, pulse: true, head: 'prism', shine: 'bolt', skill: 'all', sig: 'призма и молния' },
+    { id: 'sk_virtuoso', name: 'Призма виртуоза', color: '#22e6ff', accent: '#ff4fd8', pattern: 'zigzag', glow: true, pulse: true, head: 'prism', shine: 'bolt', skill: 'all', sig: 'призма и молния' },
     { id: 'cv_skin',     name: 'Хаосит',  color: '#0a0010', accent: '#ff2dd8', pattern: 'split', anim: 'glitch', head: 'fragments', glow: true, chaosVet: true, sig: 'расслоение цвета и осколки на орбите' },
     // 2.3 workshop «Хронос»: only crafted from shards (craft = rarity); `live` skins redraw their texture every few frames
     { id: 'cr_engrave',  name: 'Гравировка',      color: '#3a1a08', accent: '#ffd27a', pattern: 'live', live: 'engrave', craft: 'epic', sig: 'светящиеся гравированные шестерни вращаются' },
@@ -1182,7 +1182,7 @@
   ];
   // quest rewards grow with your level (×2 at level 31)
   const questMul = () => 1 + (levelInfo(save.xp).level - 1) / 30;
-  const qCoins = q => Math.round(q.coins * questMul()), qXp = q => Math.round(q.xp * questMul());
+  const qCoins = q => Math.round(q.coins * questMul()), qXp = q => Math.round(q.xp * questMul()), qXpGot = q => Math.round(qXp(q) * XP_RATE);   // qXpGot: what really comes, shown to the player
   const BONUS_HINT = { speed: 'ты на 45% быстрее', shield: 'тебя нельзя съесть', double: 'еда даёт вдвое больше массы', magnet: 'крошки притягиваются издалека', fountain: 'вокруг рассыпались крошки, собирай быстрее ботов' };
   const BONUS = {
     speed:  { name: 'Ускорение',    color: '#ffd166', dur: 7 },
@@ -1200,8 +1200,8 @@
     boss:       { tag: 'босс',     sense: 2,   chase: 1,   flee: 0,   preyK: 1 },
   };
   // 2.5: fewer titles. These are no longer given out; whoever already has one keeps it and can wear it (an «archived» title)
-  // 2.7 (showcase with the owner): «Гроза ботов», «Повелитель арены», «Неоновая легенда», «Виртуоз», «Пылающая звезда» are given again; «Алмазный ас», «Ветеран Хаоса», «Гроза гигантов», «Исполин», «Знаток» retire
-  const OLD_TITLES = ['tt_crumb', 'tt_tactic', 'tt_lg3', 'tt_lg4', 'tt_sh2', 'tt_cq2', 'tt_cq3', 'tt_cq4', 'tt_cvet', 'tt_cvetall', 'tt_xarsenal', 'tt_lv10', 'tt_ps5', 'tt_starcatcher', 'tt_ln_star', 'tt_ln_giant', 'tt_giants', 'tt_sk3', 'tt_sk6'];
+  // 2.7 (showcase with the owner): «Гроза ботов», «Повелитель арены», «Неоновая легенда», «Виртуоз», «Пылающая звезда» are given again; «Алмазный ас», «Ветеран Хаоса», «Гроза гигантов», «Знаток» retire («Исполин» is still given by its line, so it is not archived)
+  const OLD_TITLES = ['tt_crumb', 'tt_tactic', 'tt_lg3', 'tt_lg4', 'tt_sh2', 'tt_cq2', 'tt_cq3', 'tt_cq4', 'tt_cvet', 'tt_cvetall', 'tt_xarsenal', 'tt_lv10', 'tt_ps5', 'tt_starcatcher', 'tt_ln_star', 'tt_giants', 'tt_sk3', 'tt_sk6'];
   OLD_TITLES.forEach(id => { const d = DECOR.find(x => x.id === id); if (d) d.old = true; });
   { const d = DECOR.find(x => x.id === 'tt_unbreak'); if (d) d.name = 'Повелитель волн'; }   // was «Несокрушимый», too close to «Несокрушимые»
   // 2.7: frames cut down with the owner (the online-mode ones stay); an owner gets the nearest kept frame instead (save: deco27)

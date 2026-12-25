@@ -134,7 +134,7 @@
       a.hx = -hx; a.hz = -hz; b.hx = hx; b.hz = hz; a.vx = -hx * 18; a.vz = -hz * 18; b.vx = hx * 18; b.vz = hz * 18;
       a.mergeT = b.mergeT = 2; rebuildCells(); hcSplitDone = true; player.spawnSh = Math.max(player.spawnSh || 0, 3);   // 2.7 owner: 3 s untouchable after every split
       player.splitCd = Math.max(player.splitCd || 0, 2); stats.splits = (stats.splits || 0) + 1; stats.hcSplitAt = stats.time; stats.hcHalfPeak = [half, half];
-      if (again === 'regrow' || why === 'regrow') toastBig(`Снова ${SPL.toLocaleString(KAPLI_LOC)} — капля разделилась на две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else if (again) toastBig(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else toastBig(mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
+      if (again === 'regrow' || why === 'regrow') toastBig(`Снова ${SPL.toLocaleString(KAPLI_LOC)} — капля разделилась на две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else if (again) toastBig(`Слияние закончилось — снова две половины по ${Math.round(half).toLocaleString(KAPLI_LOC)}`); else toastBig(mode === 'hardcore' ? `${SPL.toLocaleString(KAPLI_LOC)} массы! Ты разделился на две половины по ${Math.round(SPL / 2).toLocaleString(KAPLI_LOC)} — вырасти обе до ${HC_WIN.toLocaleString(KAPLI_LOC)}` : mode === 'classic' ? '50 000 массы! Ты разделился на две половины по 25 000 — вырасти обе до 50 000' : '50 000 массы! Игрок разделился на две равные половины по 25 000');
       if (TEST_MODE) try { TLog.ev('деление', Math.round(mass)); } catch (e) {} Sound.play('level'); return true;
     }
     // 2.7 owner: the halves even out without fusing — mass flows from the heavier half to the lighter (10% of the gap a second, past a 10% gap)
@@ -653,7 +653,7 @@
       const a = Math.random() * 6.283, d = cellR(b) + 25 + Math.random() * 40;
       let x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; const L = hyp(x, z); if (L > R - 10) { x *= (R - 10) / L; z *= (R - 10) / L; }
       const m = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: '#ffd23f' })); m.scale.setScalar(5); m.position.set(x, 4, z); scene.add(m);
-      cores.push({ x, z, t: 10, m }); toast('✦ Слабое ядро! Съешь его — урон ×3');
+      cores.push({ x, z, t: 10, m }); toast('✦ Слабое ядро! Съешь его — сразу 5% урона ступени');
     }
     function coreHit(k) {
       const cr = cores[k]; scene.remove(cr.m); cr.m.material.dispose(); cores.splice(k, 1);

@@ -455,6 +455,7 @@
       if (landed) { await landed; await sleep(500); } else await sleep(fast ? 150 : 600);
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
+      if (!pending) RoundKeep.restore();
       if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy'); else recvStart().then(supStart);
       if (!document.querySelector('.modal:not([hidden])') && !$('menuCard').hidden) $('startBtn').focus();   // an open window keeps its own focus
     }

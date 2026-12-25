@@ -231,15 +231,12 @@
   const tourBack = () => { if (tourI > 0) { if (tourI === TOUR_MAIN) tourEnd = TOUR_MAIN; tourShow(tourI - 1); } };
   function startTour() {
     $('tutModal').hidden = true; $('overlay').hidden = false; showCard('menuCard'); $('tour').hidden = false; $('overlay').inert = true;   // the menu under the tour takes no keys and is not read aloud
-    if (!(window.history.state && window.history.state.kapliTour)) try { window.history.pushState({ kapliTour: 1 }, ''); } catch (e) {}   // the phone's «back» closes the tour, not the game
     tourEnd = TOUR_MAIN; tourShow(0);
   }
   function endTour(early) {
     $('tour').hidden = true; $('overlay').inert = false; tourI = -1; save.tourSeen = true; persist(); $('startBtn').focus();
     if (early === true) toast('Тур можно повторить в «Информации»');
-    if (window.history.state && window.history.state.kapliTour) window.history.back();
   }
-  addEventListener('popstate', () => { if (tourI >= 0) endTour(true); });
   $('tourNext').addEventListener('click', tourNext);
   $('tourBack').addEventListener('click', tourBack);
   $('tourSkip').addEventListener('click', () => { if (tourI === tourEnd - 1) { tourEnd = TOUR.length; tourShow(TOUR_MAIN); } else endTour(true); });

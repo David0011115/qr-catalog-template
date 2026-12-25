@@ -3,8 +3,8 @@
   // backgrounds are drawn in code (canvas), animated; the rarest ones come from the top tiers of both leagues
   const PBG = [
     { id: 'bg_base',     name: 'Ночная сетка',        rar: 'common',    src: 'есть у всех',                                   test: () => true },
-    { id: 'bg_nebula',   name: 'Туманность',          rar: 'rare',      src: '10-й уровень',                                  test: () => playerLevel() >= 10 },
-    { id: 'bg_synth',    name: 'Синтвейв',            rar: 'rare',      src: '25-й уровень',                                  test: () => playerLevel() >= 25 },
+    { id: 'bg_nebula',   name: 'Далёкая туманность',          rar: 'rare',      src: '10-й уровень',                                  test: () => playerLevel() >= 10 },
+    { id: 'bg_synth',    name: 'Ретро-закат',            rar: 'rare',      src: '25-й уровень',                                  test: () => playerLevel() >= 25 },
     { id: 'bg_crystal',  name: 'Кристальный грот',    rar: 'epic',      src: '50-й уровень',                                  test: () => playerLevel() >= 50 },
     { id: 'bg_hunter',   name: 'Охотничий радар',     rar: 'epic',      src: 'линейка «Охотник», III ступень',                old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_storm',    name: 'Электрошторм',        rar: 'epic',      src: 'линейка «Комбо», III ступень',                  old: true, test: () => false },   // 2.8: retired — owners keep it
@@ -22,12 +22,12 @@
     { id: 'bg_colossus', name: 'Логово колосса',      rar: 'epic',      src: 'победа над боссом рейда',                       test: () => (save.raidWins || 0) >= 1 },
     { id: 'bg_neon',     name: 'Неоновый трон',       rar: 'legendary', top: 'league', src: 'лига: дойди до «Неона»',          test: () => (save.totals.maxLeague || 0) >= 5 },
     { id: 'bg_champion', name: 'Зал чемпионов',       rar: 'legendary', top: 'league', src: 'особый значок «Чемпион Неона» (6 сезонов в «Неоне»)', test: () => !!(save.badges || {}).neonchamp },
-    { id: 'bg_sing',     name: 'Сингулярность',       rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: дойди до «Сингулярности»', test: () => (save.totals.chaosMax || 0) >= 5 },
+    { id: 'bg_sing',     name: 'Воронка сингулярности',       rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: дойди до «Сингулярности»', test: () => (save.totals.chaosMax || 0) >= 5 },
     { id: 'bg_rift',     name: 'Разлом времени',      rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: 10 сезонов в «Сингулярности»', test: () => (save.chaosTop || 0) >= 10 },
     { id: 'bg_creator',  name: 'Мастерская создателя', rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_cr_plan',  name: 'Чертёж мира',         rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_beta',     name: 'Голограмма',          rar: 'legendary', promo: true, src: 'промокод «Бета-тестер»',           test: () => !!(save.badges || {}).beta },
-    { id: 'bg_ps_const', name: 'Созвездие',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
+    { id: 'bg_ps_const', name: 'Карта созвездий',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
     { id: 'bg_ps_nova',  name: 'Вспышка сверхновой',  rar: 'legendary', src: 'престиж ✦20',  test: () => psReached(prestigeOf(save.xp), 2, 20) },
     { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_vet',      name: 'Пульс жизни',         rar: 'legendary', promo: true, src: 'промокод «Ветврач»',               test: () => !!(save.badges || {}).vet },

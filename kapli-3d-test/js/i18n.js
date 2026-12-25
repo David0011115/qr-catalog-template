@@ -57,7 +57,7 @@
     try { return m[1] + n.toLocaleString(LANGS[L].loc, { maximumFractionDigits: 3 }) + m[3]; } catch (e) { return v; } };
   var RUNUM = /\d[ \u00a0\u202f]\d{3}(?!\d)/;
   var nums = function (v) { return L === 'ru' ? v : v.replace(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)/g, function (x) { return num(x); }); };   // «+1 000 ◆» around a line
-  var pat = function (k, depth) {
+  var pat = function (k, depth, loose) {
     var lists = [IX.bk['h' + k.slice(0, 2)], IX.bk['t' + k.slice(-2)], IX.wild];
     var it = null, m = null;   // the first hit of each sorted list; the one with more fixed words wins
     // a short pattern («{1} из {2}», «{1}ч») would also fit inside any sentence: it counts only when the Russian words it caught are known lines themselves
@@ -66,6 +66,7 @@
     var whole = function (v) { var tv = look(v, depth + 1); if (tv == null) return false; var ws = tv.match(/[А-Яа-яЁё][А-Яа-яЁё-]*/g) || [];
       for (var w = 0; w < ws.length; w++) if (!KEEP[ws[w]]) return false; return true; };
     var fits = function (t, r) { for (var q0 = 1; q0 < r.length; q0++) if (!bal(r[q0])) return false;   // a value never runs across quotes: «{1}» catches one name
+      if (!loose) for (var qs = 1; qs < r.length; qs++) if (/(^|\s)·(\s|$)/.test(r[qs])) return false;   // a pattern never swallows «перезарядка 25 с · действует 5 с»: such a line goes piece by piece first
       if (t.w >= 8) { for (var q1 = 1; q1 < r.length; q1++) { var v1 = r[q1].trim();   // a long pattern may hold a name, never an untranslated phrase («Волна {1}» over a whole sentence)
         if (depth < 3 && /\s/.test(v1) && CYR.test(v1) && !KEEP[norm(v1)] && !whole(v1)) return false; } return true; }
       for (var q = 1; q < r.length; q++) if (CYR.test(r[q]) && !(depth < 3 && whole(r[q]))) return false;
@@ -115,7 +116,7 @@
       var lh = look(k.slice(0, mm.index), depth + 1); if (lh == null) continue;
       var rh = look(k.slice(mm.index + mm[0].length), depth + 1); if (rh != null) return lh + mm[0] + rh;
     }
-    return null;
+    return k.indexOf('·') >= 0 ? pat(k, depth, true) : null;
   };
   var memo = {}, memoN = 0, KEEP = {};
   // nicknames and players' messages go through this on their way to the page: «Спектр» stays «Спектр», also inside «Написать {1}»

@@ -56,7 +56,7 @@
     if (x.special === 'league') return 'лига «Неон» в конце сезона';
     if (x.lchest) return `сундук лиги · ${RARITY[x.lchest].name.toLowerCase()}`;
     if (x.chest) return `сундук · ${RARITY[x.chest].name.toLowerCase()}`;
-    if (x.ex) { const ch = CHALLENGES.find(c => c.reward && c.reward[1] === x.id); return ch ? `испытание «${ch.name}»` : 'испытание'; }
+    if (x.ex || CHALLENGES.some(c => c.reward && c.reward[1] === x.id)) { const ch = CHALLENGES.find(c => c.reward && c.reward[1] === x.id); return ch ? `испытание «${ch.name}»` : 'испытание'; }
     if (x.holiday) return `праздник «${HOLIDAYS[x.holiday].name}»`;
     if (x.season) return 'награда сезона лиги';
     return x.price ? `магазин · ${fmtN(x.price)} ◆${x.lvl > 1 ? `, с ${x.lvl} уровня` : ''}` : 'есть с самого начала';
@@ -368,6 +368,7 @@
   function decoSource(d) {
     if (d.old) return 'Архивный титул: больше не выдаётся, но остаётся у тех, кто его получил.';
     if (d.src) return d.src;
+    if (d.craft && CR_RETIRED.has(d.id)) return 'Был в Мастерской, серия «Хронос»: больше не создаётся, остаётся у тех, кто успел.';
     if (d.series) return 'Награда за всю серию «Хронос» в мастерской: создай все её предметы.';
     if (d.craft) return `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(d.id)) || PACKS[0]).name}»: создаётся только из осколков.`;
     if (d.prestige) return `Престиж после 50-го уровня: ${d.prestige}.`;
@@ -662,7 +663,7 @@
     const sp = wsSeries(); if (sp.got.length) { persist(); sp.got.forEach((t, i) => setTimeout(() => toast('🎁 ' + t), i * 1800)); }
     $('wsBal').innerHTML = RAR_KEYS.map(k => `<span style="--rc:${RARITY[k].color}">${shardIco(k, 34)}<b>${save.shards[k]}</b>${RARITY[k].name}</span>`).join('');
     $('wsEx').innerHTML = RAR_KEYS.slice(0, 3).map((k, i) => `<span class="ws-exp"><button class="btn ghost" type="button" data-wsex="${k}" ${save.shards[k] >= 10 ? '' : 'disabled'} aria-label="10 ${RARITY[k].name.toLowerCase().replace(/ый$/, 'ых').replace(/ий$/, 'их')} в 1 ${RARITY[RAR_KEYS[i + 1]].name.toLowerCase()}"><span class="sh-ex">10 ${shardIco(k, 18)} → 1 ${shardIco(RAR_KEYS[i + 1], 18)}</span></button>` +
-      (save.shards[k] >= 20 ? `<button class="btn ghost all" type="button" data-wsexall="${k}" title="Обменять все десятки сразу" aria-label="Обменять все: ${Math.floor(save.shards[k] / 10) * 10} в ${Math.floor(save.shards[k] / 10)}">обменять все · ×${Math.floor(save.shards[k] / 10)}</button>` : '') + `</span>`).join('');
+      (save.shards[k] >= 20 ? `<button class="btn ghost all" type="button" data-wsexall="${k}" title="Обменять все десятки сразу" aria-label="Обменять все: ${Math.floor(save.shards[k] / 10) * 10} в ${Math.floor(save.shards[k] / 10)}">все сразу · ×${Math.floor(save.shards[k] / 10)}</button>` : '') + `</span>`).join('');
     { const g = save.wsPin && !wsOwned(save.wsPin) ? wsFind(save.wsPin) : null, el = $('wsGoal'); el.hidden = !g;
       if (g) { const pr = wsProg(g.id); el.style.setProperty('--rc', RARITY[g.rar].color);
         el.innerHTML = `<span><small>Цель</small><br><b>${g.name}</b> <small>${canPay(g.id) ? 'осколков хватает — можно создать' : 'не хватает: ' + wsMiss(g.id).map(([r, n]) => `<span class="sh-pr" style="color:${RARITY[r].color}">${shardIco(r, 14)}${n}</span>`).join(' ')}</small></span><button class="ws-pin" type="button" data-wspin="${g.id}" aria-pressed="true">снять</button><span class="bar"><i style="width:${(pr * 100).toFixed(0)}%"></i></span>`; } }

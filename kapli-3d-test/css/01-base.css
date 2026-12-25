@@ -640,7 +640,7 @@ body.apv-on > :not(#stage):not(#apv):not(#toast):not(script) { visibility: hidde
 .ps-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ps-tiers > div > small { color: #ffd23f; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; } .ps-tiers .t2 > small { color: #ff8ae6; }
 .ps-tiers ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
 .ps-tiers li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; align-items: center; padding: 3px 8px; border-radius: 7px; background: rgba(10, 8, 30, .45); font-size: .7rem; color: var(--muted); }
-.ps-tiers li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-tiers li span { overflow-wrap: anywhere; line-height: 1.25; }
 .ps-tiers ul { gap: 3px !important; }
 .ps-next { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-radius: 10px; background: rgba(10, 8, 30, .45); font-size: .76rem; }
 .ps-next span { color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; } .ps-next b { font: 400 .85rem var(--display); color: #ffd23f; } .ps-next em { font-style: normal; color: var(--fg); }

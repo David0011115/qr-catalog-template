@@ -1,7 +1,7 @@
   // ================= menus, part: updates feed: the news list, the update cards and their live scenes (was in 08-menus.js; the files are joined in order by js/loader.js) =================
   // ---- updates feed: short, player-facing notes (newest first) ----
   const NEWS = [
-    { id: 204, ver: '2.9.0', date: '26 декабря', title: 'Спокойная тема и помощь новичкам',
+    { id: 204, ver: '2.9.0', date: '25 декабря', title: 'Спокойная тема и помощь новичкам',
       lead: 'Меню бывает светлым, а новичку игра сама покажет, что делать. Весь твой прогресс на месте.', items: [
       'Спокойная тема. Светлое меню на выбор: Настройки → «Оформление». Бой остаётся тёмным.',
       'Обучение по шагам. Учебный бой стал понятнее, а в конце ждёт награда.',

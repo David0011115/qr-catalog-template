@@ -354,11 +354,12 @@
   });
   // the errors the game writes down by itself. Their texts are only in the main base, so the owner runs the query
   const ERRS = `select msg as "что случилось", place as "где", count(distinct device) as "у скольких", sum(n) as "сколько раз", max(ver) as "версия", max(at) as "последний раз"\nfrom public.kapli_errors where at > now() - interval '3 days'\ngroup by msg, place order by 3 desc, 4 desc limit 30;`;
+  let errOpen = null;
   function errCard() {
     const c = btn('b main s', async () => { toast(await copy(ERRS) ? 'Запрос скопирован. Открой базу, вставь и нажми Run.' : 'Не скопировалось. Попробуй ещё раз.', 'Открыть базу', () => window.open(BASE.m, '_blank', 'noopener')); }, 'Скопировать запрос');
     const d = el('details', 'card sq c-r', el('summary', '', tile('tool'), el('span', 'g', el('b', '', 'Если в игре что-то сломалось'), el('small', '', 'Ошибки у игроков, срочное исправление'))), el('div', '',
       el('div', 'step', el('i', '', '1'), el('div', 'tight', el('p', '', 'Посмотри, какие ошибки игра записала за три дня. Запрос только читает.'), el('div', 'tags', c))), el('div', 'step', el('i', '', '2'), el('div', 'tight', el('p', '', 'Пришли снимок таблицы в чат. Пусто: ошибок не было.'))), el('div', 'step', el('i', '', '3'), el('div', 'tight', el('p', '', 'Не может ждать выпуска? Попроси исправить сразу.'), el('div', 'tags', btn('b s', urgent, 'Срочно исправить'))))));
-    d.dataset.sq = 'err'; d.open = !!X.after() && !X.after().done; return d;
+    d.dataset.sq = 'err'; d.open = errOpen ?? (!!X.after() && !X.after().done); d.querySelector('summary').addEventListener('click', () => { errOpen = !d.open; }); return d; // open by itself until the release is checked; folded by the owner, it stays folded
   }
   function afterCheck(keep) {
     const a = X.after(); if (!a) return; sheet('Проверка после выхода', s => {
@@ -404,10 +405,21 @@
       : [el('div', 'hero auc', el('b', 'big', 'Откатов не было'), el('p', 'small', 'Перед откатом здесь появится сводка: причина, что вернётся назад и пострадают ли игроки. Решаешь ты.'))]),
       el('h2', '', 'Степени'), el('div', 'group', ...B.LV.map(([n, c, t]) => el('div', 'rw hist', el('span', 'g', el('small', '', t)), pill(n, c)))));
   }
+  // by days, as the journal of the moderation panel: the latest day is open, a long one shows six and the rest by a tap. What the owner has opened stays so until he leaves the page
+  const PLACES = ['HUGIN ID', 'Панель', 'Тест', 'Канал', 'Сборка и выпуск'], fxOpen = {}, FEW = 6;
   function fixes(A) {
-    const f = S.view.fx || '', all = L.filter(e => e.f || e.a), is = (e, k) => !k || L.place(e).k === k, c = el('div', 'chips wrap');
-    [['', 'Все'], ['test', 'Не вышло'], ['out', 'Вышло'], ['alarm', 'Ложные']].forEach(([k, t]) => c.append(press(btn('', () => { S.view.fx = k; save(); draw(); $('app').querySelector('.chips [aria-pressed=true]').focus(); }, t), f === k)));
-    A.append(errCard(), c, ...all.filter(e => is(e, f)).map(e => { const w = L.place(e); return e.a ? alarm(e) : logRow(`${e.t}: ${e.f.length}`, w.k === 'out' ? e.d + (w.ver ? ', версия ' + w.ver : '') + (e.mb ? ', сборка ' + e.mb : '') : e.d + (e.b ? ', сборка ' + e.b : ''), pill(...whLabel(e, w)), list(e.f)); }));
+    const f = S.view.fx || '', tools = f.startsWith('own'), pl = f.slice(4), place = e => L.place(e).k, is = e => !f || (tools ? place(e) === 'own' && (!pl || (e.pl || PLACES[0]) === pl) : place(e) === f), all = L.filter(e => e.f || e.a), l = all.filter(is), days = new Map();
+    const chips = (name, a, on) => { const c = el('div', 'chips wrap'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', name); a.forEach(([k, t]) => { const b = press(btn('', () => { S.view.fx = k; save(); draw(); $('app').querySelector(`[data-fx="${k}"]`)?.focus({ preventScroll: true }); }, t), k === on); b.dataset.fx = k; c.append(b); }); return c; };
+    A.append(errCard(), chips('Какие исправления', [['', 'Все'], ['test', 'Не вышло'], ['out', 'Вышло'], ['own', 'Инструменты'], ['alarm', 'Ложные']], tools ? 'own' : f)); if (tools) { const c = chips('Где исправлено', [['own', 'Везде'], ...PLACES.map(p => ['own:' + p, p])], f); c.classList.add('sub1'); A.append(c); }
+    l.forEach(e => days.has(e.d) ? days.get(e.d).push(e) : days.set(e.d, [e]));
+    const row = e => { const w = L.place(e); return e.a ? alarm(e) : logRow(e.t + (e.f.length > 1 ? ': ' + e.f.length : ''), [w.k === 'out' ? w.ver && 'версия ' + w.ver : '', w.k === 'out' ? e.mb && 'сборка ' + e.mb : e.b && 'сборка ' + e.b].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()), pill(...whLabel(e, w)), list(e.f)); };
+    const one = ([d, a], i) => {
+      const n = a.reduce((q, e) => q + (e.f ? e.f.length : 0), 0), mine = a.reduce((q, e) => q + (e.f || []).filter(Array.isArray).length, 0), al = a.filter(e => e.a).length, key = f + '|' + d, box = el('div', 'fxl'), fill = () => { const cut = a.length > FEW + 1 && !fxOpen[key + '+'] ? FEW : a.length; box.replaceChildren(...a.slice(0, cut).map(row)); if (cut < a.length) { const b = btn('more2', () => { fxOpen[key + '+'] = 1; fill(); box.children[cut].querySelector('summary').focus({ preventScroll: true }); }, `Показать ещё ${a.length - cut}`); box.append(b); } };
+      const t = [n && X.n3(n, 'исправление', 'исправления', 'исправлений'), mine && `заметил ты: ${mine}`, al && X.n3(al, 'ложная тревога', 'ложные тревоги', 'ложных тревог')].filter(Boolean).join(', '), q = el('details', 'card fxd', el('summary', '', el('span', 'g', el('b', '', d), el('small', '', t))), box);
+      q.open = fxOpen[key] ?? !i; if (q.open) fill(); q.addEventListener('toggle', () => { fxOpen[key] = q.open; if (q.open && !box.children.length) fill(); }); return q;
+    };
+    const D = [...days], old = f + '|old', show = D.length > 5 && !fxOpen[old] ? 4 : D.length; A.append(...D.slice(0, show).map(one)); if (!D.length) A.append(el('p', 'note', I('info'), el('span', '', 'Таких записей нет.')));
+    if (show < D.length) { const b = btn('b wide old1', () => { fxOpen[old] = 1; b.replaceWith(...D.slice(show).map((q, i) => one(q, show + i))); }, `Раньше: ещё ${X.n3(D.length - show, 'день', 'дня', 'дней')}`); A.append(b); }
   }
   const builds = () => sheet('Сборки теста', s => {
     s.body.append(el('p', 'small', 'Сборка: одна заливка в тестовую игру. Новые сверху.')); L.filter(e => e.b && !e.a).forEach(e => { const now = e.b === U.build, d = logRow(e.t, `Сборка ${e.b}, ${e.d}`, now ? pill('Сейчас', 'good') : e.f ? pill(`Исправлено: ${e.f.length}`) : '', ...(e.n ? [el('h3', '', 'Новое'), list(e.n)] : []), ...(e.f ? [el('h3', '', 'Исправлено'), list(e.f)] : [])); d.open = now; s.body.append(d); });

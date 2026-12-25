@@ -195,3 +195,6 @@
 @media (max-width: 420px) { .th-card { padding: 14px 12px; } .th-two { gap: 8px; } }
 /* A private chat with a scene: the back arrow stays in its corner (the scene rule made it part of the column) */
 .dm-card.chat-themed > .card-back { position: absolute; z-index: 5; }
+/* our own yes/no window and «copy by hand» */
+#askModal .modal-card { box-sizing: border-box; max-width: 460px; } #askModal .ti-body p { margin: 0 0 10px; } #askModal .im-actions .btn { min-height: 46px; overflow-wrap: anywhere; } #askModal h2 { overflow-wrap: anywhere; }
+.ask-copy { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--row, rgba(255, 255, 255, .06)); color: inherit; font: inherit; user-select: text; -webkit-user-select: text; resize: none; }

@@ -1257,6 +1257,7 @@ background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), 
 .th-card > p { color: var(--muted); }
 .th-two figure { border: 1px solid var(--line); background: var(--row); } .th-two .y b { color: var(--food); } .th-two .n b { color: var(--gold); }
 .th-two small { color: var(--muted); }
+.ask-copy { border: 1px solid var(--line); background: var(--row, hsla(34,42%,50%,0.048)); color: inherit; }
 /* light-fix.css */
 /* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */

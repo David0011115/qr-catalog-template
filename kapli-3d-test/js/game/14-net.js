@@ -842,7 +842,7 @@
       try { if (!canPush) { const r = await resolveCloud(); if (r === 'choice') return showChoice(); } else await pushNow(); toast(sync === 'ok' ? 'Прогресс сохранён в облаке' : 'Не удалось — попробуем ещё раз позже'); }
       catch (e) { setSync('err'); toast('Нет связи с сервером'); }
     });
-    $('auCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(Net.shortId); toast('ID скопирован'); } catch (e) {} });
+    $('auCopy').addEventListener('click', () => copyTxt(Net.shortId, 'ID скопирован'));
     $('auLogout').addEventListener('click', async () => {
       if (sess && canPush) await pushNow();
       try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (er) {} }
@@ -1281,7 +1281,8 @@
     // one action from the friends window or a player card; returns the server answer
     async function frAct(act, nick) {
       if (!sess && !tnOn()) { toast('Войди в аккаунт'); return null; }
-      if ((act === 'remove' && !confirm(`Удалить ${nick} из друзей?`)) || (act === 'block' && !confirm(`Заблокировать ${nick}? Дружба и переписка прекратятся.`))) return null;
+      if (act === 'remove' && !await askBox(`Удалить ${nick} из друзей?`, '<p>Переписка с этим игроком закроется. Подружиться можно будет снова.</p>', 'Удалить', 'Отмена')) return null;
+      if (act === 'block' && !await askBox(`Заблокировать ${nick}?`, '<p>Дружба и переписка прекратятся. Убрать игрока из чёрного списка можно в «Друзьях».</p>', 'Заблокировать', 'Отмена')) return null;
       if (act === 'dm') { openDm(nick); return 'dm'; }
       try {
         const r = act === 'add' ? await frRpc('kapli_friend_request', { p_query: nick })

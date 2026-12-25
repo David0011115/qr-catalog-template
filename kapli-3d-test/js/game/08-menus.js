@@ -164,6 +164,30 @@
     $('tutMActs').innerHTML = btns.map(([id, t, cls]) => `<button class="${cls}" id="${id}">${t}</button>`).join('');
     $('tutModal').hidden = false; $(btns[0][0]).focus({ preventScroll: true }); $('tutModal').querySelector('.modal-card').scrollTop = 0;   // the title stays in view (a long text on a landscape phone)
   }
+  // our own small window over everything: confirm() and prompt() of the browser may be blocked when the game runs inside a frame.
+  // Resolves true for the main button; closing it in any other way is «no»
+  function askBox(title, body, yes, no) {
+    return new Promise(res => {
+      const back = document.activeElement, m = document.createElement('div'); m.className = 'modal'; m.id = 'askModal'; m.style.zIndex = 60;
+      m.innerHTML = `<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT"></h2><div class="ti-body">${body}</div><div class="im-actions">${yes ? '<button class="btn" type="button" data-a="1"></button>' : ''}<button class="btn ghost" type="button" data-a=""></button></div></div>`;
+      m.querySelector('h2').textContent = title; if (yes) m.querySelector('[data-a="1"]').textContent = yes; m.querySelector('[data-a=""]').textContent = no;
+      const end = v => { removeEventListener('keydown', key, true); m.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); res(v); };
+      const key = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(false); }
+        else if (e.key === 'Tab') { const L = [...m.querySelectorAll('button, textarea')], i = L.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); L[(i + (e.shiftKey ? L.length - 1 : 1) + L.length) % L.length].focus(); }
+      };
+      m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) end(!!b.dataset.a); else if (e.target === m) end(false); });
+      addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('textarea') || m.querySelector('[data-a=""]')).focus({ preventScroll: true });
+    });
+  }
+  // copy: says «done» only when the text really got to the clipboard, otherwise shows it to copy by hand
+  async function copyTxt(text, done) {
+    if (!text) return false; let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch (e) { const t = document.createElement('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (er) {} t.remove(); }
+    if (ok) { toast(done); return true; }
+    const p = askBox('Скопируй текст', '<p>Здесь браузер не даёт игре копировать. Выдели текст и скопируй его.</p><textarea class="ask-copy" readonly rows="3" aria-label="Текст для копирования"></textarea>', '', 'Закрыть'), a = document.querySelector('#askModal textarea'); a.value = text; a.select(); await p; return false;
+  }
   // ---- windows that open by themselves (welcome, news, gifts…) come one at a time, only over the free main menu ----
   const menuFree = () => { const sp = $('splash'); return (!sp || sp.hidden || sp.classList.contains('out')) && !document.querySelector('.lang-pick, .modal:not([hidden]), #raidTiers:not([hidden])') &&
     $('tour').hidden && !running && !paused && !$('overlay').hidden && !$('menuCard').hidden; };

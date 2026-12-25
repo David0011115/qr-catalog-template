@@ -786,7 +786,7 @@
     return `${head}\n\nОшибки (${list.length}):\n${rows.join('\n') || 'нет'}`;
   }
   function renderErrSum() { const n = KapliErr.read().length; $('errSum').textContent = n ? `Игра записала ошибок: ${n}. Отправь отчёт — так их проще найти и исправить.` : 'Ошибок не записано. Если что-то не так — напиши в поддержку.'; $('errClear').disabled = !n; }
-  $('errCopy').addEventListener('click', async () => { const t = errReport(); try { await navigator.clipboard.writeText(t); toast('Отчёт скопирован'); } catch (e) { prompt('Скопируй отчёт:', t); } });
+  $('errCopy').addEventListener('click', () => copyTxt(errReport(), 'Отчёт скопирован'));
   $('errClear').addEventListener('click', () => { KapliErr.clear(); renderErrSum(); toast('Журнал ошибок очищен'); });
   $('setBtn').addEventListener('click', () => { renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
   $('setBack').addEventListener('click', () => { showCard('menuCard'); $('setBtn').focus(); });

@@ -1,18 +1,23 @@
 // The game for playdev.ru: a ZIP with index.html at the root. Made from the main game as it is in the current commit. Run: node playdev.mjs <empty folder> → <folder>/kapli-3d-playdev and .zip
 // Sends nothing anywhere: the owner uploads the file himself. The code of the game is the same, different only: no service worker (their page serves the files), fonts inside the build,
 // the letter for a new password leads to the main address, no «install the app» hint. The base is the main one: after signing in it is the same account.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { newsOf } from './news-old.mjs';
+const NEWS_FROM = '2.9.0';
 if (!process.argv[2]) throw new Error('куда положить сборку?');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'kapli-3d'), TO = path.resolve(process.argv[2]), OUT = path.join(TO, 'kapli-3d-playdev'), HOME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/';
 if (execFileSync('git', ['status', '--porcelain', '--', 'kapli-3d'], { cwd: ROOT, encoding: 'utf8' })) throw new Error('сначала коммит: сборка делается из коммита');
 mkdirSync(TO, { recursive: true }); rmSync(OUT, { recursive: true, force: true });
 cpSync(SRC, OUT, { recursive: true, filter: f => !/^(sql|server|tests|tools|docs|sw\.js|manifest\.json|icon-512\.png|icon-maskable-512\.png)(\/|$)|\.md$/.test(path.relative(SRC, f)) });
 const edit = (f, ...pairs) => { const p = path.join(OUT, f); let s = readFileSync(p, 'utf8'); for (const [a, b] of pairs) { if (s.split(a).length !== 2) throw new Error(`${f}: «${a}» должно быть ровно один раз`); s = s.replace(a, () => b); } writeFileSync(p, s); };
+// news before 2.9.0 stay out of this build (the owner, 25.12.2026); the main game keeps them until its players are warned
+if (newsOf(path.join(OUT, 'js/game/08b-news.js')).at(-1).ver !== NEWS_FROM) console.log('Новости:', execFileSync('node', [path.join(path.dirname(fileURLToPath(import.meta.url)), 'news-cut.mjs'), OUT, NEWS_FROM], { encoding: 'utf8' }).trim());
 // fonts: Google's style sheet asked as a modern browser, only Cyrillic and Latin; both fonts are free (SIL Open Font License)
 const FONT = 'https://fonts.googleapis.com/css2?family=Russo+One&family=Golos+Text:wght@400;600&display=swap', get = (u, enc) => execFileSync('curl', ['-sSf', '-A', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', u], { encoding: enc, maxBuffer: 1e8 });
 mkdirSync(path.join(OUT, 'fonts')); let css = '', n = 0;
 for (const m of get(FONT, 'utf8').matchAll(/\/\* ([a-z-]+) \*\/\s*(@font-face \{[^}]+\})/g)) { if (!/^(cyrillic|latin)(-ext)?$/.test(m[1])) continue; const f = `f${++n}.woff2`; css += m[2].replace(/url\((https:[^)]+)\)/, (_, u) => { writeFileSync(path.join(OUT, 'fonts', f), get(u)); return `url(${f})`; }) + '\n'; }
-if (n < 6) throw new Error('шрифты не скачались'); writeFileSync(path.join(OUT, 'fonts/fonts.css'), css); writeFileSync(path.join(OUT, 'fonts/LICENSE.txt'), 'Russo One, Golos Text: SIL Open Font License 1.1, https://openfontlicense.org\n');
+if (n < 6) throw new Error('шрифты не скачались'); writeFileSync(path.join(OUT, 'fonts/fonts.css'), css); // full license texts must travel with the files: from the main game, or from the test one while the main game has none
+{ const own = path.join(OUT, 'THIRD-PARTY.txt'), t = readFileSync(existsSync(own) ? own : path.join(ROOT, 'kapli-3d-test/THIRD-PARTY.txt'), 'utf8'), f = t.slice(t.indexOf('Шрифты / Fonts')); if (!/SIL OPEN FONT LICENSE Version 1\.1/.test(f) || t.split('Permission is hereby granted').length < 3) throw new Error('тексты лицензий неполные');
+  writeFileSync(own, t); writeFileSync(path.join(OUT, 'fonts/LICENSE.txt'), f); const l = path.join(OUT, 'LICENSE.txt'), s = readFileSync(l, 'utf8'); if (!s.includes('THIRD-PARTY.txt')) writeFileSync(l, s.trimEnd() + '\nПолные тексты этих лицензий / Full texts of these licenses: THIRD-PARTY.txt\n'); }
 edit('index.html', ['<link rel="manifest" href="manifest.json">\n', ''], ['<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''], [`<link rel="stylesheet" href="${FONT}">`, '<link rel="stylesheet" href="fonts/fonts.css">']);
 edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // PlayDev: their page serves the files, no copy of our own'], ['if (ios && !standalone) hint.hidden = false;', '']);
 // the letter for a new password: gone since «Забыл пароль» became a request in the game

@@ -13,6 +13,7 @@
 //   -- Вид: проверка | не запускать      (не обязательно)
 //   -- По записи: тестовая да, основная нет      да | нет | своё (там есть своё с тем же именем) | не проверить
 //   -- Часть файла: 015-part-01          вместо всего, кроме «По записи», у следующих частей
+// The number of a new file is the next free one for BOTH bases (from 055), three digits; the names on the cards are all different. Checked below.
 // «Повтор: безопасен» becomes «нельзя» by itself when a later file of the same base replaced or closed the same function: running the old one again would bring the old version back.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), DIRS = ['kapli-3d/sql', 'kapli-3d-test/sql'], OUT = path.join(ROOT, 'kapli-admin/sql-data.js');
@@ -23,7 +24,9 @@ const makes = s => new Set([...s.replace(/--.*$/gm, '').matchAll(/create\s+(?:or
 // what a later file takes away from an earlier one: closes a function or drops it
 const shuts = s => new Set([...s.replace(/--.*$/gm, '').matchAll(/(?:revoke[^;]*?\son\s+function|drop\s+function\s+(?:if\s+exists)?)\s([^;]*)/gi)].flatMap(m => [...m[1].matchAll(/public\.([a-z_0-9]+)\s*\(/gi)].map(q => q[1].toLowerCase())));
 export function gather(facts) {
-  const bad = [], files = DIRS.flatMap((d, k) => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.sql')).sort().map(f => { const s = readFileSync(path.join(ROOT, d, f), 'utf8'), c = card(s), p = `${d}/${f}`; if (!c) bad.push(`${f}: нет шапки с описанием`); return { p, f: f.slice(0, -4), k, c: c || {}, does: makes(s), shuts: shuts(s) }; }));
+  const bad = [], files = DIRS.flatMap((d, k) => readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.sql')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(f => { const s = readFileSync(path.join(ROOT, d, f), 'utf8'), c = card(s), p = `${d}/${f}`; if (!c) bad.push(`${f}: нет шапки с описанием`); return { p, f: f.slice(0, -4), k, c: c || {}, does: makes(s), shuts: shuts(s) }; }));
+  // from 055 one running number for both bases (01…22 of the main base and 001…022 of the test one are different files); a name is never used twice
+  { const nu = {}, ti = {}; for (const x of files) { const n = +(x.f.match(/^\d+/) || [0])[0], t = (x.c['Название'] || '').toLowerCase(); if (n >= 55 || (!x.k && n > 22)) { if (nu[n]) bad.push(`${x.f}: номер ${n} уже занят файлом ${nu[n]}`); if (x.f.match(/^\d+/)[0].length < 3) bad.push(`${x.f}: новому файлу нужен общий номер, три цифры`); } if (n) nu[n] = nu[n] || x.f; if (t) { if (ti[t]) bad.push(`${x.f}: такое название уже у ${ti[t]}`); ti[t] = x.f; } } }
   for (const x of files) { const m = (x.c['По записи'] || '').match(/^тестовая (да|нет|своё|не проверить), основная (да|нет|своё|не проверить)$/); if (Object.keys(x.c).length && !m) bad.push(`${x.f}: непонятна строка «По записи»`); x.b = {};
     ['t', 'm'].forEach((k, i) => { const rec = m ? REC[m[i + 1]] : 'q', real = facts && facts[k] && facts[k][x.f] ? facts[k][x.f].k : ''; x.b[k] = rec === 'own' ? { v: 'own', h: real ? 'base' : 'rec' } : real === 'yes' ? { v: 'y', h: 'base' } : real === 'no' ? { v: 'n', h: 'base' } : real === 'part' ? { v: 'part', h: 'base' } : { v: rec, h: rec === 'q' ? 'none' : 'rec' }; if (real && rec !== 'own' && rec !== 'q' && (real === 'yes' ? 'y' : 'n') !== rec) bad.push(`${x.f}: по записи «${rec === 'y' ? 'да' : 'нет'}», а ${k === 't' ? 'тестовая' : 'основная'} база отвечает другое`); }); }
   const in_ = (x, k) => ['y', 'q', 'part'].includes(x.b[k].v), list = [];

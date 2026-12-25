@@ -8,6 +8,7 @@
 -- Важно: Сначала нужен файл 13.
 -- По записи: тестовая нет, основная нет
 
+-- ОСНОВНАЯ БАЗА. Одно разрешение на просмотр, функции не меняются.
 -- The other ratings are already open to guests. The list has only what the rating shows: place, nickname, coins earned. «Моё место» stays for accounts.
 -- Undo: revoke execute on function public.kapli_coins_top(integer) from anon;
 

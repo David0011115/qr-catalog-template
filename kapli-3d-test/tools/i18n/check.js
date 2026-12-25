@@ -45,6 +45,7 @@ function html(file) {
 }
 // the game and the pages players open from it (the moderation panel stays Russian)
 for (const f of ['index.html', 'appeal.html', 'rules.html', 'privacy.html']) html(f);
+js(fs.readFileSync(path.join(ROOT, 'js/place.js'), 'utf8'), 'js/place.js');
 if (fs.existsSync(path.join(ROOT, 'js/appeals.js'))) js(fs.readFileSync(path.join(ROOT, 'js/appeals.js'), 'utf8'), 'js/appeals.js');
 
 // lines the server writes (Court Arbiter messages, sanction reasons): tools/i18n/server-lines.json

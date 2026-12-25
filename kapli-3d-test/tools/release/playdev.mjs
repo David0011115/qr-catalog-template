@@ -1,7 +1,7 @@
 // The game for playdev.ru: a ZIP with index.html at the root. Made from the main game as it is in the current commit. Run: node playdev.mjs <empty folder> → <folder>/kapli-3d-playdev and .zip
-// Sends nothing anywhere: the owner uploads the file himself. The code of the game is the same, different only: no service worker (their page serves the files), fonts inside the build,
+// Sends nothing anywhere: the owner uploads the file himself. The code of the game is the same, different only: js/place.js (texts of the place, progress in its SDK, the sign-in is not kept),  no service worker (their page serves the files), fonts inside the build,
 // the letter for a new password leads to the main address, no «install the app» hint. The base is the main one: after signing in it is the same account.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { newsOf } from './news-old.mjs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { newsOf } from './news-old.mjs'; import vm from 'node:vm';
 const NEWS_FROM = '2.9.0';
 if (!process.argv[2]) throw new Error('куда положить сборку?');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'kapli-3d'), TO = path.resolve(process.argv[2]), OUT = path.join(TO, 'kapli-3d-playdev'), HOME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/';
@@ -19,12 +19,18 @@ if (n < 6) throw new Error('шрифты не скачались'); writeFileSyn
 { const own = path.join(OUT, 'THIRD-PARTY.txt'), t = readFileSync(existsSync(own) ? own : path.join(ROOT, 'kapli-3d-test/THIRD-PARTY.txt'), 'utf8'), f = t.slice(t.indexOf('Шрифты / Fonts')); if (!/SIL OPEN FONT LICENSE Version 1\.1/.test(f) || t.split('Permission is hereby granted').length < 3) throw new Error('тексты лицензий неполные');
   writeFileSync(own, t); writeFileSync(path.join(OUT, 'fonts/LICENSE.txt'), f); const l = path.join(OUT, 'LICENSE.txt'), s = readFileSync(l, 'utf8'); if (!s.includes('THIRD-PARTY.txt')) writeFileSync(l, s.trimEnd() + '\nПолные тексты этих лицензий / Full texts of these licenses: THIRD-PARTY.txt\n'); }
 edit('index.html', ['<link rel="manifest" href="manifest.json">\n', ''], ['<link rel="preconnect" href="https://fonts.googleapis.com">\n', ''], [`<link rel="stylesheet" href="${FONT}">`, '<link rel="stylesheet" href="fonts/fonts.css">']);
+// the place: its own texts and the progress in its SDK instead of the file of our site. The same keys as ours, everything translated, otherwise the build stops
+{ const HERE = path.dirname(fileURLToPath(import.meta.url)), own = path.join(OUT, 'js/place.js'), mine = path.join(HERE, 'places/playdev.js'); if (!existsSync(own)) throw new Error('в основной игре ещё нет подсказок площадки (js/place.js): сначала выпуск с ними');
+  const place = f => { const w = { localStorage: { getItem: () => null, setItem() {} }, location: { reload() {} }, history: {}, setTimeout, addEventListener() {} }; w.window = w; vm.createContext(w); vm.runInContext(readFileSync(f, 'utf8'), w); return w.KAPLI_PLACE; }, a = place(own), b = place(mine);
+  const shape = p => JSON.stringify([Object.keys(p.t).sort(), Object.keys(p.help).sort()]); if (shape(a) !== shape(b)) throw new Error('у площадки не все тексты: ' + shape(a) + ' и ' + shape(b));
+  const said = [...readFileSync(mine, 'utf8').split('P.en = {')[0].matchAll(/'([^'\n]*[А-Яа-яЁё][^'\n]*)'/g)].map(m => m[1]).filter(t => !(t in b.en)); if (said.length) throw new Error('у площадки нет перевода: ' + said.join(' | '));
+  cpSync(mine, own); edit('index.html', ['<script src="js/place.js"></script>', '<script src="/__playdev/sdk.js"></script>\n<script src="js/place.js"></script>']); }
 edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // PlayDev: their page serves the files, no copy of our own'], ['if (ios && !standalone) hint.hidden = false;', '']);
 // the letter for a new password: gone since «Забыл пароль» became a request in the game
 if (/redirectTo:/.test(readFileSync(path.join(OUT, 'js/game/14-net.js'), 'utf8'))) edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);
 if (/TEST_FLAG = true/.test(readFileSync(path.join(OUT, 'js/game/01-config.js'), 'utf8'))) throw new Error('включён тестовый режим');
 const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; }), all = files(OUT), miss = [];
-const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
+const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (m[1] !== '/__playdev/sdk.js' && !existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
 rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip', '.'], { cwd: OUT });
 console.log(readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1], '· файлов', all.length, '· архив', (statSync(OUT + '.zip').size / 1048576).toFixed(1), 'МБ', OUT + '.zip');
 // for the form in the Studio: only what the game itself calls. Links the player opens by hand (Telegram, our site), names inside SVG and font licenses are not calls;

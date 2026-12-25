@@ -7,6 +7,7 @@
   S.clear = function () { var ks = []; for (var i = 0; i < this.length; i++) { var kk = k.call(this, i); if (kk && kk.indexOf(P) === 0) ks.push(kk); } for (var j = 0; j < ks.length; j++) r.call(this, ks[j]); };
 })();</script>
 <script src="js/i18n.js"></script>
+<script src="js/place.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05040f">
 <meta name="description" content="Неоновая 3D-арена: капли, деление, боссы, режимы и испытания.">
@@ -169,7 +170,7 @@
         <button class="btn" id="acctSubmit" type="submit">Войти</button>
         <button class="link-btn" id="acctForgot" type="button">Забыли пароль?</button>
       </form>
-      <p class="hint guest-warn">⚠ Режим гостя: прогресс хранится только на этом телефоне. Если удалить игру, очистить данные браузера или потерять телефон, восстановить его мы не сможем. Войди в аккаунт — и прогресс, монеты и покупки сохранятся на сервере.</p>
+      <div id="acctPlace"></div>
     </div>
     <div id="acctUser" class="pane" hidden>
       <div class="acct-id"><b id="auNick"></b><small>ID игрока: <code id="auId"></code> <button class="link-btn" id="auCopy" type="button">копировать</button></small><small id="auEmail"></small></div>

@@ -138,7 +138,7 @@
     try { localStorage.setItem(KEY, v); } catch (e) {}
     if (v === L) return false;
     try { if (window.kapliSave) window.kapliSave(); } catch (e) {}
-    location.reload(); return true;
+    window.kapliReload(); return true;
   };
 
   // ---- the page translator: exact lines of text and a few attributes ----

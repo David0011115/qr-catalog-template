@@ -2,8 +2,8 @@
 // The drop and its guide: the figure, «Найти», «Показать экран», «Что нового». Words are in guide.js.
 {
   const { el, I, btn, tile, pill, block, sheet, memo } = KIT, G = window.GUIDE, SEEN = 'kapliadmin:guide', GO = 'kapliadmin:tour', calmly = matchMedia('(prefers-reduced-motion: reduce)');
-  const SCR = { home: ['Главный экран', './', 'grid'], now: ['Обновления', 'updates.html#now', 'pick'], draft: ['Новость', 'updates.html#draft', 'news'], sql: ['Сервер', 'updates.html#sql', 'db'], archive: ['Архив', 'updates.html#archive', 'box'], plans: ['Планы', 'plans.html', 'news'], sqls: ['Файлы SQL', 'sql.html', 'db'], rules: ['Правила', 'rules.html', 'book'] };
-  const file = location.pathname.split('/').pop(), here = () => file === 'plans.html' ? 'plans' : file === 'sql.html' ? 'sqls' : file === 'rules.html' ? 'rules' : file === 'updates.html' ? (SCR[location.hash.slice(1)] ? location.hash.slice(1) : 'now') : 'home';
+  const SCR = { home: ['Главный экран', './', 'grid'], now: ['Обновления', 'updates.html#now', 'pick'], draft: ['Новость', 'updates.html#draft', 'news'], sql: ['Сервер', 'updates.html#sql', 'db'], archive: ['Архив', 'updates.html#archive', 'box'], plans: ['Планы', 'plans.html', 'news'], sqls: ['Файлы SQL', 'sql.html', 'db'], rules: ['Правила', 'rules.html', 'book'], audit: ['Аудит', 'audit.html', 'pick'] };
+  const file = location.pathname.split('/').pop(), here = () => file === 'plans.html' ? 'plans' : file === 'sql.html' ? 'sqls' : file === 'rules.html' ? 'rules' : file === 'audit.html' ? 'audit' : file === 'updates.html' ? (SCR[location.hash.slice(1)] ? location.hash.slice(1) : 'now') : 'home';
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return {}; };
   // ---------- the figure. mood: joy, smile, calm, worry, sleep ----------
   let n = 0; const D = 'M50 5C62 27 83 44 83 66a33 33 0 01-66 0C17 44 38 27 50 5z';

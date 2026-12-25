@@ -54,6 +54,7 @@
     s.body.append(el('div', 'who c-' + x.g[2], tile(x.i, 1), el('div', 'g', el('b', '', x.st === 'work' ? 'В работе' : sent ? 'Скопировано' : stop ? 'Отложено' : STAND[k]), el('small', '', `${SIZE[x.z || 2]}, ${x.at === 'pc' ? 'за ПК' : 'начать можно с телефона'}`)), prio(x) === 4 ? pill('Сейчас', 'warn') : prio(x) === 3 ? pill('Важное', 'warn') : ''), el('div', 'tags', pill(N.of(x).t), ...N.where(x).map(w => pill(w.t, 'rep'))), el('p', '', x.d), KIT.about(x, x.g[2], () => N.where(x)[0].t));
     if (x.upd) s.body.append(el('p', 'note', I('bulb'), el('span', '', el('b', '', `Новое, ${x.upd[0]}. `), x.upd[1])));
     if ((x.st === 'work' || stop) && x.w) s.body.append(el('p', 'note', I('clock'), el('span', '', x.w))); else if (sent) s.body.append(el('p', 'note', I('chat'), el('span', '', `Текст скопирован ${day(sent)}. Как идёт работа, видно в чате.`)));
+    const au = window.AUDITS.list.flatMap(q => q.took.filter(t => t[1] === x.id).map(t => `А-${q.n} / №${t[0]}`)); if (au.length) s.body.append(el('p', 'note', I('pick'), el('span', '', 'Из аудита: ' + au.join(', '))));
     s.body.append(ties(x));
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));

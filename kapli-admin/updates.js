@@ -73,7 +73,7 @@
   // ---------- «Подробнее»: what the section is, in plain words (about.js) ----------
   const about = x => KIT.about(x, x.c, () => low(relName(pos(x))).replace(/^./, c => c.toUpperCase()), s => testable(x) && btn('b main wide', () => s.leave(() => setTimeout(() => game().click(), 30)), 'Посмотреть в тестовой игре'));
   // the ring around the icon: one part for each point, a done part is filled
-  const ring = (x, lg) => KIT.ring(x.i, pts(x), got(x), lg);
+  const ring = (x, lg) => KIT.med(x, lg, pts(x), got(x));
   // the state of a section as a mark. One rule of colours for the whole app: yellow: he has to look or to act, red: a problem, green: done, plain: Claude's work or for information
   const TODO = ['Проверить', 'warn'], DONE = ['Проверено', 'good'];
   const stateOf = x => bad(x) ? U.fixed(S, x) ? ['Проверь исправленное', 'warn', bad(x).t] : bad(x).sent ? ['Исправляет Claude', '', bad(x).t] : ['Проблема', 'bad', bad(x).t]
@@ -144,7 +144,7 @@
         if (fresh.length) s.foot.append(btn('b main wide', () => sendBad().then(ok => ok && s.draw()), 'Отправить проблемы Claude')); s.foot.append(btn('b wide', () => history.back(), 'К обновлению')); return;
       }
       const n = st.ids.length, bar = el('i'), p = el('span', 'pbar', bar); bar.style.width = st.i / n * 100 + '%';
-      s.body.append(el('div', 'pr', el('small', '', `${st.i + 1} из ${n}`), p), el('div', 'end c-' + x.c, tile(x.i, 1), el('h2', '', x.t), el('p', 'small', x.d)), about(x)); if (bad(x)) s.body.append(trouble(x, () => s.draw()));
+      s.body.append(el('div', 'pr', el('small', '', `${st.i + 1} из ${n}`), p), el('div', 'end c-' + x.c, KIT.med(x, 1), el('h2', '', x.t), el('p', 'small', x.d)), about(x)); if (bad(x)) s.body.append(trouble(x, () => s.draw()));
       if (held(x)) s.body.append(el('p', 'note rep', I('link'), el('span', '', 'Ещё не решено, войдёт ли этот раздел. Можно пропустить.'))); s.body.append(spots(U.spots(x)), news1(x), looks(x), el('p', 'small', 'В тестовой игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте.')); verdict(x, s, step, step);
     }, () => { mem(null); draw(); if (X.copied().due) toast('Отметок уже много. Сохрани копию, чтобы не потерять.', 'Сохранить', () => { location.href = './#copy'; }); }, keep);
   }
@@ -281,7 +281,7 @@
     }
     const m = missing(), t = (N().title || '').trim(), hd = btn('open', headline, tile('news', 1), el('span', 'g', el('b', 'big', t || 'Название новости'), el('small', '', (N().lead || '').trim() || 'Нажми, чтобы написать название и вступление')), I('edit')); hd.id = 'headline';
     A.append(el('div', 'hero nh c-v', hd, el('div', 'nx' + (m.length ? '' : ' fine'), el('span', 'g', el('small', '', m.length ? 'Осталось' : 'Готово'), el('b', '', m.length ? m.join(', ').replace(/^./, c => c.toUpperCase()) : 'Новость заполнена')))), tgRow(), kinds(), seg);
-    const r = x => { const b = btn('open', () => lineEdit(x), tile(x.i), el('span', 'g', el('b', '', dot(size(x)), line(x).h), el('small', '', !line(x).l.trim() ? 'Текста пока нет' : (N().hide || {})[x.id] ? 'Скрыто: выйдет, но без строки в новости' : line(x).l)), I('edit')); b.dataset.line = x.id; return el('div', 'rw c-' + x.c, b); }, sec = (h, a) => { if (a.length) A.append(el('h3', 'day', h), el('div', 'group', ...a.map(r))); };
+    const r = x => { const b = btn('open', () => lineEdit(x), KIT.med(x), el('span', 'g', el('b', '', dot(size(x)), line(x).h), el('small', '', !line(x).l.trim() ? 'Текста пока нет' : (N().hide || {})[x.id] ? 'Скрыто: выйдет, но без строки в новости' : line(x).l)), I('edit')); b.dataset.line = x.id; return el('div', 'rw c-' + x.c, b); }, sec = (h, a) => { if (a.length) A.append(el('h3', 'day', h), el('div', 'group', ...a.map(r))); };
     sec(`Главное, ${L.main.length} из ${MAIN}`, L.main); if (L.auto.length) A.append(el('p', 'small', `Выбрано само: ${L.auto.map(x => `«${line(x).h}»`).join(', ')}. Чтобы поменять, нажми на строку.`)); sec(`${flat() ? 'Что изменилось' : 'Ещё в обновлении'}, ${L.more.length}`, L.more); sec(`Не попадёт в новость, ${L.off.length}`, L.off);
     A.append(el('p', 'small foot-note', 'Строки берутся из разделов, которые стоят в ближайшем выпуске. Твои правки сохраняются, даже если раздел перенести и вернуть.'));
   }
@@ -299,7 +299,7 @@
   function sqlCard(x, open) {
     const a = [...x.sqls].sort((p, q) => p.n - q.n), test = a.filter(q => has(q, 't')).length, main = test === a.length, b = main ? 'm' : 't', n = a.filter(q => has(q, b)).length, cur = a.find(q => !has(q, b)), ol = el('ol', 'stp2'), w = new Set(a.map(q => q.w));
     a.forEach((q, i) => { const o = has(q, b), li = el('li', o ? 'ok' : q === cur ? 'now' : '', el('i', '', o ? '✓' : i + 1), el('span', 'g', q.r || q.f), q.hard && !o ? pill('Необратимый', 'bad') : ''); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); });
-    const d = el('details', 'card sq c-' + x.c, el('summary', '', tile(x.i), el('span', 'g', el('b', '', x.t), el('small', '', `${files(a.length)}, ${w.size > 1 ? 'до и после заливки' : w.has('after') ? 'после заливки' : 'до заливки'}`)), pill(n === a.length ? 'Готово' : `${n} из ${a.length}`, n === a.length ? 'good' : 'warn')),
+    const d = el('details', 'card sq c-' + x.c, el('summary', '', KIT.med(x), el('span', 'g', el('b', '', x.t), el('small', '', `${files(a.length)}, ${w.size > 1 ? 'до и после заливки' : w.has('after') ? 'после заливки' : 'до заливки'}`)), pill(n === a.length ? 'Готово' : `${n} из ${a.length}`, n === a.length ? 'good' : 'warn')),
       el('div', '', el('p', 'small', !main ? 'Сначала тестовая база.' : on(x) ? 'Тестовая база готова. Теперь основная.' : 'Тестовая база готова.'), ol, !cur ? '' : main && !on(x) ? el('p', 'note', I('info'), el('span', '', 'Больше ничего не нужно. Основная база понадобится, когда раздел попадёт в ближайший выпуск.')) : main && !cur.go ? el('p', 'note rep', I('shield'), el('span', '', 'Основную базу запускаем вместе, когда готовим выход. Напиши об этом в чат.')) : sqlStep(cur, a.indexOf(cur), main))); d.dataset.sql = x.id; d.open = open; return d;
   }
   // files that do not wait for a release: the state is written down by hand, a file about protection stays in the chat
@@ -321,7 +321,7 @@
     A.append(apartList());
     const L = [['Нужно сейчас', all.filter(x => run(x) && on(x))], ['Понадобится позже', all.filter(x => run(x) && !on(x))]]; let first = true;
     L.forEach(([h, a]) => { if (!a.length) return; A.append(el('h3', 'day', h)); a.sort(by1).forEach(x => { const o = was.find(v => v[0] === x.id); A.append(sqlCard(x, o ? o[1] : first)); first = false; }); });
-    const w = all.filter(x => !run(x)); if (w.length) A.append(el('h3', 'day', 'Файлы готовит Claude'), el('div', 'group', ...w.map(x => { const o = btn('open', () => openItem(x), tile(x.i), el('span', 'g', el('b', '', x.t), el('span', 'mk1', pill(x.sqls[0].t === 'ok' ? 'Для основной не собран' : 'Файла ещё нет')))); o.dataset.open = x.id; return el('div', 'rw c-' + x.c, o); })));
+    const w = all.filter(x => !run(x)); if (w.length) A.append(el('h3', 'day', 'Файлы готовит Claude'), el('div', 'group', ...w.map(x => { const o = btn('open', () => openItem(x), KIT.med(x), el('span', 'g', el('b', '', x.t), el('span', 'mk1', pill(x.sqls[0].t === 'ok' ? 'Для основной не собран' : 'Файла ещё нет')))); o.dataset.open = x.id; return el('div', 'rw c-' + x.c, o); })));
   }
   // ---------- Cloudflare: the server of the two-player games. Claude does this work, the owner allows it and enters the keys ----------
   const live = {}, C = U.cloud, wait = () => C.jobs.reduce((n, j) => n + j.steps.filter(q => !q.ok).length, 0);
@@ -393,7 +393,7 @@
     const c = cand(); if (!c) return ''; const box = el('div', 'card cand c-v'), draw1 = () => {
       const ok = candOk(c), other = tr && tr.d && tr.d.sha !== c.sha, n = tr && tr.d && !other ? tr.d.list : null, late = other || (tr && tr.k === 'old'), ul = el('ul', 'rows');
       c.look.forEach((t, i) => { const y = ok.includes(i), b = press(btn('ck', () => { const l = candOk(c); S.cand = { sha: c.sha, ok: y ? l.filter(k => k !== i) : [...l, i] }; save(); draw1(); box.querySelectorAll('.ck')[i].focus(); box.dispatchEvent(new Event('mark', { bubbles: true })); }, el('span', 'g', t), pill(...(y ? DONE : TODO))), y); ul.append(el('li', '', b)); });
-      box.replaceChildren(el('div', 'row', el('span', 'tile', I(ok.length === c.look.length ? 'yes' : 'eye')), el('span', 'g', el('b', '', 'Кандидат ' + c.ver), el('small', '', `Сборка ${c.sha}` + (n ? `, автопроверки ${n.filter(q => q.ok === true).length} из ${n.length}` : ''))), pill(`${ok.length} из ${c.look.length}`, ok.length === c.look.length ? 'good' : 'warn')),
+      box.replaceChildren(el('div', 'row', tile(ok.length === c.look.length ? 'yes' : 'eye'), el('span', 'g', el('b', '', 'Кандидат ' + c.ver), el('small', '', `Сборка ${c.sha}` + (n ? `, автопроверки ${n.filter(q => q.ok === true).length} из ${n.length}` : ''))), pill(`${ok.length} из ${c.look.length}`, ok.length === c.look.length ? 'good' : 'warn')),
         late ? el('p', 'note rep', I('info'), el('span', '', 'Выпуск с тех пор изменился. Claude соберёт кандидата заново.')) : '', ul, KIT.link('Открыть кандидата', c.url, 'main wide'), el('p', 'small', 'Это будущая версия с настоящей базой и твоим аккаунтом. Сообщения уходят настоящим людям, «Выйти» выйдет и из основной игры. Ссылка нигде не указана, но открыта любому, кто знает адрес.'));
     }; draw1(); return box;
   }

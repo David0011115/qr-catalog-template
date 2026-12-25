@@ -25,7 +25,7 @@ window.STATE = (() => {
   }
 
   // ---------- «Планы» ----------
-  const all = P.groups.flatMap(g => g[3].map(x => ({ ...x, g }))), KNOWN = new Set([...all.map(x => x.id), ...P.done.map(d => d[5])]), PR = { 1: 'потом', 2: 'обычная', 3: 'важное' };
+  const all = P.groups.flatMap(g => g[3].map(x => ({ ...x, g }))), KNOWN = new Set([...all.map(x => x.id), ...P.done.map(d => d[5])]), PR = { 1: 'потом', 2: 'обычная', 3: 'важное', 4: 'будем делать сейчас' };
   const ideas = S => (Array.isArray(S.ideas) ? S.ideas : []).filter(q => q && !KNOWN.has(q.id)), note = (S, x) => String(obj(S.my)[x.id] || '').trim();
   // what Claude does not know yet
   function unsent(S = get(K.p)) {

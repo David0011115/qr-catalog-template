@@ -27,9 +27,9 @@ const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); retu
 const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
 rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip', '.'], { cwd: OUT });
 console.log(readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1], '· файлов', all.length, '· архив', (statSync(OUT + '.zip').size / 1048576).toFixed(1), 'МБ', OUT + '.zip');
-// for the form in the Studio: only what the game itself calls. Links the player opens by hand (Telegram), names inside SVG and font licenses are not calls;
+// for the form in the Studio: only what the game itself calls. Links the player opens by hand (Telegram, our site), names inside SVG and font licenses are not calls;
 // the server of the duo modes is not called while they are closed (raidDuo «Скоро») and is printed apart. A new address must be sorted here, otherwise the build stops
-const ADDR = { 'www.w3.org': 0, 't.me': 0, 'kapli-3d-online-test.mistari501.workers.dev': 1, 'kprkslsptcnxajdllwje.supabase.co': 2 }, seen = [...new Set(all.filter(f => /\.(js|html|css)$/.test(f) && !f.endsWith('supabase.js')).flatMap(f => [...readFileSync(f, 'utf8').matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map(m => m[1])))];
+const ADDR = { 'www.w3.org': 0, 't.me': 0, 'david0011115.github.io': 0, 'kapli-3d-online-test.mistari501.workers.dev': 1, 'kprkslsptcnxajdllwje.supabase.co': 2 }, seen = [...new Set(all.filter(f => /\.(js|html|css)$/.test(f) && !f.endsWith('supabase.js')).flatMap(f => [...readFileSync(f, 'utf8').matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map(m => m[1])))];
 const unknown = seen.filter(h => !(h in ADDR)); console.log('Все адреса в файлах:', seen.join(', '));
 if (unknown.length) throw new Error('новый адрес, реши, обращается ли к нему игра: ' + unknown.join(', '));
 console.log('Адреса для Студии:', seen.filter(h => ADDR[h] === 2).join(', ')); if (seen.some(h => ADDR[h] === 1)) console.log('Добавить, когда откроются режимы вдвоём:', seen.filter(h => ADDR[h] === 1).join(', '));

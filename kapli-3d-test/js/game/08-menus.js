@@ -186,7 +186,7 @@
     try { await navigator.clipboard.writeText(text); ok = true; }
     catch (e) { const t = document.createElement('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (er) {} t.remove(); }
     if (ok) { toast(done); return true; }
-    const p = askBox('Скопируй текст', '<p>Здесь браузер не даёт игре копировать. Выдели текст и скопируй его.</p><textarea class="ask-copy" readonly rows="3" aria-label="Текст для копирования"></textarea>', '', 'Закрыть'), a = document.querySelector('#askModal textarea'); a.value = text; a.select(); await p; return false;
+    const p = askBox('Скопируй текст', '<p>Здесь браузер не даёт игре копировать. Выдели текст и скопируй его.</p><textarea class="ask-copy" readonly rows="2" aria-label="Текст для копирования"></textarea>', '', 'Закрыть'), a = document.querySelector('#askModal textarea'); a.value = text; a.select(); await p; return false;
   }
   // ---- windows that open by themselves (welcome, news, gifts…) come one at a time, only over the free main menu ----
   const menuFree = () => { const sp = $('splash'); return (!sp || sp.hidden || sp.classList.contains('out')) && !document.querySelector('.lang-pick, .modal:not([hidden]), #raidTiers:not([hidden])') &&

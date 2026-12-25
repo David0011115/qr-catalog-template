@@ -40,3 +40,4 @@ The game is provided "as is", without warranty of any kind.
   - three.min.js — three.js, MIT, © Three.js Authors
   - supabase.js — supabase-js, MIT, © Supabase
   - шрифты / fonts: Russo One, Golos Text — SIL Open Font License 1.1 (Google Fonts)
+Полные тексты этих лицензий / Full texts of these licenses: THIRD-PARTY.txt

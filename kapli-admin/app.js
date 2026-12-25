@@ -49,6 +49,7 @@
     const gift = G.gifts(); if (gift.length) { const b = btn('chip new', () => G.open({ mood, pct: r.pct, say }, 'my'), 'Капле подарок'); b.setAttribute('aria-label', 'Капле подарок: ' + gift.join(', ')); chips.push(b); }
     // it notices what was done since the last look: a check, or a release that came out
     const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
+    { const U = window.UPDATES, s = X.get('kapliadmin:updates'), rl = U.rels(s)[0], l = rl ? window.AUDITS.near(U.items.filter(x => U.has(s, x)).map(x => x.id), rl.id, s.aud) : [], n = l.length; if (n) { const a = el('a', 'chip' + (l.some(p => p.soon) ? ' warn' : ''), 'Из аудита', el('b', '', String(n))); a.href = 'updates.html#near'; a.setAttribute('aria-label', `Из аудита желательно сделать до выпуска: ${n}`); chips.push(a); } }
     if (X.copied().due) chips.push(btn('chip warn', copies, 'Обновить копию'));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));

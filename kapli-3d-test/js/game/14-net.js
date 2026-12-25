@@ -1027,6 +1027,7 @@
       applySavedChatTheme('chatCard', 'kapli3d-chat-theme');
       { const t = $('chatTabs').querySelector('[data-ct="all"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }
       showCard('chatCard'); const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
+      $('chatCard').classList.toggle('pl-guest', !sess);
       if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
       $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение… (не чаще раза в 3 с)' : 'Войди в аккаунт, чтобы писать';
       try {

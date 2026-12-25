@@ -28,9 +28,8 @@
       acct: ['Аккаунт «Капель» на PlayDev', [
         ['Играть можно и без него.', 'Можно читать чат, смотреть рекорды и профили игроков.'],
         ['Зачем он нужен.', 'Писать в чате, добавлять друзей и попасть в рейтинг. Подойдёт аккаунт с сайта «Капель».'],
-        ['Как создать.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя.'],
-        ['Почему вход не запоминается.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.'],
-        ['Где его найти.', 'Нажми на свой ник вверху меню.']]],
+        ['Как создать.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя. Аккаунт открывается в меню: нажми на свой ник вверху.'],
+        ['Почему вход не запоминается.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.']]],
       rank: ['Как попасть в рейтинг', [
         ['Рекорды не пропадут.', 'Лучшие результаты хранятся в прогрессе и попадут в рейтинг, когда войдёшь.'],
         ['Монеты.', 'Считаются с первого входа в аккаунт «Капель».'],
@@ -104,9 +103,8 @@
     'Аккаунт «Капель» на PlayDev': 'A “Капли” account on PlayDev',
     'Играть можно и без него.': 'You can play without it.', 'Можно читать чат, смотреть рекорды и профили игроков.': 'You can read the chat and view records and player profiles.',
     'Зачем он нужен.': 'What it is for.', 'Писать в чате, добавлять друзей и попасть в рейтинг. Подойдёт аккаунт с сайта «Капель».': 'Writing in the chat, adding friends and getting into the ranking. An account from the “Капли” site works too.',
-    'Как создать.': 'How to create one.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя.': 'Choose a nickname and a password and enter your email. The nickname cannot be changed later.',
+    'Как создать.': 'How to create one.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя. Аккаунт открывается в меню: нажми на свой ник вверху.': 'Choose a nickname and a password and enter your email. The nickname cannot be changed later. The account opens from the menu: tap your nickname at the top.',
     'Почему вход не запоминается.': 'Why you are not kept signed in.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.': 'On PlayDev all games share the browser’s memory. We do not leave your sign-in there, so that another game cannot use it. When you open “Капли” again, log in once more for the chat and friends.',
-    'Где его найти.': 'Where to find it.', 'Нажми на свой ник вверху меню.': 'Tap your nickname at the top of the menu.',
     'Как попасть в рейтинг': 'How to get into the ranking', 'Рекорды не пропадут.': 'Your records are safe.', 'Лучшие результаты хранятся в прогрессе и попадут в рейтинг, когда войдёшь.': 'Your best results are kept with your progress and will enter the ranking when you log in.',
     'Монеты.': 'Coins.', 'Считаются с первого входа в аккаунт «Капель».': 'Counted from your first login to a “Капли” account.', 'Твоё место.': 'Your place.', 'Обновляется, пока ты в аккаунте «Капель».': 'Updates while you are logged in to your “Капли” account.',
     'Где хранится прогресс': 'Where progress is kept', 'Вошёл на PlayDev.': 'Signed in to PlayDev.', 'Прогресс хранит PlayDev. Он появится и на другом устройстве.': 'PlayDev keeps your progress. It will appear on another device too.',

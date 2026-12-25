@@ -201,7 +201,10 @@
 .pl-line { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px auto; color: var(--muted); font-size: .86rem; line-height: 1.35; text-align: left; }
 .pl-q { position: relative; display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid rgba(34, 230, 255, .45); border-radius: 50%; background: rgba(34, 230, 255, .1); color: var(--food); font-weight: 600; font-size: .95rem; line-height: 1; font-family: inherit; cursor: pointer; }
 .pl-q::after { content: ''; position: absolute; inset: -8px; }
-.pl-row { list-style: none; display: block; padding: 14px 10px; border: 0; background: none; text-align: center; }
+.fr-list li.pl-row, .rank-list li.pl-row { list-style: none; display: block; grid-column: 1 / -1; padding: 14px 10px; border: 0; background: none; text-align: center; }
 .pl-join { display: flex; justify-content: center; gap: 10px; margin-top: 12px; } .pl-join .btn { flex: 0 1 210px; width: auto; margin: 0; min-height: 46px; }
 .pl-help { margin: 0; padding: 0 0 0 18px; text-align: left; } .pl-help li { margin: 0 0 8px; line-height: 1.4; }
 #chatNote .pl-line, #rankMe .pl-line { margin: 0 auto; }
+/* a guest reads the chat: the line stands where the message box would be */
+#chatCard.pl-guest #chatForm { display: none; } #chatCard.pl-guest #chatNote { display: block; font-size: .86rem; padding: 4px 0; }
+@media (max-height: 430px) { .pl-help { font-size: .84rem; } .pl-help li { margin-bottom: 4px; line-height: 1.32; } }

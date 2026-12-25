@@ -1,7 +1,7 @@
 // Аудит механик игры: карточки и правила карточки. Файл открытый: без ключей, почты, личных данных, подробностей об уязвимостях и обходах. Про защиту только нейтрально: «проверить защиту X». Полный отчёт остаётся в чате.
 // Карточка появляется в list (новая сверху) только после «принят» владельца. Задним числом не правится: при закрытии добавляются st: 'closed' и end.
 // n номер; from и to даты [ГГГГ-ММ-ДД]; main и test версии; by кто делал; yes что проверено; no что нет [что, почему]; sum {ok, part, bad, un}: работает, частично, не работает, не проверено; hot сколько срочных; you «не проверено, нужен ты»;
-// took взятые пункты [номер из отчёта, id в plans.js, 'off' не делаем, 'now' делаем сейчас по слову владельца или '' отложено, что задевает исправление: 'main test base mod hub' через пробел, ставить всегда, метки через пробел: где both main test diff, статус part off0 un, срочность hot soon, необходимость pub want may, проверка run code; про защиту только где]: название и отметка берутся из шага «№ N. …» этого дела, состояние из «Планов», выбранному «делаем сейчас» поставить там p: 4; end итог по закрытию.
+// took взятые пункты [номер из отчёта, id в plans.js, 'off' не делаем, 'now' делаем сейчас по слову владельца или '' отложено, что задевает исправление: 'main test base mod hub' через пробел, ставить всегда, метки через пробел: где both main test diff, статус part off0 un, срочность hot soon, необходимость pub want may, проверка run code; про защиту только где, название пункта, когда дело ушло из планов в done]: название и отметка берутся из шага «№ N. …» этого дела, состояние из «Планов», выбранному «делаем сейчас» поставить там p: 4; end итог по закрытию.
 window.AUDITS = {
   list: [
     { n: 1, from: '2026-12-25', to: '2026-12-25', main: '2.8.0', test: '519', by: 'Claude, с помощниками', sum: { ok: 148, part: 75, bad: 13, un: 10 }, hot: 5,
@@ -9,28 +9,28 @@ window.AUDITS = {
     no: [['Настоящие базы', 'К ним Claude не обращается'], ['Сервер матчей', 'Нужны два телефона'], ['Страница PlayDev', 'Игра туда ещё не загружена'], ['Скорость на телефоне', 'На стенде её не измерить']],
     you: ['Вход и сохранения на телефоне', 'Safari на iPhone', 'Матч с двух телефонов'],
     took: [
-      [1, 'fix281', 'now', 'main test', 'both off0 hot pub run'], [2, 'a1guard', 'now', 'main base', 'main'], [3, 'a1guard', 'now', 'main base', 'main'],
+      [1, 'fix281', 'now', 'main test', 'both off0 hot pub run', '«В игре» и подарки друзей'], [2, 'a1guard', 'now', 'main base', 'main'], [3, 'a1guard', 'now', 'main base', 'main'],
       [4, 'cleanup', '', 'main base', 'main off0 hot pub code'], [5, 'cleanup', '', 'main test base', 'both part soon pub run'], [6, 'a1guard', 'now', 'test base', 'test part soon pub run'],
       [7, 'mailback', '', 'test base', 'test'], [8, 'mailback', 'now', 'test base', 'test part soon pub run'], [9, 'mailback', '', 'test base mod', 'test part soon want run'],
       [10, 'mailback', '', 'test', 'test part soon want run'], [11, 'mailback', '', 'test', 'test un soon pub'], [12, 'mymy1tw9f3', '', 'test base mod', 'test'],
       [13, 'mymy1tw9f3', '', 'test base', 'test part soon pub run'], [14, 'mymy1tw9f3', '', 'test base mod', 'test part want code'], [15, 'policy', 'now', 'main test', 'both part soon pub run'],
       [16, 'policy', '', 'test base', 'test part soon pub code'], [17, 'cleanup', '', 'test base', 'test part soon pub code'], [18, 'policy', '', 'main test', 'both off0 soon pub code'],
       [19, 'modmain', '', 'test base mod', 'test'], [20, 'modmain', 'off', 'test', 'test'], [21, 'modmain', '', 'test base', 'test'],
-      [22, 'modmain', '', 'main test base', 'both'], [23, 'modmain', '', 'main base', 'main part soon pub code'], [24, 'fix281', 'now', 'main test', 'both part hot pub run code'],
+      [22, 'modmain', '', 'main test base', 'both'], [23, 'modmain', '', 'main base', 'main part soon pub code'], [24, 'fix281', 'now', 'main test', 'both part hot pub run code', 'Награда сезона на двух устройствах'],
       [25, 'leaguepause', '', 'main test', 'both off0 soon pub run'], [26, 'a1game', 'now', 'main test', 'both part soon pub run code'], [27, 'a1days', '', 'main test', 'both part soon want run code'],
       [28, 'a1days', '', 'main test', 'both part soon want run'], [29, 'a1days', '', 'main test', 'both part soon want code'], [30, 'a1days', '', 'main test', 'both part soon want code'],
       [31, 'a1days', '', 'test', 'test part soon pub run'], [32, 'leaguepause', '', 'test', 'test off0 soon pub code'], [33, 'leaguepause', '', 'main test', 'both part soon want code'],
       [34, 'a1days', '', 'main test', 'both part pub code'], [35, 'a1game', 'now', 'main test', 'both part may code'], [36, 'a1days', '', 'main test', 'both part may code'],
-      [37, 'nygifts', 'now', 'main test', 'both off0 may code'], [38, 'fix281', 'now', 'main test', 'both off0 soon pub run'], [39, 'fix281', 'now', 'main test', 'both part soon pub run'],
+      [37, 'nygifts', 'now', 'main test', 'both off0 may code'], [38, 'fix281', 'now', 'main test', 'both off0 soon pub run', 'Сбой в момент итогов'], [39, 'fix281', 'now', 'main test', 'both part soon pub run', 'Награда за бой считается один раз'],
       [40, 'a1game', 'now', 'main test', 'both part soon want run'], [41, 'a1game', 'now', 'main test', 'both part soon want code'], [42, 'leaguepause', '', 'main test', 'diff part soon pub run'],
       [43, 'a1ui', '', 'main test', 'both part want run'], [44, 'a1ui', '', 'main test', 'both part want run'], [45, 'a1ui', '', 'main', 'main part want run'],
       [46, 'a1game', 'now', 'main test', 'both part may code'], [47, 'duo', '', 'main test', 'diff part may run'], [48, 'a1ui', 'off', 'test', 'test part may run'],
-      [49, 'fix281', 'now', 'main test', 'both part soon pub run'], [50, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [51, 'a1game', 'now', 'main test', 'both part soon pub code'],
+      [49, 'fix281', 'now', 'main test', 'both part soon pub run', 'Двойное нажатие покупает второй предмет'], [50, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [51, 'a1game', 'now', 'main test', 'both part soon pub code'],
       [52, 'a1game', 'now', 'main test', 'both part soon want run'], [53, 'a1game', 'now', 'test hub', 'test part soon pub run'], [54, 'leaguepause', '', 'main test', 'both part soon want code'],
       [55, 'leaguepause', '', 'test', 'test part soon pub run'], [56, 'wallet', '', 'main test base', 'both off0 soon want run'], [57, 'a1days', '', 'main test', 'both off0 want run'],
       [58, 'a1game', 'now', 'main test', 'both part want run code'], [59, 'a1days', '', 'main', 'main part want code'], [60, 'a1game', 'now', 'main test', 'both part want code'],
-      [61, 'a1game', 'now', 'main test', 'both part may run code'], [62, 'fix281', 'now', 'main test', 'both part soon pub run'], [63, 'fix281', 'now', 'test', 'test part soon pub run'],
-      [64, 'fix281', 'now', 'main test', 'main off0 soon pub run'], [65, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [66, 'policy', 'now', 'main test base', 'diff part soon pub run code'],
+      [61, 'a1game', 'now', 'main test', 'both part may run code'], [62, 'fix281', 'now', 'main test', 'both part soon pub run', 'Обновление игры после боя'], [63, 'fix281', 'now', 'test', 'test part soon pub run', 'Окна после боя'],
+      [64, 'fix281', 'now', 'main test', 'main off0 soon pub run', 'Политика вместо игры без сети'], [65, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [66, 'policy', 'now', 'main test base', 'diff part soon pub run code'],
       [67, 'modmain', '', 'test', 'test un soon pub code'], [68, 'a1ui', 'now', 'test hub', 'test part soon pub code'], [69, 'a1ui', '', 'main test', 'both part want run'],
       [70, 'a1ui', '', 'main', 'main part want run'], [71, 'a1game', 'now', 'main test', 'both part want run'], [72, 'a1ui', '', 'main test', 'both part want run'],
       [73, 'a1ui', '', 'test', 'test part want run'], [74, 'a1game', 'now', 'test', 'test part want code'], [75, 'a1ui', '', 'main test', 'both part may code'],

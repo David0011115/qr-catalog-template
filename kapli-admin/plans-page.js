@@ -26,7 +26,7 @@
   function branches(x) {
     const one = b => {
       const s = stateOf(x, b), key = x.id + ':' + b.id, what = `«${x.t}», ветка «${b.t}»`, kids = x.tree.filter(q => q.need[0] === b.id).map(one), done = s.k === 'out' || s.k === 'upd', a = el('a', 'b s', 'Открыть раздел'), body = el('div', '', el('ul', '', ...b.a.map(q => el('li', '', q))));
-      const l = KIT.steps(STEPS.map(([t, who], j) => ({ t, who, ok: s.k === 'out' || (b.ok || []).includes(j + 1) })), done || s.k === 'wait' ? null : { key: 'p:' + key, what }); if (b.w) body.append(el('p', 'note', I('clock'), el('span', '', b.w))); if (s.k === 'upd') { a.href = 'updates.html#s-' + s.x.id; body.append(a); } body.append(KIT.hint(l), l, l.bar || '');
+      const l = KIT.steps(STEPS.map(([t, who], j) => ({ t, who, ok: s.k === 'out' || (b.ok || []).includes(j + 1), need: j ? [j - 1] : [] })), done || s.k === 'wait' ? null : { key: 'p:' + key, what }); if (b.w) body.append(el('p', 'note', I('clock'), el('span', '', b.w))); if (s.k === 'upd') { a.href = 'updates.html#s-' + s.x.id; body.append(a); } body.append(KIT.hint(l), l, l.bar || '');
       if (!done) body.append(el('div', 'tags', s.k === 'work' ? btn('b s', () => back(what), 'Отложить') : s.k === 'wait' ? '' : btn('b s main', () => toChat(`${s.k === 'pause' ? 'Продолжай' : 'Начинай'} ${what}. ${s.k === 'pause' ? 'Продолжай с того шага, на котором остановились.' : 'Сначала предложи правила и покажи картинку, делать после моего ответа.'}`), s.k === 'pause' ? 'Продолжить' : 'Начать'), btn('b s', () => toChat(`Давай обсудим ${what}. Предложи варианты, работу пока не начинай.`), 'Обсудить')));
       const d = el('details', 'card br ' + s.k, el('summary', '', el('i', 'num', s.k === 'out' ? '✓' : x.tree.indexOf(b) + 1), el('span', 'g', el('b', '', b.t), el('small', '', s.say))), body); d.open = opened.has(key); d.addEventListener('toggle', () => opened[d.open ? 'add' : 'delete'](key)); return el('li', '', d, kids.length ? el('ul', 'kid', ...kids) : '');
     };
@@ -50,6 +50,7 @@
   const refocus = id => document.querySelector(`[data-open="${id}"]`)?.focus({ preventScroll: true });
   // steps that came since the last look at this plan: the first look only remembers them
   const SEEN = 'kapliadmin:plansteps', added = x => { let m = {}; try { m = JSON.parse(localStorage.getItem(SEEN)) || {}; } catch (e) {} const now = (x.parts || []).map(q => q[0]), was = m[x.id], r = new Set(Array.isArray(was) ? now.filter(t => !was.includes(t)) : []); m[x.id] = now; try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch (e) {} return r; };
+  const jump = x => { location.href = 'plans.html?' + Date.now().toString(36) + '#p-' + x.id; }; // to another plan: «back» returns
   const open = (x, keep, nu = added(x)) => sheet(x.t, s => {
     mem(x.id); X.saw('p:', x); const k = x.g[0], stop = x.st === 'pause' && !busy(x), sent = !stop && S.sent[x.id], again = () => { s.draw(); s.h.focus(); };
     s.body.append(el('div', 'who c-' + x.g[2], KIT.med(x, 1, ...ringOf(x)), el('div', 'g', el('b', '', x.st === 'work' ? 'В работе' : sent ? 'Скопировано' : stop ? 'Отложено' : STAND[k]), el('small', '', `${SIZE[x.z || 2]}, ${x.at === 'pc' ? 'за ПК' : 'начать можно с телефона'}`)), prio(x) === 4 ? pill('Сейчас', 'warn') : prio(x) === 3 ? pill('Важное', 'warn') : ''), el('div', 'tags', pill(N.of(x).t), ...N.where(x).map(w => pill(w.t, 'rep'))), el('p', '', x.d), KIT.about(x, x.g[2], () => N.where(x)[0].t));
@@ -60,7 +61,7 @@
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
     if (x.qa) s.body.append(block('Вопросы и решения', later1(x)));
-    if (x.parts) { const l = KIT.steps(x.parts.map(([t, ok, who, , half]) => ({ t, ok, who, half, nu: nu.has(t) })), { key: 'p:' + x.id, what: `«${x.t}» из «Планов»`, more: () => note(x) ? `\n\nМоя заметка: ${note(x)}` : '', then: () => { mark(x, note(x)); again(); } }); s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.hint(l), l)); if (l.bar) s.foot.append(l.bar); }
+    if (x.parts) { const l = KIT.steps(x.parts.map(([t, ok, who, , half, n]) => ({ t, ok, who, half, nu: nu.has(t), ...P.links(x.parts.map(q => q[0]), n, i => x.parts[i][1]) })), { key: 'p:' + x.id, go: jump, what: `«${x.t}» из «Планов»`, more: () => note(x) ? `\n\nМоя заметка: ${note(x)}` : '', then: () => { mark(x, note(x)); again(); } }); s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.hint(l), l)); if (l.bar) s.foot.append(l.bar); }
     if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); // 4: the owner has chosen to do it now. It goes to the top of the list and to the chat with the rest, the work itself starts when he hands it over

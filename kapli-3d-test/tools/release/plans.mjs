@@ -26,6 +26,9 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
     no(!ABOUT[x.ab || x.id], `${t}: нет описания`); no((x.wh || []).includes('store') && !(x.req && /^https:/.test(x.src || '') && P.REQ), `${t}: нет требований площадки`); no((x.wh || []).includes('store') && !(x.op && ['go', 'later', 'no'].includes(x.op.v) && x.op.t && x.op.y?.length && x.op.at && (x.op.v === 'go' || x.op.w)), `${t}: нет мнения о площадке`); no((x.req || []).some(r => !['ok', 'no', 'do', 'ask'].includes(r[0]) || !r[1]), `${t}: требование записано неверно`); no(x.f && !exists(x.f), `${t}: нет файла`); no(x.sec && !by(x.sec) && !out(x.sec), `${t}: связан с разделом, которого нет`); no(x.sec && out(x.sec) && !(x.parts || []).some(q => !q[1]), `${t}: раздел уже вышел, а план остался`);
     no(x.st && !['work', 'pause'].includes(x.st), `${t}: непонятное состояние`); no(x.st && !x.w, `${t}: не сказано, что сейчас`); no(x.st === 'pause' && !Date.parse(x.on), `${t}: отложен, но нет даты`);
     const p = x.parts || []; no(p.length && p.every(q => q[1]), `${t}: все шаги сделаны, а он ещё в планах`);
+    const T = p.map(q => q[0]), L = p.map(q => P.links(T, q[5], i => p[i][1])), ring = (i, way = []) => way.includes(i) || L[i].need.some(k => ring(k, [...way, i]));
+    p.forEach((q, i) => { no(!q[1] && !Array.isArray(q[5]), `${t}: у шага «${q[0]}» не указаны связи (ни от чего не зависит: пустой список)`); L[i].bad.forEach(b => no(true, `${t}: шаг «${q[0]}» связан с тем, чего нет: ${b}`)); });
+    no(p.some((q, i) => ring(i)), `${t}: шаги ждут друг друга по кругу`);
     for (const [s, ok, , proof] of p) {
       n.all++; if (!proof) { n.none++; continue; } const h = holds(proof); if (!h) { n.none++; no(true, `${t}: шаг «${s}» не с чем сверить`); continue; } n[h.how]++;
       no(h.is && !ok, `${t}: шаг «${s}» ${h.how === 'fact' ? 'уже сделан' : 'в другом списке отмечен сделанным'}, а в плане нет`); no(!h.is && ok, `${t}: шаг «${s}» отмечен, ${h.how === 'fact' ? 'а на деле не сделан' : 'а в другом списке нет'}`);
@@ -35,6 +38,7 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
     no(x.tree && x.tree.length && x.tree.every(gone), `${t}: вышли все ветки, а он ещё в планах`);
   }
   for (const r of [...U.items.map(x => x.br).filter(Boolean), ...U.archive.flatMap(a => a.br || [])]) { const [p, b] = r.split(':'), x = all.find(q => q.id === p); no(!(x && (x.tree || []).some(q => q.id === b)) && !P.done.some(d => d[5] === p), `ветки ${r} нет в планах`); }
+  for (const [n, l] of [...U.items.map(x => [`раздел «${x.t}»`, x.steps]), ...U.cloud.jobs.map(j => [`Cloudflare «${j.t}»`, j.steps])]) for (const q of l) P.links(l.map(v => v.t), q.n).bad.forEach(b => no(true, `${n}: шаг «${q.t}» связан с тем, чего нет: ${b}`));
   // the same facts inside the sections: a step about a base goes with the marks of its SQL files, «В тестовой версии» goes with the state
   for (const x of U.items) {
     const t = `раздел «${x.t}»`, q = x.sqls || []; for (const s of x.steps) { if (s.t === 'В тестовой версии') no(!!s.ok !== (x.st === 'test'), `${t}: шаг «${s.t}» не совпадает с состоянием`);

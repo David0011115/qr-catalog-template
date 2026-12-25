@@ -62,7 +62,7 @@
   // q: a copy from the store; without it the marks as they are now
   function saveFile(q, then) {
     const d = new Date(q ? q.at : Date.now()), z = n => String(n).padStart(2, '0'), name = `kapli-admin-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`, f = new File([X.pack(q)], name, { type: 'text/plain' }), can = !!(navigator.canShare && navigator.canShare({ files: [f] })), ok = () => { if (!q) X.kept(); draw(); then?.(); };
-    const down = () => { const a = el('a'), u = URL.createObjectURL(f); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); ok(); toast('Файл сохранён в загрузки.'); }, share = () => navigator.share({ files: [f], title: 'Копия «Капли Админ»' }).then(() => { ok(); toast('Копия отправлена.'); }, e => { if (e.name !== 'AbortError') toast('Не отправилось. Сохрани в загрузки.'); });
+    const down = () => { const a = el('a'), u = URL.createObjectURL(f); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); ok(); toast('Файл сохранён в загрузки.'); }, share = () => navigator.share({ files: [f], title: 'Копия HUGIN ID' }).then(() => { ok(); toast('Копия отправлена.'); }, e => { if (e.name !== 'AbortError') toast('Не отправилось. Сохрани в загрузки.'); });
     choose('Копия файлом', 'Внутри твои заметки и идеи: не выкладывай файл в открытый доступ. Удобное место: «Избранное» в Telegram.', [...(can ? [['Отправить себе', 'main', share]] : []), ['Сохранить в загрузки', can ? '' : 'main', down]]);
   }
   // c: {at, tell, data}. The marks of now go to the store first, so nothing is lost by a wrong tap
@@ -70,7 +70,7 @@
   function copies() {
     sheet('Копия отметок', s => {
       const file = el('input'), say = el('p', 'note bad', I('info'), el('span')); file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json'; file.hidden = true; file.id = 'file'; say.hidden = true; say.setAttribute('role', 'alert');
-      file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let x = ''; try { x = f.size > 2e6 ? '' : await f.text(); } catch (e) {} const c = X.open(x); say.hidden = !!c; if (c) swap(c); else say.lastChild.textContent = 'Это не копия «Капли Админ» или файл повреждён. Отметки не изменились.'; };
+      file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; let x = ''; try { x = f.size > 2e6 ? '' : await f.text(); } catch (e) {} const c = X.open(x); say.hidden = !!c; if (c) swap(c); else say.lastChild.textContent = 'Это не копия HUGIN ID или файл повреждён. Отметки не изменились.'; };
       const fill = () => {
         const c = X.copied(), l = X.vault(), out = !c.at ? KIT.pill('Файла ещё нет', 'warn') : c.due ? KIT.pill('Пора обновить', 'warn') : KIT.pill(c.same ? 'Файл свежий' : 'Файл есть', 'ok');
         const row = q => el('div', 'rw', btn('open', () => choose('Копия от ' + when(q.at), q.tell + '.', [['Восстановить', 'main', () => swap(q)], ['Отправить файлом', '', () => saveFile(q)], ['Удалить', '', () => { X.unstash(q.at); fill(); toast('Копия удалена.'); }]]), el('span', 'g', el('b', '', when(q.at)), el('small', '', q.tell)), KIT.pill(q.why || (q.own ? 'Твоя' : 'Авто'), ''), I('next')));

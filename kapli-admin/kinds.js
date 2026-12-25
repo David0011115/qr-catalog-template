@@ -16,7 +16,7 @@ window.KINDS = (() => {
     ['base', 'База данных', '!sql !supabase !баз !база !базы !базе !кошел !удален покупк'],
     ['server', 'Сервер игры', '!сервер !cloudflare'],
     ['mod', 'Панель модерации', '!панел !модерац !модератор !наказани'],
-    ['admin', 'Капли Админ', '!админ'],
+    ['admin', 'HUGIN ID', '!админ !hugin'],
     ['social', 'Соцсети и сайт', '!telegram !соцсет !сайт !вк !пост канал youtube vk tiktok'],
     ['store', 'Магазины и площадки', '!rustore !itch !huawei !appgallery !яндекс !playdev !crazy !релиз'],
   ].map(parse);

@@ -309,7 +309,7 @@
       return el('div', 'stepbox', el('b', '', q.r), el('small', '', q.f + (q.p ? '' : ', файл в чате')), done ? el('div', 'tags', pill('Всё выполнено', 'good')) : '',
         el('p', 'small', q.d), el('p', 'small', q.a ? el('b', '', 'Что делает. ') : '', q.a || 'Что он делает, появится здесь после запуска.'),
         el('ul', 'rows bases', ...['t', 'm'].map(b => { const [t, c, w] = state(q, b); return el('li', '', el('span', 'g', el('b', '', B[b][0]), w ? el('small', '', w) : ''), pill(t, c)); })),
-        q.p || now.length ? el('div', 'tags', q.p ? link('Открыть файл', REPO + q.p) : '', ...now.map(b => btn('b good s', () => { S.sql[key(q, b)] = 1; save(); draw(); toChat(`Запустил SQL ${q.f} (${B[b][1]} база), проверка в конце ответила ok = true. Поставь «Выполнен» в «Капли Админ» и опиши, что он делает.`); }, 'Запустил, ok = true'))) : ''); };
+        q.p || now.length ? el('div', 'tags', q.p ? link('Открыть файл', REPO + q.p) : '', ...now.map(b => btn('b good s', () => { S.sql[key(q, b)] = 1; save(); draw(); toChat(`Запустил SQL ${q.f} (${B[b][1]} база), проверка в конце ответила ok = true. Поставь «Выполнен» в HUGIN ID и опиши, что он делает.`); }, 'Запустил, ok = true'))) : ''); };
     const d = el('details', 'card sq c-r', el('summary', '', tile('db'), el('span', 'g', el('b', '', 'Отдельно от выпусков'), el('small', '', 'Из аудита, за ПК')), pill(n ? `Не запущено: ${n}` : 'Готово', n ? 'warn' : 'good')), el('div', '', ...a.map(one)));
     d.dataset.sql = 'apart'; d.open = apartOpen; d.addEventListener('toggle', () => { if (d.isConnected) apartOpen = d.open; }); return d;
   }

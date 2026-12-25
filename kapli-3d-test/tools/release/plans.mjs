@@ -9,6 +9,20 @@
 //   srv:<job>:<n>           step n of a Cloudflare job is done                                 a record
 // A record is another line written by hand: it can only agree or not, it proves nothing. The result counts facts, records and steps without any proof apart.
 // see: exists(path) · mark(section, 't' | 'm') → true | false, null: no mark · base: {t, m} from sql-facts.mjs, null: the base was not asked
+// The journal ties the work to the steps (LOG from build 529): st in an entry names the steps it has done, 'план:начало шага', with ~ in front when only a part is done, or says in words why no step is touched.
+// Every version of the application has an entry of its own (h), so work cannot go out without an answer to «which step is this».
+export function journal({ PLANS: P, UPDATES: U, LOG }) {
+  const bad = [], all = P.groups.flatMap(g => g[3]); let n = 0; if (!LOG.some(e => e.h === U.hub)) bad.push(`журнал: нет записи о HUGIN ID ${U.hub}`);
+  for (const e of LOG.filter(e => e.b >= 529)) {
+    const t = `журнал, «${e.t}»`; if (typeof e.st === 'string' && e.st.trim().length > 9) continue; if (!Array.isArray(e.st) || !e.st.length) { bad.push(`${t}: не сказано, какие шаги планов сделаны`); continue; }
+    for (const r of e.st) {
+      const part = r[0] === '~', [id, ...w] = r.replace(/^~/, '').split(':'), b = w.join(':'), x = all.find(x => x.id === id); n++; if (P.done.some(d => d[5] === id)) continue;
+      const l = x && b ? (x.parts || []).filter(q => q[0].startsWith(b)) : []; if (l.length !== 1) { bad.push(`${t}: шаг «${r}» ${l.length ? 'подходит нескольким' : 'не найден'}`); continue; }
+      const q = l[0]; if (part ? !q[1] && !q[4] : !q[1]) bad.push(`план «${x.t}»: шаг «${q[0]}» ${part ? 'начат' : 'сделан'} (${t}), а статус в плане прежний`);
+    }
+  }
+  return { bad, n };
+}
 export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => null, base = {} }) {
   const bad = [], no = (c, t) => { if (c) bad.push(t); }, all = P.groups.flatMap(g => g[3]), by = id => U.items.find(x => x.id === id), out = id => U.archive.some(a => (a.items || []).includes(id)), ids = all.map(x => x.id), sqls = [...U.items, ...U.archive].flatMap(x => x.sqls || []); // a section that went out leaves its files in the record of the archive
   const ran = (q, n) => (((base[n] || {})[q.f]) || {}).k || '', n = { all: 0, fact: 0, rec: 0, none: 0 }, code = (a, w, rec) => { const m = mark(a, w); return m === null ? { is: rec, how: 'rec' } : { is: m, how: 'fact' }; };

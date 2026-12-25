@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { plans } from './plans.mjs';
+import { journal, plans } from './plans.mjs';
 import { facts } from './sql-facts.mjs'; import { check as sqlCards } from './sql-cards.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), TEST = 'kapli-3d-test', MAIN = 'kapli-3d', HUB = 'kapli-admin';
@@ -86,11 +86,12 @@ const LIST = [
   }],
   // the records of the hub, not the games: a warning, it never holds a release. What the bases say is taken from the bases themselves
   ['Записи в планах согласованы', async () => {
-    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, sq = [...U.items, ...U.archive].flatMap(x => x.sqls || []), base = {}; await Promise.all(['t', 'm'].map(async k => { try { base[k] = await facts(sq, k); } catch (e) { base[k] = null; } }));
+    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, sq = [...U.items, ...U.archive].flatMap(x => x.sqls || []), base = {}; await Promise.all(['t', 'm'].map(async k => { try { base[k] = await facts(sq, k); } catch (e) { base[k] = null; } }));
     const mk = id => (U.items.find(x => x.id === id) || {}).mk, { bad, n } = plans(w, { exists: f => existsSync(path.join(ROOT, f)), mark: (id, k) => mk(id) ? has(k === 't' ? TEST : MAIN, mk(id)) : null, base }), mute = [['t', 'тестовая'], ['m', 'основная']].filter(([k]) => !base[k]).map(q => q[1]);
+    const jr = journal(w); bad.push(...jr.bad);
     // before an upload: steps were added or taken away, and the owner is not told (upd stays the same). On main itself there is nothing to compare
     try { const o = {}; o.window = o; vm.createContext(o); vm.runInContext(git('show', `origin/main:${HUB}/plans.js`), o); const flat = q => q.PLANS.groups.flatMap(g => g[3]), t = x => (x.parts || []).map(v => v[0]).join('|'); for (const x of flat(w)) { const y = flat(o).find(q => q.id === x.id); if (y && t(y) !== t(x) && String(y.upd) === String(x.upd)) bad.push(`план «${x.t}»: шаги изменились, а в «Новом» об этом не сказано`); } } catch (e) {}
-    const s = `Шагов ${n.all}: по факту сверено ${n.fact}, только с другими записями ${n.rec}, не сверяется ${n.none}.${mute.length ? ` Не ответила база: ${mute.join(' и ')}, её SQL сверен только с отметками.` : ''}`; return bad.length ? some(bad) + '. ' + s : { s };
+    const s = `Шагов ${n.all}: по факту сверено ${n.fact}, только с другими записями ${n.rec}, не сверяется ${n.none}. Журнал назвал сделанных шагов ${jr.n}, статусы сверены.${mute.length ? ` Не ответила база: ${mute.join(' и ')}, её SQL сверен только с отметками.` : ''}`; return bad.length ? some(bad) + '. ' + s : { s };
   }, 1],
   ['Списки HUGIN ID без ошибок', () => {
     const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, ids = U.items.map(x => x.id), bad = [], no = (c, t) => { if (c) bad.push(t); };

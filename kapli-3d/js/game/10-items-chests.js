@@ -765,7 +765,7 @@
     const text = `Здравствуйте! У меня проблема в «Капли 3D»:\n\n(опиши, что случилось)\n\n--- отчёт ---\n${errReport()}`.slice(0, 3000);
     window.open('https://t.me/turbodrager?text=' + encodeURIComponent(text), '_blank', 'noopener');
   });
-  $('errCopy').addEventListener('click', async () => { const t = errReport(); try { await navigator.clipboard.writeText(t); toast('Отчёт скопирован'); } catch (e) { prompt('Скопируй отчёт:', t); } });
+  $('errCopy').addEventListener('click', () => copyTxt(errReport(), 'Отчёт скопирован'));
   $('errClear').addEventListener('click', () => { KapliErr.clear(); renderErrSum(); toast('Журнал ошибок очищен'); });
   $('setBtn').addEventListener('click', () => { renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
   $('setBack').addEventListener('click', () => { showCard('menuCard'); $('setBtn').focus(); });
@@ -776,6 +776,6 @@
     const base = SEASON_BASE, k = Math.max(0, Math.floor((Date.now() - base) / SEASON_LEN));
     const kc = Math.max(0, Math.floor((Date.now() - CHAOS_BASE) / CHAOS_LEN));   // Chaos League: season 1 = the chaos week running now
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings: save.settings, seasonEpoch: base + k * SEASON_LEN, chaosEpoch: CHAOS_BASE + kc * CHAOS_LEN, resetOffer170: true, newsSeen: NEWS[0].id })); } catch (e) {}
-    location.reload();
+    kapliReload();
   }
 

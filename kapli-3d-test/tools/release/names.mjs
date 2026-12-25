@@ -2,7 +2,7 @@
 // Run: node names.mjs <folder> [<folder of the present version>]   Names that the present version has the same way are not counted. Needs eslint (npm i -g eslint).
 import { readFileSync, existsSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module';
 const { Linter } = createRequire(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim() + '/eslint/')('eslint'), [dir, old] = process.argv.slice(2);
-const WEB = new Set('location window screen devicePixelRatio localStorage sessionStorage getComputedStyle document requestAnimationFrame cancelAnimationFrame innerWidth innerHeight addEventListener matchMedia customElements HTMLElement MutationObserver ResizeObserver IntersectionObserver CSS OfflineAudioContext prompt confirm alert Path2D Image RTCPeerConnection THREE KapliErr KapliEmo APP_LABEL T openDuoLobby'.split(' ')); // the browser's names and what the game's other files put on window
+const WEB = new Set('KAPLI_PLACE kapliReload location window screen devicePixelRatio localStorage sessionStorage getComputedStyle document requestAnimationFrame cancelAnimationFrame innerWidth innerHeight addEventListener matchMedia customElements HTMLElement MutationObserver ResizeObserver IntersectionObserver CSS OfflineAudioContext prompt confirm alert Path2D Image RTCPeerConnection THREE KapliErr KapliEmo APP_LABEL T openDuoLobby'.split(' ')); // the browser's names and what the game's other files put on window
 const free = d => {
   const i18n = existsSync(d + '/js/i18n.js');
   const files = JSON.parse(readFileSync(d + '/js/loader.js', 'utf8').match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"')), at = []; let src = '(function () {\n';

@@ -110,6 +110,7 @@
   // every save also refreshes a safe copy (at most once a minute); a full storage is reported once instead of failing silently
   let safeAt = 0, storageWarned = false;
   const persist = () => {
+    if (KAPLI_PLACE.leaving) return;   // another save has just been put in place, the page is reloading
     try {
       const json = JSON.stringify(save); localStorage.setItem(SAVE_KEY, json);
       if (Date.now() - safeAt > 60000) { safeAt = Date.now(); localStorage.setItem(SAVE_KEY + '-safe', JSON.stringify({ at: new Date().toISOString(), save })); }
@@ -117,7 +118,7 @@
       KapliErr.log(e, 'save-write');
       if (!storageWarned) { storageWarned = true; setTimeout(() => { try { toast('⚠ Память браузера заполнена — прогресс может не сохраниться. Войди в аккаунт, чтобы он хранился в облаке'); } catch (er) {} }, 0); }
     }
-    if (persistHook) persistHook();
+    if (persistHook) persistHook(); if (KAPLI_PLACE.saved) KAPLI_PLACE.saved();
   };
   if (saveRestored) setTimeout(() => { try { toast(saveRestored === 'missing' ? 'Сохранение не нашлось — прогресс восстановлен из резервной копии' : 'Сохранение было повреждено — прогресс восстановлен из резервной копии'); } catch (e) {} }, 2500);
   save.mode = MODES[save.mode] && !REMOVED_MODES.includes(save.mode) && !(DUO_SOON && isDuoMode(save.mode)) ? save.mode : 'classic';

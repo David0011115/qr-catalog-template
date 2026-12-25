@@ -47,14 +47,17 @@
     async function ensureClient() {
       if (sb) return sb;
       await withTimeout(loadLib(), 9000);
-      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'kapli3d-auth' } });
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: KAPLI_PLACE.keepLogin, autoRefreshToken: true, detectSessionInUrl: KAPLI_PLACE.keepLogin, storageKey: 'kapli3d-auth' } });
       sb.auth.onAuthStateChange((ev, session) => {
         if (ev === 'PASSWORD_RECOVERY') { sess = session; recoverPending = true; if (!splashOn) openAccount('recover'); }
         else if (ev === 'SIGNED_OUT') { sess = null; setUser(null); }
         else if (session) sess = session;
       });
+      // a place where the sign-in is not kept: it only goes over the game's own reload
+      if (KAPLI_PLACE.session) { const s = KAPLI_PLACE.session; KAPLI_PLACE.session = null; try { await withTimeout(sb.auth.setSession(s), 8000); } catch (e) {} }
       return sb;
     }
+    KAPLI_PLACE.carry = () => sess ? { access_token: sess.access_token, refresh_token: sess.refresh_token } : null;
     Net.client = ensureClient;   // the room for two (14b-duo.js) talks to the same server
     function setUser(user, nick, publicId) {
       Net.uid = user ? user.id : null; Net.nick = user ? (nick || meta.nick || null) : null;
@@ -92,7 +95,7 @@
       try { localStorage.setItem(SAVE_KEY, json); } catch (e) { return; }
       linkTo(sess.user.id, row.updated_at, hashStr(json));
       try { sessionStorage.setItem('kapliFast', '1'); } catch (e) {}
-      location.reload();
+      kapliReload();
     }
     // 2.8.1: a season that ended while the game was closed is paid at the start, before the cloud is read. If this device had nothing new of its own,
     // that payment is not «progress of this device»: the account's save is taken (it was paid on another device or will be paid after the reload)
@@ -139,7 +142,7 @@
         backupLocal('guest-before-fresh-account');
         const base = SEASON_BASE, k = Math.max(0, Math.floor((Date.now() - base) / SEASON_LEN)), kc = Math.max(0, Math.floor((Date.now() - CHAOS_BASE) / CHAOS_LEN));
         try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings: save.settings, seasonEpoch: base + k * SEASON_LEN, chaosEpoch: CHAOS_BASE + kc * CHAOS_LEN, tutSeen: true, tourSeen: true, newsSeen: save.newsSeen })); } catch (er) {}
-        linkTo(sess.user.id, null, null); try { sessionStorage.setItem('kapliFast', '1'); } catch (er) {} location.reload();
+        linkTo(sess.user.id, null, null); try { sessionStorage.setItem('kapliFast', '1'); } catch (er) {} kapliReload();
       }
       else if (id === 'syncUseCloud') applyCloud(p.row);
       else if (id === 'syncUseLocal') {
@@ -249,6 +252,15 @@
         el.animate(f, { duration: 1750, fill: 'both' }); return el;
       });
     }
+    // the place keeps its own copy of the progress and it differs from this device: the player chooses
+    function placeAsk() {
+      const c = KAPLI_PLACE.pending; if (!c) return; if (pending) { whenFree(placeAsk, 0); return; }
+      const [title, there, here, a, b] = KAPLI_PLACE.ask;
+      tutModal(title, `<p>${there}: <b>${sumTxt(summary(c.save))}</b>.</p><p>${here}: <b>${sumTxt(summary(localJson()))}</b>.</p><p>Сохранения не объединяются. Тот прогресс, который ты не выберешь, останется копией на этом устройстве.</p>`, [['plcThere', a, 'btn'], ['plcHere', b, 'btn ghost']]);
+    }
+    $('tutModal').addEventListener('click', e => { const id = e.target.id; if (id !== 'plcThere' && id !== 'plcHere') return; $('tutModal').hidden = true; if (id === 'plcHere') { persist(); toast('Остаётся прогресс этого устройства'); } KAPLI_PLACE.choose(id === 'plcThere'); });
+    KAPLI_PLACE.onask = () => whenFree(placeAsk, 0); if (KAPLI_PLACE.pending) KAPLI_PLACE.onask();
+
     async function boot() {
       let fast = false; try { fast = sessionStorage.getItem('kapliFast') === '1'; sessionStorage.removeItem('kapliFast'); } catch (e) {}
       const sp = $('splash'), logo = $('spLogo'), title = $('spTitle');
@@ -302,7 +314,7 @@
       const rec = view === 'recover' && sess, privacy = view === 'privacy' && sess;
       $('acctPrivacy').hidden = !privacy; $('acctRecover').hidden = !rec; $('acctGuest').hidden = !!(sess || rec || privacy); $('acctUser').hidden = !sess || rec || privacy;
       if (sess && !rec) { $('auNick').textContent = Net.nick || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; }
-      if (!sess) setView(view === 'reg' ? 'reg' : 'login');
+      if (!sess) { setView(view === 'reg' ? 'reg' : 'login'); $('acctPlace').innerHTML = placeLine(KAPLI_PLACE.save(), 'save'); }
       if (privacy) $('privacyExistingAccept').focus(); else if (rec) { recoverPending = false; $('recPass').focus(); } else $('acctBack').focus();
     }
     const ERR = [
@@ -406,7 +418,7 @@
       try { if (!canPush) { const r = await resolveCloud(); if (r === 'choice') return showChoice(); } else await pushNow(); toast(sync === 'ok' ? 'Прогресс сохранён в облаке' : 'Не удалось — попробуем ещё раз позже'); }
       catch (e) { setSync('err'); toast('Нет связи с сервером'); }
     });
-    $('auCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(Net.shortId); toast('ID скопирован'); } catch (e) {} });
+    $('auCopy').addEventListener('click', () => copyTxt(Net.shortId, 'ID скопирован'));
     $('auLogout').addEventListener('click', async () => {
       if (sess && canPush) await pushNow();
       try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (er) {} }
@@ -421,7 +433,7 @@
       sess = null; meta = { recSent: {} }; saveMeta(); setUser(null); openAccount(); renderAll(); toast('Аккаунт удалён');
     });
     $('acctBack').addEventListener('click', () => { const r = acctRet; acctRet = 'menuCard';
-      if (r === 'profileCard') { showCard('profileCard'); renderProfile(); $('profAcct').focus(); } else { showCard('menuCard'); $('acctChip').focus(); } });
+      if (r === 'profileCard') { showCard('profileCard'); renderProfile(); $('profAcct').focus(); } else if (r === 'friendsCard') openFriends(); else if (r === 'chatCard') openChat(); else if (r === 'rankCard') { showCard('rankCard'); loadRank(rankMode); } else { showCard('menuCard'); $('acctChip').focus(); } });
 
     // ---------- profile showcase (others see it in the ranking and the chat) ----------
     const scCache = new Map(); let scTimer = null, scLast = '';
@@ -532,7 +544,7 @@
       applySavedChatTheme('chatCard', 'kapli3d-chat-theme');
       { const t = $('chatTabs').querySelector('[data-ct="all"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }
       showCard('chatCard'); const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
-      $('chatNote').textContent = sess ? 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.' : 'Читать могут все. Чтобы писать, войди в аккаунт.';
+      if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
       $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение… (не чаще раза в 3 с)' : 'Войди в аккаунт, чтобы писать';
       try {
         await ensureClient(); await chatFetch(false); list.querySelectorAll('.skel, .sr-only').forEach(x => x.remove());
@@ -693,7 +705,7 @@
       showCard('friendsCard'); $('frNote').textContent = '';
       const on = !!sess || tnOn(); $('frIn').disabled = $('frAddBtn').disabled = !on;
       $('frTabs').hidden = !on;
-      if (!on) { $('frTabs').innerHTML = ''; $('frList').innerHTML = emptyHTML('Друзья и личные сообщения — для игроков с аккаунтом. Войди или создай аккаунт: нажми на свой ник вверху меню.', 'sad'); $('frBack').focus(); return; }
+      if (!on) { $('frTabs').innerHTML = ''; $('frList').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; $('frBack').focus(); return; }
       if (keepTab !== true) FR.tab = FR.counts.unread ? 'msgs' : FR.counts.requests ? 'req' : 'friends';
       $('frList').innerHTML = skelHTML(5); $('frBack').focus();
       try { await frLoad(); frRender(); if (FR.counts.gifts) frClaim().catch(() => {}); } catch (e) {}
@@ -704,7 +716,8 @@
     // one action from the friends window or a player card; returns the server answer
     async function frAct(act, nick) {
       if (!sess && !tnOn()) { toast('Войди в аккаунт'); return null; }
-      if ((act === 'remove' && !confirm(`Удалить ${nick} из друзей?`)) || (act === 'block' && !confirm(`Заблокировать ${nick}? Дружба и переписка прекратятся.`))) return null;
+      if (act === 'remove' && !await askBox(`Удалить ${nick} из друзей?`, '<p>Переписка с этим игроком закроется. Подружиться можно будет снова.</p>', 'Удалить', 'Отмена')) return null;
+      if (act === 'block' && !await askBox(`Заблокировать ${nick}?`, '<p>Дружба и переписка прекратятся. Убрать игрока из чёрного списка можно в «Друзьях».</p>', 'Заблокировать', 'Отмена')) return null;
       if (act === 'dm') { openDm(nick); return 'dm'; }
       try {
         const r = act === 'add' ? await frRpc('kapli_friend_request', { p_query: nick })
@@ -735,7 +748,7 @@
 
     // ---- actions on another player's card ----
     async function pcSocial(nick, box) {
-      if ((!sess && !tnOn()) || !nick || nick === Net.nick) { box.innerHTML = sess || nick === Net.nick ? '' : '<p class="info-note">Войди в аккаунт, чтобы добавлять в друзья и писать.</p>'; return; }
+      if ((!sess && !tnOn()) || !nick || nick === Net.nick) { box.innerHTML = sess || nick === Net.nick ? '' : placeLine(KAPLI_PLACE.t.card, 'acct'); return; }
       box.innerHTML = '<p class="empty-note">…</p>';
       try { await frLoad(); } catch (e) { box.innerHTML = `<p class="info-note">${frErr(e)}</p>`; return; }
       const rel = frRel(nick), f = FR.list.find(x => x.nickname.toLowerCase() === nick.toLowerCase()), n = escHtml(nick);
@@ -935,13 +948,15 @@
     // 2.6: coins earned in the game since 2.6, counted by the server wallet (COINS-RATING-MIGRATION.sql)
     async function loadCoinsRank() {
       const list = $('rankList');
-      const [{ data, error }] = await Promise.all([withTimeout(sb.rpc('kapli_coins_top', { p_limit: 20 }), 9000), rankSrvBase('coins')]); if (error) throw error;
+      const [{ data, error }] = await Promise.all([withTimeout(sb.rpc('kapli_coins_top', { p_limit: 20 }), 9000), rankSrvBase('coins')]);
+      if (error && !sess && error.code === '42501') { if (rankMode === 'coins') list.innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.coins, 'rank')}${placeJoin()}</li>`; return; }   // the list is not open to guests yet
+      if (error) throw error;
       if (rankMode !== 'coins') return;
       const mv = rankMoves('coins', data.map(r => [r.nickname, r.place]));
       list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(r.nickname)}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(r.nickname)}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(r.nickname)}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${Number(r.total).toLocaleString('ru-RU')} ◆</span></li>`).join('')
         : `<li class="rk-empty">${emptyHTML('Здесь будут те, кто заработал больше всех монет в игре, — начиная с версии 2.6.', 'search')}</li>`;
       decorateWho(list);
-      if (!sess) { $('rankMe').textContent = 'Войди в аккаунт: монеты считает сервер, только у игроков с аккаунтом.'; return; }
+      if (!sess) { $('rankMe').innerHTML = placeLine(KAPLI_PLACE.t.rank, 'rank'); return; }
       const me = await sb.rpc('kapli_coins_me'); const row = me.data && me.data[0];
       $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves('coins:me', [['me', row.place]]).get('me'))} из ${row.players} · заработано ${Number(row.total).toLocaleString('ru-RU')} ◆ с версии 2.6` : 'Считаются монеты, заработанные в игре с версии 2.6: раунды, достижения, сундуки, лиги. Промокоды и подарки не входят.';
     }
@@ -958,7 +973,7 @@
         : `<li class="${r.is_me ? 'me' : ''} rk-pair"><span class="pl">${r.place}${mv.get(pid(r)) || ''}</span><span class="rk-pair-who">${escHtml(r.nickname)} <i>+</i> ${escHtml(r.mate_nickname)}<small>${fmtTime(r.time_s)} · боссов ${r.bosses} · ботов ${r.bots} · возвращений ${r.respawns}</small></span><span class="sc">${r.waves} волн</span></li>`).join('')
         : `<li class="rk-empty">${emptyHTML(m === 'territory' ? 'Пока никто не выиграл матч — стань первым!' : 'На этой сложности пока нет забегов — пройдите первыми!', 'search')}</li>`);
       decorateWho(list);
-      if (!sess) { $('rankMe').textContent = 'Войди в аккаунт, чтобы твои матчи попали в рейтинг.'; return; }
+      if (!sess) { $('rankMe').innerHTML = placeLine(KAPLI_PLACE.t.rank, 'rank'); return; }
       if (m === 'territory') { const me = await sb.rpc('kapli_duo_territory_me'); const row = me.data && me.data[0]; $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves('territory:me', [['me', row.place]]).get('me'))} из ${row.total} · побед ${row.wins} из ${row.games} · лучшая доля ${row.best_share}%` : 'У тебя пока нет побед в этом режиме.'; }
       else { const mine = data.find(r => r.is_me); $('rankMe').textContent = mine ? `Ваша лучшая пара: ${mine.place}-е место · ${mine.waves} волн` : 'Рейтинг пар: забег засчитывает сервер игры, когда матч закончен. Матчи напрямую — без рейтинга.'; }
     }
@@ -976,7 +991,7 @@
         list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(r.nickname)}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(r.nickname)}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(r.nickname)}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${fmtBest(m, r.score)}</span></li>`).join('')
           : emptyHTML('В этом режиме пока нет рекордов — стань первым!', 'search');
         decorateWho(list);
-        if (!sess) { $('rankMe').textContent = 'Войди в аккаунт, чтобы твои рекорды попали в рейтинг.'; return; }
+        if (!sess) { $('rankMe').innerHTML = placeLine(KAPLI_PLACE.t.rank, 'rank'); return; }
         const [me, hd] = await Promise.all([sb.rpc('kapli_my_place', { p_mode: m }), sb.rpc('kapli_my_held').then(r => r, () => ({}))]);
         const row = me.data && me.data[0], held = Array.isArray(hd.data) && hd.data.includes(m);
         if (held) { const li = list.querySelector('li.me .sc'); if (li) li.insertAdjacentHTML('beforeend', '<small class="rk-held">⏳ на проверке</small>'); }
@@ -1480,7 +1495,7 @@
   // ---------- graphics recovery: the browser may take the GPU away (app in background, low memory) and give it back.
   // In the menu we simply restart with the saved progress; during a round we offer a restart instead of ending it on our own.
   const gfx = { lost: 0 };
-  function gfxReload() { try { persist(); } catch (e) {} location.reload(); }
+  function gfxReload() { try { persist(); } catch (e) {} kapliReload(); }
   function gfxWatch(cv) {
     if (!cv || cv.dataset.gfxw) return; cv.dataset.gfxw = 1;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gfx.lost++; }, false);

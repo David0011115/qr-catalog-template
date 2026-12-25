@@ -1203,7 +1203,7 @@
     { const k = skin();
       pbgCheck(); void k;
       $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || 'Ты', { me: true }) +
-        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · войди в аккаунт, чтобы получить ник и ID и показывать профиль другим'}</span>` +
+        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · с аккаунтом у тебя будут ник, ID и профиль, который видят другие'}</span>` +
         `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
       $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт и сохранения' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }

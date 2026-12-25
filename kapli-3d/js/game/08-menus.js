@@ -36,7 +36,6 @@
   };
   let modesTabPick = null;
   const modesTab = () => modesTabPick || (isDuoMode(save.mode) ? 'duo' : 'solo');
-  const GUEST_WARN = 'Режим гостя: прогресс хранится только на этом телефоне. Если удалить игру, очистить данные браузера или потерять телефон, восстановить его мы не сможем. Войди в аккаунт — и прогресс, монеты и покупки сохранятся на сервере.';
   const pCenter = () => { const m = total(player) || 1; return player.cells.reduce((a, c) => [a[0] + c.x * c.mass / m, a[1] + c.z * c.mass / m], [0, 0]); };
   // a bot of the tutorial at a given distance; the angle is chosen so that it lands inside the arena
   function tutBot(i, mass, dist, ang) {
@@ -161,8 +160,44 @@
   if (DUO_SOON) { const n = document.getElementById('modesDuoNote'); if (n) n.innerHTML = '⏳ Режимы для двоих переезжают в полноценный онлайн и скоро вернутся. Рекорды пар сохранены в «Рейтинге».'; }
   function tutModal(title, body, btns) {
     $('tutMName').textContent = title; $('tutMBody').innerHTML = body; $('tutModal').classList.remove('nw-wide');
-    $('tutMActs').innerHTML = btns.map(([id, t, cls]) => `<button class="${cls}" id="${id}">${t}</button>`).join('');
+    $('tutMActs').innerHTML = btns.map(([id, t, cls, go]) => `<button class="${cls}" id="${id}"${go ? ` data-plgo="${go}"` : ''}>${t}</button>`).join('');
     $('tutModal').hidden = false; $(btns[0][0]).focus({ preventScroll: true }); $('tutModal').querySelector('.modal-card').scrollTop = 0;   // the title stays in view (a long text on a landscape phone)
+  }
+  // the calm line about the account with a round «?»; the words belong to the place the game is opened at (js/place.js)
+  const placeLine = (text, help) => `<div class="pl-line"><span>${text}</span><button class="pl-q" type="button" data-plq="${help}" aria-label="Подробнее">?</button></div>`;
+  const placeJoin = () => '<div class="pl-join"><button class="btn" type="button" data-plgo="reg">Создать аккаунт</button><button class="btn ghost" type="button" data-plgo="login">Войти</button></div>';
+  document.addEventListener('click', e => {
+    const q = e.target.closest('[data-plq]'), go = e.target.closest('[data-plgo]'); if (!q && !go) return; e.stopPropagation(); e.preventDefault();
+    if (go) { $('tutModal').hidden = true; if (go.dataset.plgo === 'shut') { if (placeFrom && placeFrom.isConnected) placeFrom.focus(); } else if (go.dataset.plgo === 'place') { const f = KAPLI_PLACE.login[1](); if (f) f(); } else Net.openAccount(go.dataset.plgo, placeCard); return; }
+    placeFrom = q; const [title, L] = KAPLI_PLACE.help[q.dataset.plq], acct = !$('accountCard').hidden, here = q.dataset.plq === 'save' && KAPLI_PLACE.login && KAPLI_PLACE.login[1]();
+    placeCard = ['friendsCard', 'chatCard', 'rankCard'].find(c => $(c) && !$(c).hidden);
+    tutModal(title, `<ul class="pl-help">${L.map(([b, t]) => `<li><b>${b}</b> <span>${t}</span></li>`).join('')}</ul>`,
+      [...(acct || Net.uid ? [] : [['plReg', 'Создать аккаунт', 'btn', 'reg'], ['plIn', 'Войти', 'btn ghost', 'login']]), ...(here ? [['plHere', KAPLI_PLACE.login[0], 'btn', 'place']] : []), ['plShut', 'Закрыть', 'btn ghost', 'shut']]);
+  }, true);
+  let placeFrom = null, placeCard;
+  // our own small window over everything: confirm() and prompt() of the browser may be blocked when the game runs inside a frame.
+  // Resolves true for the main button; closing it in any other way is «no»
+  function askBox(title, body, yes, no) {
+    return new Promise(res => {
+      const back = document.activeElement, m = document.createElement('div'); m.className = 'modal'; m.id = 'askModal'; m.style.zIndex = 60;
+      m.innerHTML = `<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT"></h2><div class="ti-body">${body}</div><div class="im-actions">${yes ? '<button class="btn" type="button" data-a="1"></button>' : ''}<button class="btn ghost" type="button" data-a=""></button></div></div>`;
+      m.querySelector('h2').textContent = title; if (yes) m.querySelector('[data-a="1"]').textContent = yes; m.querySelector('[data-a=""]').textContent = no;
+      const end = v => { removeEventListener('keydown', key, true); m.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); res(v); };
+      const key = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(false); }
+        else if (e.key === 'Tab') { const L = [...m.querySelectorAll('button, textarea')], i = L.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); L[(i + (e.shiftKey ? L.length - 1 : 1) + L.length) % L.length].focus(); }
+      };
+      m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) end(!!b.dataset.a); else if (e.target === m) end(false); });
+      addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('textarea') || m.querySelector('[data-a=""]')).focus({ preventScroll: true });
+    });
+  }
+  // copy: says «done» only when the text really got to the clipboard, otherwise shows it to copy by hand
+  async function copyTxt(text, done) {
+    if (!text) return false; let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch (e) { const t = document.createElement('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (er) {} t.remove(); }
+    if (ok) { toast(done); return true; }
+    const p = askBox('Скопируй текст', '<p>Здесь браузер не даёт игре копировать. Выдели текст и скопируй его.</p><textarea class="ask-copy" readonly rows="2" aria-label="Текст для копирования"></textarea>', '', 'Закрыть'), a = document.querySelector('#askModal textarea'); a.value = text; a.select(); await p; return false;
   }
   // ---- windows that open by themselves (welcome, news, gifts…) come one at a time, only over the free main menu ----
   const menuFree = () => { const sp = $('splash'); return (!sp || sp.hidden || sp.classList.contains('out')) && !document.querySelector('.modal:not([hidden]), #raidTiers:not([hidden])') &&
@@ -308,7 +343,7 @@
   function guestBuyWarn(b) {
     if (Net.uid || save.guestBuyWarned || !['abuy', 'arch', 'aup', 'up', 'skin', 'fx', 'arena', 'wsh'].some(k => k in b.dataset) || !b.textContent.includes('◆')) return false;
     save.guestBuyWarned = true; persist();
-    tutModal('Покупка без аккаунта', `<p class="guest-warn">⚠ ${GUEST_WARN}</p><p>Чтобы купить, нажми на кнопку ещё раз.</p>`, [['guestAcct', 'Войти в аккаунт', 'btn'], ['guestOk', 'Понятно', 'btn ghost']]);
+    tutModal('Покупка без аккаунта', `<p>${KAPLI_PLACE.t.buy}</p><p>Чтобы купить, нажми на кнопку ещё раз.</p>`, [['guestAcct', 'Войти в аккаунт', 'btn'], ['guestOk', 'Понятно', 'btn ghost']]);
     return true;
   }
   $('tutModal').addEventListener('click', e => { if (e.target.id === 'guestAcct') { $('tutModal').hidden = true; Net.openAccount(null, 'shopCard'); } else if (e.target.id === 'guestOk') $('tutModal').hidden = true; });
@@ -317,7 +352,7 @@
     if (save.tutSeen || save.totals.rounds) return;
     tutModal('Добро пожаловать в «Капли 3D»!',
       `<p>Ты — неоновая капля. Ешь тех, кто меньше, и убегай от тех, кто больше.</p><p>Короткое обучение займёт пару минут. За него дают <b>+${TUT_COINS} ◆ и скин «Ученик»</b>.</p>` +
-      (Net.uid ? '' : '<p class="guest-warn">Сейчас ты гость: прогресс хранится только на этом устройстве.</p>'),
+      (Net.uid ? '' : `<p class="info-note">${KAPLI_PLACE.save()}</p>`),
       [['tutGo', 'Пройти обучение', 'btn'], ['tutNo', 'Пропустить', 'btn ghost'], ...(Net.uid ? [] : [['tutAcct', 'У меня есть аккаунт', 'btn ghost']])]);
   }
   if (!save.tutSeen && !save.totals.rounds) whenFree(welcome, 1);

@@ -256,7 +256,7 @@
   // after the release the post is the last step: first the main game is looked at, then «публикуй»
   function postCard() {
     if (!waits()) return P.out && (U.archive[0] || {}).rel === P.rel ? el('p', 'note', I('yes'), el('span', '', `Пост о ${P.ver} вышел в Telegram: ${P.out}.`)) : '';
-    const a = X.after(), ok = !a || a.done, see = btn('b s', () => post(P.rel), 'Посмотреть'); see.id = 'tgSee'; const pub = btn('b main s', publish, 'Публикуй'); pub.id = 'tgPub';
+    const a = X.after(), ok = !a || a.done || (!a.bad && a.ok.filter(i => i < a.now).length === a.now), see = btn('b s', () => post(P.rel), 'Посмотреть'); see.id = 'tgSee'; const pub = btn('b main s', publish, 'Публикуй'); pub.id = 'tgPub';
     return el('div', 'card tgp', el('b', '', 'Пост в Telegram'), el('p', 'small', ok ? `Последний шаг выпуска ${P.ver}. «Публикуй» скопирует текст для чата, пост выложит бот.` : 'Сначала проверь основную игру, потом выкладывай пост.'), el('div', 'tags', see, ok ? pub : ''));
   }
   function newsPage(A) {
@@ -356,7 +356,11 @@
       if (a.bad) s.body.append(el('p', 'note bad', I('flag'), el('span', '', el('b', '', 'Проблема: '), a.bad)));
       const no = btn('b wide', () => {
         const l = plea(r, a.bad, async (T, txt) => { X.after().save({ bad: T, done: false }); if (await toChat(txt)) { s.draw(); s.h.focus(); } }); s.foot.replaceChildren(...l, btn('b wide', () => s.draw(), 'Отмена')); l[0].querySelector('textarea').focus();
-      }, 'Есть проблема'); s.foot.append(btn('b good wide', () => { X.after().save({ done: true, bad: '' }); history.back(); toast('Отмечено: основная игра в порядке.'); }, 'Всё хорошо'), no);
+      }, 'Есть проблема'); const fine = () => { const c = X.after(); c.save({ ok: c.list.map((_, i) => i), done: true, bad: '' }); history.back(); toast('Отмечено: основная игра в порядке.'); };
+      s.foot.append(btn('b good wide', () => {
+        const c = X.after(), n = c.list.length - c.ok.length; if (!n) return fine(); // points left: he says whether he has seen them, they never vanish by themselves
+        s.foot.replaceChildren(el('p', 'small', `Не отмечено: ${n}. Их ты тоже посмотрел?`), btn('b good wide', fine, 'Да, отметить все'), btn('b wide', () => { X.after().save({ bad: '' }); history.back(); toast(`Осталось посмотреть: ${n}. Они ждут на главном экране.`); }, 'Досмотрю позже')); s.foot.querySelector('button').focus();
+      }, 'Всё хорошо'), no);
     }, () => { mem(null); draw(); }, keep);
   }
   function afterCard() {

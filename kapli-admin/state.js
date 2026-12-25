@@ -55,7 +55,7 @@ window.STATE = (() => {
   const key = x => x.upd.join('|'), fresh = (w, x) => !!x.upd && get(K.seen)[w + x.id] !== key(x), saw = (w, x) => { if (fresh(w, x)) { const s = get(K.seen); s[w + x.id] = key(x); put(K.seen, s); } };
 
   // ---------- the check after a release: archive[0].chk ----------
-  function after() { const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, list = [...(r.after || U.after), ...(r.look || [])], now = r.after ? 0 : U.now, ok = Array.isArray(own.ok) ? own.ok.filter(i => i < list.length) : []; return { r, list, now, ok, done: !!own.done, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, ok, done: own.done, bad: own.bad, ...v }) }; }
+  function after() { const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, list = [...(r.after || U.after), ...(r.look || [])], now = r.after ? 0 : U.now, ok = Array.isArray(own.ok) ? own.ok.filter(i => i < list.length) : []; return { r, list, now, ok, done: !!own.done && ok.length === list.length, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, ok, done: own.done, bad: own.bad, ...v }) }; }
 
   // ---------- a copy of the marks ----------
   const KEEP = [K.u, K.p, K.seen, K.after, K.drop, K.r, 'kapliadmin:audit', 'kapliadmin:theme', 'kapliadmin:logo'], raw = () => Object.fromEntries(KEEP.map(k => { try { return [k, localStorage.getItem(k)]; } catch (e) { return [k, null]; } }).filter(e => e[1] !== null));

@@ -70,6 +70,7 @@ window.KIT = (() => {
     }), I('book'), 'Подробнее');
   }
   // steps [{t, ok, who: 'you' | 'pc' | nothing for Claude, half: what is done of an unfinished step, nu: appeared since the owner last looked}]: who does it is a label, never words in the text
+  // q.fl: files of the step [[name, address]], buttons under it
   // q.need: numbers (from 0) of the steps of this very list to be done earlier, q.wait: steps of other plans [{x, i, t}]
   // pick {key, what, more: words to add, then: after sending, go: opens another plan}: the owner taps the steps he wants, in any order, and hands over only those. What a step cannot go without is picked with it, and leaves together. ol.bar is the row with the button: the caller says where it stands
   const PICK = 'kapliadmin:pick', TOLD = 'kapliadmin:picked', box = (st, k, v) => { try { const m = JSON.parse(st.getItem(k)) || {}; if (v) st.setItem(k, JSON.stringify(v)); return m; } catch (e) { return {}; } };
@@ -89,7 +90,7 @@ window.KIT = (() => {
     a.forEach((q, i) => {
       const tie = q.ok ? [] : [...left(q).map(k => k + 1).length ? [`После ${left(q).length === 1 ? 'шага' : 'шагов'} ${left(q).map(k => k + 1).join(', ')}`] : [], ...(q.wait || []).map(v => `После «${v.x.t}», шаг ${v.i + 1}`)], shut = can(q) && !open(q);
       const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t, q.nu ? pill('Новый шаг', 'warn') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.sql ? pill(q.sql, 'sql') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : '', tie.length ? el('small', 'aft', I('link'), tie.join('. ')) : ''), q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '')], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
-      if (can(q)) { const b = btn('pk' + (shut ? ' shut' : ''), () => tap(q), ...body); if (!shut) bs.push([b, q]); li.append(b); } else li.append(...body); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);
+      if (can(q)) { const b = btn('pk' + (shut ? ' shut' : ''), () => tap(q), ...body); if (!shut) bs.push([b, q]); li.append(b); } else li.append(...body); if (q.fl) { if (!can(q)) li.classList.add('hasf'); li.append(el('div', 'fls', ...q.fl.map(([t, h]) => link(t, h)))); } if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);
     });
     if (pick && bs.length) {
       const cnt = el('b', 'g'); cnt.setAttribute('role', 'status'); bar.append(cnt, btn('b s', () => { own.clear(); keep(); paint(); bs[0][0].focus({ preventScroll: true }); }, 'Сбросить'), btn('b s main', async () => { const l = [...own]; if (!await toChat(words())) return; box(localStorage, TOLD, { ...box(localStorage, TOLD), [pick.key]: [...new Set([...told, ...l])] }); own.clear(); keep(); paint(); if (pick.then) pick.then(); }, 'Поручить'));

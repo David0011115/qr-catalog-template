@@ -61,7 +61,7 @@
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
     if (x.qa) s.body.append(block('Вопросы и решения', later1(x)));
-    if (x.parts) { const l = KIT.steps(x.parts.map(([t, ok, who, , half, n, sq]) => ({ t, ok, who, half, sql: P.SQL[sq], nu: nu.has(t), ...P.links(x.parts.map(q => q[0]), n, i => x.parts[i][1]) })), { key: 'p:' + x.id, go: jump, what: `«${x.t}» из «Планов»`, more: () => note(x) ? `\n\nМоя заметка: ${note(x)}` : '', then: () => { mark(x, note(x)); again(); } }); s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.hint(l), l)); if (l.bar) s.foot.append(l.bar); }
+    if (x.parts) { const l = KIT.steps(x.parts.map(([t, ok, who, , half, n, sq, fl]) => ({ t, ok, who, half, fl, sql: P.SQL[sq], nu: nu.has(t), ...P.links(x.parts.map(q => q[0]), n, i => x.parts[i][1]) })), { key: 'p:' + x.id, go: jump, what: `«${x.t}» из «Планов»`, more: () => note(x) ? `\n\nМоя заметка: ${note(x)}` : '', then: () => { mark(x, note(x)); again(); } }); s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.hint(l), l)); if (l.bar) s.foot.append(l.bar); }
     if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); // 4: the owner has chosen to do it now. It goes to the top of the list and to the chat with the rest, the work itself starts when he hands it over

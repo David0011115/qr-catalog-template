@@ -57,6 +57,29 @@ ${part('ОТКРЫТО С ПРОШЛОГО:', op)}${part('НЕ ПРОВЕРЕН�
 
   let again = () => {};
   const draw = () => again();
+  // what the last audit means for a release: only the points in work, the put off ones are not counted. y: the chosen sections, U: updates-data.js
+  // keep: already with the players, must stay; go: comes out now; wait: ready in the test game, its section is not chosen; left: not done yet; hold: urgent, for the main game and not done, so it is decided before the release
+  const forRelease = (y, U) => {
+    if (!last) return null; const r = { q: last, name: name(last), days: A.ago(last), keep: [], go: [], wait: [], left: [], off: last.took.filter(t => t[2] === '' && state(t)[0] === 'Отложено').length };
+    for (const t of last.took.filter(t => t[2] === 'now')) { const on = t[3].split(' '), q = step(t), ev = /^test:(\w+)/.exec((q && q[3]) || ''), sec = ev ? ev[1] : (find(t[1]) || {}).sec;
+      if (done(t[1])) { if (on.includes('main')) r.keep.push(t); } else if (!q || !q[1]) r.left.push(t); else if ((on.includes('main') || on.includes('test')) && U.items.some(x => x.id === sec)) r[y.some(x => x.id === sec) ? 'go' : 'wait'].push([...Array.from({ length: 6 }, (_, i) => t[i]), sec]); }
+    const hot = t => /\bhot\b/.test(t[4]) && /\bmain\b/.test(t[3]); r.hold = [...r.left, ...r.wait].filter(hot); r.old = r.days > 30; return r;
+  };
+  // the points tied to a section, the put off ones too: [point, section id, why, is it ready in the test game]. go: the section the point itself comes out with
+  const tied = (id, U) => (A.ties || []).filter(t => t[2] === id).map(([n, k, , why]) => { const q = A.list.find(q => q.n === n), t = q && q.took.find(t => t[0] === k); if (!t || done(t[1]) || t[2] === 'off') return null;
+    const s = step(t), ev = /^test:(\w+)/.exec((s && s[3]) || ''), go = ev ? ev[1] : (find(t[1]) || {}).sec; return { t, id, why, name: `${name(q)} / № ${k}. ${name1(t)}`, ok: !!(s && s[1]), go: U.items.some(x => x.id === go) ? go : '' }; }).filter(Boolean);
+  const near = (y, U) => y.flatMap(x => tied(x.id, U).filter(p => !p.ok || !y.some(z => z.id === p.go)).map(p => ({ ...p, x })));
+  forReleaseText.tied = tied; forReleaseText.near = near;
+  const nums = l => l.map(t => '№ ' + t[0]).join(', ');
+  forReleaseText.of = forRelease; window.AUDITREL = forReleaseText;
+  function forReleaseText(y, U) {
+    const r = forRelease(y, U); if (!r) return ['Принятых аудитов ещё нет.']; const by = (l, f) => [...new Set(l.map(f))].map(k => [k, l.filter(t => f(t) === k)]), sec = id => (U.items.find(x => x.id === id) || {}).t || id;
+    return [`Последний аудит: ${r.name}, ${day(r.q.to)}, ${ago(r.q)}.${r.old ? ' Давно: перед крупным выпуском лучше повторить.' : ''} Беру только пункты в работе, отложенные (${r.off}) не считаю.`,
+      r.keep.length && `• Уже в основной, должны остаться: ${nums(r.keep)}. Сверь выпуск с нынешней основной.`, ...by(r.go, t => t[6]).map(([k, l]) => `• Выйдут с этим выпуском: ${nums(l)} (${sec(k)} [${k}])`),
+      ...by(r.wait, t => t[6]).map(([k, l]) => `• Готовы в тесте, в этот выпуск не входят: ${nums(l)} (${sec(k)} [${k}])`), ...by(r.left, t => t[1]).map(([k, l]) => `• Ещё не сделаны: ${nums(l)} (${title(k)}${l.every(t => /base/.test(t[3])) ? ', нужна база' : ''})`),
+      ...near(y, U).map(p => `• Желательно вместе с «${p.x.t}»: ${p.name}. ${p.why}. ${p.ok ? 'Готово в тесте, но не выбрано' : 'Ещё не сделано'}.`),
+      r.hold.length ? `• На заливку влияет: да. Срочное для основной не сделано: ${nums(r.hold)}. Сначала решить.` : '• На заливку не влияет: срочных несделанных пунктов для основной игры нет.'].filter(Boolean);
+  }
   window.AUDITVIEW = (box, redraw) => {
     again = redraw;
     const go = btn('b main wide', start, begun() ? `Отправить А-${N} ещё раз` : `Запустить аудит А-${N}`); go.id = 'run';

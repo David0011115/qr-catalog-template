@@ -120,6 +120,16 @@ const RELEASE = [
   ['Нет обращений к тому, чего в выпуске нет', async () => { const { code, out } = await run('node', [path.join(HERE, 'names.mjs'), MAIN, path.join(was, MAIN)]); return code ? line(out, /^НЕТ/).replace('НЕТ ', 'не хватает: ') || 'проверка не ответила' : ''; }],
   // the chosen sections are inside, every other one is not
   ['Внутри только выбранные разделы', () => { const w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); const bad = []; for (const x of w.UPDATES.items.filter(x => x.mk)) { const on = R.items.includes(x.id); if (has(MAIN, x.mk) !== on) bad.push(on ? `нет раздела «${x.t}»` : `попал лишний раздел «${x.t}»`); } return bad.length ? some(bad) : { s: w.UPDATES.items.filter(x => R.items.includes(x.id)).map(x => x.t).join(', ') + '.' }; }],
+  // the last version of the main game is not lost: every line it added is in the release, no line it took away is back. A line changed on purpose is named in kept of release.json (a part of it is enough)
+  ['Исправления нынешней версии остались', () => {
+    const w = {}; w.window = w; vm.createContext(w); vm.runInContext(git('show', `origin/main:${HUB}/updates-data.js`), w); const now = (readFileSync(path.join(was, MAIN, 'js/app.js'), 'utf8').match(/APP_LABEL = '([\d.]+)'/) || [])[1], a = w.UPDATES.archive.find(x => x.ver === now), tag = a && a.tag && `origin/${a.tag}`;
+    if (!tag) throw new Skip('в архиве нет метки прошлой версии'); try { git('rev-parse', '--verify', '-q', tag); } catch (e) { throw new Skip('нет ветки ' + a.tag); }
+    const kept = ['APP_LABEL = ', 'const CACHE = ', 'const CORE = ', ...(R.kept || [])], bad = []; let n = 0;
+    for (const f of git('diff', '--name-only', tag, 'origin/main', '--', MAIN).split('\n').filter(f => /\.(js|css|html|json|svg)$/.test(f))) {
+      const old = v => { try { return git('show', `${v}:${f}`).split('\n'); } catch (e) { return []; } }, A = new Set(old(tag)), B = new Set(old('origin/main')), S = new Set(existsSync(path.join(ROOT, f)) ? read(f).split('\n') : []), free = l => kept.some(k => l.includes(k));
+      for (const l of B) if (l.trim() && !A.has(l)) { n++; if (!S.has(l) && !free(l)) bad.push(`пропала строка из ${path.basename(f)}`); } for (const l of A) if (l.trim() && !B.has(l) && S.has(l)) bad.push(`вернулась старая строка в ${path.basename(f)}`); }
+    return bad.length ? some([...new Set(bad)]) : { s: `Версия ${now}: проверено строк ${n}, все на месте.` };
+  }],
   ['Выпуск открывается, бой начинается', game(MAIN)], ['Окна и режимы выпуска работают', windows(MAIN)],
   ['Нынешние сохранения открываются без потерь', twice(() => old({ OLD: was }))],
   ['Всё, что просит выпуск, есть в основной базе', async () => { const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90, { KAPLI_ONLY_MAIN: '1' }), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); return code ? 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила') : { s: `Найдено всё: ${g('ВСЕГО')}. Сверяются имена, не версии.` }; }],

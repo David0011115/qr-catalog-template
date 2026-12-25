@@ -29,8 +29,13 @@ panelTheme(savedTheme()); addEventListener('storage', e => { if (e.key === 'kapl
 </section>
 <main id="app" hidden></main>
 <nav class="nav" id="nav" aria-label="Разделы" hidden></nav>
+<section id="wait">
+  <img src="icon-192.png" alt="" width="84" height="84">
+  <p id="waitText" role="status">Подключаемся…</p>
+  <button class="b wide" type="button" id="waitAgain" hidden>Попробовать ещё раз</button>
+</section>
 <div id="sheets"></div>
-<div class="notes"><div class="toast" id="job" role="status" hidden></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
+<div class="notes"><div class="toast" id="newver" role="status" hidden><span>Вышла новая версия панели</span><button type="button">Обновить</button></div><div class="toast" id="job" role="status" hidden></div><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
 <script src="supabase.js"></script>
 <script src="js/texts.js"></script>
 <script src="js/admin.js"></script>

@@ -176,3 +176,6 @@ summary { display: flex; align-items: center; gap: 10px; list-style: none; } sum
 .letters .msg .who-l { margin: 5px 0 0; }
 .letters { display: grid; gap: 8px; } .letters .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line2); line-height: 1.4; overflow-wrap: anywhere; } .letters .msg.ours { justify-self: end; background: #113446; } .letters .msg small { display: block; color: var(--dim); margin-bottom: 3px; } textarea.tall { min-height: 260px; }
 :root { --ask: #46c7bd; --sup-bug: #ff9f43; --sup-x: #b79bff; } .small.train { margin: 0 0 10px; } .empty.wait .i { color: var(--dim); } .report { font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+/* until the access is known: neither the sign-in nor the panel is shown yet, and a slow network must not look like an empty screen */
+#wait { min-height: 100dvh; max-width: 420px; margin: 0 auto; padding: 20px 18px; display: grid; align-content: center; justify-items: center; gap: 16px; text-align: center; } #wait img { border-radius: 22px; } #login:not([hidden]) ~ #wait, #app:not([hidden]) ~ #wait { display: none; }
+#newver button { flex: none; white-space: nowrap; }

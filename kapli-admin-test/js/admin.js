@@ -864,7 +864,16 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me) loadCases(true); });
 
   // the panel is an app of its own: it opens without a network and can be put on the phone
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // a new version is loaded beside the open one. Right after the start, with nothing open or typed, the page reloads itself; later it only offers: a case may be under the hands
+  if ('serviceWorker' in navigator) {
+    const sw = navigator.serviceWorker, had = !!sw.controller, sending = () => { try { return !!localStorage.getItem('kapliAdminJob'); } catch (_) { return false; } };
+    const idle = () => !stack.length && !job && !sending() && ![...document.querySelectorAll('input, textarea')].some(i => i.value);
+    sw.addEventListener('controllerchange', () => { if (!had) return; if (performance.now() < 15000 && idle()) location.reload(); else $('newver').hidden = false; });
+    // a sanction on its way goes first
+    $('newver').querySelector('button').onclick = async e => { e.target.disabled = true; await sendJob(); for (let i = 0; i < 40 && sending(); i++) await new Promise(k => setTimeout(k, 250)); location.reload(); };
+    sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); })).catch(() => {});
+  }
+  setTimeout(() => { $('waitText').textContent = 'Сервер не отвечает. Проверьте интернет.'; $('waitAgain').hidden = false; }, 8000); $('waitAgain').onclick = () => location.reload();
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (tab === 'more') draw(); });
   addEventListener('appinstalled', () => { installEvent = null; if (tab === 'more') draw(); });
 })();

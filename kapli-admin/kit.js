@@ -70,7 +70,25 @@ window.KIT = (() => {
     }), I('book'), 'Подробнее');
   }
   // steps [{t, ok, who: 'you' | 'pc' | nothing for Claude, half: what is done of an unfinished step, nu: appeared since the owner last looked}]: who does it is a label, never words in the text
-  const steps = a => { const cur = a.find(q => !q.ok), ol = el('ol', 'stp2 who2'); a.forEach((q, i) => { const li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '', el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t, q.nu ? pill('Новый шаг', 'warn') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : ''), q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '')); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li); }); return ol; };
+  // pick {key, what, more: words to add, then: after sending}: the owner taps the steps he wants, in any order, and hands over only those. ol.bar is the row with the button: the caller says where it stands
+  const PICK = 'kapliadmin:pick', TOLD = 'kapliadmin:picked', box = (st, k, v) => { try { const m = JSON.parse(st.getItem(k)) || {}; if (v) st.setItem(k, JSON.stringify(v)); return m; } catch (e) { return {}; } };
+  const steps = (a, pick) => {
+    const cur = pick ? null : a.find(q => !q.ok), ol = el('ol', 'stp2 who2' + (pick ? ' picks' : '')), can = q => pick && !q.ok && !q.off, own = pick ? new Set((box(sessionStorage, PICK)[pick.key] || []).filter(t => a.some(q => q.t === t && can(q)))) : null, told = pick ? box(localStorage, TOLD)[pick.key] || [] : [], bar = el('div', 'pickbar');
+    const keep = () => box(sessionStorage, PICK, { ...box(sessionStorage, PICK), [pick.key]: [...own] }), bs = [];
+    const paint = () => { const n = own.size; bar.hidden = !n; bs.forEach(([b, q]) => { press(b, own.has(q.t)); b.querySelector('i').textContent = own.has(q.t) ? '✓' : a.indexOf(q) + 1; }); if (n) bar.firstChild.textContent = `Выбрано: ${n}`; };
+    const words = () => { const l = a.filter(q => own.has(q.t)), part = (h, f) => { const v = l.filter(f); return v.length ? `\n\n${h}\n${v.map(q => `• ${a.indexOf(q) + 1}. ${q.t}`).join('\n')}` : ''; }; return `${pick.what}: делаем только выбранные мной шаги.${part('ДЕЛАЕТ CLAUDE:', q => !q.who)}${part('ПОМОГИ МНЕ С МОИМИ:', q => q.who === 'you')}${part('ВМЕСТЕ ЗА КОМПЬЮТЕРОМ:', q => q.who === 'pc')}\n\nОстальные шаги не начинай и не торопи с ними: их выберу сам. Если выбранный шаг нельзя сделать без другого, сначала скажи об этом. Ничего не заливай и не отправляй без моего разрешения.${pick.more ? pick.more() : ''}`; };
+    a.forEach((q, i) => {
+      const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.t, q.nu ? pill('Новый шаг', 'warn') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : ''), q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '')], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
+      if (can(q)) { const b = btn('pk', () => { own.has(q.t) ? own.delete(q.t) : own.add(q.t); keep(); paint(); }, ...body); bs.push([b, q]); li.append(b); } else li.append(...body); if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);
+    });
+    if (pick && bs.length) {
+      const cnt = el('b', 'g'); cnt.setAttribute('role', 'status'); bar.append(cnt, btn('b s', () => { own.clear(); keep(); paint(); bs[0][0].focus({ preventScroll: true }); }, 'Сбросить'), btn('b s main', async () => { const l = [...own]; if (!await toChat(words())) return; box(localStorage, TOLD, { ...box(localStorage, TOLD), [pick.key]: [...new Set([...told, ...l])] }); own.clear(); keep(); paint(); if (pick.then) pick.then(); }, 'Поручить'));
+      paint(); ol.bar = bar;
+    }
+    return ol;
+  };
+  // the line over such a list
+  const hint = ol => ol.bar ? el('p', 'small', 'Нажми на шаги, которые хочешь начать. Порядок выбираешь ты.') : '';
   // one branch of a tree of ties: a button or a link with the state under the name
   const nd = (x, c, state, go, kids = []) => { const body = [med(x), el('span', 'g', el('b', '', x.t), el('small', '', state)), go ? I('back') : ''], n = !go ? el('div', 'nd me c-' + c, ...body) : typeof go === 'string' ? el('a', 'nd c-' + c, ...body) : btn('nd c-' + c, go, ...body); if (!go) n.setAttribute('aria-current', 'true'); else if (typeof go === 'string') n.href = go; n.dataset.tie = x.id; return el('li', '', n, kids.length ? el('ul', 'kid', ...kids) : ''); };
   addEventListener('popstate', () => { if (dlg) dlg(); else if (cur) cur.end(); });
@@ -90,5 +108,5 @@ window.KIT = (() => {
   // a few drops fly up from the middle: a thing is finished
   function cheer(n = 14) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = el('div', 'cheer'); w.setAttribute('aria-hidden', 'true'); for (let i = 0; i < n; i++) { const d = el('i'), a = Math.PI * (i + .5) / n; d.style.cssText = `--x:${(Math.cos(a) * (90 + i % 3 * 45)).toFixed()}px;--y:${(-Math.sin(a) * (120 + i % 4 * 40)).toFixed()}px;--c:var(--${'otgvrkb'[i % 7]});animation-delay:${i % 4 * 40}ms`; w.append(d); } document.body.append(w); setTimeout(() => w.remove(), 1300); }
   const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
-  return { med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, choose, busy: () => !!(cur || dlg) };
+  return { med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, hint, choose, busy: () => !!(cur || dlg) };
 })();

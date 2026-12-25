@@ -14,7 +14,8 @@
   // ---------- what Claude does not know yet: all of it at once, or one idea ----------
   async function tell(v) { save(); if (!await X.send(v)) return false; load(); draw(); return true; }
   // handing a thing over: it moves to «В работе»; its note goes with it
-  async function give(x, say) { const n = note(x); if (!await toChat(say + (n ? `\n\nМоя заметка: ${n}` : ''))) return false; S.sent[x.id] = Date.now(); if (n) (S.out[x.id] || (S.out[x.id] = {})).n = n; save(); draw(); return true; }
+  const mark = (x, n) => { S.sent[x.id] = Date.now(); if (n) (S.out[x.id] || (S.out[x.id] = {})).n = n; save(); draw(); return true; };
+  async function give(x, say) { const n = note(x); return !!await toChat(say + (n ? `\n\nМоя заметка: ${n}` : '')) && mark(x, n); }
 
   // ---------- one plan ----------
   // a big thing is split into branches; every branch goes the same way and comes out on its own
@@ -25,7 +26,7 @@
   function branches(x) {
     const one = b => {
       const s = stateOf(x, b), key = x.id + ':' + b.id, what = `«${x.t}», ветка «${b.t}»`, kids = x.tree.filter(q => q.need[0] === b.id).map(one), done = s.k === 'out' || s.k === 'upd', a = el('a', 'b s', 'Открыть раздел'), body = el('div', '', el('ul', '', ...b.a.map(q => el('li', '', q))));
-      const l = KIT.steps(STEPS.map(([t, who], j) => ({ t, who, ok: s.k === 'out' || (b.ok || []).includes(j + 1) }))); if (b.w) body.append(el('p', 'note', I('clock'), el('span', '', b.w))); if (s.k === 'upd') { a.href = 'updates.html#s-' + s.x.id; body.append(a); } body.append(l);
+      const l = KIT.steps(STEPS.map(([t, who], j) => ({ t, who, ok: s.k === 'out' || (b.ok || []).includes(j + 1) })), done || s.k === 'wait' ? null : { key: 'p:' + key, what }); if (b.w) body.append(el('p', 'note', I('clock'), el('span', '', b.w))); if (s.k === 'upd') { a.href = 'updates.html#s-' + s.x.id; body.append(a); } body.append(KIT.hint(l), l, l.bar || '');
       if (!done) body.append(el('div', 'tags', s.k === 'work' ? btn('b s', () => back(what), 'Отложить') : s.k === 'wait' ? '' : btn('b s main', () => toChat(`${s.k === 'pause' ? 'Продолжай' : 'Начинай'} ${what}. ${s.k === 'pause' ? 'Продолжай с того шага, на котором остановились.' : 'Сначала предложи правила и покажи картинку, делать после моего ответа.'}`), s.k === 'pause' ? 'Продолжить' : 'Начать'), btn('b s', () => toChat(`Давай обсудим ${what}. Предложи варианты, работу пока не начинай.`), 'Обсудить')));
       const d = el('details', 'card br ' + s.k, el('summary', '', el('i', 'num', s.k === 'out' ? '✓' : x.tree.indexOf(b) + 1), el('span', 'g', el('b', '', b.t), el('small', '', s.say))), body); d.open = opened.has(key); d.addEventListener('toggle', () => opened[d.open ? 'add' : 'delete'](key)); return el('li', '', d, kids.length ? el('ul', 'kid', ...kids) : '');
     };
@@ -59,7 +60,7 @@
     if (x.op) s.body.append(view1(x));
     if (x.req) s.body.append(block('Требования', needs(x)));
     if (x.qa) s.body.append(block('Вопросы и решения', later1(x)));
-    if (x.parts) s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.steps(x.parts.map(([t, ok, who, , half]) => ({ t, ok, who, half, nu: nu.has(t) })))));
+    if (x.parts) { const l = KIT.steps(x.parts.map(([t, ok, who, , half]) => ({ t, ok, who, half, nu: nu.has(t) })), { key: 'p:' + x.id, what: `«${x.t}» из «Планов»`, more: () => note(x) ? `\n\nМоя заметка: ${note(x)}` : '', then: () => { mark(x, note(x)); again(); } }); s.body.append(block(`Шаги: сделано ${x.parts.filter(q => q[1]).length} из ${x.parts.length}`, KIT.hint(l), l)); if (l.bar) s.foot.append(l.bar); }
     if (x.tree) s.body.append(block('Ветки', branches(x)));
     if (x.next) s.body.append(block('Важно знать', el('p', 'quote c-' + x.g[2], x.next)));
     const c = el('div', 'chips third'); [1, 2, 3].forEach(v => c.append(press(btn('', () => { S.p[x.id] = v; save(); draw(); s.draw(); s.body.querySelector('.third [aria-pressed=true]').focus(); }, PR[v]), prio(x) === v))); // 4: the owner has chosen to do it now. It goes to the top of the list and to the chat with the rest, the work itself starts when he hands it over

@@ -2,7 +2,23 @@
   // ---- updates feed: short, player-facing notes (newest first) ----
   const NEWS = [
     { id: 204, ver: '2.9.0', date: '25 декабря', title: 'Спокойная тема и помощь новичкам',
-      lead: 'Меню бывает светлым, а новичку игра сама покажет, что делать. Весь твой прогресс на месте.', items: [
+      lead: 'Меню бывает светлым, а новичку игра сама покажет, что делать. Весь твой прогресс на месте.',
+      tall: true,   // a narrow picture (_s) for small phones, so that nothing is cut off
+      hero: { pic: '29_menu', body: '<p>Светлое меню на выбор, понятное обучение, тур по меню и подсказки к режимам.</p><p>У каждого скина свой стиль, а следы растут вместе с каплей.</p><p>Нажимай на плитки или листай стрелками.</p>' },
+      cards: [
+        { g: 'Меню', t: 'Спокойная тема', s: 'Светлое меню на выбор', l: 'Меню бывает светлым, без ярких цветов.', i: '◐', pic: '29_calm',
+          b: '<ul><li>Включается в настройках: «Оформление», «Тема меню».</li><li>Меняются только меню и окна, бой остаётся тёмным.</li><li>Прежний вид никуда не делся, вернуть его можно там же.</li></ul>' },
+        { g: 'Игра', t: 'Обучение по шагам', s: 'Семь шагов и награда', l: 'Учебный бой ведёт за руку и ждёт тебя.', i: '✓', pic: '29_tutor',
+          b: '<ul><li>Семь шагов: от движения до погони.</li><li>Нужная кнопка мигает, когда приходит её черёд.</li><li>В конце награда: монеты и скин «Ученик», один раз.</li><li>Пройти снова можно в «Информации».</li></ul>' },
+        { g: 'Меню', t: 'Тур по меню', s: 'Семь главных кнопок', l: 'Игра показывает, где что лежит.', i: '➤', pic: '29_tour',
+          b: '<ul><li>Семь главных кнопок, остальные по желанию.</li><li>Можно вернуться на шаг назад или пропустить.</li><li>Повторить тур можно в «Информации».</li></ul>' },
+        { g: 'Режимы', t: 'Подсказки режимов', s: 'Как победить', l: 'Перед первым боем игра объясняет правила.', i: '?', pic: '29_hint',
+          b: '<ul><li>До трёх коротких строк: чем режим отличается и как победить.</li><li>«Подробнее» открывает полное описание.</li><li>Показать подсказки снова можно в «Информации».</li></ul>' },
+        { g: 'Коллекция', t: 'Стиль скина', s: '13 стилей', l: 'У каждого скина теперь есть свой стиль.', i: '◆', pic: '29_style',
+          b: '<ul><li>Он написан в карточке скина, строка «Сеттинг».</li><li>«Космос», «Море», «Ретро-неон» и другие, всего 13.</li></ul>' },
+        { g: 'Коллекция', t: 'Следы и эволюции', s: 'Растут вместе с каплей', l: 'Чем крупнее капля, тем заметнее её след.', i: '☄', pic: '29_trail',
+          b: '<ul><li>След растёт вместе с каплей.</li><li>У 13 скинов с эволюцией свой след и своё поедание.</li><li>«Тропа титанов», «Неоновый ореол» и «Шестерёнки» видны всегда, а не только при рывке.</li></ul>' } ],
+      items: [
       'Спокойная тема. Светлое меню на выбор: Настройки → «Оформление». Бой остаётся тёмным.',
       'Обучение по шагам. Учебный бой стал понятнее, а в конце ждёт награда.',
       'Тур по меню. Короткий показ главных кнопок для новичков.',
@@ -571,7 +587,7 @@
     let ov = $('nwOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'nwOv'; ov.className = 'nw-ov'; ov.hidden = true; ov.innerHTML = '<div class="nw-big" id="nwBig" role="dialog" aria-modal="true" aria-labelledby="nwBt"></div>'; document.body.appendChild(ov); }
     const patch = i === -2 && nwPatch; if (i === -2 && !patch) i = -1;
     nwI = i; const hero = i === -1, c = patch ? nwPatch.card : hero ? { t: `${n.ver} — ${n.title}`, l: n.lead, b: n.hero.body } : n.cards[i], N = n.cards.length;
-    const pic = f => `<div class="nw-v nw-pic"><img src="news/${f}.webp" alt=""></div>`;   // 2.8: a card may show a real screen of the game
+    const pic = f => `<div class="nw-v nw-pic"><picture>${n.tall ? `<source media="(orientation: landscape) and (max-width: 760px)" srcset="news/${f}_s.webp">` : ''}<img src="news/${f}.webp" alt=""></picture></div>`;   // 2.8: a card may show a real screen of the game
     const vis = hero && n.hero.pic ? pic(n.hero.pic) : !hero && c.pic ? pic(c.pic) : hero ? `<div class="nw-v nw-skins nw-wide">${n.hero.imgs.map(f => `<img src="news/27_${f}.webp" alt="">`).join('')}</div>` : NewsScene.has(c.v) ? `<div class="nw-v nw-scene"><canvas width="320" height="200" role="img" aria-label="${c.t}"></canvas></div>` : NW_VIS[c.v]();
     $('nwBig').innerHTML = vis + `<div class="nw-txt"><h2 id="nwBt">${c.t}</h2><p class="nw-bl">${c.l}</p><div class="nw-bb">${c.b}</div></div>` +
       `<div class="nw-nav"><button type="button" data-nwgo="-1" aria-label="Предыдущая карточка">‹</button><span>${patch ? 'патч ' + nwPatch.ver : hero ? 'обзор' : (i + 1) + ' из ' + N}</span><button type="button" data-nwgo="1" aria-label="Следующая карточка">›</button><button type="button" class="nw-x" data-nwx>Закрыть</button></div>`;

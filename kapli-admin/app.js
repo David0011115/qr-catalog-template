@@ -83,7 +83,7 @@
   }
   const copyPill = () => { const c = X.copied(); return c.due ? KIT.pill('Обновить файл', 'warn') : c.at ? 'Файл от ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Нет файла', 'warn'); };
   // settings: what is touched once a month lives here, not on the main screen
-  const pane = $('look'), logos = $('logos'), logoHint = $('logoHint'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
+  const pane = $('look'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
   $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; s.body.append(el('div', 'group', el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
   X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
@@ -102,11 +102,8 @@
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   let logo = 'panel'; const own = () => { try { logo = localStorage.getItem('kapliadmin:logo') || 'panel'; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel'; }; own();
-  const markLogo = () => { $('logo').src = kaLogo(logo); logos.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === logo)); };
-  for (const [k, name] of Object.entries(KA_LOGOS)) {
-    const b = el('button'), i = el('img'); b.type = 'button'; b.dataset.k = k; b.title = name; b.setAttribute('aria-label', name); i.alt = ''; i.src = (k === 'panel' ? '' : 'logo/' + k + '/') + 'icon-192.png'; b.append(i);
-    b.onclick = () => { if (k === logo) return; logo = k; try { localStorage.setItem('kapliadmin:logo', k); } catch (e) {} markLogo(); logoHint.hidden = false; }; logos.append(b);
-  }
+  // the owner took the choice away: the picture chosen before stays until the new logo is ready
+  const markLogo = () => { $('logo').src = kaLogo(logo); };
   markLogo();
   if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(copies); }
   // from the test game: a problem was written there, and only a tap may copy it

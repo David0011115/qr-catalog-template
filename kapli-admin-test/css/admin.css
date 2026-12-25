@@ -173,5 +173,6 @@ summary { display: flex; align-items: center; gap: 10px; list-style: none; } sum
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 /* requests «forgot the password» */
 .checks { gap: 0; padding-block: 4px; } .checks .chk { padding: 11px 0; } .checks .chk + .chk { border-top: 1px solid var(--line); } .chk small, .card .row .g > small { display: block; color: var(--dim); overflow-wrap: anywhere; } .chk .b { min-height: 40px; }
+.letters .msg .who-l { margin: 5px 0 0; }
 .letters { display: grid; gap: 8px; } .letters .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line2); line-height: 1.4; overflow-wrap: anywhere; } .letters .msg.ours { justify-self: end; background: #113446; } .letters .msg small { display: block; color: var(--dim); margin-bottom: 3px; } textarea.tall { min-height: 260px; }
 :root { --ask: #46c7bd; --sup-bug: #ff9f43; --sup-x: #b79bff; } .small.train { margin: 0 0 10px; } .empty.wait .i { color: var(--dim); } .report { font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }

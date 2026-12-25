@@ -1,7 +1,7 @@
 -- Карточка SQL
 -- Название: Обращения в поддержку
 -- Тема: Защита и уборка
--- Что делает: Игрок пишет в поддержку прямо в игре, ответ приходит туда же. Помощник поддержки пишет сам: принято, проверяем, исправлено, закрыто.
+-- Что делает: Игрок пишет в поддержку прямо в игре, ответ приходит туда же. Помощник поддержки пишет сам: принято, взято в работу и кем, исправлено, не подтвердилось, закрыто.
 -- Где используется: Окно «Поддержка» в тестовой игре и вкладка «Обращения» в панели, видна только администратору.
 -- Повтор: безопасен
 -- Обратим: да
@@ -20,7 +20,7 @@ create table if not exists public.kapli_support_requests (
   contact text not null default '' check (char_length(contact) <= 254 and (contact = '' or contact ~ '^@[A-Za-z][A-Za-z0-9_]{4,31}$' or contact ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$')),   -- Telegram or mail, never a phone number
   version text not null default '' check (char_length(version) <= 40),
   report text not null default '' check (char_length(report) <= 3000),
-  status text not null default 'new' check (status in ('new','checking','replied','answered','closed')),   -- checking: an answer is promised; answered: the player wrote again
+  status text not null default 'new' check (status in ('new','checking','replied','answered','closed')),   -- checking: taken into work; answered: the player wrote again
   seen_id bigint not null default 0,
   closed_at timestamptz,
   created_at timestamptz not null default now(),
@@ -32,12 +32,17 @@ create table if not exists public.kapli_support_messages (
   id bigint generated always as identity primary key,
   request_id bigint not null references public.kapli_support_requests(id) on delete cascade,
   author text not null check (author in ('player','helper','support')),   -- helper: the system writes by a decision of the administration, support: a person
-  code text not null default '' check (code in ('','got','check','fixed','more','closed','coins')),   -- the text of a code lives in the game, so it is translated
+  code text not null default '' check (code in ('','got','taken','fixed','denied','more','closed','coins')),   -- the text of a code lives in the game, so it is translated
   body text not null default '' check (char_length(body) <= 1000),
   check ((author = 'helper') = (code <> '') and (code <> '') <> (body <> '')),
   created_at timestamptz not null default now()
 );
 create index if not exists kapli_support_messages_request_idx on public.kapli_support_messages (request_id, id);
+-- who took the request into work and who answered: the player reads the nickname, as in the letters of the Arbiter. Written so that an older copy of the tables gets it too
+alter table public.kapli_support_requests add column if not exists assigned_to uuid references auth.users(id) on delete set null, add column if not exists assigned_at timestamptz;
+alter table public.kapli_support_messages add column if not exists who text not null default '';
+alter table public.kapli_support_messages drop constraint if exists kapli_support_messages_code_check;
+alter table public.kapli_support_messages add constraint kapli_support_messages_code_check check (code in ('','got','taken','fixed','denied','more','closed','coins'));
 alter table public.kapli_support_requests enable row level security;
 alter table public.kapli_support_messages enable row level security;
 revoke all on table public.kapli_support_requests, public.kapli_support_messages from public, anon, authenticated;
@@ -84,9 +89,9 @@ create or replace function public.kapli_support_list(p_key text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   return coalesce((select jsonb_agg(x.j order by x.id desc) from (
-    select r.id, jsonb_build_object('id', r.id, 'topic', r.topic, 'status', r.status, 'created_at', r.created_at, 'updated_at', r.updated_at,
+    select r.id, jsonb_build_object('id', r.id, 'topic', r.topic, 'status', case when r.status = 'answered' and r.assigned_to is not null then 'checking' else r.status end, 'created_at', r.created_at, 'updated_at', r.updated_at,
       'fresh', exists (select 1 from public.kapli_support_messages m where m.request_id = r.id and m.author <> 'player' and m.id > r.seen_id),
-      'messages', (select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
+      'messages', (select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'code', m.code, 'text', m.body, 'who', m.who, 'at', m.created_at) order by m.id)
         from public.kapli_support_messages m where m.request_id = r.id)) j
     from public.kapli_support_requests r where public.kapli_support_mine(r.user_id, r.key_print, p_key) order by r.id desc limit 10) x), '[]'::jsonb);
 end; $$;
@@ -128,9 +133,9 @@ begin
   perform public.kapli_support_clean();
   return coalesce((select jsonb_agg(x.j order by x.updated_at desc) from (
     select r.updated_at, jsonb_build_object('id', r.id, 'topic', r.topic, 'status', r.status, 'contact', r.contact, 'version', r.version, 'report', r.report,
-      'user_id', r.user_id, 'nick', (select p.nickname from public.player_profiles p where p.user_id = r.user_id),
+      'assigned_to', r.assigned_to, 'assigned_nick', (select p.nickname from public.player_profiles p where p.user_id = r.assigned_to), 'user_id', r.user_id, 'nick', (select p.nickname from public.player_profiles p where p.user_id = r.user_id),
       'created_at', r.created_at, 'updated_at', r.updated_at, 'closed_at', r.closed_at,
-      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
+      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'code', m.code, 'text', m.body, 'who', m.who, 'at', m.created_at) order by m.id)
         from public.kapli_support_messages m where m.request_id = r.id)) j
     from public.kapli_support_requests r where (r.status = 'closed') = coalesce(p_closed, false) order by r.updated_at desc limit 200) x), '[]'::jsonb);
 end; $$;
@@ -142,15 +147,23 @@ begin
   if not public.kapli_mod_is_admin() then raise exception 'admin_only' using errcode = 'P0001'; end if;
   select * into r from public.kapli_support_requests x where x.id = p_id for update;
   if r.id is null or r.status = 'closed' then return false; end if;
+  if p_act = 'take' then   -- a request of a colleague cannot be taken away, a second press changes nothing
+    if r.assigned_to is not null then return r.assigned_to = auth.uid(); end if;
+    if r.status not in ('new','answered') then return false; end if;
+    insert into public.kapli_support_messages (request_id, author, code, who) values (r.id, 'helper', 'taken', public.kapli_staff_name());
+    update public.kapli_support_requests set status = 'checking', assigned_to = auth.uid(), assigned_at = now(), updated_at = now() where id = r.id;
+    return true;
+  end if;
+  update public.kapli_support_requests set assigned_to = auth.uid(), assigned_at = now() where id = r.id and assigned_to is null;
   if p_act = 'say' then
     if v_text = '' then raise exception 'empty_text' using errcode = 'P0001'; end if;
-    insert into public.kapli_support_messages (request_id, author, body) values (r.id, 'support', v_text);
+    insert into public.kapli_support_messages (request_id, author, body, who) values (r.id, 'support', v_text, public.kapli_staff_name());
     update public.kapli_support_requests set status = 'replied', updated_at = now() where id = r.id;
-  elsif p_act in ('check','fixed','more') then
-    insert into public.kapli_support_messages (request_id, author, code) values (r.id, 'helper', p_act);
-    update public.kapli_support_requests set status = case when p_act = 'check' then 'checking' else 'replied' end, updated_at = now() where id = r.id;
+  elsif p_act in ('fixed','denied','more') then
+    insert into public.kapli_support_messages (request_id, author, code, who) values (r.id, 'helper', p_act, public.kapli_staff_name());
+    update public.kapli_support_requests set status = 'replied', updated_at = now() where id = r.id;
   elsif p_act = 'close' then
-    insert into public.kapli_support_messages (request_id, author, code) values (r.id, 'helper', 'closed');
+    insert into public.kapli_support_messages (request_id, author, code, who) values (r.id, 'helper', 'closed', public.kapli_staff_name());
     update public.kapli_support_requests set status = 'closed', closed_at = now(), updated_at = now() where id = r.id;
   else raise exception 'invalid_action' using errcode = 'P0001'; end if;
   return true;
@@ -176,7 +189,7 @@ begin
           'reward', count(*) filter (where r.topic = 'reward' and r.created_at >= t0), 'other', count(*) filter (where r.topic = 'other' and r.created_at >= t0)))
       from public.kapli_support_requests r
       left join lateral (select min(m.created_at) as at from public.kapli_support_messages m
-        where m.request_id = r.id and m.author <> 'player' and m.code not in ('got','check','closed')) f on true),   -- the first real answer
+        where m.request_id = r.id and m.author <> 'player' and m.code not in ('got','taken','closed')) f on true),   -- the first real answer
     'pass', (select jsonb_build_object(
         'received', count(*) filter (where q.created_at >= t0),
         'received_before', case when n <= 30 then count(*) filter (where q.created_at >= tp and q.created_at < t0) end,

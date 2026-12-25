@@ -1,7 +1,7 @@
 -- Карточка SQL
 -- Название: Хранитель аккаунтов
 -- Тема: Защита и уборка
--- Что делает: Заявки «Забыл пароль», сообщения Хранителя и секретное слово.
+-- Что делает: Заявки «Забыл пароль», сообщения Хранителя и секретное слово. Игрок видит, кто взял заявку в работу и кто решил.
 -- Где используется: Окно «Забыл пароль» в тестовой игре и заявки в панели, видны только администратору.
 -- Повтор: безопасен
 -- Обратим: да
@@ -47,6 +47,11 @@ create table if not exists public.kapli_account_messages (
   created_at timestamptz not null default now()
 );
 create index if not exists kapli_account_messages_request_idx on public.kapli_account_messages (request_id, id);
+-- who took the request into work and who decided: the player reads the nickname, as in the letters of the Arbiter. Written so that an older copy of the tables gets it too
+alter table public.kapli_account_requests add column if not exists assigned_to uuid references auth.users(id) on delete set null, add column if not exists assigned_at timestamptz;
+alter table public.kapli_account_requests drop constraint if exists kapli_account_requests_status_check;
+alter table public.kapli_account_requests add constraint kapli_account_requests_status_check check (status in ('new','work','ask','answered','approved','denied','done','cancelled'));
+alter table public.kapli_account_messages add column if not exists who text not null default '';
 alter table public.kapli_account_words enable row level security;
 alter table public.kapli_account_requests enable row level security;
 alter table public.kapli_account_messages enable row level security;
@@ -61,6 +66,9 @@ begin
 end; $$;
 create or replace function public.kapli_recover_word(p_word text) returns text
 language sql immutable set search_path = '' as $$ select lower(regexp_replace(btrim(coalesce(p_word, '')), '\s+', ' ', 'g')); $$;
+create or replace function public.kapli_staff_name() returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select left(btrim(p.nickname::text), 40) from public.player_profiles p where p.user_id = auth.uid() and btrim(p.nickname::text) <> ''), 'Администрация'); $$;
 -- true, false, or null when the word was not given or the account has none; the work is the same in every case
 create or replace function public.kapli_recover_word_ok(p_uid uuid, p_word text) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -74,8 +82,9 @@ end; $$;
 create or replace function public.kapli_recover_clean() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now()
-    where closed_at is null and updated_at < now() - interval '30 days';
+  with c as (update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now()
+    where closed_at is null and updated_at < now() - interval '30 days' returning id)
+  insert into public.kapli_account_messages (request_id, author, code) select c.id, 'keeper', 'closed' from c;   -- the player is told about every end of a request
   update public.kapli_account_requests set telegram = null where telegram is not null and closed_at < now() - interval '30 days';
   delete from public.kapli_account_requests where closed_at < now() - interval '90 days';
 end; $$;
@@ -141,8 +150,8 @@ begin
   select * into r from public.kapli_account_requests x where x.key_print = public.kapli_recover_print(p_key);
   if r.id is null then return null; end if;
   return jsonb_build_object('nick', r.nick, 'created_at', r.created_at, 'until', r.approved_until,
-    'status', case when r.status = 'approved' and r.approved_until < now() then 'expired' when r.status = 'answered' then 'new' else r.status end,
-    'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
+    'status', case when r.status = 'approved' and r.approved_until < now() then 'expired' when r.status = 'answered' then case when r.assigned_to is null then 'new' else 'work' end else r.status end,
+    'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'by', m.author, 'code', m.code, 'text', m.body, 'who', m.who, 'at', m.created_at) order by m.id)
       from public.kapli_account_messages m where m.request_id = r.id), '[]'::jsonb));
 end; $$;
 
@@ -182,9 +191,9 @@ begin
       'mail_ok', r.user_id is not null, 'nick_ok', r.nick_ok, 'device_ok', r.device_ok, 'word_ok', r.word_ok, 'word_tries', r.word_tries,
       'word_set_at', (select w.set_at from public.kapli_account_words w where w.user_id = r.user_id),
       'devices', (select count(*) from public.kapli_devices d where d.user_id = r.user_id),
-      'owner_says', r.owner_says, 'created_at', r.created_at, 'updated_at', r.updated_at, 'closed_at', r.closed_at,
+      'owner_says', r.owner_says, 'assigned_to', r.assigned_to, 'assigned_nick', (select p.nickname from public.player_profiles p where p.user_id = r.assigned_to), 'created_at', r.created_at, 'updated_at', r.updated_at, 'closed_at', r.closed_at,
       'asked_before', (select count(*) from public.kapli_account_requests b where b.id < r.id and b.mail = r.mail),
-      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'code', m.code, 'text', m.body, 'at', m.created_at) order by m.id)
+      'messages', (select jsonb_agg(jsonb_build_object('by', m.author, 'code', m.code, 'text', m.body, 'who', m.who, 'at', m.created_at) order by m.id)
         from public.kapli_account_messages m where m.request_id = r.id)) j
     from public.kapli_account_requests r where (r.closed_at is not null) = coalesce(p_closed, false) order by r.id desc limit 100) x), '[]'::jsonb);
 end; $$;
@@ -196,19 +205,27 @@ begin
   if not public.kapli_mod_is_admin() then raise exception 'admin_only' using errcode = 'P0001'; end if;
   select * into r from public.kapli_account_requests x where x.id = p_id for update;
   if r.id is null or r.closed_at is not null then return false; end if;
+  if p_act = 'take' then   -- a request of a colleague cannot be taken away, a second press changes nothing
+    if r.assigned_to is not null then return r.assigned_to = auth.uid(); end if;
+    if r.status not in ('new','answered') then return false; end if;
+    insert into public.kapli_account_messages (request_id, author, code, who) values (r.id, 'keeper', 'taken', public.kapli_staff_name());
+    update public.kapli_account_requests set status = 'work', assigned_to = auth.uid(), assigned_at = now(), updated_at = now() where id = r.id;
+    return true;
+  end if;
+  update public.kapli_account_requests set assigned_to = auth.uid(), assigned_at = now() where id = r.id and assigned_to is null;
   if p_act in ('ask_word', 'ask_friend') then
-    insert into public.kapli_account_messages (request_id, author, code) values (r.id, 'keeper', p_act);
+    insert into public.kapli_account_messages (request_id, author, code, who) values (r.id, 'keeper', p_act, public.kapli_staff_name());
     update public.kapli_account_requests set status = 'ask', approved_until = null, updated_at = now() where id = r.id;
   elsif p_act = 'say' then   -- own words of a person, not of the Keeper
     if v_text = '' then raise exception 'empty_text' using errcode = 'P0001'; end if;
-    insert into public.kapli_account_messages (request_id, author, body) values (r.id, 'support', v_text);
+    insert into public.kapli_account_messages (request_id, author, body, who) values (r.id, 'support', v_text, public.kapli_staff_name());
     update public.kapli_account_requests set status = 'ask', approved_until = null, updated_at = now() where id = r.id;
   elsif p_act = 'approve' then
     if r.user_id is null then raise exception 'no_account' using errcode = 'P0001'; end if;
-    insert into public.kapli_account_messages (request_id, author, code) values (r.id, 'keeper', 'approved');
+    insert into public.kapli_account_messages (request_id, author, code, who) values (r.id, 'keeper', 'approved', public.kapli_staff_name());
     update public.kapli_account_requests set status = 'approved', approved_until = now() + interval '7 days', owner_says = null, updated_at = now() where id = r.id;
   elsif p_act = 'deny' then
-    insert into public.kapli_account_messages (request_id, author, code) values (r.id, 'keeper', 'denied');
+    insert into public.kapli_account_messages (request_id, author, code, who) values (r.id, 'keeper', 'denied', public.kapli_staff_name());
     update public.kapli_account_requests set status = 'denied', approved_until = null, closed_at = now(), closed_by = auth.uid(), updated_at = now() where id = r.id;
   else raise exception 'invalid_action' using errcode = 'P0001'; end if;
   return true;
@@ -227,12 +244,13 @@ begin
   if r.id is null then return false; end if;
   insert into public.kapli_account_messages (request_id, author, code) values (r.id, 'keeper', 'done');
   update public.kapli_account_requests set status = 'done', closed_at = now(), updated_at = now() where id = r.id;
-  update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now() where user_id = r.user_id and closed_at is null;
+  with c as (update public.kapli_account_requests set status = 'cancelled', closed_at = now(), updated_at = now() where user_id = r.user_id and closed_at is null returning id)
+  insert into public.kapli_account_messages (request_id, author, code) select c.id, 'keeper', 'closed' from c;
   delete from auth.sessions where user_id = r.user_id;   -- the old phones have to sign in with the new password
   return true;
 end; $$;
 
-revoke all on function public.kapli_recover_print(text), public.kapli_recover_word(text), public.kapli_recover_word_ok(uuid, text), public.kapli_recover_clean(),
+revoke all on function public.kapli_staff_name(), public.kapli_recover_print(text), public.kapli_recover_word(text), public.kapli_recover_word_ok(uuid, text), public.kapli_recover_clean(),
   public.kapli_recover_take(text), public.kapli_recover_done(text) from public, anon, authenticated;
 grant execute on function public.kapli_recover_take(text), public.kapli_recover_done(text) to service_role;
 revoke all on function public.kapli_secret_word_set(text), public.kapli_secret_word_have(), public.kapli_recover_alert(), public.kapli_recover_alert_answer(bigint, boolean),

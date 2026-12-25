@@ -1,7 +1,7 @@
 'use strict';
 // «Аудит»: the last check of the whole game, the cards of the past ones and the text that starts the next. Data and rules are in audit.js.
 {
-  const { $, el, I, btn, pill, tile, block, sheet, ask, press } = KIT, A = window.AUDITS, X = window.STATE, P = window.PLANS, KEY = 'kapliadmin:audit', LOOK = +(new URLSearchParams(location.search).get('v')) || 1;
+  const { $, el, I, btn, pill, tile, block, sheet, ask, press } = KIT, A = window.AUDITS, X = window.STATE, P = window.PLANS, KEY = 'kapliadmin:audit';
   const last = A.list[0], N = (last ? last.n : 0) + 1, name = q => 'А-' + q.n, day = d => X.day(d + 'T12:00'), n3 = X.n3, ago = q => { const n = A.ago(q); return n ? n3(n, 'день', 'дня', 'дней') + ' назад' : 'сегодня'; };
   let S = X.get(KEY); const begun = () => S.n === N && S.at;
   // the state of a taken point is the state of its plan
@@ -38,15 +38,12 @@ ${part('ОТКРЫТО С ПРОШЛОГО:', op)}${part('НЕ ПРОВЕРЕН�
   const fold = (t, n, k, on, ...x) => { const d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', t)), n === '' ? '' : pill(String(n), k)), ...x); d.open = !!on; return d; };
   const took = q => q.took.map(t => { const a = el('a', 'open', el('span', 'g', el('b', '', title(t[1])), el('small', '', `${name(q)} / №${t[0]}`)), pill(...state(t)), I('next')); a.href = 'plans.html#p-' + t[1]; return el('div', 'rw', a); });
   const facts = q => el('dl', 'auf', ...[['Даты', q.from === q.to ? day(q.to) : `${day(q.from)} – ${day(q.to)}`], ['Основная', q.main], ['Тест', q.test], ['Кто делал', q.by]].flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
-  const cells = q => el('div', 'aun', ...KINDS.map(([k, t, c]) => el('div', c, el('b', '', String(q.sum[k])), el('small', '', t))));
   const bar = q => { const b = el('div', 'aub', ...KINDS.map(([k, t, c]) => { const i = el('i', c); i.style.flexGrow = q.sum[k]; return i; })); b.setAttribute('role', 'img'); b.setAttribute('aria-label', KINDS.map(([k, t]) => `${t}: ${q.sum[k]}`).join(', ')); return b; };
   const legend = q => el('ul', 'aul', ...KINDS.map(([k, t, c]) => el('li', '', el('i', c), el('span', 'g', t), el('b', '', String(q.sum[k])))));
-  const lists = q => [fold('Взято в работу', `Открыто ${open(q).length}`, open(q).length ? 'warn' : 'good', LOOK !== 3, el('div', 'group in', ...took(q))), fold('Не проверено, нужен ты', q.you.length, q.you.length ? 'warn' : 'good', 0, el('ul', 'rq', ...q.you.map(t => el('li', '', t)))), fold('Что проверено', q.yes.length, '', 0, el('ul', 'rq', ...q.yes.map(t => el('li', '', t)))), fold('Что не проверено и почему', q.no.length, '', 0, el('ul', 'rq', ...q.no.map(([t, w]) => el('li', '', el('b', '', t), el('small', '', w))))), ...(LOOK === 3 ? [] : [fold('Версии и даты', '', '', 0, facts(q))])];
+  const lists = q => [fold('Взято в работу', `Открыто ${open(q).length}`, open(q).length ? 'warn' : 'good', 1, el('div', 'group in', ...took(q))), fold('Не проверено, нужен ты', q.you.length, q.you.length ? 'warn' : 'good', 0, el('ul', 'rq', ...q.you.map(t => el('li', '', t)))), fold('Что проверено', q.yes.length, '', 0, el('ul', 'rq', ...q.yes.map(t => el('li', '', t)))), fold('Что не проверено и почему', q.no.length, '', 0, el('ul', 'rq', ...q.no.map(([t, w]) => el('li', '', el('b', '', t), el('small', '', w))))), fold('Версии и даты', '', '', 0, facts(q))];
   const hot = q => q.hot ? pill(`Срочных ${q.hot}`, 'bad') : pill('Срочных нет', 'good');
   const card = q => [
-    LOOK === 1 ? el('div', 'hero auc', el('div', 'row', el('b', 'big g', name(q)), stand(q)), el('small', '', `${day(q.to)}, ${ago(q)}. Проверено механик: ${total(q)}`), cells(q), el('div', 'row', hot(q)))
-      : LOOK === 2 ? el('div', 'hero auc', el('div', 'row', el('b', 'big g', name(q)), stand(q)), el('small', '', `${day(q.to)}, ${ago(q)}`), el('div', 'aut', el('b', '', String(total(q))), el('span', 'g', 'механик проверено'), hot(q)), bar(q), legend(q))
-      : el('div', 'hero auc', el('div', 'row', el('b', 'big g', name(q)), stand(q)), facts(q), el('p', 'aus', `Механик ${total(q)}: `, ...KINDS.flatMap(([k, t], i) => [i ? ', ' : '', t.toLowerCase() + ' ', el('b', '', String(q.sum[k]))])), el('div', 'row', hot(q))),
+    el('div', 'hero auc', el('div', 'row', el('b', 'big g', name(q)), stand(q)), el('small', '', `${day(q.to)}, ${ago(q)}`), el('div', 'aut', el('b', '', String(total(q))), el('span', 'g', 'механик в аудите'), hot(q)), bar(q), legend(q)),
     q.end ? el('p', 'note', I('yes'), el('span', '', el('b', '', 'Итог. '), q.end)) : '', ...lists(q)];
   const show = q => sheet('Аудит ' + name(q), s => s.body.append(...card(q)));
 

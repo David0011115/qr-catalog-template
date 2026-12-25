@@ -116,7 +116,7 @@ begin
     values ('coins_given', auth.uid(), 'admin', v_to, p_amount || ' ◆, ' || case when p_kind = 'support' then 'ошибка игры, обращение №' else 'ошибочное наказание, апелляция №' end || p_id
       || case when v_soon then ', повторно за 7 дней' else '' end);
   if p_kind = 'support' then
-    insert into public.kapli_support_messages (request_id, author, code) values (p_id, 'helper', 'coins');
+    insert into public.kapli_support_messages (request_id, author, code, who) values (p_id, 'helper', 'coins', public.kapli_staff_name());
     update public.kapli_support_requests set status = case when status = 'closed' then 'closed' else 'replied' end, updated_at = now() where id = p_id;
   end if;
   return 'ok';

@@ -27,7 +27,7 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
     no(x.st && !['work', 'pause'].includes(x.st), `${t}: непонятное состояние`); no(x.st && !x.w, `${t}: не сказано, что сейчас`); no(x.st === 'pause' && !Date.parse(x.on), `${t}: отложен, но нет даты`);
     const p = x.parts || []; no(p.length && p.every(q => q[1]), `${t}: все шаги сделаны, а он ещё в планах`);
     const T = p.map(q => q[0]), L = p.map(q => P.links(T, q[5], i => p[i][1])), ring = (i, way = []) => way.includes(i) || L[i].need.some(k => ring(k, [...way, i]));
-    p.forEach((q, i) => { no(!q[1] && !Array.isArray(q[5]), `${t}: у шага «${q[0]}» не указаны связи (ни от чего не зависит: пустой список)`); L[i].bad.forEach(b => no(true, `${t}: шаг «${q[0]}» связан с тем, чего нет: ${b}`)); });
+    p.forEach((q, i) => { no(!q[1] && !Array.isArray(q[5]), `${t}: у шага «${q[0]}» не указаны связи (ни от чего не зависит: пустой список)`); no(!q[1] && !(q[6] === '' || P.SQL[q[6]]), `${t}: у шага «${q[0]}» не указано, нужен ли SQL`); no(!q[1] && /^sql:/.test(q[3] || '') && q[6] !== 'run', `${t}: шаг «${q[0]}» ждёт запуска SQL, а метки нет`); L[i].bad.forEach(b => no(true, `${t}: шаг «${q[0]}» связан с тем, чего нет: ${b}`)); });
     no(p.some((q, i) => ring(i)), `${t}: шаги ждут друг друга по кругу`);
     for (const [s, ok, , proof] of p) {
       n.all++; if (!proof) { n.none++; continue; } const h = holds(proof); if (!h) { n.none++; no(true, `${t}: шаг «${s}» не с чем сверить`); continue; } n[h.how]++;
@@ -41,7 +41,7 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
   for (const [n, l] of [...U.items.map(x => [`раздел «${x.t}»`, x.steps]), ...U.cloud.jobs.map(j => [`Cloudflare «${j.t}»`, j.steps])]) for (const q of l) P.links(l.map(v => v.t), q.n).bad.forEach(b => no(true, `${n}: шаг «${q.t}» связан с тем, чего нет: ${b}`));
   // the same facts inside the sections: a step about a base goes with the marks of its SQL files, «В тестовой версии» goes with the state
   for (const x of U.items) {
-    const t = `раздел «${x.t}»`, q = x.sqls || []; for (const s of x.steps) { if (s.t === 'В тестовой версии') no(!!s.ok !== (x.st === 'test'), `${t}: шаг «${s.t}» не совпадает с состоянием`);
+    const t = `раздел «${x.t}»`, q = x.sqls || []; for (const s of x.steps) { no(!s.ok && /SQL|тестовой базе|основной базе/.test(s.t) && !P.SQL[s.q], `${t}: у шага «${s.t}» нет метки SQL`); if (s.t === 'В тестовой версии') no(!!s.ok !== (x.st === 'test'), `${t}: шаг «${s.t}» не совпадает с состоянием`);
       const k = /тестовой базе/.test(s.t) ? 't' : /запущен в основной базе/.test(s.t) ? 'm' : ''; if (k && q.length) { no(!s.ok && q.every(f => f[k] === 'ok'), `${t}: «${s.t}» не отмечено, а в списке SQL запуск есть`); no(s.ok && !q.some(f => f[k] === 'ok'), `${t}: «${s.t}» отмечено, а в списке SQL запуска нет`); } }
     no(out(x.id), `${t} вышел, но остался в списке`); no(mark(x.id, 'm') && !out(x.id), `${t}: уже в основной игре, а в «Архиве» его нет`); no(mark(x.id, 't') === false && x.st === 'test', `${t}: записан в тесте, а в его коде нет`); no(mark(x.id, 't') && x.st === 'plan', `${t}: уже в коде теста, а записан как план`);
     // the marks of the SQL files against the base itself. Some of the names without a mark is no mistake: the main base has had a few of them (kapli_chat) since before the files

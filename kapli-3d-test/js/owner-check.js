@@ -1,5 +1,5 @@
-/* TEST COPY ONLY. The owner's check list over the test game: the points come from «Капли Админ» and the marks go back there.
-   Shown only on a device where «Капли Админ» was opened. Not for a release: do not carry this file and its line in index.html to kapli-3d.
+/* TEST COPY ONLY. The owner's check list over the test game: the points come from HUGIN ID and the marks go back there.
+   Shown only on a device where HUGIN ID was opened. Not for a release: do not carry this file and its line in index.html to kapli-3d.
    It lives in a shadow root, so the game's styles and translation do not touch it; Russian only, like the whole owner's app.
    The page has patched getItem/setItem (own prefix), so the shared marks are read and written as plain properties. */
 (() => {
@@ -40,14 +40,14 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
 
   function draw(focus) {
     typing = false; const xs = list(), s = state(); if (!xs.some(x => x.id === cur)) cur = (xs.find(x => !s.bad[x.id]) || xs[0] || {}).id || ''; const at = xs.findIndex(x => x.id === cur), x = xs[at], head = el('header'), body = el('div', 'in'), foot = el('footer'), close = btn('ico', shut, svg(X)); close.setAttribute('aria-label', 'Закрыть'); pan.replaceChildren(head, body, foot);
-    const back = el('a', 'b w', 'Вернуться в «Капли Админ»'); back.href = '../kapli-admin/';
-    if (!x) { head.append(el('b', 'ttl', ' '), close); head.firstChild.style.flex = 1; body.append(el('div', 'end', el('b', '', 'Всё проверено'), el('p', '', 'Открой «Капли Админ»: там итог и отправка.'))); foot.append(back); badge(); close.focus(); return; }
+    const back = el('a', 'b w', 'Вернуться в HUGIN ID'); back.href = '../kapli-admin/';
+    if (!x) { head.append(el('b', 'ttl', ' '), close); head.firstChild.style.flex = 1; body.append(el('div', 'end', el('b', '', 'Всё проверено'), el('p', '', 'Открой HUGIN ID: там итог и отправка.'))); foot.append(back); badge(); close.focus(); return; }
     const sel = el('select'), go = d => { const b = btn('ico', () => { cur = xs[at + d].id; draw(); }, svg(d < 0 ? L : R)); b.disabled = !xs[at + d]; b.setAttribute('aria-label', d < 0 ? 'Предыдущий раздел' : 'Следующий раздел'); return b; };
     xs.forEach(y => sel.append(new Option((s.bad[y.id] ? '! ' : '') + y.t, y.id))); sel.value = x.id; sel.setAttribute('aria-label', 'Раздел'); sel.onchange = () => { cur = sel.value; draw(); }; head.append(go(-1), sel, go(1), close);
     const done = U.marks(s, x), old = U.again(s, x), bad = s.bad[x.id]; if (bad) body.append(el('p', 'was', (U.fixed(s, x) ? 'Исправлено, проверь снова: ' : bad.sent ? 'Ждёт исправления: ' : 'Проблема записана: ') + bad.t));
     if (bad && !bad.sent && !U.fixed(s, x)) { const a = el('a', 'b go w', 'Отправить Claude'); a.href = '../kapli-admin/#send'; body.append(el('p', 'todo', xs.some(y => !s.bad[y.id]) ? 'Claude её ещё не видит. Отправь сейчас или проверь остальное и отправь всё вместе.' : 'Claude её ещё не видит. Больше проверять нечего, осталось отправить.'), a); }
     if (old.length) body.append(el('p', 'was', `Проверь ещё раз, изменилось: ${x.ch.at(-1).t}.`));
-    if (held(x, s)) body.append(el('p', '', 'Ещё не решено, войдёт ли этот раздел. Реши это в «Капли Админ».'));
+    if (held(x, s)) body.append(el('p', '', 'Ещё не решено, войдёт ли этот раздел. Реши это в HUGIN ID.'));
     U.points(x).map((t, i) => [t, i]).sort((a, b) => old.includes(b[1]) - old.includes(a[1])).forEach(([t, i]) => { const b = btn('pt', () => { const s = state(), v = U.mark(s, x, i); write(localStorage, KEY, s); b.setAttribute('aria-checked', v); }, el('i', '', svg(YES)), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
     const hide = btn('b t', () => { shut(); host.remove(); try { localStorage[OFF] = 'off'; } catch (e) {} }, 'Убрать кнопку из игры'); body.append(el('p', '', `Осталось разделов: ${xs.length}`), back, hide);
     const next = f => { const s = state(); f(s); write(localStorage, KEY, s); const m = read(sessionStorage, HERE); if (Array.isArray(m.ids) && m.ids[m.i] === x.id) { m.i++; write(sessionStorage, HERE, m); } const y = xs[at + 1] || xs.find(y => y.id !== x.id); cur = y ? y.id : ''; draw(true); };

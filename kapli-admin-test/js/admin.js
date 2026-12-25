@@ -6,7 +6,18 @@
   const client = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'kapli-admin-test-auth' } });
   const T = window.PANEL, $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rpc = async (name, args = {}) => { const { data, error } = await client.rpc(name, args); if (error) throw error; return data; };
+  // the link with the server: '' it is there, 'net' the phone has no internet, 'srv' ten seconds without an answer. gotAt: when the cases came last
+  let off = '', gotAt = 0;
+  const netErr = e => /failed to fetch|networkerror|load failed/i.test(e?.message || e || ''), offText = () => off === 'net' ? 'Нет интернета' : 'Сервер не отвечает';
+  function link(v) {
+    if (v && navigator.onLine === false) v = 'net'; if (off === v) return; const was = off; off = v; if (!me) return; draw();
+    if (v && !was) toast(offText() + '. Новое не приходит', true); else if (!v) { toast('Связь вернулась'); refreshAll(); }
+  }
+  const rpc = async (name, args = {}) => {
+    const slow = setTimeout(() => link('srv'), 10000);
+    try { const { data, error } = await client.rpc(name, args); if (error) { if (netErr(error)) link('srv'); throw error; } link(''); return data; } finally { clearTimeout(slow); }
+  };
+  addEventListener('offline', () => link('net'));
 
   // ---------- words, numbers, time ----------
   const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d >= 2 && d <= 4 && (h < 12 || h > 14) ? b : c; };
@@ -62,7 +73,7 @@
   function toast(t, bad) { const el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' err' : ''); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500); }
 
   // ---------- state ----------
-  let me = null, admin = false, myNick = '', bootedFor = null, tab = 'cases', view = 'new', timer = 0, busy = false;
+  let me = null, admin = false, myNick = '', bootedFor = null, tab = 'cases', view = 'new', timer = 0, busy = 0;
   let cases = null, casesErr = '', done = null, known = null, players = null, found = null, query = '', pview = 'now', log = null, marks = {}, hand = true, logView = 'all', logQ = '', ctype = 'all', recent = [], recentAt = 0;
 
   // ---------- cases: complaints, appeals and anti-cheat signals in one list ----------
@@ -97,20 +108,20 @@
   // sanctions of everyone, for the «Повторно» mark; they change rarely, so not with every check
   async function loadRecent() { if (Date.now() - recentAt < 60000) return; recentAt = Date.now(); try { recent = await rpc('kapli_mod_admin_sanctions', { p_user_id: null }) || []; } catch (_) {} }
   async function loadCases(quiet) {
-    if (!me || busy) return; busy = true; await loadRecent();
+    if (!me || Date.now() - busy < 20000) return; const my = busy = Date.now(); await loadRecent();   // a request that hangs does not block the next ones for good
     try {
       const calls = [rpc('kapli_mod_admin_queue', { p_status: 'pending' }), rpc('kapli_mod_admin_queue', { p_status: 'in_review' }), rpc('kapli_mod_staff_appeals', { p_status: 'pending' }), rpc('kapli_mod_staff_appeals', { p_status: 'in_review' })];
       if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'new' }), rpc('kapli_mod_admin_events', { p_status: 'reviewing' }));
       const got = hand ? rpc('kapli_mod_admin_handovers').catch(e => { if (missing(e)) hand = false; return null; }) : null;
       const [q1, q2, a1, a2, e1, e2] = await Promise.all(calls), h = await got;
       if (h) marks = Object.fromEntries(h.map(x => [(x.kind === 'queue' ? 'q' : 'a') + x.id, x]));
-      cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)]); casesErr = '';
+      cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)]); casesErr = ''; gotAt = Date.now();
       const ids = new Set(pick('new').map(c => c.key)), add = known ? [...ids].filter(k => !known.has(k)).length : 0;
       if (quiet && add) signal();
       if (quiet && add) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
       known = ids;
     } catch (e) { casesErr = errText(e); }
-    busy = false; if (!me) return;
+    if (busy === my) busy = 0; if (!me) return;
     drawNav(); if (tab === 'cases') draw();
   }
   async function loadDone() {
@@ -148,7 +159,7 @@
       body = L.length ? `<div class="list">${L.map(caseCard).join('')}</div>` : others.length ? '<p class="small">У вас нет дел в работе.</p>' : view === 'new' ? none('Новых дел нет', 'Когда придёт жалоба, она появится здесь сама.') : none('У вас нет дел в работе', 'Возьмите дело в «Новых».');
       if (others.length) body += `<h3 class="day">У коллег</h3><div class="list">${others.map(caseCard).join('')}</div>`;
     }
-    return `<div class="seg">${seg}</div>${filter}${casesErr ? `<p class="card err">${esc(casesErr)}</p>` : ''}${body}`;
+    return `<div class="seg">${seg}</div>${filter}${casesErr && !off ? `<p class="card err">${esc(casesErr)}</p>` : ''}${body}`;
   }
 
   // ---------- requests «forgot the password» (sql/051). Only for the administrator; the player reads them from the Keeper of accounts ----------
@@ -805,7 +816,7 @@
   const TABS = { cases: ['Дела', casesHtml], asks: ['Обращения', asksHtml], players: ['Игроки', playersHtml], log: ['Журнал', logHtml], more: ['Ещё', moreHtml] };
   let drawn = '';
   function draw() {
-    if (!me) return; const [t, f] = TABS[tab], html = `<div class="top"><h1>${t}</h1><span class="test">Тест</span>${tab === 'more' ? '' : `<button class="icon" data-do="refresh" aria-label="Обновить">${I('sync')}</button>`}</div>${f()}`;
+    if (!me) return; const [t, f] = TABS[tab], html = `<div class="top"><h1>${t}</h1><span class="test">Тест</span>${tab === 'more' ? '' : `<button class="icon" data-do="refresh" aria-label="Обновить">${I('sync')}</button>`}</div>${off ? `<div class="card offline" role="status">${I('info')}<span><b>${offText()}</b><small>${gotAt ? `Дела на экране загружены в ${new Date(gotAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}, могли измениться.` : 'Дела и игроки загружаются с сервера.'} Новое придёт, когда связь вернётся.</small></span></div>` : ''}${f()}`;
     if (html === drawn && !(tab === 'log' && logQ)) return; const a = document.activeElement, typed = $('find')?.q.value, k = $('app').contains(a) ? [a.dataset.do, a.dataset.v, a.name] : null;
     $('app').innerHTML = drawn = html; if (typed !== undefined && $('find') && !found) $('find').q.value = typed;
     if (k) [...$('app').querySelectorAll('[data-do],input')].find(b => b.dataset.do === k[0] && b.dataset.v === k[1] && b.name === k[2])?.focus({ preventScroll: true });
@@ -850,13 +861,15 @@
       let lost = ''; try { lost = localStorage.getItem('kapliAdminJob') || ''; } catch (_) {} if (lost && !job) { keepJob(''); toast(`Проверьте, дошло ли наказание. ${lost}`, true); }
       pushSync();
       if (m && admin) matchSheet(m); else if (!seen) memoSheet(true);
-    } catch (e) { bootedFor = me = null; $('login').hidden = false; $('app').hidden = $('nav').hidden = true; loginNote(errText(e), true); }
+    } catch (e) { bootedFor = me = null; if (netErr(e) && $('login').hidden) { noLink(); return; } $('login').hidden = false; $('app').hidden = $('nav').hidden = true; loginNote(errText(e), true); }
   }
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; loginNote('Входим…');
     try { const { data, error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value }); if (error) throw error; $('password').value = ''; await boot(data.session); } catch (err) { loginNote(errText(err), true); } finally { b.disabled = false; }
   });
-  client.auth.getSession().then(({ data }) => boot(data.session)).catch(loggedOut);
+  // the sign-in is kept on the phone: without a network it is not a reason to ask for the password again
+  function noLink() { $('waitText').innerHTML = `<b>${navigator.onLine === false ? 'Нет интернета' : 'Сервер не отвечает'}</b><br>Дела и игроки загружаются с сервера. Панель откроется, когда связь вернётся.`; $('waitAgain').hidden = false; }
+  client.auth.getSession().then(({ data, error }) => !data.session && netErr(error) ? noLink() : boot(data.session)).catch(loggedOut);
   client.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_OUT') loggedOut(); else if (session) setTimeout(() => boot(session), 0); });
   // leaving the panel means «send it now»: a hidden page may never get its ten seconds
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendJob(); });
@@ -873,7 +886,8 @@
     $('newver').querySelector('button').onclick = async e => { e.target.disabled = true; await sendJob(); for (let i = 0; i < 40 && sending(); i++) await new Promise(k => setTimeout(k, 250)); location.reload(); };
     sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); })).catch(() => {});
   }
-  setTimeout(() => { $('waitText').textContent = 'Сервер не отвечает. Проверьте интернет.'; $('waitAgain').hidden = false; }, 8000); $('waitAgain').onclick = () => location.reload();
+  if (navigator.onLine === false) noLink(); else setTimeout(noLink, 8000); $('waitAgain').onclick = () => location.reload();
+  addEventListener('online', () => { if (me) refreshAll(); else if ($('login').hidden) location.reload(); });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (tab === 'more') draw(); });
   addEventListener('appinstalled', () => { installEvent = null; if (tab === 'more') draw(); });
 })();

@@ -601,7 +601,13 @@
   }
   function renderPauseInfo() {
     const box = $('pauseInfo'); if (!box || !stats) return;
-    $('quitBtn').textContent = ModeX.quitLabel();
+    $('quitBtn').textContent = stats.tutorial ? 'Выйти из обучения' : ModeX.quitLabel();
+    if (stats.tutorial && tut) {
+      const st = TUT_STEPS[tut.i];
+      box.innerHTML = `<div class="ps-tut"><h3>Обучение · шаг ${tut.i + 1} из ${TUT_STEPS.length}</h3><p><b>${st.title}</b></p><p>${st.text(tut)}</p>` +
+        `<p class="ps-note">${save.tutDone ? 'Награда за обучение уже получена, выйти можно спокойно.' : `Если выйти сейчас, награды не будет: +${TUT_COINS} ◆ и скин «Ученик» дают за все шаги. Пройти заново можно в «Информации».`}</p></div>`;
+      return;
+    }
     const now = Math.round(total(player)), cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
     const tiles = [cell(now.toLocaleString('ru-RU'), 'масса сейчас'), cell(Math.round(stats.maxMass || 0).toLocaleString('ru-RU'), 'лучшая за раунд'), cell($('rank').textContent || '–', 'место'),
       cell((stats.kills || 0).toLocaleString('ru-RU'), 'съедено капель'), cell(fmtTime(stats.time || 0), 'в раунде'), cell((stats.bosses || 0).toLocaleString('ru-RU'), 'боссов')].join('');

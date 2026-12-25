@@ -1,6 +1,14 @@
   // ================= menus, part: updates feed: the news list, the update cards and their live scenes (was in 08-menus.js; the files are joined in order by js/loader.js) =================
   // ---- updates feed: short, player-facing notes (newest first) ----
   const NEWS = [
+    { id: 204, ver: '2.9.0', date: '26 декабря', title: 'Спокойная тема и помощь новичкам',
+      lead: 'Теперь меню бывает светлым, а новичку игра сама покажет, как побеждать и где что находится. Монеты, предметы и рекорды остались у тебя.', items: [
+      'Спокойная тема. Светлое меню на выбор: Настройки → «Оформление». Бой остаётся тёмным.',
+      'Обучение по шагам. Учебный бой стал понятнее, а в конце ждёт награда. Пройти заново: «Информация» → «Пройти обучение».',
+      'Тур по меню. Короткий показ главных кнопок для новичков.',
+      'Подсказки режимов. Перед первым боем в режимах с особыми правилами игра коротко объясняет, как победить.',
+      'Свой стиль у каждого скина. Его видно в карточке скина: «Космос», «Море», «Ретро-неон» и другие, всего 13.',
+      'Следы и эволюции. След растёт вместе с каплей, а у скинов с эволюцией он свой.' ] },
     { id: 203, ver: '2.8.1', date: '25 декабря', title: 'Исправления: подарки, магазин и награды', kind: 'patch', items: [
       'Друзья снова видят, что ты в игре. Новые сообщения и подарки от друзей приходят сразу после запуска.',
       'Награда за сезон лиги и Хаос-сезон приходит один раз, даже если играешь на двух устройствах.',
@@ -633,8 +641,8 @@
     if (id === 'rsYes') return resetProgress();
     save.resetOffer170 = true; persist(); $('tutModal').hidden = true; showNewsNow();
   });
-  if (save.totals && save.totals.rounds && !save.resetOffer170 && !TEST_MODE) setTimeout(offerReset, 250);
-  else { if (!save.resetOffer170) { save.resetOffer170 = true; persist(); } if (save.totals && save.totals.rounds && newsUnseen().length) setTimeout(showNewsNow, 250); }
+  if (save.totals && save.totals.rounds && !save.resetOffer170 && !TEST_MODE) whenFree(offerReset, 2);
+  else { if (!save.resetOffer170) { save.resetOffer170 = true; persist(); } if (save.totals && save.totals.rounds && newsUnseen().length) whenFree(showNewsNow, 2); }
   if (!(save.totals && save.totals.rounds) && !save.newsSeen) { save.newsSeen = NEWS[0].id; persist(); newsRefresh(); }
   $('againBtn').addEventListener('click', playAgain);
   $('resDrawer').addEventListener('toggle', () => { if ($('resDrawer').open) requestAnimationFrame(drawGraph); });

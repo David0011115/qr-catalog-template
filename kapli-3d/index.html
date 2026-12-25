@@ -599,6 +599,7 @@
     </details>
     <button class="btn ghost" data-grpback>← Все разделы</button></div>
     <div class="g-group" data-grpid="iModes" hidden><h2 class="g-title"><ui-i n="swords"></ui-i> Режимы и боссы</h2>
+    <button class="btn ghost" id="hintsBtn" type="button"><ui-i n="eye"></ui-i> Показать подсказки режимов снова</button>
     <details><summary>Режимы</summary>
       <dl class="keys" id="infoModes"></dl>
     </details>
@@ -804,6 +805,11 @@
   </div>
   <div class="card" id="settingsCard" hidden>
     <h1>Настройки</h1>
+    <details class="res-drawer set-drawer"><summary>🎨 Оформление</summary><div class="drawer-body">
+      <div class="set"><span>Тема меню</span>
+        <div class="seg" id="setTheme" role="radiogroup"><button data-v="dark">Тёмная</button><button data-v="light">Спокойная</button></div>
+        <small>Меняются только меню и окна. Игровая карта в бою остаётся тёмной.</small></div>
+    </div></details>
     <button class="btn ghost" id="duoBtn" type="button" hidden><ui-i n="pad"></ui-i> Проверка прямой связи</button>
     <details class="res-drawer set-drawer" open><summary>🖥 Графика</summary><div class="drawer-body">
       <div class="set"><span>Качество графики</span>
@@ -879,9 +885,9 @@
 </div>
 <div class="tour" id="tour" hidden>
   <div class="tour-hole" id="tourHole"></div>
-  <div class="tour-tip" id="tourTip" role="dialog" aria-live="polite">
+  <div class="tour-tip" id="tourTip" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" aria-live="polite">
     <small id="tourStep"></small><b id="tourTitle"></b><p id="tourText"></p>
-    <div class="tour-acts"><button class="btn ghost" id="tourSkip">Пропустить</button><button class="btn" id="tourNext">Далее</button></div>
+    <div class="tour-acts"><button class="btn ghost" id="tourSkip" type="button">Пропустить</button><button class="btn ghost" id="tourBack" type="button" aria-label="Назад">‹</button><button class="btn" id="tourNext" type="button">Далее</button></div>
   </div>
 </div>
 <div class="gfx-bar" id="gfxBar" role="alert" hidden><span>Графика сбоила. Если капли пропали — перезагрузи её.</span><button class="btn" id="gfxBarDo" type="button">Перезагрузить</button><button class="modal-x" id="gfxBarX" type="button" aria-label="Скрыть">×</button></div>
@@ -936,6 +942,18 @@
       </div>
       <ul class="goal-list" id="menuQuests"></ul>
     </div>
+  </div>
+</div>
+<div class="modal" id="themeModal" hidden>
+  <div class="modal-card th-card" role="dialog" aria-modal="true" aria-labelledby="thTitle" aria-describedby="thNote">
+    <button class="modal-x" id="thClose" aria-label="Закрыть">×</button>
+    <h2 id="thTitle"></h2>
+    <p id="thNote">Меняется только оформление меню. Сама игровая карта не меняется.</p>
+    <div class="th-two">
+      <figure class="y"><img id="thMenuPic" alt="" width="480" height="216"><figcaption><b id="thWhat"></b><small>Главное меню, магазин, коллекция, награды, чат, настройки и другие окна</small></figcaption></figure>
+      <figure class="n"><img src="theme/battle.webp" alt="" width="480" height="216" loading="lazy"><figcaption><b id="thStay"></b><small>Игровая карта, арены и всё, что видно во время боя</small></figcaption></figure>
+    </div>
+    <div class="th-btn"><button class="btn ghost" id="thNo" type="button"></button><button class="btn" id="thYes" type="button"></button></div>
   </div>
 </div>
 <div class="modal" id="tabInfoModal" hidden>

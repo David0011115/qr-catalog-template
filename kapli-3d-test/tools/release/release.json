@@ -1,0 +1,40 @@
+{
+ "id": "r2",
+ "ver": "2.9.0",
+ "from": 522,
+ "items": [
+  "calm",
+  "tutorial",
+  "tour",
+  "hints",
+  "settings14",
+  "trails"
+ ],
+ "main": "497af37",
+ "commits": {
+  "calm": [
+   "d034180",
+   "9958712",
+   "e98b621",
+   "fb506ca",
+   "96bae89"
+  ],
+  "tutorial": [
+   "b0af114",
+   "169d9ef"
+  ],
+  "tour": [
+   "94a4b71"
+  ],
+  "hints": [
+   "81e4551"
+  ],
+  "settings14": [
+   "c8f6fa0"
+  ],
+  "trails": [
+   "8dfe793"
+  ]
+ },
+ "note": "from: the build of the test game the sections were taken from. tour brought the queue of the start windows (whenFree): the tour cannot open without it. trails: only the trails, the signs and the evolution skins of 8dfe793, the rest of that commit is the section skins. settings14: 13 settings, «Они» is for the premium skins only. css/light.css is built by tools/theme/build.js from the css of the main game (CSS_DIR)."
+}

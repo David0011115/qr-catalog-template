@@ -167,3 +167,29 @@
 @media (max-height: 380px) { #goalsModal .goals-card { padding: 9px 14px; gap: 4px; } #goalsModal .goal-tabs button { padding-block: 6px; } #goalsModal .goal-list li { padding-block: 5px; } }
 /* A private chat with a scene: the back arrow stays in its corner (the scene rule made it part of the column) */
 .dm-card.chat-themed > .card-back { position: absolute; z-index: 5; }
+/* the tutorial: the pause and the last window keep their buttons in view on low screens */
+#tutModal:not(.nw-wide) .modal-card { display: flex; flex-direction: column; overflow: hidden; }
+#tutModal:not(.nw-wide) .modal-card > * { flex: none; }
+#tutModal:not(.nw-wide) #tutMBody { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+#pauseCard:has(.ps-tut) .info-lead { display: none; }
+@media (orientation: landscape) and (max-width: 720px) { .tut-top { letter-spacing: .03em; font-size: .66rem; gap: 6px; } .tut-top > span { white-space: nowrap; } .tut-skip { padding: 5px 8px; } }
+@media (orientation: landscape) and (max-height: 430px) {
+  #tutModal:not(.nw-wide) .modal-card { padding-block: 12px; gap: 8px; } #tutModal:not(.nw-wide) #tutMName { margin: 0; } #tutModal:not(.nw-wide) #tutMBody { padding-block: 0; margin: 0; }
+  #tutModal .tut-reward { padding: 6px 10px; margin-bottom: 8px; } #tutModal:not(.nw-wide) #tutMActs { margin-top: 0; }
+  #pauseCard:has(.ps-tut) { padding-block: 12px; } #pauseCard:has(.ps-tut) .btns { grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; gap: 10px; } #pauseCard:has(.ps-tut) .btns .btn { margin: 0; }
+}
+
+/* Theme switch: the question before the menu colours change */
+.th-card { max-width: 600px; padding: 14px 18px; text-align: center; }
+.th-card h2 { margin: 0 34px 4px; font: 400 1.2rem var(--display); }
+.th-card > p { margin: 0 0 10px; color: var(--muted); font-size: .86rem; line-height: 1.35; }
+.th-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.th-two figure { margin: 0; padding: 7px; border: 1px solid var(--line); border-radius: 14px; background: var(--row); text-align: left; }
+.th-two img { display: block; width: 100%; height: auto; border-radius: 9px; margin-bottom: 6px; }
+.th-two b { display: block; font-size: .9rem; } .th-two .y b { color: var(--food); } .th-two .n b { color: var(--gold); }
+.th-two small { display: block; color: var(--muted); font-size: .76rem; line-height: 1.3; }
+.th-btn { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; } .th-btn .btn { margin: 0; min-height: 46px; }
+@media (max-height: 380px) { .th-card { padding: 8px 14px; } .th-card > p { margin-bottom: 6px; } .th-two { margin-bottom: 8px; } .th-two img { height: clamp(50px, 100vh - 268px, 96px); object-fit: cover; margin-bottom: 4px; } .th-btn .btn { min-height: 40px; padding-block: 8px; } }
+@media (max-width: 420px) { .th-card { padding: 14px 12px; } .th-two { gap: 8px; } }
+/* A private chat with a scene: the back arrow stays in its corner (the scene rule made it part of the column) */
+.dm-card.chat-themed > .card-back { position: absolute; z-index: 5; }

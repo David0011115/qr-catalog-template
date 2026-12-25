@@ -1,10 +1,11 @@
 // The calm (beige) menu theme: builds css/light.css from the dark stylesheets (css/01…06) plus hand fixes (light-fix.css here).
 //   node build.js          write css/light.css
 //   node build.js --check  exit 1 if css/light.css is out of date
+//   CSS_DIR=<folder> node build.js   the same for another copy of the game (a release: the css of kapli-3d)
 // The file repeats every colour-bearing declaration in the original order, so the cascade stays the same as in the dark theme.
 // The game switches the whole file on and off (js/game/08f-theme.js); it is off in battle.
 const fs = require('fs'), path = require('path'), postcss = require('postcss');
-const ROOT = path.join(__dirname, '../../css'), OUT = path.join(ROOT, 'light.css');
+const ROOT = path.resolve(process.env.CSS_DIR || path.join(__dirname, '../../css')), OUT = path.join(ROOT, 'light.css');
 const SRC = ['01-base.css', '02-leagues.css', '03-chat.css', '04-features.css', '05-chat-2.css', '06-fit.css'];
 // parts that keep their dark look in the light menu: the logo splash, full-screen previews of dark scenes, player cards
 const KEEP = /\.splash|\.sp-|#sp[A-Z]|\.theme-full|\.theme-demo|#apv|\.apv|\.lang-pick|#langPick|\.pcard|\.pc-(?!modal|x)/;

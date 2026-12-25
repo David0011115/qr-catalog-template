@@ -21,7 +21,7 @@ window.AUDITS = {
       [28, 'a1days', '', 'main test', 'both part soon want run'], [29, 'a1days', '', 'main test', 'both part soon want code'], [30, 'a1days', '', 'main test', 'both part soon want code'],
       [31, 'a1days', '', 'test', 'test part soon pub run'], [32, 'leaguepause', '', 'test', 'test off0 soon pub code'], [33, 'leaguepause', '', 'main test', 'both part soon want code'],
       [34, 'a1days', '', 'main test', 'both part pub code'], [35, 'a1game', 'now', 'main test', 'both part may code'], [36, 'a1days', '', 'main test', 'both part may code'],
-      [37, 'nygifts', 'now', 'main test', 'both off0 may code'], [38, 'fix281', 'now', 'main test', 'both off0 soon pub run', 'Сбой в момент итогов'], [39, 'fix281', 'now', 'main test', 'both part soon pub run', 'Награда за бой считается один раз'],
+      [37, 'nygifts', '', 'main test', 'both off0 may code'], [38, 'fix281', 'now', 'main test', 'both off0 soon pub run', 'Сбой в момент итогов'], [39, 'fix281', 'now', 'main test', 'both part soon pub run', 'Награда за бой считается один раз'],
       [40, 'a1game', 'now', 'main test', 'both part soon want run'], [41, 'a1game', 'now', 'main test', 'both part soon want code'], [42, 'leaguepause', '', 'main test', 'diff part soon pub run'],
       [43, 'a1ui', '', 'main test', 'both part want run'], [44, 'a1ui', '', 'main test', 'both part want run'], [45, 'a1ui', '', 'main', 'main part want run'],
       [46, 'a1game', 'now', 'main test', 'both part may code'], [47, 'duo', '', 'main test', 'diff part may run'], [48, 'a1ui', 'off', 'test', 'test part may run'],

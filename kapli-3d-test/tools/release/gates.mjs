@@ -86,7 +86,7 @@ const LIST = [
   }],
   // the records of the hub, not the games: a warning, it never holds a release. What the bases say is taken from the bases themselves
   ['Записи в планах согласованы', async () => {
-    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, sq = [...U.items, ...U.archive].flatMap(x => x.sqls || []), base = {}; await Promise.all(['t', 'm'].map(async k => { try { base[k] = await facts(sq, k); } catch (e) { base[k] = null; } }));
+    const w = {}; w.window = w; vm.createContext(w); for (const f of ['updates-data.js', 'plans.js', 'about.js', 'log.js', 'steps.js']) vm.runInContext(read(`${HUB}/${f}`), w); const U = w.UPDATES, sq = [...U.items, ...U.archive].flatMap(x => x.sqls || []), base = {}; await Promise.all(['t', 'm'].map(async k => { try { base[k] = await facts(sq, k); } catch (e) { base[k] = null; } }));
     const mk = id => (U.items.find(x => x.id === id) || {}).mk, { bad, n } = plans(w, { exists: f => existsSync(path.join(ROOT, f)), mark: (id, k) => mk(id) ? has(k === 't' ? TEST : MAIN, mk(id)) : null, base }), mute = [['t', 'тестовая'], ['m', 'основная']].filter(([k]) => !base[k]).map(q => q[1]);
     const jr = journal(w); bad.push(...jr.bad);
     // before an upload: steps were added or taken away, and the owner is not told (upd stays the same). On main itself there is nothing to compare

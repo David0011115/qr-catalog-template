@@ -11,8 +11,12 @@
 // see: exists(path) · mark(section, 't' | 'm') → true | false, null: no mark · base: {t, m} from sql-facts.mjs, null: the base was not asked
 // The journal ties the work to the steps (LOG from build 529): st in an entry names the steps it has done, 'план:начало шага', with ~ in front when only a part is done, or says in words why no step is touched.
 // Every version of the application has an entry of its own (h), so work cannot go out without an answer to «which step is this».
-export function journal({ PLANS: P, UPDATES: U, LOG }) {
-  const bad = [], all = P.groups.flatMap(g => g[3]); let n = 0; if (!LOG.some(e => e.h === U.hub)) bad.push(`журнал: нет записи о HUGIN ID ${U.hub}`);
+export function journal({ PLANS: P, UPDATES: U, LOG, STEPTX: S }) {
+  const bad = [], all = P.groups.flatMap(g => g[3]); let n = 0;
+  // «?» of a step: every step not done yet is explained, every explanation belongs to one step
+  for (const x of all) { const l = S[x.id] || []; for (const q of x.parts || []) if (!q[1] && l.filter(v => q[0].startsWith(v[0])).length !== 1) bad.push(`план «${x.t}»: у шага «${q[0]}» нет описания или их два`); for (const v of l) if ((x.parts || []).filter(q => q[0].startsWith(v[0])).length !== 1) bad.push(`план «${x.t}»: описание «${v[0]}» не подходит ни одному шагу или нескольким`); }
+  for (const k of Object.keys(S)) if (!all.some(x => x.id === k)) bad.push(`описания шагов: плана ${k} уже нет`);
+  if (!LOG.some(e => e.h === U.hub)) bad.push(`журнал: нет записи о HUGIN ID ${U.hub}`);
   for (const e of LOG.filter(e => e.b >= 529)) {
     const t = `журнал, «${e.t}»`; if (typeof e.st === 'string' && e.st.trim().length > 9) continue; if (!Array.isArray(e.st) || !e.st.length) { bad.push(`${t}: не сказано, какие шаги планов сделаны`); continue; }
     for (const r of e.st) {

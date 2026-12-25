@@ -569,7 +569,7 @@
       return;
     }
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (guestBuyWarn(b)) return;
+    if (guestBuyWarn(b) || buyGate(b)) return;
     if (b.dataset.apv) { openArenaPreview(b.dataset.apv, b.id); return; }
     if (b.dataset.wsh !== undefined) {
       const W = wshState(), o = W.items[+b.dataset.wsh]; if (!o) return; const x = wshItem(o.t, o.id), price = WSH_PRICE[x.chest];

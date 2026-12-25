@@ -1,7 +1,7 @@
 /* installable app: offline cache + install button */
 const APP_VER = '246';
 // shown to players as 1.5.9 instead of 59 (and 2.0.0 for 200): generation . tens of updates . update within them
-const APP_LABEL = '2.7.15'; // Public release version.
+const APP_LABEL = '2.8.1 · тест 521'; // The version of the main game this copy goes on from, and the build of the test: the same number as CACHE in sw.js (gates.mjs compares them).
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
@@ -30,7 +30,7 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {}));
 }
 // version line at the bottom of Settings, so you can see which build is running
-{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: APP_LABEL }); card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = T('© 2026 HUGIN Studio. Все права защищены'); card.appendChild(c); } }
+{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: T(APP_LABEL) }); card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = T('© 2026 HUGIN Studio. Все права защищены'); card.appendChild(c); } }
 (function () {
   const btn = document.getElementById('installBtn'), hint = document.getElementById('iosHint');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

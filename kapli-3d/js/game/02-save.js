@@ -2,10 +2,12 @@
   let save = { best: 0, coins: 0, xp: 0, up: {}, skin: 'coral', skins: ['coral'], quests: [] };
   UPG.forEach(u => save.up[u.id] = 0);
   let saveRestored = false, saveFresh = false;   // saveFresh: the very first launch, nothing to tell about old items
+  let seasonRaw = '';   // the save as it was before this start: 14-net.js tells by it what the device itself has earned
   {
     const SAFE = SAVE_KEY + '-safe';
     let raw = null, s = null, broken = false;
     try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+    seasonRaw = raw || '';
     if (raw) { try { s = JSON.parse(raw); if (!s || typeof s !== 'object') throw new Error('save is not an object'); } catch (e) { broken = true; s = null; KapliErr.log(e, 'save-load'); } }
     if (broken) { try { localStorage.setItem(SAVE_KEY + '-corrupt', raw.slice(0, 400000)); } catch (e) {} }
     if (!s) { try { const safe = JSON.parse(localStorage.getItem(SAFE)); if (safe && safe.save && typeof safe.save === 'object') { s = safe.save; saveRestored = broken || 'missing'; } } catch (e) {} }
@@ -24,11 +26,12 @@
     const d = utcDay(), W = save.wal, done = save.walDay && save.walDay.d === d ? save.walDay.e : 0;
     return done + (W && Array.isArray(W.q) ? W.q.filter(o => o.k === 'e' && (!o.d || o.d === d)).reduce((t, o) => t + o.n, 0) : 0);
   }
-  function coinOp(k, n, src) {
+  function coinOp(k, n, src, key) {   // key: a payment that happens once for the account whatever the device (the end of a season), the server counts one id once
+    let part = 0;
     n = Math.round(+n || 0); if (!(n > 0)) return;
     save.coins = Math.max(0, (save.coins || 0) + (k === 's' ? -n : n));
     const W = save.wal; if (!W || !W.uid || !Array.isArray(W.q)) return;
-    const push = m => W.q.push({ id: `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`, k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
+    const push = m => W.q.push({ id: key ? `${key}-${part++}` : `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`, k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
     if (k === 's') push(n);
     else { let room = Math.max(0, WAL_DAY - walDayUsed());
       for (let left = n; left > 0;) { const m = Math.min(left, 20000, room > 0 ? room : 20000); push(m); left -= m; room = Math.max(0, room - m); } }
@@ -36,7 +39,7 @@
   }
   // the time the day limit starts again, in the player's own clock (the server's day is UTC)
   const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
-  function coinsAdd(n, src) { coinOp('e', n, src); }
+  function coinsAdd(n, src, key) { coinOp('e', n, src, key); }
   function coinsSpend(n, src) { coinOp('s', n, src); }
   // the «Обзор» upgrade was removed (the camera is farther for everyone): refund what was spent on it
   if (save.up.vision) { coinsAdd(costs(25, 5).slice(0, save.up.vision).reduce((a, b) => a + b, 0), 'refund'); }
@@ -200,7 +203,7 @@
     // a season ended while away: pay out by the league reached
     const li = leagueOf(save.season.pts), sd = seasonData(save.season.id), L = lgView(li, sd.holiday);
     if (save.season.pts > 0) {   // badge and rewards only for a season you actually played
-      coinsAdd(L.coins, 'league');
+      coinsAdd(L.coins, 'league', 'season-' + Math.round((SEASON_EPOCH + save.season.id * SEASON_LEN) / 36e5));
       let extra = '';
       for (const it of seasonRewards(sd, li)) {
         const list = it.kind === 'skin' ? save.skins : it.kind === 'pet' ? save.pets : save.fxOwned;
@@ -240,7 +243,7 @@
   if (save.chaos.id !== chaosNow && chaosStarted) {
     const ti = chaosOf(save.chaos.pts), id = save.chaos.id;
     if (save.chaos.pts > 0) {
-      coinsAdd(CHAOS_CFG.coins[ti], 'chaos'); save.legend.coins = (save.legend.coins || 0) + CHAOS_CFG.coins[ti];
+      coinsAdd(CHAOS_CFG.coins[ti], 'chaos', 'chaos-' + Math.round((CHAOS_EPOCH + id * CHAOS_LEN) / 36e5)); save.legend.coins = (save.legend.coins || 0) + CHAOS_CFG.coins[ti];
       const got = chaosSeasonRewards(id, ti);
       save.chaosLog.push({ id, tier: ti, pts: save.chaos.pts });
       const tok = save.archTok === undefined ? 0 : archTokAdd(ARCH_TOK_CHAOS); if (tok) got.push(`жетоны архива +${tok} 🎟`);

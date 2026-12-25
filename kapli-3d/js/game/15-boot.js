@@ -17,5 +17,6 @@
   try { evoCheck(true); } catch (e) { KapliErr.log(e, "evo"); }
   Net.boot();
   // 2.7: a new version is applied only in the main menu with no window open — never in a round, a pause, a death or the result screen
-  window.kapliBusy = () => { try { return running || dying || paused || $('menuCard').hidden || !!document.querySelector('.modal:not([hidden])'); } catch (e) { return false; } };
+  // `dying` is not asked: it stays set after a round until the next one starts (2.8.1: because of it the new version waited for the game to be closed)
+  window.kapliBusy = () => { try { return running || paused || $('menuCard').hidden || !!document.querySelector('.modal:not([hidden])'); } catch (e) { return false; } };
   window.kapliSave = () => { try { persist(); } catch (e) {} };

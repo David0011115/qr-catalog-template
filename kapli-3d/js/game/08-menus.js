@@ -160,6 +160,27 @@
   $('tutStartBtn').addEventListener('click', () => { showCard('menuCard'); startTutorial(); });
   $('tutSkip').addEventListener('click', () => { if (running && stats.tutorial) tutExit(false); });
   // 2.6: a guest's coins and purchases live only on this phone — said once before the first purchase (the next tap buys)
+  // 2.8.1: one tap, one purchase. After a purchase the list is drawn again and the second tap of a quick double tap fell on another item;
+  // from BUY_ASK coins on the game asks first. Returns true when this tap must not buy
+  const BUY_ASK = 10000; let buyYes = null, buyBtn = null, buyOff = 0, buyLast = '';
+  function buyGate(b) {
+    if (performance.now() < buyOff && !(b.id && b.id === buyLast && ('up' in b.dataset || 'aup' in b.dataset))) return true;
+    const m = /(\d[\d\s.,’']*)◆/.exec(b.textContent), n = m && ['abuy', 'arch', 'aup', 'up', 'skin', 'fx', 'arena', 'wsh', 'wshre'].concat('apvDo').some(k => k in b.dataset || b.id === k) ? +m[1].replace(/\D/g, '') : 0;
+    if (!n) return false;
+    if (n >= BUY_ASK && buyYes !== b) {
+      buyBtn = b;
+      tutModal('Купить?', `<p>С баланса спишется <b>${fmtN(n)} ◆</b>.</p>`, [['buyGo', 'Купить', 'btn'], ['buyNo', 'Отмена', 'btn ghost']]);
+      return true;
+    }
+    buyYes = null; const c = save.coins;
+    Promise.resolve().then(() => { if (save.coins < c) { buyOff = performance.now() + 700; buyLast = b.id; } });
+    return false;
+  }
+  $('tutModal').addEventListener('click', e => {
+    if (e.target.id !== 'buyGo' && e.target.id !== 'buyNo') return;
+    const b = buyBtn; buyBtn = null; $('tutModal').hidden = true; if (!b) return;
+    if (e.target.id === 'buyGo' && b.isConnected) { buyYes = b; b.click(); buyYes = null; } else if (b.isConnected) b.focus();
+  });
   function guestBuyWarn(b) {
     if (Net.uid || save.guestBuyWarned || !['abuy', 'arch', 'aup', 'up', 'skin', 'fx', 'arena', 'wsh'].some(k => k in b.dataset) || !b.textContent.includes('◆')) return false;
     save.guestBuyWarned = true; persist();

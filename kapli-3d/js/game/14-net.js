@@ -13,15 +13,17 @@
       const { data, error } = await withTimeout(sb.rpc('kapli_has_privacy_consent'), 8000);
       if (error) throw error;
       privacyPending = data !== true;
-      if (privacyPending) canPush = false;
+      if (privacyPending) canPush = false; else onlineOn();
       return !privacyPending;
     }
     async function acceptPrivacyConsent() {
       if (!sess) throw new Error('Сначала войди в аккаунт');
       const { error } = await withTimeout(sb.rpc('kapli_accept_privacy_policy'), 8000);
       if (error) throw error;
-      privacyPending = false;
+      privacyPending = false; onlineOn();
     }
+    // 2.8.1: the profile is loaded before the answer about the policy, so setUser alone never started this: no «в игре», no new messages, no friends' gifts
+    function onlineOn() { if (!sess || !Net.uid || FR.timer) return; frStart(); setTimeout(() => pushShowcase(), 3000); }
     let meta = {}; try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
     meta.recSent = meta.recSent || {};
     const saveMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} };
@@ -92,6 +94,9 @@
       try { sessionStorage.setItem('kapliFast', '1'); } catch (e) {}
       location.reload();
     }
+    // 2.8.1: a season that ended while the game was closed is paid at the start, before the cloud is read. If this device had nothing new of its own,
+    // that payment is not «progress of this device»: the account's save is taken (it was paid on another device or will be paid after the reload)
+    const bootFp = progFp(save), bootClean = !!meta.fp && progFp(seasonRaw) === meta.fp;
     async function fetchCloud() {
       const { data, error } = await withTimeout(sb.from('player_saves').select('save_data, updated_at, save_version').eq('user_id', sess.user.id).maybeSingle(), 10000);
       if (error) throw error;
@@ -111,7 +116,7 @@
       if ((row.save_version || 0) > APP_SAVE_VER) { setSync('newer'); return 'warn'; }
       if (mine && row.updated_at === meta.cloudAt) { canPush = true; if (dirty) schedulePush(1500); else setSync('ok'); return 'ok'; }
       if (hashStr(JSON.stringify(row.save_data)) === lh) { linkTo(uid, row.updated_at, lh); canPush = true; setSync('ok'); return 'ok'; }
-      if ((mine && !dirty) || !hasProgress(lj)) { applyCloud(row); return 'reload'; }
+      if ((mine && (!dirty || (bootClean && progFp(lj) === bootFp))) || !hasProgress(lj)) { applyCloud(row); return 'reload'; }
       pending = { kind: 'conflict', row }; setSync('wait'); return 'choice';
     }
     function showChoice() {

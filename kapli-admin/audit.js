@@ -1,11 +1,47 @@
 // Аудит механик игры: карточки и правила карточки. Файл открытый: без ключей, почты, личных данных, подробностей об уязвимостях и обходах. Про защиту только нейтрально: «проверить защиту X». Полный отчёт остаётся в чате.
 // Карточка появляется в list (новая сверху) только после «принят» владельца. Задним числом не правится: при закрытии добавляются st: 'closed' и end.
 // n номер; from и to даты [ГГГГ-ММ-ДД]; main и test версии; by кто делал; yes что проверено; no что нет [что, почему]; sum {ok, part, bad, un}: работает, частично, не работает, не проверено; hot сколько срочных; you «не проверено, нужен ты»;
-// took взятые пункты [номер из отчёта, id в plans.js, 'off' если снят или '', что задевает исправление: 'main test base mod hub' через пробел, ставить всегда]: состояние берётся из «Планов», выбранному «делаем сейчас» поставить там p: 4; end итог по закрытию.
+// took взятые пункты [номер из отчёта, id в plans.js, 'off' не делаем, 'now' делаем сейчас по слову владельца или '' отложено, что задевает исправление: 'main test base mod hub' через пробел, ставить всегда, метки через пробел: где both main test diff, статус part off0 un, срочность hot soon, необходимость pub want may, проверка run code; про защиту только где]: название и отметка берутся из шага «№ N. …» этого дела, состояние из «Планов», выбранному «делаем сейчас» поставить там p: 4; end итог по закрытию.
 window.AUDITS = {
-  list: [],
+  list: [
+    { n: 1, from: '2026-12-25', to: '2026-12-25', main: '2.8.0', test: '519', by: 'Claude, с помощниками', sum: { ok: 148, part: 75, bad: 13, un: 10 }, hot: 5,
+    yes: ['Аккаунты и данные', 'Награды и экономика', 'Режимы игры', 'Магазин и коллекции', 'Меню и визуал', 'Подготовка к PlayDev', '«Забыл пароль» и поддержка'],
+    no: [['Настоящие базы', 'К ним Claude не обращается'], ['Сервер матчей', 'Нужны два телефона'], ['Страница PlayDev', 'Игра туда ещё не загружена'], ['Скорость на телефоне', 'На стенде её не измерить']],
+    you: ['Вход и сохранения на телефоне', 'Safari на iPhone', 'Матч с двух телефонов'],
+    took: [
+      [1, 'fix281', 'now', 'main test', 'both off0 hot pub run'], [2, 'a1guard', 'now', 'main base', 'main'], [3, 'a1guard', 'now', 'main base', 'main'],
+      [4, 'cleanup', '', 'main base', 'main off0 hot pub code'], [5, 'cleanup', '', 'main test base', 'both part soon pub run'], [6, 'a1guard', 'now', 'test base', 'test part soon pub run'],
+      [7, 'mailback', '', 'test base', 'test'], [8, 'mailback', 'now', 'test base', 'test part soon pub run'], [9, 'mailback', '', 'test base mod', 'test part soon want run'],
+      [10, 'mailback', '', 'test', 'test part soon want run'], [11, 'mailback', '', 'test', 'test un soon pub'], [12, 'mymy1tw9f3', '', 'test base mod', 'test'],
+      [13, 'mymy1tw9f3', '', 'test base', 'test part soon pub run'], [14, 'mymy1tw9f3', '', 'test base mod', 'test part want code'], [15, 'policy', 'now', 'main test', 'both part soon pub run'],
+      [16, 'policy', '', 'test base', 'test part soon pub code'], [17, 'cleanup', '', 'test base', 'test part soon pub code'], [18, 'policy', '', 'main test', 'both off0 soon pub code'],
+      [19, 'modmain', '', 'test base mod', 'test'], [20, 'modmain', 'off', 'test', 'test'], [21, 'modmain', '', 'test base', 'test'],
+      [22, 'modmain', '', 'main test base', 'both'], [23, 'modmain', '', 'main base', 'main part soon pub code'], [24, 'fix281', 'now', 'main test', 'both part hot pub run code'],
+      [25, 'leaguepause', '', 'main test', 'both off0 soon pub run'], [26, 'a1game', 'now', 'main test', 'both part soon pub run code'], [27, 'a1days', '', 'main test', 'both part soon want run code'],
+      [28, 'a1days', '', 'main test', 'both part soon want run'], [29, 'a1days', '', 'main test', 'both part soon want code'], [30, 'a1days', '', 'main test', 'both part soon want code'],
+      [31, 'a1days', '', 'test', 'test part soon pub run'], [32, 'leaguepause', '', 'test', 'test off0 soon pub code'], [33, 'leaguepause', '', 'main test', 'both part soon want code'],
+      [34, 'a1days', '', 'main test', 'both part pub code'], [35, 'a1game', 'now', 'main test', 'both part may code'], [36, 'a1days', '', 'main test', 'both part may code'],
+      [37, 'nygifts', 'now', 'main test', 'both off0 may code'], [38, 'fix281', 'now', 'main test', 'both off0 soon pub run'], [39, 'fix281', 'now', 'main test', 'both part soon pub run'],
+      [40, 'a1game', 'now', 'main test', 'both part soon want run'], [41, 'a1game', 'now', 'main test', 'both part soon want code'], [42, 'leaguepause', '', 'main test', 'diff part soon pub run'],
+      [43, 'a1ui', '', 'main test', 'both part want run'], [44, 'a1ui', '', 'main test', 'both part want run'], [45, 'a1ui', '', 'main', 'main part want run'],
+      [46, 'a1game', 'now', 'main test', 'both part may code'], [47, 'duo', '', 'main test', 'diff part may run'], [48, 'a1ui', 'off', 'test', 'test part may run'],
+      [49, 'fix281', 'now', 'main test', 'both part soon pub run'], [50, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [51, 'a1game', 'now', 'main test', 'both part soon pub code'],
+      [52, 'a1game', 'now', 'main test', 'both part soon want run'], [53, 'a1game', 'now', 'test hub', 'test part soon pub run'], [54, 'leaguepause', '', 'main test', 'both part soon want code'],
+      [55, 'leaguepause', '', 'test', 'test part soon pub run'], [56, 'wallet', '', 'main test base', 'both off0 soon want run'], [57, 'a1days', '', 'main test', 'both off0 want run'],
+      [58, 'a1game', 'now', 'main test', 'both part want run code'], [59, 'a1days', '', 'main', 'main part want code'], [60, 'a1game', 'now', 'main test', 'both part want code'],
+      [61, 'a1game', 'now', 'main test', 'both part may run code'], [62, 'fix281', 'now', 'main test', 'both part soon pub run'], [63, 'fix281', 'now', 'test', 'test part soon pub run'],
+      [64, 'fix281', 'now', 'main test', 'main off0 soon pub run'], [65, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [66, 'policy', 'now', 'main test base', 'diff part soon pub run code'],
+      [67, 'modmain', '', 'test', 'test un soon pub code'], [68, 'a1ui', 'now', 'test hub', 'test part soon pub code'], [69, 'a1ui', '', 'main test', 'both part want run'],
+      [70, 'a1ui', '', 'main', 'main part want run'], [71, 'a1game', 'now', 'main test', 'both part want run'], [72, 'a1ui', '', 'main test', 'both part want run'],
+      [73, 'a1ui', '', 'test', 'test part want run'], [74, 'a1game', 'now', 'test', 'test part want code'], [75, 'a1ui', '', 'main test', 'both part may code'],
+      [76, 'a1ui', '', 'main test', 'both part may run code'], [77, 'playdev', '', 'main test', 'both'], [78, 'playdev', 'now', 'hub', 'test off0 soon pub run'],
+      [79, 'playdev', '', 'main test', 'both part soon pub run'], [80, 'policy', 'now', 'main test', 'both part soon pub code'], [81, 'playdev', '', 'main test', 'both part soon pub code'],
+      [82, 'playdev', '', 'main', 'main part soon pub code'], [83, 'playdev', '', 'main test', 'both part soon pub run'], [84, 'playdev', '', 'main test', 'both part soon pub code'],
+      [85, 'playdev', '', 'main test', 'both part want code'], [86, 'playdev', '', 'main test', 'both part want run'], [87, 'playdev', '', 'main test', 'both part want code'],
+      [88, 'a1ui', '', 'main test', 'both part want run code'], [89, 'a1ui', '', 'main test', 'both part want code'], [90, 'mymy1tw9f3', 'now', 'test base', 'test part may run code']] },
+  ],
   rules: {
-    v: 2, on: '25 декабря', list: [
+    v: 3, on: '25 декабря', list: [
       ['Когда запускать', 'Обычно перед крупным обновлением, раз в неделю или раз в месяц. Мелкие ежедневные правки аудита не требуют, кроме тех, что трогают аккаунты, награды, базу или защиту.'],
       ['Номер', 'А-1, А-2, А-3 и дальше по порядку.'],
       ['Что хранится', 'Карточка и взятые пункты. В карточке: даты начала и конца, версии (сборки основной и теста), кто делал, охват (что проверено, что нет и почему), счётчики по статусам, сколько срочных, список «не проверено, нужен ты».'],
@@ -13,10 +49,10 @@ window.AUDITS = {
       ['Чего нет в карточке', 'Ключей, почты, личных данных, подробностей об уязвимостях и способов обхода. Про защиту только нейтральная строка вроде «проверить защиту X». Полный отчёт и подробности остаются в чате.'],
       ['Статус', 'Черновик, принят тобой, закрыт (когда все взятые пункты сделаны или сняты). Задним числом карточка не правится, добавляется только «итог по закрытию». Карточка создаётся только после твоего «принят».'],
       ['Цепочка', 'Следующий аудит начинается с открытых пунктов прошлого и списка «не проверено».'],
-      ['Главный экран', 'Строка «Последний аудит: А-N, дата, N дней назад».'],
-      ['Метки', 'Те же, что уже есть в приложении, плюс «Будем делать сейчас».'],
+      ['Где искать', '«Обновления», вкладка «История», «Аудит»: последний аудит, дата и сколько дней назад.'],
+      ['Метки', 'Те же, что уже есть в приложении, плюс «Будем делать сейчас». У каждого пункта: где, статус, срочность, необходимость и как проверено.'],
     ],
   },
-  // days since the last one, counted by dates; the line for the main screen
+  // days since the last one, counted by dates
   ago: q => { const d = new Date(), a = new Date(q.to + 'T00:00'); return Math.max(0, Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - a) / 864e5)); },
 };

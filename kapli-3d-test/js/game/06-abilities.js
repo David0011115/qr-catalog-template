@@ -475,8 +475,22 @@
         dev: { ua: navigator.userAgent.replace(/\s*\([^)]*KHTML[^)]*\)/, '').slice(0, 140), w: innerWidth, h: innerHeight, dpr: Math.round((devicePixelRatio || 1) * 100) / 100, q: QUALITY } };
     } catch (e) { return null; }
   }
+  // 2.8.1: a round is counted once, and a failure while it is counted brings the player back to the menu with the coins
   function endRound() {
     if (stats.tutorial) { tutExit(false); return; }
+    if (stats.ended) return; stats.ended = true;
+    const c0 = save.coins;
+    try { countRound(); }
+    catch (e) {
+      KapliErr.log(e, 'round-end'); running = false; paused = false;
+      let n = Math.max(0, save.coins - c0);
+      if (!n) { n = Math.min(ROUND_COIN_CAP, Math.round(Math.sqrt(stats.maxMass || 0) * 2.6 + (stats.kills || 0) * 5 + (stats.time || 0) / 10)); coinsAdd(n, 'round'); }
+      try { persist(); } catch (e2) {}
+      try { $('overlay').hidden = false; showCard('menuCard'); setGameUi(false); renderAll(); } catch (e2) { KapliErr.log(e2, 'round-end'); }
+      try { toast(`Сбой при подсчёте боя. Начислено ${fmtN(n)} ◆`); } catch (e2) {}
+    }
+  }
+  function countRound() {
     ModeX.end();
     // «Три в одном»: a won round (not ranked) with 3 different abilities in the build, each used at least once
     if (stats.win && !stats.ranked && runBuild.filter(Boolean).length === 3 && runBuild.every(id => stats.abUsed[id])) stats.threeInOne = true;

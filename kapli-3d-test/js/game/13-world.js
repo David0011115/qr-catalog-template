@@ -36,7 +36,7 @@
   $('apvPrev').addEventListener('click', () => apvStep(-1));
   $('apvNext').addEventListener('click', () => apvStep(1));
   $('apvCard').addEventListener('click', e => {
-    if (!e.target.closest('#apvDo')) return;
+    const bd = e.target.closest('#apvDo'); if (!bd || buyGate(bd)) return;
     const a = ARENAS[apv.i];
     if (!apvOwned(a)) { if (!a.price || save.coins < a.price || playerLevel() < (a.lvl || 1)) return; buyPaid('arena', a.id, a.price, 'shop', 0, 'arena'); save.arenas.push(a.id); toast(`Арена «${a.name}» куплена и включена`); }
     else toast(`Арена «${a.name}» выбрана`);
@@ -694,7 +694,7 @@
     if (frameErrs < 30) return;
     frameErrs = 0;
     if (running) {
-      try { if (!dying) finishRound('Раунд завершён из-за сбоя', 0, false); else endRound(); }
+      try { if (!dying) finishRound('Раунд завершён из-за сбоя', 0, false); }   // when it is dying already, the end of the round is on its way (06-abilities.js)
       catch (e2) { KapliErr.log(e2, 'finish'); running = false; dying = false; paused = false; try { $('overlay').hidden = false; showCard('menuCard'); setGameUi(false); } catch (e3) {} }
       try { toast('Произошёл сбой — раунд завершён, прогресс сохранён. Отчёт: Настройки → Поддержка'); } catch (e4) {}
     }

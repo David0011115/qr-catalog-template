@@ -1,22 +1,26 @@
 'use strict';
-// «Аудит»: the last check of the whole game, the cards of the past ones and the text that starts the next. Data and rules are in audit.js.
+// «Обновления» → «История» → «Аудит»: the last check of the whole game, the cards of the past ones and the text that starts the next. Data and rules are in audit.js.
 {
-  const { $, el, I, btn, pill, tile, block, sheet, ask, press } = KIT, A = window.AUDITS, X = window.STATE, P = window.PLANS, KEY = 'kapliadmin:audit';
+  const { el, I, btn, pill, tile, block, sheet } = KIT, A = window.AUDITS, X = window.STATE, P = window.PLANS, KEY = 'kapliadmin:audit';
   const last = A.list[0], N = (last ? last.n : 0) + 1, name = q => 'А-' + q.n, day = d => X.day(d + 'T12:00'), n3 = X.n3, ago = q => { const n = A.ago(q); return n ? n3(n, 'день', 'дня', 'дней') + ' назад' : 'сегодня'; };
   let S = X.get(KEY); const begun = () => S.n === N && S.at;
-  // the state of a taken point is the state of its plan
-  const find = id => X.all.find(x => x.id === id), done = id => P.done.some(d => d[5] === id), prio = x => (P.mine().p || {})[x.id] || x.p || 2;
-  const state = ([, id, off]) => { const x = find(id); return off ? ['Снято', ''] : done(id) ? ['Готово', 'good'] : !x ? ['Нет в планах', 'bad'] : x.st === 'work' ? ['Делается', 'good'] : prio(x) === 4 ? ['Сейчас', 'warn'] : ['Отложено', '']; }, open = q => q.took.filter(t => !['Снято', 'Готово'].includes(state(t)[0]));
+  // the state of a taken point is the state of its own step «№ N. …» in the plan
+  const find = id => X.all.find(x => x.id === id), done = id => P.done.some(d => d[5] === id), step = t => ((find(t[1]) || {}).parts || []).find(q => q[0].startsWith(`№ ${t[0]}. `));
+  const state = t => { const x = find(t[1]), q = step(t); return t[2] === 'off' ? ['Не делаем', ''] : done(t[1]) || (q && q[1]) ? ['Готово', 'good'] : !x || !q ? ['Нет в планах', 'bad'] : t[2] === 'now' ? ['Сейчас', ''] : ['Отложено', '']; }, open = q => q.took.filter(t => !['Не делаем', 'Готово'].includes(state(t)[0]));
   // what the fix will touch: yellow where players or their data are concerned
   const TOUCH = { main: ['Основная игра', 'warn'], base: ['База', 'warn'], test: ['Тест', ''], mod: ['Панель', ''], hub: ['Капли Админ', ''] };
+  // the marks of a point: where, does it work, how soon, how much it is needed, how it was checked. A point about protection has only the first
+  const LAB = { both: ['Обе'], main: ['Основная'], test: ['Тест'], diff: ['Расходятся'], part: ['Частично'], off0: ['Не работает', 'bad'], un: ['Не проверено', 'warn'], hot: ['Срочно', 'bad'], soon: ['Скоро'], pub: ['До публикации'], want: ['Желательно'], may: ['По желанию'], run: ['Запуск'], code: ['По коду'] };
+  const labs = t => t[4] ? el('small', 'aux', ...t[4].split(' ').map(k => pill(...LAB[k]))) : '';
+  const KEYS = [['Где', 'Обе игры, основная, тест. «Расходятся»: в основной и в тесте по-разному.'], ['Статус', 'Частично, не работает или не проверено. Что работает, сюда не попадает.'], ['Срочность', 'Срочно или скоро. Нет метки: можно позже.'], ['Необходимость', 'До публикации, желательно или по желанию.'], ['Проверка', '«Запуск»: увидел в игре. «По коду»: прочитал код.'], ['Задевает', 'Что изменит исправление. Жёлтое касается игроков.']];
   const touch = t => t[3] ? el('small', 'aux', 'Задевает: ', ...t[3].split(' ').map(k => pill(...TOUCH[k]))) : '';
-  const title = id => (find(id) || {}).t || (P.done.find(d => d[5] === id) || [])[2] || id;
+  const title = id => (find(id) || {}).t || (P.done.find(d => d[5] === id) || [])[2] || id, name1 = t => (step(t) || ['', ''])[0].replace(/^№ \d+\. /, '') || title(t[1]);
   const stand = q => q.st === 'closed' ? pill('Закрыт', 'good') : pill('Принят тобой', 'good');
   const KINDS = [['ok', 'Работает', 'k1'], ['part', 'Частично', 'k2'], ['bad', 'Не работает', 'k3'], ['un', 'Не проверено', 'k4']], total = q => KINDS.reduce((n, [k]) => n + q.sum[k], 0);
 
   // ---------- the text for the chat ----------
   const text = () => {
-    const op = last ? open(last).map(t => `• ${name(last)} / №${t[0]}: ${title(t[1])} [${t[1]}]`) : [], un = last ? [...last.no.map(([t]) => t), ...last.you].map(t => '• ' + t) : [], part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '';
+    const op = last ? open(last).map(t => `• ${name(last)} / №${t[0]}: ${name1(t)} [${t[1]}]`) : [], un = last ? [...last.no.map(([t]) => t), ...last.you].map(t => '• ' + t) : [], part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '';
     return `Проведи аудит механик игры «Капли 3D». Номер аудита: А-${N}. ${last ? `Прошлый аудит: ${name(last)} от ${day(last.to)}, основная ${last.main}, тест ${last.test}.` : 'Это первый аудит.'}
 ${part('ОТКРЫТО С ПРОШЛОГО:', op)}${part('НЕ ПРОВЕРЕНО В ПРОШЛЫЙ РАЗ:', un)}
 Режим: только чтение и проверка. Ничего не правь в игре, файл «Правила и условия новостей» не меняй, в базу ничего не пиши, настоящие аккаунты и основную базу не трогай, ничего не заливай. Слово «заливай» в этом тексте не означает разрешения. Проверяй main и test по коду, запуски делай только на тестовой сборке.
@@ -39,23 +43,26 @@ ${part('ОТКРЫТО С ПРОШЛОГО:', op)}${part('НЕ ПРОВЕРЕН�
 
   // ---------- a card ----------
   const fold = (t, n, k, on, ...x) => { const d = el('details', 'card', el('summary', '', el('span', 'g', el('b', '', t)), n === '' ? '' : pill(String(n), k)), ...x); d.open = !!on; return d; };
-  const took = q => q.took.map(t => { const a = el('a', 'open', el('span', 'g', el('b', '', title(t[1])), el('small', '', `${name(q)} / №${t[0]}`), touch(t)), pill(...state(t)), I('next')); a.href = 'plans.html#p-' + t[1]; return el('div', 'rw', a); });
+  const point = t => el('div', 'rw apt', el('span', 'open', el('span', 'g', el('b', '', `№ ${t[0]}. ${name1(t)}`), labs(t), touch(t)), pill(...state(t))));
+  const took = l => [...new Set(l.map(t => t[1]))].map(id => { const a = l.filter(t => t[1] === id), n = a.filter(t => state(t)[0] === 'Готово').length, go = el('a', 'b s', 'Открыть в «Планах»'); go.href = 'plans.html#p-' + id; return el('details', 'apl', el('summary', '', el('span', 'g', el('b', '', title(id)), el('small', '', `Готово ${n} из ${a.length}`)), n === a.length ? pill('Готово', 'good') : ''), ...a.map(point), find(id) ? el('p', 'apg', go) : ''); });
   const facts = q => el('dl', 'auf', ...[['Даты', q.from === q.to ? day(q.to) : `${day(q.from)} – ${day(q.to)}`], ['Основная', q.main], ['Тест', q.test], ['Кто делал', q.by]].flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)]));
   const bar = q => { const b = el('div', 'aub', ...KINDS.map(([k, t, c]) => { const i = el('i', c); i.style.flexGrow = q.sum[k]; return i; })); b.setAttribute('role', 'img'); b.setAttribute('aria-label', KINDS.map(([k, t]) => `${t}: ${q.sum[k]}`).join(', ')); return b; };
   const legend = q => el('ul', 'aul', ...KINDS.map(([k, t, c]) => el('li', '', el('i', c), el('span', 'g', t), el('b', '', String(q.sum[k])))));
-  const lists = q => [fold('Взято в работу', `Открыто ${open(q).length}`, open(q).length ? 'warn' : 'good', 1, el('div', 'group in', ...took(q))), fold('Не проверено, нужен ты', q.you.length, q.you.length ? 'warn' : 'good', 0, el('ul', 'rq', ...q.you.map(t => el('li', '', t)))), fold('Что проверено', q.yes.length, '', 0, el('ul', 'rq', ...q.yes.map(t => el('li', '', t)))), fold('Что не проверено и почему', q.no.length, '', 0, el('ul', 'rq', ...q.no.map(([t, w]) => el('li', '', el('b', '', t), el('small', '', w))))), fold('Версии и даты', '', '', 0, facts(q))];
+  const lists = q => [...(() => { const off = q.took.filter(t => state(t)[0] === 'Не делаем'), now = q.took.filter(t => !off.includes(t) && t[2] === 'now'), later = q.took.filter(t => !off.includes(t) && !now.includes(t)), left = now.filter(t => state(t)[0] !== 'Готово').length; return [fold('Делаем сейчас', left ? `Осталось ${left}` : 'Готово', left ? '' : 'good', 1, el('div', 'in', ...took(now))), later.length ? fold('Отложено в «Планы»', later.length, '', 0, el('div', 'in', ...took(later))) : '', off.length ? fold('Не делаем', off.length, '', 0, el('div', 'in', ...off.map(point))) : '', fold('Что значат метки', '', '', 0, el('dl', 'why3 auk', ...KEYS.flatMap(([h, t]) => [el('dt', '', h), el('dd', '', t)])))]; })(), fold('Не проверено, нужен ты', q.you.length, q.you.length ? 'warn' : 'good', 0, el('ul', 'rq', ...q.you.map(t => el('li', '', t)))), fold('Что проверено', q.yes.length, '', 0, el('ul', 'rq', ...q.yes.map(t => el('li', '', t)))), fold('Что не проверено и почему', q.no.length, '', 0, el('ul', 'rq', ...q.no.map(([t, w]) => el('li', '', el('b', '', t), el('small', '', w))))), fold('Версии и даты', '', '', 0, facts(q))];
   const hot = q => q.hot ? pill(`Срочных ${q.hot}`, 'bad') : pill('Срочных нет', 'good');
   const card = q => [
     el('div', 'hero auc', el('div', 'row', el('b', 'big g', name(q)), stand(q)), el('small', '', `${day(q.to)}, ${ago(q)}`), el('div', 'aut', el('b', '', String(total(q))), el('span', 'g', 'механик в аудите'), hot(q)), bar(q), legend(q)),
     q.end ? el('p', 'note', I('yes'), el('span', '', el('b', '', 'Итог. '), q.end)) : '', ...lists(q)];
   const show = q => sheet('Аудит ' + name(q), s => s.body.append(...card(q)));
 
-  function draw() {
-    const home = el('a', 'icon', I('back')); home.href = './'; home.setAttribute('aria-label', 'На главный экран');
+  let again = () => {};
+  const draw = () => again();
+  window.AUDITVIEW = (box, redraw) => {
+    again = redraw;
     const go = btn('b main wide', start, begun() ? `Отправить А-${N} ещё раз` : `Запустить аудит А-${N}`); go.id = 'run';
     const wait = begun() ? el('div', 'rw', el('span', 'open', tile('clock'), el('span', 'g', el('b', '', `А-${N}`), el('small', '', `Скопирован ${X.day(S.at)}. Напиши в чате «принят», и карточка появится здесь.`)), pill('Черновик', 'warn'))) : '';
     const old = A.list.slice(1).map(q => el('div', 'rw', btn('open', () => show(q), el('span', 'g', el('b', '', name(q)), el('small', '', `${day(q.to)}, механик ${total(q)}, открыто ${open(q).length}`)), stand(q), I('next'))));
-    $('app').replaceChildren(el('div', 'top', home, el('h1', '', 'Аудит'), ask('audit')), ...(last ? card(last) : [el('div', 'hero auc', el('b', 'big', 'Принятых аудитов ещё нет'), el('p', 'small', 'Карточка появится, когда прочитаешь отчёт в чате и напишешь «принят».'))]), wait && el('div', 'group', wait), go, old.length ? block('Прошлые', el('div', 'group', ...old)) : '', el('div', 'group', el('div', 'rw', btn('open', rules, tile('book'), el('span', 'g', el('b', '', 'Правила аудита'), el('small', '', `Версия ${A.rules.v}, подтверждены тобой`)), I('next')))));
-  }
-  draw(); addEventListener('storage', e => { if (!KIT.busy()) { S = X.get(KEY); draw(); } });
+    box.append(...[...(last ? card(last) : [el('div', 'hero auc', el('b', 'big', 'Принятых аудитов ещё нет'), el('p', 'small', 'Карточка появится, когда прочитаешь отчёт в чате и напишешь «принят».'))]), wait && el('div', 'group', wait), go, old.length ? block('Прошлые', el('div', 'group', ...old)) : '', el('div', 'group', el('div', 'rw', btn('open', rules, tile('book'), el('span', 'g', el('b', '', 'Правила аудита'), el('small', '', `Версия ${A.rules.v}, подтверждены тобой`)), I('next'))))].filter(Boolean));
+  };
+  addEventListener('storage', e => { if (e.key === KEY && !KIT.busy()) S = X.get(KEY); });
 }

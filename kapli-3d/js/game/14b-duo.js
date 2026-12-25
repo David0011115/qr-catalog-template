@@ -86,10 +86,8 @@
 
   // ---- the test screen: both players drag a drop on a small field and see each other's drop move ----
   {
-    const on = (() => { try { if (/[?&]duo=1/.test(location.search)) localStorage.setItem('kapli3d-duo', '1'); return localStorage.getItem('kapli3d-duo') === '1'; } catch (e) { return false; } })();
-    $('duoBtn').hidden = !on;
     const mine = { x: .3, y: .5 }, theirs = { x: .7, y: .5, seen: 0 }; let raf = 0, sentAt = 0, drawn = '';
-    // the same room screen serves two ways in: the hidden connection test (Settings) and a mode for two (Play with a «вдвоём» mode selected)
+    // the room screen of a mode for two (Play with a «вдвоём» mode selected)
     let lobby = null;   // null = connection test, else the mode id
     window.openDuoLobby = id => { if (window.KapliOnlineServer?.openLobby) { window.KapliOnlineServer.openLobby(id); return; } openDirect(id); };
     // 2.7: the match straight between the two phones — the fallback when the game server does not answer; it never goes to the rating
@@ -148,7 +146,6 @@
       raf = requestAnimationFrame(frame);
     }
     Duo.on(m => { if (DuoM.msg(m)) return; if (m.t === 'p') { theirs.x = m.x; theirs.y = m.y; theirs.seen = 1; } }, () => { DuoM.linkState(); if (!$('duoCard').hidden) render(); });   // the match (14c) gets its messages first
-    $('duoBtn').addEventListener('click', () => { lobby = null; drawn = ''; $('duoTitle').textContent = 'Проверка прямой связи'; showCard('duoCard'); render(); });
-    $('duoBack').addEventListener('click', () => { Duo.leave(); if (lobby) { showCard('menuCard'); $('startBtn').focus(); } else { showCard('settingsCard'); $('duoBtn').focus(); } });
+    $('duoBack').addEventListener('click', () => { Duo.leave(); if (lobby) { showCard('menuCard'); $('startBtn').focus(); } else showCard('settingsCard'); });
     $('duoBody').addEventListener('click', e => { const id = e.target.id; if (lobby && DuoM.rules[lobby] && DuoM.rules[lobby].lobbyClick && DuoM.rules[lobby].lobbyClick(e)) return; if (id === 'duoBot') { window.duoPractice(lobby); return; } if (id === 'duoHowBtn') { duoHow(lobby); return; } if (id === 'duoHost') Duo.host(); else if (id === 'duoJoin') { const c = $('duoCode').value.trim(); if (c.length === 5) Duo.join(c); else { $('duoCode').focus(); toast('В коде комнаты 5 символов'); } } else if (id === 'duoLeave') Duo.leave(); else if (id === 'duoStart') { if (window.duoStartMatch) window.duoStartMatch(lobby); else toast('Сам матч появится на следующем этапе — сейчас проверяется комната'); } });
   }

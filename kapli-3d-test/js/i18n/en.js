@@ -5748,5 +5748,13 @@
   "И сундук: он в меню «Награды».": "And a chest: it is in the \"Rewards\" menu.",
   "Нажми «Назад» ещё раз, чтобы выйти из игры": "Press \"Back\" again to leave the game",
   "Отчёты о сбоях:": "Error reports:",
-  "если в игре произошла ошибка, игра сама отправляет её текст и место в коде, версию игры, строку браузера (в ней бывает модель телефона), случайный номер устройства и, если игрок вошёл, номер аккаунта. Это происходит и без аккаунта. Отчёты нужны только для исправления ошибок и удаляются примерно через 14 дней.": "if an error happens, the game itself sends its text and place in the code, the game version, the browser string (it may contain the phone model), a random device number and, if the player is signed in, the account number. This happens without an account too. The reports are only for fixing errors and are deleted after about 14 days."
+  "если в игре произошла ошибка, игра сама отправляет её текст и место в коде, версию игры, строку браузера (в ней бывает модель телефона), случайный номер устройства и, если игрок вошёл, номер аккаунта. Это происходит и без аккаунта. Отчёты нужны только для исправления ошибок и удаляются примерно через 14 дней.": "if an error happens, the game itself sends its text and place in the code, the game version, the browser string (it may contain the phone model), a random device number and, if the player is signed in, the account number. This happens without an account too. The reports are only for fixing errors and are deleted after about 14 days.",
+  "Спокойная тема и помощь новичкам": "Calm theme and help for new players",
+  "Меню бывает светлым, а новичку игра сама покажет, что делать. Весь твой прогресс на месте.": "The menu can be light now, and the game shows new players what to do. All your progress is still here.",
+  "Спокойная тема. Светлое меню на выбор: Настройки → «Оформление». Бой остаётся тёмным.": "Calm theme. An optional light menu: Settings → \"Theme\". Battles stay dark.",
+  "Обучение по шагам. Учебный бой стал понятнее, а в конце ждёт награда.": "Step-by-step tutorial. The training battle is clearer, and a reward waits at the end.",
+  "Тур по меню. Короткий показ главных кнопок для новичков.": "Menu tour. A short look at the main buttons for new players.",
+  "Подсказки режимов. Перед первым боем в режимах с особыми правилами игра коротко объясняет, как победить.": "Mode tips. Before your first battle in a mode with special rules, the game briefly explains how to win.",
+  "Свой стиль у каждого скина. Его видно в карточке скина: «Космос», «Море», «Ретро-неон» и другие, всего 13.": "Every skin has its own style. You can see it on the skin card: \"Space\", \"Sea\", \"Retro Neon\" and more, 13 in total.",
+  "Следы и эволюции. След растёт вместе с каплей, а у скинов с эволюцией он свой.": "Trails and evolutions. Your trail grows with your drop, and evolving skins have their own.",
 };

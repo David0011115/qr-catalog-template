@@ -189,7 +189,7 @@
   save.history = save.history || [];
   if (save.char === undefined) save.char = null;   // 2.7 «Характер капли»: none until the player picks one
   save.totals.modeRounds = save.totals.modeRounds || {};
-  save.settings = { quality: 'high', joySize: 'm', joyAlpha: .35, vibrate: true, minimap: true, miniSize: 'm', sfxVol: .7, musVol: .45, autoQ: true, showFps: false, ...(save.settings || {}) };
+  save.settings = { quality: 'high', joySize: 'm', joyAlpha: .35, vibrate: true, minimap: true, miniSize: 'm', sfxVol: .7, musVol: .45, autoQ: true, showFps: false, menuTheme: 'dark', ...(save.settings || {}) };
   delete save.settings.botLevel; // единая сложность ботов для всех игроков
   save.season = save.season || { id: seasonNow, pts: 0 };
   [...(save.skins || []), ...(save.fxOwned || [])].forEach(id => { const m = /^hf?_(\w+?)_(\d{4})_\d$/.exec(id); if (m && HOLIDAYS[m[1]]) ensureHolidayItems(m[1], +m[2]); });

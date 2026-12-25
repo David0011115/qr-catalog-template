@@ -69,6 +69,7 @@
       imVis = previewBlob(k, st, null); imObj = imVis.mesh; imVis.look = k;
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
       const look = k.craft ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
+      if (SKIN_SETTING[id]) rows.push(['Сеттинг', `«${SKIN_SETTING[id]}»`]);   // 2.9: the world a skin belongs to
       rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;
@@ -409,8 +410,6 @@
   // the holiday window: once per edition; with an account it leads straight to the box, a guest is offered to sign in
   function giftModal() {
     const ev = GIFT_EVENTS.find(e => giftActive(e) && !(save.giftSeen || []).includes(e.id) && !(save.gifts || []).includes(e.id)); if (!ev) return;
-    // wait until the loading screen is gone and no other window (tutorial, news) or the menu tour is open
-    const sp = $('splash'); if ((sp && !sp.classList.contains('out')) || document.querySelector('.modal:not([hidden]):not(#birthdayModal)') || !$('tour').hidden || running || $('overlay').hidden) { setTimeout(giftModal, 1500); return; }
     const signed = !!Net.uid || TEST_MODE, modal = $('birthdayModal');
     modal.querySelector('.bday-cake').textContent = ev.cake; $('birthdayTitle').textContent = ev.title;
     $('birthdayText').textContent = ev.text + (signed ? ' Она уже лежит в «Сундуках».' : ' Войди в аккаунт, и коробка появится в «Сундуках».');
@@ -422,7 +421,7 @@
     modal.onclick = e => { if (e.target === modal) done(); };
     modal.hidden = false; $('birthdayClose').focus();
   }
-  setTimeout(() => { if (TEST_MODE) giftCheck(true); giftModal(); }, 1800);
+  setTimeout(() => { if (TEST_MODE) giftCheck(true); whenFree(giftModal, 9); }, 1800);   // the last in the queue: never under the tour or over another window
   function openGiftBox(id) {
     const ev = GIFT_EVENTS.find(e => e.id === id); if (!ev || chestBusy || !(save.giftBoxes || []).includes(id)) return;
     chestBusy = true;
@@ -740,7 +739,7 @@
   }
   function renderSettings() {
     const st = save.settings;
-    [['setQuality', st.quality], ['setJoy', st.joySize], ['setMiniSize', st.miniSize]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === v)));
+    [['setQuality', st.quality], ['setJoy', st.joySize], ['setMiniSize', st.miniSize], ['setTheme', st.menuTheme === 'light' ? 'light' : 'dark']].forEach(([id, v]) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === v)));
     $('setAlpha').value = st.joyAlpha; $('setVib').checked = st.vibrate; $('setMini').checked = st.minimap; $('setSfx').value = st.sfxVol; $('setMus').value = st.musVol; $('setAutoQ').checked = st.autoQ; $('setFps').checked = st.showFps;
   }
   const saveSettings = () => { persist(); applySettings(); renderSettings(); };

@@ -98,6 +98,8 @@
   }
   let charChosen = false;
   function startRound() {
+    // the first time in a mode: 1–3 lines on what to do there, before the character window (also in the leagues)
+    if (!pendingTut && !charChosen && !DuoM.on && modeHint(pendingChaos && pendingRanked ? seasonMode(save.chaos.id) : pendingRanked ? leagueMode() : save.mode, pendingRanked, startRound, () => { pendingRanked = pendingChaos = false; })) return;
     // 2.7: a solo round (not the league, Chaos League, tutorial or a match for two) starts with the character window
     if (!pendingRanked && !pendingTut && !isDuoMode(save.mode) && !charChosen) { charPick(() => { charChosen = true; startRound(); }); return; }
     fixModeForLeague();
@@ -112,7 +114,7 @@
     const isTut = pendingTut; pendingTut = false; tut = null;
     const isChaos = pendingChaos && pendingRanked; pendingChaos = false;
     const isRb = !isTut && !isChaos && !pendingRanked && save.mode === 'rbuild';
-    runBuild = isTut ? [...ABIL_CFG.oldBuild] : isChaos ? chaosDraw() : pendingRanked ? [...ABIL_CFG.rankedBuild] : isRb ? rbuildDraw() : [...save.build];
+    runBuild = isTut ? [...ABIL_CFG.newBuild] : isChaos ? chaosDraw() : pendingRanked ? [...ABIL_CFG.rankedBuild] : isRb ? rbuildDraw() : [...save.build];
     abReset();
     bots.forEach(o => { o.build = isTut ? [] : botBuild(isChaos, pendingRanked && !isChaos); o.dashT = 0; });
     U = pendingRanked || isTut ? ZERO_UP : save.up;
@@ -172,7 +174,7 @@
     if (stats.arena && stats.arena !== 'default') setTimeout(() => { if (running) toast(`Арена «${arenaDef().name}»: ${ARENA_FX[stats.arena]}`); }, 2600);
   }
   function setGameUi(on) {
-    $('board').hidden = $('miniWrap').hidden = $('effects').hidden = $('actions').hidden = $('pauseBtn').hidden = !on; if (!on) $('modeTimer').hidden = true;
+    $('board').hidden = $('miniWrap').hidden = $('effects').hidden = $('actions').hidden = $('pauseBtn').hidden = !on; if (on && tut) $('board').hidden = true; if (!on) $('modeTimer').hidden = true;
     document.body.classList.toggle('ui-off', !on);   // the cards of «Хардкор» and «Случайный билд» wait under the pause window
     if (on) renderSlots();
   }

@@ -83,28 +83,69 @@
       sec('Помощь напарнику', tbl([['ешь ботов, пока он ждёт возвращения', '+1 очко'], ['съешь босса, который гнался за ним', '+3 очка'], ['каждое очко', '+15 ◆ (× сложность)'], ['100 очков за все забеги', 'титул «Надёжное плечо»'], ['300 очков', 'рамка «Плечом к плечу»']]));
     return '';
   }
-  function modeInfo(id) {
+  function modeInfo(id, back) {   // back: opened from the hint of a mode, closing returns there
     const m = MODES[id], a = modeArt(id), ms = modeMastery(id), pts = (save.mastery || {})[id] || 0;
     let el = $('modeInfoM');
     if (!el) {
       el = document.createElement('div'); el.id = 'modeInfoM'; el.className = 'modal mode-info-m'; el.hidden = true; document.body.appendChild(el);
       el.addEventListener('click', e => {
-        if (e.target === el || e.target.closest('[data-mix]')) { el.hidden = true; const t = $('mode-' + el.dataset.id); if (t) t.focus(); return; }
+        if (e.target === el || e.target.closest('[data-mix]')) { el.hidden = true; if (el._back) { el._back(); return; } const t = $('mode-' + el.dataset.id); if (t) t.focus(); return; }
         const pick = e.target.closest('[data-mipick]'); if (!pick) return;
         el.hidden = true; if (DUO_SOON && isDuoMode(pick.dataset.mipick)) { duoSoon(); return; }
         save.mode = pick.dataset.mipick; mode = save.mode; persist(); renderAll(); showCard('menuCard'); $('startBtn').focus();
       });
     }
-    el.dataset.id = id;
+    el.dataset.id = id; el._back = back || null;
     const lock = $('mode-' + id) && $('mode-' + id).disabled;
     const league = LEAGUE_ROT.includes(id) ? (id === leagueMode() ? 'сейчас' : `сезон ${nextSeasonOf(id)}`) : '—';
     el.innerHTML = `<div class="modal-card mi-card" role="dialog" aria-modal="true" aria-labelledby="miName" style="--mc:${a.c};--mc2:${a.c2}">` +
       `<div class="mi-h"><span class="mi-art">${modeIcon(id)}</span><div><b id="miName">${m.name}</b><small>${m.duo ? '<ui-i n="friends"></ui-i> вдвоём, на двух телефонах' : `Мастерство${ms.name ? ` · ${ms.name}` : ''} · ${pts} оч.`}</small></div><button class="modal-x" type="button" data-mix aria-label="Закрыть">×</button></div>` +
       `<p class="mi-desc">${m.desc}</p>${modeDetail(id)}<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>` +
       (m.duo ? `<div class="mi-st">${duoLine(id, 'rec')}</div>` : `<div class="mi-st"><span>Рекорд<b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство<b>${ms.name || '—'}</b></span><span>Лига<b>${league}</b></span></div>`) +
-      (lock ? '' : `<button class="btn mi-pick" type="button" data-mipick="${id}">${save.mode === id ? 'Выбран — в меню' : 'Выбрать режим'}</button>`) + '</div>';
+      (back ? '<button class="btn mi-pick" type="button" data-mix>Назад к подсказке</button>' : lock ? '' : `<button class="btn mi-pick" type="button" data-mipick="${id}">${save.mode === id ? 'Выбран — в меню' : 'Выбрать режим'}</button>`) + '</div>';
     el.hidden = false; el.querySelector('[data-mix]').focus();
   }
+  // ---- the hint of a mode: shown once, at the first «Играть» in it; the full rules stay under «Подробнее» ----
+  const MODE_HINT = {
+    raid: [['swords', 'Урон — это съеденная масса колоссов. Расти и съедай их: на ступень даётся 4 минуты.'], ['sparkle', 'Рядом с колоссом появляется золотое ядро ✦. Съешь его: это сразу большой урон.'], ['friends', 'Пока близнецы рядом, урон вдвое меньше: разводи их.']],
+    crown: [['trophy', 'Подбери корону на поле и держи её как можно дольше.'], ['swords', 'Владелец медленнее, и на него охотятся все: и боты, и боссы.'], ['food', 'Корона у другого? Съешь его — и она твоя.']],
+    hardcore: [['ban', 'Жизнь одна, бонусов на поле нет, масса тает быстрее.'], ['sparkle', 'С 3 000 массы на вехах выбирай улучшение: одну карточку из двух.'], ['trophy', 'На 100 000 капля делится надвое. Победа — держать обе половины по 125 000 массы 15 секунд.']],
+    hardcoreL: [['ban', 'Жизнь одна, бонусов на поле нет, масса тает быстрее.'], ['trophy', 'В лиге здесь нет карточек улучшений и деления на половины.']],
+    survival: [['swords', 'Каждые 15 секунд выходит новый босс. Сначала убегай: боссы тают, и к концу жизни их можно съесть.']],
+    royale: [['compass', 'Зона сужается, за её краем масса тает. Следующий круг виден заранее — иди к нему.'], ['trophy', 'Боты не возрождаются. Побеждает последний.']],
+    territory: [['food', 'Ешь ботов на своей, голубой половине — и граница ползёт к сопернику.'], ['ban', 'На чужой половине ты медленнее, и ботов там есть нельзя.'], ['trophy', 'Матч — 4 минуты. 90% поля — победа раньше срока, но не раньше 2:00.']],
+    duoback: [['friends', 'Вы вместе против 50 волн боссов. Держитесь рядом.'], ['food', 'Напарника съели? Ешь ботов — он вернётся быстрее.'], ['gift', 'В перерывах между волнами — еда и усиления.']],
+  };
+  // before the first hint ever: the modes already played need none
+  const hintSeen = () => save.modeHints || Object.fromEntries(Object.keys(MODE_HINT).filter(k => (save.totals.modeRounds || {})[k.replace('L', '')] > 0).map(k => [k, 1]));
+  function modeHint(id, ranked, go, cancel) {   // true: the hint is on the screen, go() is called after «Понятно»
+    const key = ranked && MODE_HINT[id + 'L'] ? id + 'L' : id, H = MODE_HINT[key], a = modeArt(id);
+    if (!H || hintSeen()[key]) return false;
+    let el = $('hintM');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'hintM'; el.className = 'modal hint-m'; el.hidden = true; document.body.appendChild(el);
+      el.addEventListener('click', e => {
+        if (e.target.closest('[data-hx]')) { el._close(); return; }
+        if (e.target.closest('[data-hmore]')) { el.hidden = true; modeInfo(el.dataset.id, () => { el.hidden = false; el.querySelector('[data-hmore]').focus(); }); return; }
+        if (e.target.closest('[data-hok]')) { save.modeHints = { ...hintSeen(), [el.dataset.key]: 1 }; persist(); el.hidden = true; el._go(); }
+      });
+      document.addEventListener('keydown', e => {   // Escape closes, Tab stays inside
+        if (el.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); el._close(); return; }
+        if (e.key !== 'Tab') return;
+        const L = [...el.querySelectorAll('button')], k = L.indexOf(document.activeElement); e.preventDefault(); L[(k + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus();
+      }, true);
+    }
+    const from = document.activeElement;
+    el.dataset.id = id; el.dataset.key = key; el._go = go; el._close = () => { el.hidden = true; if (cancel) cancel(); if (from && from.focus) from.focus(); };
+    el.innerHTML = `<div class="modal-card hint-card" role="dialog" aria-modal="true" aria-labelledby="hintName" style="--mc:${a.c};--mc2:${a.c2}">` +
+      `<div class="mi-h"><span class="mi-art">${modeIcon(id)}</span><div><b id="hintName">${MODES[id].name}</b><small>Коротко о режиме</small></div><button class="modal-x" type="button" data-hx aria-label="Закрыть">×</button></div>` +
+      `<ul class="hint-l">${H.map(([ic, t]) => `<li><ui-i n="${ic}"></ui-i><span>${t}</span></li>`).join('')}</ul>` +
+      `<div class="im-actions"><button class="btn" type="button" data-hok>Понятно</button>${key === id ? '<button class="btn ghost" type="button" data-hmore>Подробнее</button>' : ''}</div></div>`;
+    el.hidden = false; el.querySelector('[data-hok]').focus();
+    return true;
+  }
+  $('hintsBtn').addEventListener('click', () => { save.modeHints = {}; persist(); toast('Подсказки появятся снова при входе в режимы'); });
   $('modes').addEventListener('keydown', e => { const i = e.target.closest('[data-minfo]'); if (i && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); modeInfo(i.dataset.minfo); } });
   $('modes').addEventListener('click', e => {
     const inf = e.target.closest('[data-minfo]'); if (inf) { e.stopPropagation(); modeInfo(inf.dataset.minfo); return; }

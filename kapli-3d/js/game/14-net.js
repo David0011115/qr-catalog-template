@@ -279,7 +279,7 @@
       sp.classList.add('out'); splashOn = false;
       setTimeout(() => { sp.hidden = true; }, 650);
       if (pending) showChoice(); else if (recoverPending) openAccount('recover'); else if (privacyPending) openAccount('privacy');
-      $('startBtn').focus();
+      if (!document.querySelector('.modal:not([hidden])') && !$('menuCard').hidden) $('startBtn').focus();   // an open window keeps its own focus
     }
 
     // ---------- account window ----------
@@ -1356,7 +1356,7 @@
     let n = 0; const t = setInterval(() => {
       if (++n > 120 || !save.recapShow) { clearInterval(t); return; }
       const sp = $('splash'), splashUp = sp && !sp.classList.contains('out') && getComputedStyle(sp).display !== 'none';
-      if (splashUp || running || $('menuCard').hidden || [...document.querySelectorAll('.modal')].some(m => !m.hidden)) return;
+      if (splashUp || running || $('menuCard').hidden || !$('tour').hidden || [...document.querySelectorAll('.modal')].some(m => !m.hidden)) return;
       const rc = save.recaps.find(x => x.id === save.recapShow); clearInterval(t); if (rc) openRecap(rc); else { delete save.recapShow; persist(); }
     }, 500);
   }

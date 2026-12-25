@@ -165,13 +165,15 @@
   // the number is only a guess until the release: a patch moves the last part, anything bigger the middle one
   const guess = i => rels().slice(0, i + 1).reduce((v, r) => { const [a, b, c] = v, xs = inRel(r); return !xs.length ? v : kindOf(xs) === 'patch' ? [a, b, c + 1] : [a, b + 1, 0]; }, U.archive[0].ver.split('.').map(Number)).join('.');
   const kindOf = xs => xs.reduce((m, x) => rank(size(x)) > rank(m) ? size(x) : m, 'patch'), head = (n, t, s, p) => [el('span', 'num', n), el('span', 'g', el('b', 'big', t), el('small', '', ...s)), p || ''];
+  // a closed release says that there is something new inside
+  const headNew = (xs, ...a) => { const h = head(...a), n = xs.filter(x => X.fresh('u:', x)).length; if (n) h[1].firstChild.append(' ', el('i', 'new', `Новое: ${n}`)); return h; };
   // how ready a waiting release is: checked, or what has to be made first
   function ready(xs) { const raw = xs.filter(x => !inTest(x)), t = xs.filter(inTest), a = add(t, lookOk), b = add(t, lookN); return raw.length ? pill('Не готов', 'warn') : pill(`${a} из ${b}`, a === b ? 'good' : ''); }
   function relCard(r, i) {
     const xs = i === 99 ? items.filter(x => pos(x) === 99) : inRel(r), k = kindOf(xs), raw = xs.filter(x => !inTest(x)); if (i === 99 && !xs.length) return '';
     const say = !xs.length ? ['Пока пусто'] : i === 99 ? [count(xs.length) + ' без выпуска'] : [dot(k), raw.length ? `Сначала сделать: ${names(raw)}` : `${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(i)}`];
-    if (!i) return el('div', 'hero q now', el('div', 'h', ...head('1', relName(0), [dot(k), `${r.t ? r.t + '. ' : ''}${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(0)}`])), el('div', 'group', ...sorted(xs).map(row)), step());
-    const id = i === 99 ? 'off' : r.id, d = el('details', 'hero q', el('summary', 'h', ...head(i === 99 ? I('box') : i + 1, relName(i), say, i === 99 || !xs.length ? '' : ready(xs))), xs.length ? el('div', 'group', ...sorted(xs).map(row)) : '', i === 99 ? '' : el('div', 'ed', btn('b s', () => editRel(r.id), I('edit'), 'Изменить выпуск'))); d.dataset.rel = id;
+    if (!i) return el('div', 'hero q now', el('div', 'h', ...headNew(xs, '1', relName(0), [dot(k), `${r.t ? r.t + '. ' : ''}${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(0)}`])), el('div', 'group', ...sorted(xs).map(row)), step());
+    const id = i === 99 ? 'off' : r.id, d = el('details', 'hero q', el('summary', 'h', ...headNew(xs, i === 99 ? I('box') : i + 1, relName(i), say, i === 99 || !xs.length ? '' : ready(xs))), xs.length ? el('div', 'group', ...sorted(xs).map(row)) : '', i === 99 ? '' : el('div', 'ed', btn('b s', () => editRel(r.id), I('edit'), 'Изменить выпуск'))); d.dataset.rel = id;
     d.open = (S.view.o || {})[id] ?? i === 1; d.querySelector('summary').onclick = () => { S.view.o = { ...(S.view.o || {}), [id]: !d.open }; save(); }; return d;
   }
   // the name, the place in the queue, and removal: its sections stay, without a release
@@ -185,7 +187,7 @@
     }, () => { draw(); document.querySelector(`[data-rel="${id}"] summary`)?.focus({ preventScroll: true }); });
   }
   function now(A) {
-    const L = rels(); L.forEach((r, i) => { A.append(relCard(r, i)); if (!i && S.last) A.append(el('p', 'small said-at', `Команда скопирована ${when(S.last.at)}, ${count(S.last.n)}. Как идёт работа, видно в чате.`)); });
+    A.append(NEWS.bar({ 'u:': x => openItem(x) }, draw)); const L = rels(); L.forEach((r, i) => { A.append(relCard(r, i)); if (!i && S.last) A.append(el('p', 'small said-at', `Команда скопирована ${when(S.last.at)}, ${count(S.last.n)}. Как идёт работа, видно в чате.`)); });
     A.append(el('p', 'small said-at', 'Номера версий примерные. Они идут по порядку выпусков, а не по размеру.'));
     if (L.length < FULL) { const b = btn('b wide', () => { const id = newRel(); save(); draw(); editRel(id); }, I('plus'), 'Добавить выпуск'); b.id = 'add'; A.append(b); } A.append(relCard(null, 99));
     A.append(el('p', 'small foot-note', lost ? 'Очередь не сохраняется: браузер запретил хранение на этом устройстве.' : `Стрелки справа переносят раздел в другой выпуск. Очередь и заметки хранятся на этом устройстве. Список обновлён ${U.date}.`));
@@ -470,5 +472,5 @@ s.body.append(way(), el('div', 'hero flat', el('b', 'big', 'Войдёт ' + cou
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   const from = by((location.hash.match(/^#s-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', '#now'); // opened from «Планы»
   const go = location.hash; if (go === '#archive' || go === '#after') S.view.ar = ''; if (go === '#urgent') S.view.ar = 'fix'; if (/^#(check|fixed|solve|after|sum|urgent)$/.test(go)) history.replaceState(null, '', go === '#after' || go === '#urgent' ? '#archive' : '#now'); draw();
-  if (from) openItem(from); else if (go === '#check' && toCheck().length) start(toCheck()); else if (go === '#fixed' && bads().some(x => U.fixed(S, x))) start(bads().filter(x => U.fixed(S, x))); else if (go === '#urgent') urgent(); else if (go === '#sum') launch(); else if (go === '#solve' && broken().length) mend(broken()[0]); else if (go === '#after') afterCheck(); else { const st = mem(); if (KIT.resumed && st && st.after) afterCheck(true); else if (KIT.resumed && st && Array.isArray(st.ids)) check(st, true); else if (KIT.resumed && st && by(st.item)) openItem(by(st.item), true); else mem(null); }
+  if (from) { openItem(from); NEWS.point(from.id); } else if (go === '#check' && toCheck().length) start(toCheck()); else if (go === '#fixed' && bads().some(x => U.fixed(S, x))) start(bads().filter(x => U.fixed(S, x))); else if (go === '#urgent') urgent(); else if (go === '#sum') launch(); else if (go === '#solve' && broken().length) mend(broken()[0]); else if (go === '#after') afterCheck(); else { const st = mem(); if (KIT.resumed && st && st.after) afterCheck(true); else if (KIT.resumed && st && Array.isArray(st.ids)) check(st, true); else if (KIT.resumed && st && by(st.item)) openItem(by(st.item), true); else mem(null); }
 }

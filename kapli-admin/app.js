@@ -22,13 +22,14 @@
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
     if (u.wait.length) add('chat', 'v', `Claude исправляет: ${names(u.wait)}`, `updates.html#s-${u.wait[0].id}`, u.wait.length, 'У Claude');
     const you = X.all.filter(x => x.g[0] === 'you' && !window.PLANS.busy(S, x)); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
-    const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)); if (nu.length + np.length) add('bulb', 'k', `Новое от Claude: ${names([...nu, ...np])}`, nu.length ? `updates.html#s-${nu[0].id}` : `plans.html#p-${np[0].id}`, nu.length + np.length, 'Новое');
+    const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)), all = NEWS.count();
     // what the tiles below already show is not repeated here: the main thing and only what has no tile
-    const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Решить', 'Новое'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
+    const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Решить'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
     const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Решить': 'Решить', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
     first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), f.why ? el('small', 'why', f.why) : '', el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
       ];
     chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
+    if (all) { const b = btn('chip new', () => NEWS.open({}, draw), 'Новое', el('b', '', String(all))); b.id = 'news1'; b.setAttribute('aria-label', `Новое: ${all}. Показать, что и где`); chips.push(b); }
     if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
     const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { return el('i', 'new cnt', 'Новое ' + k); };
     fill('vUpd', [u.check.length ? KIT.pill('Проверить: ' + u.check.length, 'warn') : '', nu.length ? fresh(nu.length) : ''].filter(Boolean), KIT.pill('Проверено', 'good'));
@@ -48,7 +49,6 @@
     const gift = G.gifts(); if (gift.length) { const b = btn('chip new', () => G.open({ mood, pct: r.pct, say }, 'my'), 'Капле подарок'); b.setAttribute('aria-label', 'Капле подарок: ' + gift.join(', ')); chips.push(b); }
     // it notices what was done since the last look: a check, or a release that came out
     const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
-    if (G.fresh().length) chips.push(btn('chip new', () => G.showNews(), 'Что нового'));
     if (X.copied().due) chips.push(btn('chip warn', copies, 'Обновить копию'));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));

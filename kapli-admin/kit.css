@@ -166,3 +166,10 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; background: none; } .group.in .rw:last-child { border-bottom: 0; } #run { margin: 12px 0; } a.open { text-decoration: none; }
 .apl { border-top: 1px solid var(--line2); } .apl summary { padding: 11px 0; } .apl summary small { display: block; color: var(--mut); font-weight: 400; } .apt { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line2); } .apt { padding-right: 0; } .apt .open { min-height: 0; padding: 10px 0; align-items: flex-start; } .apt .pill { flex: none; font-size: .73rem; padding: 1px 8px; } .apg { margin: 0; padding: 4px 0 12px; } .auk { padding: 0 14px 12px; }
 @media (max-width: 379px) { .seg:has(> :nth-child(4)) button { font-size: .82rem; } }
+
+/* «Новое»: the line at the top of a page, the row it leads to */
+.newbar { width: 100%; min-height: 48px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--acc) 11%, var(--card)); color: var(--fg); font: inherit; font-weight: 650; text-align: left; } .newbar .g { flex: 1; } .newbar .new { margin: 0; font-size: .85rem; padding: 2px 10px; } .newbar svg, .where1 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.where1 { display: flex; align-items: center; gap: 4px; font-weight: 650; } .where1 svg { width: 14px; height: 14px; } .group a.open { text-decoration: none; color: inherit; }
+.rw:has(> .open .new) { background: color-mix(in srgb, var(--acc) 9%, transparent); box-shadow: inset 4px 0 0 var(--acc); }
+.rw.flash { animation: flash 2.5s ease-out; } @keyframes flash { 0%, 55% { background: color-mix(in srgb, var(--acc) 26%, transparent); box-shadow: inset 0 0 0 2px var(--acc); } }
+.sheet > .in.news1 { display: flex; flex-direction: column; gap: 10px; } .news1 > * { flex: none; } .news1 > .group { margin: 0; } .news1 > .day { margin-block: 6px 0; }

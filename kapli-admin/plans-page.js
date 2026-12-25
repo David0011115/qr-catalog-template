@@ -114,15 +114,17 @@
       M.forEach((a, m) => list(A, m, a.map(d => line(d[0], d[1], d[2], `${d[3]}, ${day(d[4] + 'T12:00')}`, pill('Готово', 'good'))))); const f = picked(); list(A, 'Уже в тестовой игре', tested().map(x => line(x.i, x.c, x.t, f(x) ? 'Ждёт выхода в обновлении' : 'На потом', pill('В тесте'))));
     }],
   }, tested = () => U.items.filter(x => x.st === 'test');
+  // the thing may lie on the other tab: the tab itself says so
+  const tabNew = k => { const n = k === 'done' ? 0 : all.filter(x => X.fresh('p:', x) && busy(x) === (k === 'work')).length; return n && view !== k ? el('i', 'new', n) : ''; }, tabOf = x => { const v = busy(x) ? 'work' : 'plan'; if (view !== v) { view = v; draw(); } };
   function draw() {
     const A = $('app'), back = el('a', 'icon', I('back')), add = btn('icon', () => idea(), I('plus')), seg = el('div', 'seg'), box = el('div'); back.href = './'; back.setAttribute('aria-label', 'Назад'); add.id = 'add'; const ord = btn('icon', () => choose('Как разложить планы', '', ORDER.map(o => [o[1], o[0] === S.o ? 'opt on' : 'opt', () => { S.o = o[0]; view = 'plan'; save(); draw(); }])), I('order')); ord.id = 'order'; ord.setAttribute('aria-label', 'Как разложить'); add.setAttribute('aria-label', 'Новая идея'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Показать');
-    Object.entries(TABS).forEach(([k, [t, n]]) => seg.append(press(btn('', () => { view = k; draw(); $('app').querySelector('.seg [aria-pressed=true]').focus({ preventScroll: true }); }, t, ' ', el('b', '', n())), view === k)));
-    A.replaceChildren(el('div', 'top', back, el('h1', '', 'Планы'), ord, add, ask('plans')), seg, box); if (view === 'plan') seg.before(hero()); TABS[view][2](box);
+    Object.entries(TABS).forEach(([k, [t, n]]) => seg.append(press(btn('', () => { view = k; draw(); $('app').querySelector('.seg [aria-pressed=true]').focus({ preventScroll: true }); }, t, ' ', el('b', '', n()), tabNew(k)), view === k)));
+    A.replaceChildren(el('div', 'top', back, el('h1', '', 'Планы'), ord, add, ask('plans')), seg, box); seg.before(NEWS.bar({ 'p:': x => { tabOf(x); open(x); } }, draw)); if (view === 'plan') seg.before(hero()); TABS[view][2](box);
     A.append(el('p', 'small foot-note', lost ? 'Ничего не сохраняется: браузер запретил хранение на этом устройстве.' : `Идеи, заметки и важность хранятся на этом устройстве. Общий список обновлён ${P.date}.`));
     const v = X.unsent(S), c = X.size(v), L = $('launch');
     L.hidden = !c; document.body.classList.toggle('has-bar', !!c); L.replaceChildren(); if (c) { const b = btn('b main', () => tell(), 'Отправить всё новое'); b.id = 'all'; L.append(el('span', '', el('b', '', 'Новое: ' + c), el('small', '', X.what(v))), b); }
   }
   addEventListener('storage', e => { if ((e.key === KEY || e.key === 'kapliadmin:updates') && !KIT.busy()) { load(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && !KIT.busy()) { load(); draw(); } });
   const from = by((location.hash.match(/^#p-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', location.pathname); // opened from the main screen
-  draw(); if (from) open(from); else { const x = by(mem()); if (KIT.resumed && x) open(x, true); else mem(null); }
+  draw(); if (from) { tabOf(from); open(from); NEWS.point(from.id); } else { const x = by(mem()); if (KIT.resumed && x) open(x, true); else mem(null); }
 }

@@ -575,13 +575,14 @@
     const RECV_KEY = 'kapli3d-recover';
     const RECV_TXT = {
       got: 'Заявка принята. Проверяем вручную, это может занять несколько дней.',
+      taken: 'Заявку взяли в работу. Решение придёт сюда же.', closed: 'Заявка закрыта. Если новый пароль ещё нужен, отправь новую.',
       ask_word: 'Нужно ещё одно подтверждение. Напиши секретное слово. Если не помнишь его, ответь своими словами.',
       ask_friend: 'Нужно ещё одно подтверждение. Напиши ник друга из игры, который подтвердит, что это ты.',
       approved: 'Заявка одобрена. Придумай новый пароль, на это есть 7 дней.',
       denied: 'Мы не смогли подтвердить, что аккаунт твой, поэтому пароль остался прежним. Вспомнишь секретное слово или найдёшь свой телефон — отправь новую заявку.',
       done: 'Пароль изменён. Теперь войди с новым паролем.', word: 'Секретное слово отправлено',
     };
-    const RECV_ST = { new: ['На проверке', ''], ask: ['Нужен ответ', 'y'], approved: ['Одобрена', 'g'], denied: ['Отказ', 'r'], done: ['Пароль изменён', 'g'], cancelled: ['Закрыта', ''], expired: ['Срок вышел', 'r'] };
+    const RECV_ST = { new: ['Ждёт проверки', ''], work: ['В работе', 'y'], ask: ['Нужен ответ', 'y'], approved: ['Одобрена', 'g'], denied: ['Отказ', 'r'], done: ['Пароль изменён', 'g'], cancelled: ['Закрыта', ''], expired: ['Срок вышел', 'r'] };
     let recvBusy = false, recvAlertId = 0, recvWord = true;
     const recvGet = () => { try { const o = JSON.parse(localStorage.getItem(RECV_KEY)); return o && /^[0-9a-f]{64}$/.test(o.k) ? o : null; } catch (e) { return null; } };
     const recvSave = o => { try { if (o) localStorage.setItem(RECV_KEY, JSON.stringify(o)); else localStorage.removeItem(RECV_KEY); return !o || !!recvGet(); } catch (e) { return false; } };
@@ -626,14 +627,16 @@
         }, $('rvSend'));
       });
     }
+    // who of the administration took the request or answered it, as in the letters of the Court Arbiter; nothing under what the system does itself
+    const staffLine = m => !m.who || m.by === 'player' ? '' : `<p class="recv-who"><span>${m.code === 'taken' ? 'Рассматривает:' : /^(approved|denied|fixed|closed|coins)$/.test(m.code) ? 'Кто решил:' : 'Кто ответил:'}</span> <b${m.who === 'Администрация' ? '' : ' translate="no"'}>${escHtml(m.who)}</b></p>`;
     function recvDraw(st) {
       const o = recvGet(), [name, cls] = RECV_ST[st.status] || RECV_ST.new, last = st.messages.filter(m => m.by !== 'player').at(-1), when = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
       if (o && last) { o.seen = last.id; recvSave(o); }
-      const wordAsk = last && last.code === 'ask_word' && recvWord, open = ['new', 'ask', 'approved'].includes(st.status);
-      const rows = st.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN'}</span></b> ${m.by === 'keeper' ? '<i class="recv-sys">Система</i> ' : ''}`}<small translate="no">${when(m.at)}</small><br>${m.code ? `<span>${RECV_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}</div>`).join('');
+      const wordAsk = last && last.code === 'ask_word' && recvWord, open = ['new', 'work', 'ask', 'approved'].includes(st.status);
+      const rows = st.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN'}</span></b> ${m.by === 'keeper' ? '<i class="recv-sys">Система</i> ' : ''}`}<small translate="no">${when(m.at)}</small><br>${m.code ? `<span>${RECV_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}${staffLine(m)}</div>`).join('');
       recvShow(`<div class="recv-top"><h2>Забыл пароль</h2><em class="${cls}">${name}</em></div>
         <p class="hint">Хранитель аккаунтов — это система: он пишет автоматически по решениям администрации. Твои ответы читает администрация.</p>
-        ${st.status === 'new' ? '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>' : ''}
+        ${st.status === 'new' || st.status === 'work' ? '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>' : ''}
         <div class="recv-list" id="recvList"><div class="recv-b"><span>Заявка на аккаунт</span> <b translate="no">${escHtml(st.nick)}</b> <small translate="no">${when(st.created_at)}</small></div>${rows}</div>
         ${st.status === 'ask' ? `<form class="recv-say" id="recvSay" novalidate><input id="rvSay" ${wordAsk ? 'type="password" maxlength="40" placeholder="Секретное слово"' : 'maxlength="500" placeholder="Твой ответ"'} autocomplete="off"><button class="btn" type="submit">Ответить</button></form>` : ''}
         ${st.status === 'approved' ? '<form class="recv-say" id="recvPass" novalidate><input id="rvPass" type="password" maxlength="72" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"><button class="btn" type="submit">Сохранить</button></form>' : ''}
@@ -684,13 +687,16 @@
     // ---------- «Поддержка»: a request to the administration right in the game (sql/052). A guest is known by the random key of this browser ----------
     const SUP_KEY = 'kapli3d-support', SUP_TG = 'https://t.me/turbodrager';
     const SUP_T = { bug: 'Ошибка', login: 'Не могу войти', reward: 'Награды', other: 'Другое' };
-    const SUP_ST = { new: ['Ждёт ответа', ''], checking: ['Проверяем', ''], answered: ['Ждёт ответа', ''], replied: ['Есть ответ', 'g'], closed: ['Закрыто', ''] };
+    const SUP_ST = { new: ['Ждёт ответа', ''], checking: ['В работе', 'y'], answered: ['Ждёт ответа', ''], replied: ['Есть ответ', 'g'], closed: ['Закрыто', ''] };
+    const SUP_END = { fixed: ['Исправлено', 'g'], denied: ['Не подтвердилось', 'r'], more: ['Нужны подробности', 'y'] };
+    const supSt = r => (r.status === 'replied' && SUP_END[(r.messages.filter(m => m.by !== 'player').at(-1) || {}).code]) || SUP_ST[r.status] || SUP_ST.new;
     let supBusy = false, supList = [], supId = 0;
     // the system writes these by a decision of the administration; a person signs «Поддержка HUGIN»
     const SUP_TXT = {
       got: 'Обращение принято. Ответ может занять несколько дней.',
-      check: 'Проверяем твоё обращение. Ответ придёт сюда же.',
+      taken: 'Обращение взяли в работу. Ответ придёт сюда же.',
       fixed: 'Исправили. Обнови игру и проверь, пожалуйста.',
+      denied: 'Проверили: проблема не подтвердилась. Если она повторится, напиши, когда и в каком режиме.',
       more: 'Нужно больше подробностей: в каком режиме это было, когда и что происходило перед этим.',
       closed: 'Обращение закрыто. Если вопрос остался, отправь новое.',
       coins: 'Проверили: награда и правда не начислилась. Вот компенсация монетами.',
@@ -717,7 +723,7 @@
       supShow(`<h2>Поддержка</h2><form class="acct-form recv-two" id="supForm" novalidate><div class="recv-col">
         <p class="hint">О чём вопрос</p><div class="sup-t" role="group" aria-label="О чём вопрос">${Object.entries(SUP_T).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${d.topic === k}">${t}</button>`).join('')}</div>
         <button class="btn ghost" id="supPass" type="button" hidden>Забыл пароль? Отправь заявку</button>
-        ${fresh.length ? `<p class="hint">Твои обращения</p><div class="sup-mine">${fresh.map(r => { const m = r.messages.at(-1), [n, c] = r.fresh ? ['Пришёл ответ', 'g'] : SUP_ST[r.status]; return `<button type="button" data-id="${r.id}" class="${r.fresh ? 'fresh' : ''}"><span><b>${SUP_T[r.topic]}</b> <span${m.code ? '' : ' translate="no"'}>${m.code ? SUP_TXT[m.code] || '' : escHtml(m.text.slice(0, 60))}</span></span><em class="${c}">${n}</em></button>`; }).join('')}</div>` : '<p class="hint">Ответ придёт в это же окно, это может занять несколько дней.</p>'}${sess ? '' : '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>'}</div>
+        ${fresh.length ? `<p class="hint">Твои обращения</p><div class="sup-mine">${fresh.map(r => { const m = r.messages.at(-1), [n, c] = supSt(r); return `<button type="button" data-id="${r.id}" class="${r.fresh ? 'fresh' : ''}"><span><b>${SUP_T[r.topic]}</b> <span${m.code ? '' : ' translate="no"'}>${m.code ? SUP_TXT[m.code] || '' : escHtml(m.text.slice(0, 60))}</span></span><em class="${c}">${n}</em></button>`; }).join('')}</div>` : '<p class="hint">Ответ придёт в это же окно, это может занять несколько дней.</p>'}${sess ? '' : '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>'}</div>
         <div class="recv-col"><label>Что случилось<textarea id="supText" maxlength="1000" rows="3"></textarea></label>
         <label id="supConRow">Telegram или почта для связи, если хочешь<input id="supCon" maxlength="254" placeholder="@имя или почта, без номера телефона" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <label class="sup-rep" id="supRepRow"><input type="checkbox" id="supRep"> <span>Приложить отчёт об ошибках: версия игры, устройство, тексты ошибок</span></label>
@@ -742,11 +748,11 @@
     }
     function supOne(id, sent) {
       const r = supList.find(x => x.id === id); if (!r) return supForm(); supId = id;
-      const [name, cls] = SUP_ST[r.status], open = r.status !== 'closed';
+      const [name, cls] = supSt(r), open = r.status !== 'closed';
       if (r.fresh) { r.fresh = false; recvRpc('kapli_support_seen', { p_key: supKey(), p_id: id }).catch(() => {}); }
       supShow(`<div class="recv-top"><h2>${SUP_T[r.topic]}</h2><em class="${cls}">${name}</em></div>
         <p class="hint">Помощник поддержки — это система: он пишет автоматически по решениям администрации. Ответ с подписью «Поддержка HUGIN» пишет человек.</p>
-        <div class="recv-list" id="supRows">${r.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'helper' ? 'Помощник поддержки' : 'Поддержка HUGIN'}</span></b> ${m.by === 'helper' ? '<i class="recv-sys">Система</i> ' : ''}`}<small translate="no">${supWhen(m.at)}</small><br>${m.code ? `<span>${SUP_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}</div>`).join('')}</div>
+        <div class="recv-list" id="supRows">${r.messages.map(m => `<div class="recv-b${m.by === 'player' ? '' : ' them'}">${m.by === 'player' ? '' : `<b><ui-i n="shield"></ui-i> <span>${m.by === 'helper' ? 'Помощник поддержки' : 'Поддержка HUGIN'}</span></b> ${m.by === 'helper' ? '<i class="recv-sys">Система</i> ' : ''}`}<small translate="no">${supWhen(m.at)}</small><br>${m.code ? `<span>${SUP_TXT[m.code] || ''}</span>` : `<span translate="no">${escHtml(m.text)}</span>`}${staffLine(m)}</div>`).join('')}</div>
         ${sent ? '<p class="hint">Ответ откроется сам, когда зайдёшь в игру.</p>' : ''}
         ${open ? '<form class="recv-say" id="supSay" novalidate><input id="supAdd" maxlength="1000" placeholder="Дополнить или ответить" autocomplete="off"><button class="btn" type="submit">Отправить</button></form>' : '<p class="hint">Через 90 дней переписка удалится.</p>'}
         <p class="acct-msg" id="supMsg" aria-live="polite"></p>
@@ -802,6 +808,9 @@
       const r = supList.find(x => x.fresh); if (!r) return;
       for (let i = 0; i < 40; i++) { if (!splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) return supOne(r.id); await sleep(1500); }
     }
+    // while a request is open the menu asks again from time to time: the news comes without a restart of the game
+    const menuFree = () => !document.hidden && !splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])');
+    setInterval(() => { if (menuFree()) recvStart().then(() => { if (menuFree()) return supStart(); }); }, 180000);
     $('supX').addEventListener('click', supClose);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('supModal').hidden) { e.stopPropagation(); supClose(); } }, true);
     $('setSup').addEventListener('click', () => supOpen()); $('errSend').addEventListener('click', () => supOpen('bug'));

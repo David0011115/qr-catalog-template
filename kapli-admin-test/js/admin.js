@@ -153,13 +153,16 @@
 
   // ---------- requests «forgot the password» (sql/051). Only for the administrator; the player reads them from the Keeper of accounts ----------
   let asks = null, asksDone = null, asksErr = '', aview = 'new', asksKnown = null, asksAt = 0;
-  const AST = { new: ['Новая', 'warn'], answered: ['Игрок ответил', 'warn'], ask: ['Ждём игрока', ''], approved: ['Разрешено', 'good'], denied: ['Отказ', 'bad'], done: ['Пароль изменён', 'good'], cancelled: ['Закрыта', ''] };
+  const AST = { new: ['Новая', 'warn'], work: ['В работе', ''], answered: ['Игрок ответил', 'warn'], ask: ['Ждём игрока', ''], approved: ['Разрешено', 'good'], denied: ['Отказ', 'bad'], done: ['Пароль изменён', 'good'], cancelled: ['Закрыта', ''] };
   const askLate = r => r.status === 'approved' && new Date(r.until) < new Date();
   // ordinary requests to the support (sql/052) stand in the same list: their id is 's12'
-  const SST = { new: ['Новое', 'warn'], answered: ['Игрок ответил', 'warn'], checking: ['Проверяете', ''], replied: ['Ждём игрока', ''], closed: ['Закрыто', ''] };
+  const SST = { new: ['Новое', 'warn'], answered: ['Игрок ответил', 'warn'], checking: ['В работе', ''], replied: ['Ждём игрока', ''], closed: ['Закрыто', ''] };
   const isSup = r => String(r.id)[0] === 's', toSup = r => ({ ...r, id: 's' + r.id, sid: r.id });
   let atype = 'all', supOff = false;
-  const askOf = k => (asks || []).filter(r => (k === 'new') === (r.status === 'new' || r.status === 'answered'));
+  // «Новые»: nobody took it yet; in «В работе» those where the player wrote again come first
+  const askWaits = r => r.status === 'new' || r.status === 'answered', askNew = r => !r.assigned_to && askWaits(r);
+  const askOf = k => (asks || []).filter(r => k === 'waits' ? askWaits(r) : askNew(r) === (k === 'new')).sort((a, b) => k === 'work' ? (b.status === 'answered') - (a.status === 'answered') : 0);
+  const askWho = r => !r.assigned_to ? '' : pill(r.assigned_to === me?.id || r.assigned_to === 'demo' ? 'Ведёте вы' : 'Ведёт ' + esc(r.assigned_nick || 'коллега'));
   const byTime = l => l.sort((a, b) => new Date(b.closed_at || b.updated_at) - new Date(a.closed_at || a.updated_at));
   // each kind has its own SQL: one of them may be missing on the server
   async function askLists(closed) {
@@ -171,7 +174,7 @@
     if (!me || !admin || (quiet && Date.now() - asksAt < 30000)) return; asksAt = Date.now();
     try {
       const l = await askLists(false); if (!me) return; asks = l || []; asksErr = l ? '' : 'off';
-      const ids = new Set(askOf('new').map(r => r.id + ':' + r.updated_at)), add = asksKnown ? [...ids].filter(k => !asksKnown.has(k)).length : 0; asksKnown = ids;
+      const ids = new Set(askOf('waits').map(r => r.id + ':' + r.updated_at)), add = asksKnown ? [...ids].filter(k => !asksKnown.has(k)).length : 0; asksKnown = ids;
       if (quiet && add) { signal(); toast('Игрок написал. Откройте «Обращения»'); }
     } catch (e) { asks = asks || []; asksErr = errText(e); }
     drawNav(); if (tab === 'asks') draw();
@@ -187,16 +190,24 @@
     return ['Спросите ещё', 'warn', yes.length ? 'Почта верная, но ник от другого аккаунта' : 'Совпала только почта, её могут знать другие'];
   }
   const supNick = r => r.nick || (r.user_id ? 'Игрок без ника' : 'Гость');
+  const askBtn = (r, t) => askNew(r) ? `<button class="b act" data-do="askTake" data-v="${r.id}">Взять в работу</button>` : askWaits(r) ? `<button class="b act" data-do="ask" data-v="${r.id}">${t}</button>` : '';
+  // the player reads at once that the request is in work and the nickname of the one who took it, as with complaints and appeals
+  async function askTake(id) {
+    const r = findAsk(id); if (!r) return; const sup = isSup(r), was = aview;
+    if (await (sup ? supAct : askAct)(r, 'take', '', 'Взято в работу. Игрок увидит ваш ник')) { if (was === 'new' && !String(id).includes('demo')) aview = 'work'; draw(); const s = stack.find(x => x.ask === String(id)); if (s) s.draw(); else askSheet(id); }
+  }
+  const takeNote = who => after(`Нажмите «Взять в работу», чтобы ответить. ${who} сообщит об этом игроку и покажет ваш ник.`);
+  const byStaff = m => m.who && m.by !== 'player' ? `<small class="who-l">${m.code === 'taken' ? 'Рассматривает' : 'Ответил'}: ${esc(m.who)}</small>` : '';
   function supCard(r) {
     const s = SST[r.status] || SST.new, last = [...(r.messages || [])].reverse().find(m => m.by === 'player'), t = T.support[r.topic] || T.support.other;
     return `<article class="card case" style="--c:var(--sup-${r.topic === 'bug' ? 'bug' : 'x'})"><button class="open" data-do="ask" data-v="${r.id}"><span class="row"><span class="tile">${I(t[1])}</span><span class="g two-l"><span class="nick">${esc(supNick(r))}</span><span class="kind">${t[0]}</span></span><small class="when">${ago(r.closed_at || r.updated_at)}</small></span>${last ? `<span class="said">${esc(last.text)}</span>` : ''}</button>
-    <div class="foot"><span class="tags" data-do="ask" data-v="${r.id}">${pill(...s)}${r.report ? pill('Есть отчёт') : ''}${r.user_id ? '' : pill('Без аккаунта')}</span>${r.status === 'new' || r.status === 'answered' ? `<button class="b act" data-do="ask" data-v="${r.id}">Ответить</button>` : ''}</div></article>`;
+    <div class="foot"><span class="tags" data-do="ask" data-v="${r.id}">${pill(...s)}${r.status === 'closed' ? '' : askWho(r)}${r.report ? pill('Есть отчёт') : ''}${r.user_id ? '' : pill('Без аккаунта')}</span>${askBtn(r, 'Ответить')}</div></article>`;
   }
   function askCard(r) {
     if (isSup(r)) return supCard(r);
     const s = askLate(r) ? ['Срок вышел', 'warn'] : AST[r.status] || AST.new, v = verdict(r), last = [...(r.messages || [])].reverse().find(m => m.by === 'player' && m.text), open = !r.closed_at;
     return `<article class="card case" style="--c:var(--ask)"><button class="open" data-do="ask" data-v="${r.id}"><span class="row"><span class="tile">${I('shield')}</span><span class="g two-l"><span class="nick">${esc(r.nick)}</span><span class="kind">Забыл пароль</span></span><small class="when">${ago(r.closed_at || r.updated_at)}</small></span>${last ? `<span class="said">${esc(last.text)}</span>` : ''}</button>
-    <div class="foot"><span class="tags" data-do="ask" data-v="${r.id}">${pill(...s)}${open && r.status !== 'approved' ? pill(v[0], v[1]) : ''}${r.telegram ? pill('Есть Telegram') : ''}</span>${r.status === 'new' || r.status === 'answered' ? `<button class="b act" data-do="ask" data-v="${r.id}">Проверить</button>` : ''}</div></article>`;
+    <div class="foot"><span class="tags" data-do="ask" data-v="${r.id}">${pill(...s)}${open ? askWho(r) : ''}${open && r.status !== 'approved' ? pill(v[0], v[1]) : ''}${r.telegram ? pill('Есть Telegram') : ''}</span>${askBtn(r, 'Проверить')}</div></article>`;
   }
   function asksHtml() {
     const seg = `<div class="seg">${[['new', 'Новые'], ['work', 'В работе'], ['done', 'Закрытые']].map(([k, t]) => { const n = k === 'done' ? 0 : askOf(k).length; return `<button data-do="aview" data-v="${k}" aria-pressed="${aview === k}">${t}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
@@ -205,13 +216,13 @@
     const all = aview === 'done' ? asksDone : asks && askOf(aview), typeOf = r => isSup(r) ? r.topic : 'pass', kinds = [['all', 'Все'], ['bug', 'Ошибка'], ['login', 'Вход'], ['reward', 'Награды'], ['other', 'Другое'], ['pass', 'Забыл пароль']].filter(([k]) => k === 'all' || k === atype || (all || []).some(r => typeOf(r) === k));
     const L = all && all.filter(r => atype === 'all' || typeOf(r) === atype), note = supOff ? `<p class="note rep">${I('info')}<span>Обычные обращения включатся после файла 052, пока здесь только «Забыл пароль».</span></p>` : '';
     const filter = kinds.length > 2 || atype !== 'all' ? `<div class="chips filter" role="group" aria-label="Что показывать">${kinds.map(([k, t]) => `<button data-do="atype" data-v="${k}" aria-pressed="${atype === k}">${t} <span>${(all || []).filter(r => k === 'all' || typeOf(r) === k).length}</span></button>`).join('')}</div>` : '';
-    return seg + filter + note + (asksErr ? `<p class="card err">${esc(asksErr)}</p>` : '') + (!L ? wait : L.length ? `<div class="list">${L.map(askCard).join('')}</div>` : aview === 'new' ? empty('Новых обращений нет', 'Когда игрок напишет в поддержку или забудет пароль, это появится здесь само.') : aview === 'work' ? empty('Никого не ждём', 'Здесь те, кому вы уже ответили.') : empty('Закрытых нет', 'Они хранятся 90 дней, потом удаляются.')) + train;
+    return seg + filter + note + (asksErr ? `<p class="card err">${esc(asksErr)}</p>` : '') + (!L ? wait : L.length ? `<div class="list">${L.map(askCard).join('')}</div>` : aview === 'new' ? empty('Новых обращений нет', 'Когда игрок напишет в поддержку или забудет пароль, это появится здесь само.') : aview === 'work' ? empty('В работе ничего нет', 'Здесь то, что вы взяли в работу.') : empty('Закрытых нет', 'Они хранятся 90 дней, потом удаляются.')) + train;
   }
   const findAsk = id => id === 'demo' ? demo : id === 'sdemo' ? demoSup : [...(asks || []), ...(asksDone || [])].find(r => String(r.id) === String(id));
   async function askAct(r, act, text, say) {
     if (isDemo(r)) { demoAct(r, act, text); toast(say); return true; }
     const ok = await rpc('kapli_recover_admin_act', { p_id: r.id, p_act: act, p_text: text || '' });
-    if (ok === false) { closeAll(); await loadAsks(); toast('Заявка уже закрыта', true); return false; }
+    if (ok === false) { closeAll(); await loadAsks(); toast(act === 'take' ? 'Заявку уже взял коллега' : 'Заявка уже закрыта', true); return false; }
     asksDone = null; await loadAsks(); if (aview === 'done') loadAsksDone(); toast(say); return true;
   }
   const KEEP = T.keeper;
@@ -221,9 +232,11 @@
   const isDemo = r => r.id === 'demo', stamp = m => new Date(Date.now() - m * 60000).toISOString();
   const newDemo = () => ({ id: 'demo', nick: 'Учебный игрок', mail: 'uchebnaya@example.com', telegram: '@uchebny_igrok', status: 'new', mail_ok: true, nick_ok: true, device_ok: false, devices: 2, word_ok: null, word_tries: 0, word_set_at: stamp(43200), owner_says: '', asked_before: 0, until: null, closed_at: null, created_at: stamp(5), updated_at: stamp(5),
     messages: [{ by: 'player', code: '', text: 'Купил новый телефон, а пароль не помню.', at: stamp(5) }, { by: 'keeper', code: 'got', text: '', at: stamp(5) }] });
+  const demoWho = () => myNick || 'Администрация';
   const demoDraw = () => { if (tab === 'asks') draw(); stack.forEach(s => s.demo && s.draw()); };
   function demoAct(r, act, text) {
-    const put = (by, code, t) => { r.messages.push({ by, code, text: t, at: stamp(0) }); r.updated_at = stamp(0); };
+    const put = (by, code, t) => { r.messages.push({ by, code, text: t, at: stamp(0), who: by === 'player' || code === 'done' ? '' : demoWho() }); r.updated_at = stamp(0); };
+    if (act === 'take') { r.status = 'work'; r.assigned_to = 'demo'; put('keeper', 'taken', ''); demoDraw(); return; }
     if (act === 'say') put('support', '', text); else put('keeper', { approve: 'approved', deny: 'denied' }[act] || act, '');
     r.status = { approve: 'approved', deny: 'denied' }[act] || 'ask'; r.until = act === 'approve' ? stamp(-10080) : null; if (act === 'deny') r.closed_at = stamp(0);
     demoDraw(); if (act === 'deny') return;
@@ -236,14 +249,14 @@
   }
   async function supAct(r, act, text, say) {
     if (r.id === 'sdemo') {
-      r.messages.push(act === 'say' ? { by: 'support', text, at: stamp(0) } : { by: 'helper', code: act === 'close' ? 'closed' : act, text: '', at: stamp(0) });
-      if (act === 'check') r.status = 'checking'; else if (act !== 'close') { r.status = 'replied'; setTimeout(() => { if (demoSup !== r || !me || r.status !== 'replied') return; r.messages.push({ by: 'player', text: 'Спасибо, теперь понятно!', at: stamp(0) }); r.status = 'answered'; r.updated_at = stamp(0); demoDraw(); toast('Учебный игрок ответил'); }, 4000); }
+      r.messages.push(act === 'say' ? { by: 'support', text, at: stamp(0), who: demoWho() } : { by: 'helper', code: { close: 'closed', take: 'taken' }[act] || act, text: '', at: stamp(0), who: demoWho() });
+      if (act === 'take') { r.status = 'checking'; r.assigned_to = 'demo'; } else if (act !== 'close') { r.status = 'replied'; setTimeout(() => { if (demoSup !== r || !me || r.status !== 'replied') return; r.messages.push({ by: 'player', text: 'Спасибо, теперь понятно!', at: stamp(0) }); r.status = 'answered'; r.updated_at = stamp(0); demoDraw(); toast('Учебный игрок ответил'); }, 4000); }
       else { r.status = 'closed'; r.closed_at = stamp(0); }
       r.updated_at = stamp(0); demoDraw(); toast(say); return true;
     }
     const ok = await rpc('kapli_support_admin_act', { p_id: r.sid, p_act: act, p_text: text || '' });
     asksDone = null; await loadAsks(); if (aview === 'done') loadAsksDone();
-    if (ok === false) { closeAll(); toast('Обращение уже закрыто', true); return false; }
+    if (ok === false) { closeAll(); toast(act === 'take' ? 'Обращение уже взял коллега' : 'Обращение уже закрыто', true); return false; }
     toast(say); return true;
   }
   // ---------- a compensation in coins: only with a proof kept by the server (sql/053), only by the administrator's hand ----------
@@ -272,7 +285,7 @@
         foot: `<button class="b ${soon ? 'bad' : 'main'} wide" data-do="ok">${soon ? 'Всё равно выдать' : 'Выдать'} ${st.n} ◆</button>`,
         on: { n: v => { st.n = v; s.draw(); }, ok: async () => {
           const n = Number(st.n);
-          if (demoReq) { demoReq.coins = c.given = { amount: n, claimed_at: null }; demoReq.messages.push({ by: 'helper', code: 'coins', text: '', at: stamp(0) }); }
+          if (demoReq) { demoReq.coins = c.given = { amount: n, claimed_at: null }; demoReq.messages.push({ by: 'helper', code: 'coins', text: '', at: stamp(0), who: demoWho() }); }
           else {
             const r = await rpc('kapli_coins_admin_give', { p_kind: kind, p_id: id, p_amount: n, p_again: !!soon });
             if (r !== 'ok') { closeSheet(); await load(); toast({ already: 'Монеты уже выданы', soon: 'Игрок недавно получал монеты. Откройте выдачу ещё раз', noproof: 'Доказательства на сервере нет' }[r] || 'Выдать нельзя', true); return; }
@@ -284,46 +297,46 @@
     return { load, html, give };
   }
   function supSheet(id) {
-    const st = { text: '', rep: false, k: (findAsk(id) || {}).status === 'new' ? 'check' : 'say' };
+    const st = { text: '', rep: false, k: 'fixed' };
     let box = null;
     const mkBox = () => { const r = findAsk(id); box = r && admin ? coinBox('support', r.sid, () => { if (s.open) s.draw(); }, r.id === 'sdemo' ? r : null) : null; };
     const s = sheet(() => {
       const r = findAsk(id); if (!r) return { title: 'Обращение', body: empty('Обращение закрыто', 'Посмотрите в «Закрытых».') };
-      const t = T.support[r.topic] || T.support.other, open = r.status !== 'closed', tg = /^@([A-Za-z0-9_]{5,32})$/.exec(r.contact || '');
-      return { title: t[2], body: `<div class="tags">${pill(...(SST[r.status] || SST.new))}${pill(esc(supNick(r)))}${r.id === 'sdemo' ? pill('Учебное') : ''}${r.user_id ? '' : pill('Без аккаунта')}${r.version ? pill('Версия ' + esc(r.version)) : ''}</div>` +
-        `<div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(supNick(r)) : m.by === 'helper' ? 'Помощник поддержки, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? T.helper[m.code] || '' : esc(m.text)}</div>`).join('')}</div>` +
+      const t = T.support[r.topic] || T.support.other, open = r.status !== 'closed', fresh = askNew(r), tg = /^@([A-Za-z0-9_]{5,32})$/.exec(r.contact || '');
+      return { title: t[2], body: `<div class="tags">${pill(...(SST[r.status] || SST.new))}${open ? askWho(r) : ''}${pill(esc(supNick(r)))}${r.id === 'sdemo' ? pill('Учебное') : ''}${r.user_id ? '' : pill('Без аккаунта')}${r.version ? pill('Версия ' + esc(r.version)) : ''}</div>` +
+        `<div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(supNick(r)) : m.by === 'helper' ? 'Помощник поддержки, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? T.helper[m.code] || '' : esc(m.text)}${byStaff(m)}</div>`).join('')}</div>` +
         (r.report ? `<button class="b wide" data-do="rep" aria-expanded="${st.rep}">${I('list')} ${st.rep ? 'Спрятать отчёт' : 'Отчёт об ошибках'}</button>${st.rep ? `<pre class="card report">${esc(r.report)}</pre>` : ''}` : '') +
         (r.contact ? `<div class="card"><div class="row chk"><span class="g"><b>${tg ? 'Telegram' : 'Почта'}</b><small>${esc(r.contact)}</small></span>${tg ? '<button class="b" data-do="tg">Открыть</button>' : '<button class="b" data-do="mail">Скопировать</button>'}</div></div>` : '') +
-        (box ? box.html() : '') +
-        (open ? `<h3 class="day">Ответ игроку</h3><div class="chips tpl" role="group" aria-label="Что ответить">${T.helperActs.map(([t, k]) => `<button data-do="k" data-v="${k}" aria-pressed="${st.k === k}">${t}</button>`).join('')}</div>` + (st.k === 'say' ? `<label class="f">Игрок увидит его в игре<textarea name="text" maxlength="1000">${esc(st.text)}</textarea></label>${after('Подпись будет «Поддержка HUGIN»: так игрок видит, что пишет человек.')}` : `<div class="letters"><div class="msg ours"><small>Помощник поддержки, система</small>${T.helper[st.k]}</div></div>` + (st.k === 'check' ? after('Обращение перейдёт в «В работе». Само оно не закроется, ответ останется за вами.') : '')) : after('Обращение закрыто. Через 90 дней оно удалится целиком.')),
-        foot: open ? '<button class="b main wide" data-do="send">Отправить ответ</button><button class="b wide" data-do="end">Закрыть обращение</button>' : id === 'sdemo' ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
-        on: { coins: () => box.give(), rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'check'; demoSup = newDemoSup(); mkBox(); demoDraw(); },
+        (box && !fresh ? box.html() : '') +
+        (fresh ? takeNote('Помощник') : open ? `<h3 class="day">Ответ игроку</h3><div class="chips tpl" role="group" aria-label="Что ответить">${T.helperActs.map(([t, k]) => `<button data-do="k" data-v="${k}" aria-pressed="${st.k === k}">${t}</button>`).join('')}</div>` + (st.k === 'say' ? `<label class="f">Игрок увидит его в игре<textarea name="text" maxlength="1000">${esc(st.text)}</textarea></label>${after('Подпись будет «Поддержка HUGIN»: так игрок видит, что пишет человек.')}` : `<div class="letters"><div class="msg ours"><small>Помощник поддержки, система</small>${T.helper[st.k]}</div></div>`) : after('Обращение закрыто. Через 90 дней оно удалится целиком.')),
+        foot: fresh ? '<button class="b main wide" data-do="take">Взять в работу</button>' : open ? '<button class="b main wide" data-do="send">Отправить ответ</button><button class="b wide" data-do="end">Закрыть обращение</button>' : id === 'sdemo' ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
+        on: { take: () => askTake(id), coins: () => box.give(), rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'fixed'; demoSup = newDemoSup(); mkBox(); demoDraw(); },
           tg: () => { if (id === 'sdemo') toast('В учебном обращении Telegram не открывается'); else window.open('https://t.me/' + tg[1], '_blank', 'noopener'); },
           mail: async () => { try { await navigator.clipboard.writeText(r.contact); toast('Почта скопирована'); } catch (_) { toast('Не получилось скопировать', true); } },
           send: async () => { const v = st.k === 'say' ? st.text.trim() : ' '; if (!v) { toast('Напишите ответ', true); s.el.querySelector('textarea').focus(); return; } if (await supAct(r, st.k, v.trim(), 'Отправлено. Игрок увидит ответ в игре')) { st.text = ''; st.k = 'say'; if (s.open) s.draw(); } },
           end: () => ask({ title: 'Закрыть обращение?', ok: 'Закрыть', text: `Помощник напишет игроку: «${T.helper.closed}» Через 90 дней обращение удалится.`, go: async () => { if (await supAct(r, 'close', '', 'Обращение закрыто')) closeAll(); } }) } };
     });
-    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo'; mkBox(); if (box) { s.draw(); box.load(); }
+    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo'; s.ask = String(id); mkBox(); if (box) { s.draw(); box.load(); }
   }
   function askSheet(id) {
     if (String(id)[0] === 's') return supSheet(id);
     const s = sheet(() => {
       const r = findAsk(id); if (!r) return { title: 'Забыл пароль', body: empty('Заявка закрыта', 'Посмотрите в «Закрытых».') };
-      const v = verdict(r), open = !r.closed_at, late = askLate(r), st = late ? ['Срок вышел', 'warn'] : AST[r.status] || AST.new;
+      const v = verdict(r), open = !r.closed_at, fresh = askNew(r), late = askLate(r), st = late ? ['Срок вышел', 'warn'] : AST[r.status] || AST.new;
       const line = (t, d, p) => `<div class="row chk"><span class="g"><b>${t}</b><small>${d}</small></span>${pill(...p)}</div>`;
       const word = r.word_ok ? ['Знает его, поставлено ' + ago(r.word_set_at), ['Совпало', 'good']] : !r.word_set_at ? ['У этого аккаунта слова нет', ['Не задано']] : r.word_ok === false ? [`Неверно, попыток: ${r.word_tries}`, ['Не совпало', 'bad']] : ['Игрок его не написал', ['Нет ответа']];
-      return { title: 'Забыл пароль', body: `<div class="tags">${pill(...st)}${isDemo(r) ? pill('Учебная') : pill(esc(r.nick))}${pill('Видите только вы')}</div>` +
+      return { title: 'Забыл пароль', body: `<div class="tags">${pill(...st)}${open ? askWho(r) : ''}${isDemo(r) ? pill('Учебная') : pill(esc(r.nick))}${pill('Видите только вы')}</div>` +
         (r.asked_before ? `<p class="note rep">${I('log')}<span>С этой почты уже просили: ${cnt(r.asked_before, 'раз', 'раза', 'раз')} за 90 дней.</span></p>` : '') +
         (open ? `<h3 class="day">Проверка хозяина</h3><div class="card"><div class="row"><span class="g"><b>${v[0] === 'Можно' ? 'Похоже, это хозяин' : v[1] === 'bad' ? 'Не похоже на хозяина' : 'Пока непонятно'}</b><small>${v[2]}</small></span>${pill(v[0], v[1])}</div></div>` : '') +
         `<div class="card checks">${line('Почта', esc(r.mail), r.mail_ok ? ['Совпало', 'good'] : ['Нет такой', 'bad'])}${r.mail_ok ? line('Ник', esc(r.nick) + (r.nick_ok ? '. Публичный, не доказательство' : ''), r.nick_ok ? ['Совпало'] : ['Другой', 'bad']) + line('Телефон', r.device_ok ? 'С него уже входили в аккаунт' : r.devices ? 'С него ещё не входили' : 'Для аккаунта ещё не запомнили ни одного', r.device_ok ? ['Узнали', 'good'] : ['Незнакомый']) + line('Секретное слово', ...word) : ''}${r.owner_says ? line('Хозяин в игре', r.owner_says === 'mine' ? 'Ответил: «Это я»' : 'Ответил: «Это не я»', r.owner_says === 'mine' ? ['Да', 'good'] : ['Нет', 'bad']) : ''}<div class="row chk"><span class="g"><b>Telegram</b><small>${r.telegram ? esc(r.telegram) : 'Игрок его не оставил, ответ увидит только в игре'}</small></span>${r.telegram ? '<button class="b" data-do="tg">Написать</button>' : pill('Не указан')}</div></div>` +
-        `<h3 class="day">Переписка</h3><div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(r.nick) : m.by === 'keeper' ? 'Хранитель аккаунтов, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? KEEP[m.code] || '' : esc(m.text)}</div>`).join('')}</div>` +
-        (r.status === 'approved' && !late ? after(`Игрок может задать новый пароль до ${date(r.until)}. Сам пароль вы не увидите.`) : open ? after('Пароль вы не видите. Если разрешить, игрок сам задаст новый в том же браузере, из которого писал. На это есть 7 дней.') : ''),
-        foot: open ? (r.mail_ok && (r.status !== 'approved' || late) ? `<button class="b ${v[1] === 'good' ? 'main' : ''} wide" data-do="yes">Разрешить новый пароль</button>` : '') + `<button class="b ${v[1] === 'warn' ? 'main' : ''} wide" data-do="more">Спросить ещё</button><button class="b ${v[1] === 'bad' ? 'bad' : ''} wide" data-do="no">Отказать</button>` : isDemo(r) ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
-        on: { again: () => { demo = newDemo(); demoDraw(); }, tg: () => tgSheet(r), more: () => moreSheet(r),
+        `<h3 class="day">Переписка</h3><div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(r.nick) : m.by === 'keeper' ? 'Хранитель аккаунтов, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? KEEP[m.code] || '' : esc(m.text)}${byStaff(m)}</div>`).join('')}</div>` +
+        (fresh ? takeNote('Хранитель') : r.status === 'approved' && !late ? after(`Игрок может задать новый пароль до ${date(r.until)}. Сам пароль вы не увидите.`) : open ? after('Пароль вы не видите. Если разрешить, игрок сам задаст новый в том же браузере, из которого писал. На это есть 7 дней.') : ''),
+        foot: fresh ? '<button class="b main wide" data-do="take">Взять в работу</button>' : open ? (r.mail_ok && (r.status !== 'approved' || late) ? `<button class="b ${v[1] === 'good' ? 'main' : ''} wide" data-do="yes">Разрешить новый пароль</button>` : '') + `<button class="b ${v[1] === 'warn' ? 'main' : ''} wide" data-do="more">Спросить ещё</button><button class="b ${v[1] === 'bad' ? 'bad' : ''} wide" data-do="no">Отказать</button>` : isDemo(r) ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
+        on: { take: () => askTake(id), again: () => { demo = newDemo(); demoDraw(); }, tg: () => tgSheet(r), more: () => moreSheet(r),
           yes: () => ask({ title: 'Разрешить новый пароль?', ok: 'Разрешить', cls: v[1] === 'good' ? 'main' : 'bad', text: `${v[1] === 'good' ? '' : `<b>${v[0]}.</b> ${v[2]}. Если это чужой человек, он получит аккаунт. `}Хранитель напишет игроку: «${KEEP.approved}»`, go: () => askAct(r, 'approve', '', 'Разрешено. Игрок увидит ответ в игре') }),
           no: () => ask({ title: 'Отказать?', ok: 'Отказать', cls: 'bad', text: `Пароль останется прежним, заявка закроется. Хранитель напишет игроку: «${KEEP.denied}»`, go: async () => { if (await askAct(r, 'deny', '', 'Отказано')) closeAll(); } }) } };
     });
-    s.demo = id === 'demo'; return s;
+    s.demo = id === 'demo'; s.ask = String(id); return s;
   }
   function moreSheet(r) {
     const st = { k: r.word_set_at && !r.word_ok ? 'ask_word' : 'ask_friend', text: '' };
@@ -794,14 +807,14 @@
     if (k) [...$('app').querySelectorAll('[data-do],input')].find(b => b.dataset.do === k[0] && b.dataset.v === k[1] && b.name === k[2])?.focus({ preventScroll: true });
   }
   function drawNav() {
-    const d = cases ? pick('new').length + pick('mine').length : 0, q = askOf('new').length, n = d + q, dots = { cases: d, asks: q }, keys = Object.keys(TABS).filter(k => k !== 'asks' || admin); $('nav').style.setProperty('--n', keys.length);
+    const d = cases ? pick('new').length + pick('mine').length : 0, q = askOf('waits').length, n = d + q, dots = { cases: d, asks: q }, keys = Object.keys(TABS).filter(k => k !== 'asks' || admin); $('nav').style.setProperty('--n', keys.length);
     $('nav').innerHTML = keys.map(k => `<button data-do="tab" data-v="${k}" ${tab === k ? 'aria-current="page"' : ''}>${I(k)}<span>${TABS[k][0]}</span>${dots[k] ? `<span class="dot" aria-label="ждут решения: ${dots[k]}">${dots[k]}</span>` : ''}</button>`).join('');
     document.title = (n ? `(${n}) ` : '') + 'Капли 3D · Модерация'; try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch (_) {}
   }
   function go(t) { tab = t; drawNav(); draw(); scrollTo(0, 0); if (t === 'cases') { loadCases(); if (view === 'done') loadDone(); } if (t === 'players') loadPlayers(); if (t === 'log') loadLog(); if (t === 'asks') { loadAsks(); if (aview === 'done') loadAsksDone(); } }
   async function refreshAll() { recentAt = 0; await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0, loadAsks(), aview === 'done' && tab === 'asks' ? loadAsksDone() : 0]); }
   const ON = {
-    look: v => { panelTheme(v); try { localStorage.setItem('kapliadmin:theme', v); } catch (_) {} draw(); }, tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, ctype: v => { ctype = v; draw(); }, ask: askSheet, atype: v => { atype = v; draw(); }, aview: v => { aview = v; draw(); if (v === 'done') loadAsksDone(); }, undo: undoJob, stats: statsSheet, school: schoolSheet, alerts: alertsSheet, clear: () => { found = null; query = ''; draw(); },
+    look: v => { panelTheme(v); try { localStorage.setItem('kapliadmin:theme', v); } catch (_) {} draw(); }, tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, askTake: v => askTake(v), take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, ctype: v => { ctype = v; draw(); }, ask: askSheet, atype: v => { atype = v; draw(); }, aview: v => { aview = v; draw(); if (v === 'done') loadAsksDone(); }, undo: undoJob, stats: statsSheet, school: schoolSheet, alerts: alertsSheet, clear: () => { found = null; query = ''; draw(); },
     refresh: async (_, b) => { b.classList.add('spin'); await refreshAll(); b.classList.remove('spin'); $('app').querySelector('.icon')?.classList.remove('spin'); if (!casesErr) toast('Обновлено'); }, back: closeSheet,
     memo: () => memoSheet(), rights: rightsSheet, mods: modsSheet, matches: matchesSheet, settings: settingsSheet, install: async () => { const e = installEvent; if (!e) return; e.prompt(); await e.userChoice; installEvent = null; draw(); },
     logout: () => ask({ title: 'Выйти из панели?', text: 'Чтобы вернуться, понадобятся почта и пароль.', ok: 'Выйти', go: async () => { await sendJob(); await pushOff().catch(() => {}); await client.auth.signOut({ scope: 'local' }); loggedOut(); } }),

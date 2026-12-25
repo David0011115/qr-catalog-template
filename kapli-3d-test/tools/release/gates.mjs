@@ -49,6 +49,8 @@ const LIST = [
     const bad = []; for (const d of [TEST, MAIN]) { try { new vm.Script('(function () {\n' + files(d).map(f => read(`${d}/js/game/${f}`)).join('') + '})();\n'); } catch (e) { bad.push(`${d}: ${e.message}`); } }
     for (const f of [...walk(`${TEST}/js`, /\.js$/).filter(f => !f.includes('/js/game/')), ...walk(HUB, /\.js$/)]) try { new vm.Script(read(f)); } catch (e) { bad.push(`${f}: ${e.message}`); } return some(bad);
   }],
+  ['В нашей игре нет названий чужих площадок', () => { const bad = []; for (const d of [TEST, MAIN]) for (const f of [`${d}/index.html`, ...walk(`${d}/js`, /\.js$/), ...walk(`${d}/css`, /\.css$/)]) { // the policy may name them, its translation too
+    const s = read(f).split('\n').filter(l => !/i18n\//.test(f) || !/GitHub Pages/.test(l)).join('\n'); if (/__playdev|playdev\b|crazygames|itch\.io/i.test(s)) bad.push(f); } return some(bad.map(f => `${f}: названа чужая площадка`)); }],
   ['Тестовый режим в основной выключен', async () => { const { code } = await run('node', ['--test', 'tests/release-guard.test.js'], MAIN); return code ? 'в основной игре включён тестовый режим или тестовая панель' : ''; }],
   ['Тесты режимов и правил боя', async () => { const { code, out } = await run('node', ['--test', ...walk(`${MAIN}/tests`, /\.test\.js$/).map(f => path.relative(MAIN, f))], MAIN); return code ? `не прошло: ${(out.match(/# fail (\d+)/) || [])[1] || '?'} из ${(out.match(/# tests (\d+)/) || [])[1] || '?'}. ${line(out, /^not ok/).replace(/^not ok \d+ - /, '')}` : ''; }],
   ['Тестовая игра открывается, бой начинается', game(TEST)],

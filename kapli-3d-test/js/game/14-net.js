@@ -1281,6 +1281,7 @@
     }
     async function openFriends(keepTab) {
       showCard('friendsCard'); $('frNote').textContent = '';
+      if (tnOn()) $('frNote').innerHTML = placeLine(KAPLI_PLACE.t.friends, 'acct');   // the test shows a pretend friend to a guest, the line would not be seen otherwise
       const on = !!sess || tnOn(); $('frIn').disabled = $('frAddBtn').disabled = !on;
       $('frTabs').hidden = !on;
       if (!on) { $('frTabs').innerHTML = ''; $('frList').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; $('frBack').focus(); return; }

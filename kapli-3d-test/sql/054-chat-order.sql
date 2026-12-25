@@ -24,3 +24,6 @@ drop trigger if exists kapli_chat_order on public.kapli_chat;
 create trigger kapli_chat_order before insert on public.kapli_chat for each row execute function public.kapli_chat_order();
 
 commit;
+
+-- the check: must be true
+select to_regprocedure('public.kapli_chat_order()') is not null as ok;

@@ -79,6 +79,12 @@ window.KIT = (() => {
   try { localStorage['kapliadmin:here'] = '1'; } catch (e) {} // the test game shows its check button only on such a device
   // a few drops fly up from the middle: a thing is finished
   function cheer(n = 14) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = el('div', 'cheer'); w.setAttribute('aria-hidden', 'true'); for (let i = 0; i < n; i++) { const d = el('i'), a = Math.PI * (i + .5) / n; d.style.cssText = `--x:${(Math.cos(a) * (90 + i % 3 * 45)).toFixed()}px;--y:${(-Math.sin(a) * (120 + i % 4 * 40)).toFixed()}px;--c:var(--${'otgvrkb'[i % 7]});animation-delay:${i % 4 * 40}ms`; w.append(d); } document.body.append(w); setTimeout(() => w.remove(), 1300); }
+  // the ring around an icon: a part for each step, a done one is filled; many steps make one arc
+  function ring(i, n, k, lg) {
+    const r = el('span', 'ring' + (lg ? ' lg' : '')), t = el('template'), c = (cl, a, off = 0) => `<circle class="${cl}" cx="32" cy="32" r="29" pathLength="${n * 10}" stroke-dasharray="${a} ${n * 10 - a}" stroke-dashoffset="${-off}"/>`, gap = n > 1 ? 2.2 : 0;
+    t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${n > 12 ? c('', n * 10) + (k ? c('on', k * 10) : '') : Array.from({ length: n }, (_, j) => c(j < k ? 'on' : '', 10 - gap, j * 10 + gap / 2)).join('')}</svg>`;
+    r.append(t.content, tile(i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
+  }
   const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
-  return { cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, choose, busy: () => !!(cur || dlg) };
+  return { ring, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, choose, busy: () => !!(cur || dlg) };
 })();

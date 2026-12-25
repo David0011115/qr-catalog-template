@@ -73,10 +73,7 @@
   // ---------- «Подробнее»: what the section is, in plain words (about.js) ----------
   const about = x => KIT.about(x, x.c, () => low(relName(pos(x))).replace(/^./, c => c.toUpperCase()), s => testable(x) && btn('b main wide', () => s.leave(() => setTimeout(() => game().click(), 30)), 'Посмотреть в тестовой игре'));
   // the ring around the icon: one part for each point, a done part is filled
-  function ring(x, lg) {
-    const n = pts(x), k = got(x), r = el('span', 'ring' + (lg ? ' lg' : '')), t = el('template'), gap = n > 1 ? 2.2 : 0, part = (i, c) => `<circle class="${c}" cx="32" cy="32" r="29" pathLength="${n * 10}" stroke-dasharray="${10 - gap} ${n * 10 - 10 + gap}" stroke-dashoffset="${-i * 10 - gap / 2}"/>`;
-    t.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: n }, (_, i) => part(i, i < k ? 'on' : '')).join('')}</svg>`; r.append(t.content, tile(x.i)); r.setAttribute('role', 'img'); r.setAttribute('aria-label', `сделано ${k} из ${n}`); return r;
-  }
+  const ring = (x, lg) => KIT.ring(x.i, pts(x), got(x), lg);
   // the state of a section as a mark. One rule of colours for the whole app: yellow: he has to look or to act, red: a problem, green: done, plain: Claude's work or for information
   const TODO = ['Проверить', 'warn'], DONE = ['Проверено', 'good'];
   const stateOf = x => bad(x) ? U.fixed(S, x) ? ['Проверь исправленное', 'warn', bad(x).t] : bad(x).sent ? ['Исправляет Claude', '', bad(x).t] : ['Проблема', 'bad', bad(x).t]

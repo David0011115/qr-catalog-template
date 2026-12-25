@@ -101,16 +101,12 @@
   const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
-  let logo = 'panel'; const own = () => { try { logo = localStorage.getItem('kapliadmin:logo') || 'panel'; } catch (e) {} if (!KA_LOGOS[logo]) logo = 'panel'; }; own();
-  // the owner took the choice away: the picture chosen before stays until the new logo is ready
-  const markLogo = () => { $('logo').src = kaLogo(logo); };
-  markLogo();
   if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(copies); }
   // from the test game: a problem was written there, and only a tap may copy it
   if (location.hash === '#send') { history.replaceState(null, '', location.pathname); const q = X.unsent(); if (X.size(q)) setTimeout(() => choose('Отправить Claude?', `Ещё не отправлено: ${X.what(q)}. Текст скопируется, вставь его в чат.`, [['Отправить', 'main', async () => { if (await X.send()) draw(); }]])); }
   if (location.hash === '#plans') location.replace('plans.html');
   // back from a page or after a copy was restored: everything is read again
-  const look = () => { kitTheme(); mark(); own(); markLogo(); draw(); };
+  const look = () => { kitTheme(); mark(); draw(); };
   // a phone may count the height together with its status bar: what does not fit is taken from the rows of tiles
   const fit = () => { const a = $('app'), d = document.documentElement; if (innerWidth > innerHeight || innerWidth > 599) { a.style.minHeight = ''; a.classList.remove('nocap'); a.style.removeProperty('--ic'); return; }
     for (const ic of ['', '42px', '40px', '34px']) { a.style.minHeight = ''; a.classList.toggle('nocap', ic === '40px' || ic === '34px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };

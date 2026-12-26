@@ -44,12 +44,14 @@
       loadLib.p = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = SB_LIB; sc.async = true; sc.onload = () => window.supabase ? res() : rej(new Error('lib')); sc.onerror = () => { loadLib.p = null; rej(new Error('lib')); }; document.head.appendChild(sc); });
       return loadLib.p;
     }
+    // 2.9.1: the letter's link signs in, then the account's save may restart the page: the window for the new password has to live through that
+    const recKeep = v => { try { v ? sessionStorage.setItem('kapliRecover', v) : sessionStorage.removeItem('kapliRecover'); } catch (e) {} }, recKept = () => { try { return !!sess && sessionStorage.getItem('kapliRecover') === sess.user.id; } catch (e) { return false; } };
     async function ensureClient() {
       if (sb) return sb;
       await withTimeout(loadLib(), 9000);
       sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'kapli3d-auth' } });
       sb.auth.onAuthStateChange((ev, session) => {
-        if (ev === 'PASSWORD_RECOVERY') { sess = session; recoverPending = true; if (!splashOn) openAccount('recover'); }
+        if (ev === 'PASSWORD_RECOVERY') { sess = session; recoverPending = true; recKeep(session.user.id); if (!splashOn) openAccount('recover'); }
         else if (ev === 'SIGNED_OUT') { sess = null; setUser(null); }
         else if (session) sess = session;
       });
@@ -134,7 +136,7 @@
     $('tutModal').addEventListener('click', async e => {
       const id = e.target.id; if (!/^sync/.test(id) || !pending) return;
       const p = pending; $('tutModal').hidden = true;
-      if (id === 'syncTransfer') { linkTo(sess.user.id, null, null); pending = null; canPush = true; await pushNow(); syncBests(); toast('Прогресс перенесён в аккаунт'); }
+      if (id === 'syncTransfer') { linkTo(sess.user.id, null, null); pending = null; canPush = true; await pushNow(); syncBests(); toast('Прогресс перенесён в аккаунт'); if (recoverPending) openAccount('recover'); }
       else if (id === 'syncFresh') {
         backupLocal('guest-before-fresh-account');
         const base = SEASON_BASE, k = Math.max(0, Math.floor((Date.now() - base) / SEASON_LEN)), kc = Math.max(0, Math.floor((Date.now() - CHAOS_BASE) / CHAOS_LEN));
@@ -144,7 +146,7 @@
       else if (id === 'syncUseCloud') applyCloud(p.row);
       else if (id === 'syncUseLocal') {
         try { localStorage.setItem(SAVE_KEY + '-cloud-backup', JSON.stringify({ at: p.row.updated_at, save: p.row.save_data })); } catch (er) {}
-        linkTo(sess.user.id, p.row.updated_at, null); pending = null; canPush = true; await pushNow(); syncBests(); toast('Прогресс устройства сохранён в аккаунт');
+        linkTo(sess.user.id, p.row.updated_at, null); pending = null; canPush = true; await pushNow(); syncBests(); toast('Прогресс устройства сохранён в аккаунт'); if (recoverPending) openAccount('recover');
       }
     });
     function schedulePush(ms) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, ms); }
@@ -215,7 +217,7 @@
         try {
           await ensureClient(); step('net', 'ok');
           step('acct', 'run', 'Проверка аккаунта…');
-          const { data } = await withTimeout(sb.auth.getSession(), 8000); sess = data.session;
+          const { data } = await withTimeout(sb.auth.getSession(), 8000); sess = data.session; if (recKept()) recoverPending = true;
           if (sess) {
             privacyPending = true; canPush = false;
             await loadProfile().catch(() => setUser(sess.user, meta.nick)); step('acct', 'ok');
@@ -397,7 +399,7 @@
       e.preventDefault(); if (busy) return; const p = $('recPass').value;
       if (p.length < 6) { $('recMsg').textContent = 'Пароль — не короче 6 символов'; $('recMsg').className = 'acct-msg err'; return; }
       busy = true; $('recSubmit').disabled = true;
-      try { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; $('recPass').value = ''; toast('Пароль изменён'); openAccount(); }
+      try { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; recKeep(); $('recPass').value = ''; toast('Пароль изменён'); openAccount(); }
       catch (er) { $('recMsg').textContent = errText(er); $('recMsg').className = 'acct-msg err'; }
       finally { busy = false; $('recSubmit').disabled = false; }
     });
@@ -420,7 +422,7 @@
       try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
       sess = null; meta = { recSent: {} }; saveMeta(); setUser(null); openAccount(); renderAll(); toast('Аккаунт удалён');
     });
-    $('acctBack').addEventListener('click', () => { const r = acctRet; acctRet = 'menuCard';
+    $('acctBack').addEventListener('click', () => { recKeep(); const r = acctRet; acctRet = 'menuCard';
       if (r === 'profileCard') { showCard('profileCard'); renderProfile(); $('profAcct').focus(); } else { showCard('menuCard'); $('acctChip').focus(); } });
 
     // ---------- profile showcase (others see it in the ranking and the chat) ----------

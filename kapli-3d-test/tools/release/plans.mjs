@@ -27,6 +27,29 @@ export function journal({ PLANS: P, UPDATES: U, LOG, STEPTX: S }) {
   }
   return { bad, n };
 }
+// The same work written down as two steps (the owner met it on 26.12.2026). Only steps not done yet are compared. Twins:
+//   one number of the audit or one proof in two steps · names of nearly the same words, inside a plan or across the plans
+//   a point of the audit («№ N. …») put into a plan that has steps of its own and tied to none of them: this is how nearly all the twins came in (the plans a1… consist of such points and are left out)
+// A tie between the two (the sixth value) or a line in PLANS.apart ['план:начало шага', 'план:начало шага' or '', why] says they were looked at. Different words for one thing are not seen here: read the plan before adding a step.
+export function twins({ PLANS: P }) {
+  const bad = [], A = [], SKIP = ['после', 'перед', 'через', 'когда', 'игре', 'игры', 'игра', 'основ', 'тесто', 'телеф'], num = t => ((/^№ ([\d, ]+)\. /.exec(t) || [])[1] || '').split(', ').filter(Boolean);
+  for (const x of P.groups.flatMap(g => g[3])) for (const q of x.parts || []) if (!q[1]) A.push({ x, t: q[0], proof: q[3], l: q[5] || [], n: num(q[0]), s: new Set((q[0].toLowerCase().replace(/ё/g, 'е').replace(/^№ [\d, ]+\. /, '').match(/[а-яa-z]{4,}/g) || []).map(w => w.slice(0, 5)).filter(w => !SKIP.includes(w))) });
+  const at = (r, a) => { const k = r.indexOf(':'); return r.slice(0, k) === a.x.id && a.t.startsWith(r.slice(k + 1)); }, used = new Set(), ap = P.apart || [];
+  const tie = (a, b) => a.l.some(l => l[0] === '>' ? at(l.slice(1), b) : a.x === b.x && b.t.startsWith(l));
+  const seen = (a, b) => ap.some(r => { const ok = b ? (at(r[0], a) && at(r[1], b)) || (at(r[0], b) && at(r[1], a)) : !r[1] && at(r[0], a); if (ok) used.add(r); return ok; });
+  const key = a => [...a.s].sort().join(), many = {}; for (const a of A) (many[key(a)] = many[key(a)] || new Set()).add(a.x.id); // «Подсказки площадки», «Запустить файл…»: a usual step of three plans and more is no twin across them
+  const name = a => `«${a.x.t}»: «${a.t}»`;
+  A.forEach((a, i) => {
+    for (const b of A.slice(i + 1)) {
+      const same = a.x === b.x, c = [...a.s].filter(w => b.s.has(w)).length, m = Math.min(a.s.size, b.s.size);
+      const why = a.n.some(n => b.n.includes(n)) ? 'один номер аудита' : a.proof && a.proof === b.proof ? 'одно доказательство' : m >= (same ? 2 : 3) && c / m >= .75 && (same || many[key(a)].size < 3 && many[key(b)].size < 3) ? 'почти одни слова' : '';
+      if (why && !tie(a, b) && !tie(b, a) && !seen(a, b)) bad.push(`похоже на повтор (${why}): ${name(a)} и ${name(b)}`);
+    }
+    if (a.n.length && !/^a1/.test(a.x.id) && A.some(b => b.x === a.x && !b.n.length) && !A.some(b => b !== a && (tie(a, b) || tie(b, a))) && !seen(a)) bad.push(`пункт аудита не связан ни с одним шагом и не сверен на повтор: ${name(a)}`);
+  });
+  ap.forEach(r => { if (!r[2]) bad.push(`список «не повторы»: не сказано почему, «${r[0]}»`); if (!used.has(r)) bad.push(`список «не повторы»: строка больше не нужна, «${r[0]}»`); });
+  return bad;
+}
 export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => null, base = {} }) {
   const bad = [], no = (c, t) => { if (c) bad.push(t); }, all = P.groups.flatMap(g => g[3]), by = id => U.items.find(x => x.id === id), out = id => U.archive.some(a => (a.items || []).includes(id)), ids = all.map(x => x.id), sqls = [...U.items, ...U.archive].flatMap(x => x.sqls || []); // a section that went out leaves its files in the record of the archive
   const ran = (q, n) => (((base[n] || {})[q.f]) || {}).k || '', n = { all: 0, fact: 0, rec: 0, none: 0 }, code = (a, w, rec) => { const m = mark(a, w); return m === null ? { is: rec, how: 'rec' } : { is: m, how: 'fact' }; };

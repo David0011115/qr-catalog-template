@@ -1,0 +1,62 @@
+/* Капли 3D · панель модерации, бежевое оформление. Only colours: it lies over admin.css when <html> has the class calm, the dark look is untouched. */
+:root.calm {
+  color-scheme: light;
+  --bg: #f3ebdf; --card: #fdfaf4; --card2: #f7efe2; --line: #e2d3bd; --line2: #cbb595;
+  --fg: #33261a; --muted: #6a543e; --dim: #7a644d;
+  --pink: #a5523a; --cyan: #27706a; --gold: #845a08; --red: #b03348; --green: #2b7050; --orange: #a14f12;
+}
+.calm body { background: var(--bg); }
+.calm .top { background: linear-gradient(#f3ebdf 78%, transparent); }
+.calm .nav, .calm .sheet > footer { background: #faf4ea; }
+.calm .nav button[aria-current] { color: var(--fg); }
+.calm .dot { color: #fff; }
+.calm .test { border-color: #845a0866; } .calm .test.prod { color: #4b2a96; background: #e9dffb; border-color: #8a68cf; }
+html.prod.calm body::before { background: linear-gradient(90deg, #6a3fc0, #9470dc); } html.prod.calm .b.main { background: #6a3fc0; }
+
+/* buttons */
+.calm .b { background: #fdfaf4; }
+.calm .b.main { background: #a5523a; color: #fff; }
+.calm .b.act { background: #f1ddcf; border-color: #c98f75; color: #7c3a26; }
+.calm .b.bad { background: #b03348; color: #fff; }
+.calm .b.good { background: #2f7a58; color: #fff; }
+.calm .link[data-soft] { color: #a02c40; }
+
+/* fields, tabs, chips */
+.calm input, .calm select, .calm textarea { background: #fffdf9; }
+.calm .seg { background: #ebdfcd; }
+.calm .seg button[aria-pressed=true] { background: #fdfaf4; color: var(--fg); box-shadow: 0 1px 4px #5a3c1e2e; }
+.calm .chips button[aria-pressed=true] { background: #dcebe6; border-color: #27706a; color: #17514b; }
+.calm .chips.tpl button { color: #5b4632; } .calm .chips.tpl button[aria-pressed=true] { color: #17514b; }
+.calm .three .f:nth-child(2) input { border-color: #c79a3c; } .calm .three .f:nth-child(3) input { border-color: #c9707f; }
+.calm .switch { background: #c4b299; } .calm .switch::after { background: #fff; } .calm [aria-checked=true] .switch { background: #2f7a58; }
+
+/* cards, messages, labels */
+.calm .said { background: #f3e9da; color: #45342a; }
+.calm .pill { background: #efe3d0; } .calm .pill.bad { background: #f6dcdf; color: #8f2236; } .calm .pill.good { background: #d9ebdf; color: #1f5a3f; } .calm .pill.warn { background: #f6e6bf; color: #6d4a05; } .calm .pill.rep { background: #f8dfca; color: #86400c; }
+.calm .err { background: #f9e3e4; border-color: #d99aa3; color: #7d1d2f; }
+.calm .info, .calm .after, .calm .note { background: #e2eeea; border-color: #a9cbc3; color: #1f4c47; }
+.calm .note.rep { background: #fae4d2; color: #703509; } .calm .note.good { background: #dfeee3; color: #1f5a3f; } .calm .note.adv { background: #f8ebcb; color: #5f4206; }
+.calm .warn-t { color: #96480f; }
+.calm .step i, .calm h3.n i { background: #a5523a; color: #fff; }
+.calm h3, .calm .words .d, .calm .top-a .g > span { color: #5b4632; } .calm h3.n { color: var(--fg); }
+.calm .talk .his { background: #f6e3d6; border-color: #cf9a80; } .calm .talk .it { background: #e2eeea; }
+.calm .who.me { background: linear-gradient(110deg, #f4dfd0, #fdfaf4 75%); border-color: #dcbfa6; }
+.calm .ava { color: hsl(var(--h) 55% 27%); background: hsl(var(--h) 45% 86%); border-color: hsl(var(--h) 35% 68%); }
+.calm .role { border-color: #7a5312; color: #7a5312; } .calm .sum1 [aria-pressed=true] { background: #dcebe6; } .calm .each { background: #f7efe2; } .calm .each, .calm .more1 { box-shadow: inset 0 1px #e2d3bd; }
+.calm .ghost { background-image: linear-gradient(100deg, var(--card) 35%, #efe4d3 50%, var(--card) 65%); }
+.calm dl div + div, .calm .words p + p { border-color: #eadfcd; } .calm .group .li + .li { box-shadow: inset 0 1px #eadfcd; } .calm .group .li:active { background: #f3e9da; }
+
+/* the colour of a case comes from the script: the same meaning in a darker tone */
+.calm [style*="#7f8bab"] { --c: #56627f !important; } .calm [style*="#e3b341"] { --c: #845a08 !important; } .calm [style*="#ff9f43"] { --c: #a14f12 !important; }
+.calm [style*="#ff6b84"] { --c: #b03348 !important; } .calm [style*="#22e6ff"] { --c: #27706a !important; } .calm [style*="#c58bff"] { --c: #7447a3 !important; }
+
+/* messages over the page */
+.calm .toast { background: #33261a; color: #fdf6ea; box-shadow: 0 8px 26px #5a3c1e55; } .calm .toast.err { background: #8f2236; color: #fff; }
+.calm #job { border-color: #e0ab3f; } .calm #job small { color: #dcc9b1; } .calm .toast button { background: #f1ddcf; color: #6b301e; }
+
+/* statistics */
+.calm .live i { box-shadow: 0 0 0 4px #2b705033; } .calm .card .stats div { background: #f7efe2; }
+.calm .cols { border-top-color: #eadfcd; } .calm .cols i, .calm .bar i { background: #2f6fb8; } .calm .cols [aria-pressed=true] { background: #f1e6d5; }
+@media (min-width: 900px) { .calm .nav button[aria-current] { background: #f1ddcf; } .calm .sheet { box-shadow: 0 0 0 100vmax #33261a73; } .calm .sheet ~ .sheet { box-shadow: none; } }
+.calm .letters .msg.ours { background: #dcebe4; border-color: #b5d3c5; }
+.calm { --ask: #27706a; --sup-bug: #a14f12; --sup-x: #6a4bb0; }

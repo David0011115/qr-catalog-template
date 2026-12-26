@@ -1,9 +1,9 @@
 // Капли 3D · панель модерации. Four sections: «Дела», «Игроки», «Журнал», «Ещё»; a case, a player and a decision open as screens over them.
 (() => {
   'use strict';
-  const SB_URL = 'https://kccwtpveezsrgwfnflhf.supabase.co';
-  const SB_KEY = 'sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf';
-  const client = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'kapli-admin-test-auth' } });
+  // which base this copy works with (js/base.js): the only file of the code that differs between the test panel and the one for the live players
+  const BASE = window.BASE;
+  const client = window.supabase.createClient(BASE.url, BASE.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: BASE.auth } });
   const T = window.PANEL, $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // the link with the server: '' it is there, 'net' the phone has no internet, 'srv' ten seconds without an answer. gotAt: when the cases came last
@@ -41,6 +41,7 @@
   const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
   // a medallion with the raven's broken ring, as in HUGIN ID: here the ring only decorates. The colour: how urgent a case is, elsewhere what the line is about (css: .tile.k-…)
   const RG = '<svg class="rg" viewBox="0 0 52 52" aria-hidden="true"><path d="M34.74 6.36A21.5 21.5 0 0 1 34.74 45.64M17.26 45.64A21.5 21.5 0 0 1 17.26 6.36"/></svg>', tile = (ic, k = '') => `<span class="tile ${k}">${RG}${I(ic)}</span>`;
+  const WHERE = BASE.live ? '<span class="test prod">Живые игроки</span>' : '<span class="test">Тест</span>';   // in the head of every screen: a decision here must never be taken for one in the other base
   const pill = (t, c = '') => `<span class="pill ${c}">${t}</span>`;
   const after = t => `<p class="after">${I('info')}<span>${t}</span></p>`;
   const dl = rows => { const r = rows.filter(x => x && x[1] !== '' && x[1] !== null && x[1] !== undefined); return r.length ? `<dl>${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : ''; };
@@ -225,7 +226,7 @@
   }
   function asksHtml() {
     const seg = `<div class="seg">${[['new', 'Новые'], ['work', 'В работе'], ['done', 'Закрытые']].map(([k, t]) => { const n = k === 'done' ? 0 : askOf(k).length; return `<button data-do="aview" data-v="${k}" aria-pressed="${aview === k}">${t}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
-    if (asksErr === 'off') return seg + `<div class="empty wait">${I('info')}<b>Обращения ещё не включены</b><span>Сначала запустите в тестовой базе файлы 049, 050, 051 и 052.</span></div><button class="b wide" data-do="train">Попробовать на учебных</button>`;
+    if (asksErr === 'off') return seg + `<div class="empty wait">${I('info')}<b>Обращения ещё не включены</b><span>${BASE.live ? 'Включим сразу после выпуска 2.10.0.' : 'Сначала запустите в тестовой базе файлы 049, 050, 051 и 052.'}</span></div><button class="b wide" data-do="train">Попробовать на учебных</button>`;
     const all = aview === 'done' ? asksDone : asks && askOf(aview), typeOf = r => isSup(r) ? r.topic : 'pass', kinds = [['all', 'Все'], ['bug', 'Ошибка'], ['login', 'Вход'], ['reward', 'Награды'], ['other', 'Другое'], ['pass', 'Забыл пароль']].filter(([k]) => k === 'all' || k === atype || (all || []).some(r => typeOf(r) === k));
     const L = all && all.filter(r => atype === 'all' || typeOf(r) === atype), note = supOff ? `<p class="note rep">${I('info')}<span>Обычные обращения включатся после файла 052, пока здесь только «Забыл пароль».</span></p>` : '';
     const filter = kinds.length > 2 || atype !== 'all' ? `<div class="chips filter" role="group" aria-label="Что показывать">${kinds.map(([k, t]) => `<button data-do="atype" data-v="${k}" aria-pressed="${atype === k}">${t} <span>${(all || []).filter(r => k === 'all' || typeOf(r) === k).length}</span></button>`).join('')}</div>` : '';
@@ -292,7 +293,7 @@
     const line = x => `<div class="row chk"><span class="g"><b>${esc(T.modes[x.mode] || x.mode || 'Бой')}</b><small>${date(x.at)}</small></span>${x.paid ? pill(num(x.coins) + ' ◆ начислено', 'good') : x.coins === null ? pill('Не начислено', 'bad') : pill('Дошло не всё', 'bad')}</div>`;
     const html = () => {
       const top = '<h3 class="day">Компенсация монетами</h3>', sup = kind === 'support';
-      if (err) return top + (err === 'off' ? `<p class="note info">${I('info')}<span>Заработает, когда в тестовой базе будет файл 053.</span></p>` : `<p class="card err">${esc(err)}</p>`);
+      if (err) return top + (err === 'off' ? `<p class="note info">${I('info')}<span>${BASE.live ? 'Заработает после выпуска 2.10.0.' : 'Заработает, когда в тестовой базе будет файл 053.'}</span></p>` : `<p class="card err">${esc(err)}</p>`);
       if (!c) return top + '<p class="small">Сверяемся с сервером…</p>';
       const g = c.given, say = g ? ['Выдано ' + num(g.amount) + ' ◆', g.claimed_at ? 'Игрок забрал ' + ago(g.claimed_at) : 'Игрок ещё не забрал', pill('Готово', 'good')]
         : !c.signed ? [sup ? 'Игрок без аккаунта' : 'Наказание не снято', sup ? 'Гостю монеты выдать нельзя' : 'Монеты только за снятое наказание', pill('Нельзя')]
@@ -409,7 +410,7 @@
     const from = document.activeElement, s = { el, on: {}, open: true, from };
     s.draw = () => {
       if (!s.open) return; const v = make(s), top = el.querySelector('.in')?.scrollTop || 0, a = document.activeElement, key = el.contains(a) && a.dataset ? [a.dataset.do, a.dataset.v] : null, typing = el.contains(a) && a.name ? [a.name, a.selectionStart] : null;
-      el.innerHTML = `<header><button class="icon" data-do="back" aria-label="Назад">${I('back')}</button><h2 tabindex="-1">${v.title}</h2></header><div class="in">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}`;
+      el.innerHTML = `<header><button class="icon" data-do="back" aria-label="Назад">${I('back')}</button><h2 tabindex="-1">${v.title}</h2>${BASE.live ? WHERE : ''}</header><div class="in">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}`;
       s.on = v.on || {}; el.setAttribute('aria-label', el.querySelector('h2').textContent); el.querySelector('.in').scrollTop = top;
       if (typing) { const n = el.querySelector(`[name="${typing[0]}"]`); if (n) { n.focus(); try { n.setSelectionRange(typing[1], typing[1]); } catch (_) {} } }
       else if (key) [...el.querySelectorAll('[data-do]')].find(b => b.dataset.do === key[0] && b.dataset.v === key[1])?.focus();
@@ -468,15 +469,20 @@
     ask({ title: 'Не подтвердилось', field: 'Что проверили', max: 600, tpl: 'clear', ok: 'Закрыть дело', text: 'Игрок ничего не узнает. Дело попадёт в «Решённые».', go: async note => { if (!await stillMine(c)) return; await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'cleared', p_note: note }); await finish('Дело закрыто'); } });
   }
   const history1 = L => { const n = k => L.filter(s => s.kind === k).length, a = n('mute'), b = n('temp_ban') + n('ban'); return a || b ? [a && cnt(a, 'мут', 'мута', 'мутов'), b && cnt(b, 'бан', 'бана', 'банов')].filter(Boolean).join(', ') : 'наказаний не было'; };
+  // the common chat for the staff. In the main game nobody may ask whose a message is, so the panel has its own request there (sql/068), closed to the players
+  async function chatRows({ uid = null, id = 0, at = null, up = false, n }) {
+    if (BASE.live) return await rpc('kapli_mod_staff_chat', { p_user_id: uid, p_id: id || null, p_at: at, p_up: up, p_limit: n }) || [];
+    let s = client.from('kapli_chat').select('id, user_id, nickname, body, created_at'); if (uid) s = s.eq('user_id', uid); else s = up ? (id ? s.gte('id', id) : s.gte('created_at', at)) : (id ? s.lt('id', id) : s.lt('created_at', at));
+    const { data, error } = await s.order('id', { ascending: up }).limit(n); if (error) throw error; return data || [];
+  }
   // what was said in the common chat around a message; the server shows the chat of the last three days, private messages stay private
   function chatAround(c, redraw) {
     const ev = c.ev || {}, x = c.raw, ok = c.src === 'q' && x.source === 'chat' && (c.chat || c.doubt); let rows = null, err = '', n = 4, all = false;
     const id = Number(ev.message_id || (c.chat ? x.source_id : 0)) || 0, at = ev.message_created_at || ev.submitted_at || x.created_at;
     const load = async () => {
       try {
-        const q = up => { const s = client.from('kapli_chat').select('id, user_id, nickname, body, created_at'); return (up ? (id ? s.gte('id', id) : s.gte('created_at', at)) : (id ? s.lt('id', id) : s.lt('created_at', at))).order('id', { ascending: up }).limit(up ? n + 1 : n); };
-        const [a, b] = await Promise.all([q(false), q(true)]); if (a.error || b.error) throw a.error || b.error;
-        all = a.data.length < n && b.data.length < n + 1; rows = [...a.data.reverse(), ...b.data];
+        const [a, b] = await Promise.all([chatRows({ id, at, up: false, n }), chatRows({ id, at, up: true, n: n + 1 })]);
+        all = a.length < n && b.length < n + 1; rows = [...a.reverse(), ...b];
       } catch (e) { err = errText(e); }
       redraw();
     };
@@ -597,7 +603,7 @@
   // so one taken back later would already have been seen by the player and written to the log.
   const WAIT = 10; let job = null, jobTimer = 0;
   const jobBox = html => { const el = $('job'); el.innerHTML = html; el.hidden = !html; };
-  const keepJob = t => { try { t ? localStorage.setItem('kapliAdminJob', t) : localStorage.removeItem('kapliAdminJob'); } catch (_) {} };
+  const keepJob = t => { try { t ? localStorage.setItem(BASE.job, t) : localStorage.removeItem(BASE.job); } catch (_) {} };
   async function queueJob(j) {
     if (job) await sendJob();
     job = { ...j, left: WAIT }; keepJob(`${j.nick}: ${j.name}`);
@@ -625,7 +631,7 @@
   // 1. the player's own words in the common chat; the server keeps and shows three days, private messages are not here
   function chatOf(uid, redraw) {
     let rows = null, err = '', n = 5;
-    const load = async () => { try { const r = await client.from('kapli_chat').select('id, body, created_at').eq('user_id', uid).order('id', { ascending: false }).limit(n + 1); if (r.error) throw r.error; rows = r.data || []; err = ''; } catch (e) { err = errText(e); } redraw(); };
+    const load = async () => { try { rows = await chatRows({ uid, n: n + 1 }); err = ''; } catch (e) { err = errText(e); } redraw(); };
     load();
     return { more: () => { n = 50; return load(); }, html: () => { const L = (rows || []).slice(0, n); let day = '';
       return `<div class="block"><h3>Писал в общий чат за 3 дня</h3>${err ? `<small>Сообщения загрузить не вышло. ${esc(err)}</small>` : !rows ? '<small>Загружаем сообщения…</small>' : !L.length ? '<small>За это время ничего не писал.</small>' : `<div class="words">${L.map(m => { const t = new Date(m.created_at), dd = t.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), h = dd === day ? '' : `<small class="d">${day = dd}</small>`; return h + `<p><small>${t.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small><span>${esc(m.body)}</span></p>`; }).join('')}</div>${rows.length > n ? (n < 50 ? '<button class="link" data-do="moreChat">Показать больше</button>' : '<small>Показаны последние 50.</small>') : ''}`}</div>`; } };
@@ -800,7 +806,7 @@
     const help = () => {
       const top = '<div class="block"><h2>Обращения</h2>';
       if (!h) return top + wait + '</div>';
-      if (typeof h === 'string') return top + (h === 'off' ? `<p class="note info">${I('info')}<span>Числа появятся, когда в тестовой базе будет файл 052.</span></p>` : `<p class="card err">${esc(h)}</p>`) + '</div>';
+      if (typeof h === 'string') return top + (h === 'off' ? `<p class="note info">${I('info')}<span>${BASE.live ? 'Числа появятся после выпуска 2.10.0.' : 'Числа появятся, когда в тестовой базе будет файл 052.'}</span></p>` : `<p class="card err">${esc(h)}</p>`) + '</div>';
       const u = h.support, w = h.pass, k = u.topics, wn = u.waiting + w.waiting;
       return top + (wn ? `<p class="note ${u.oldest && Date.now() - new Date(u.oldest) > 864e5 ? 'rep' : 'info'}">${I('log')}<span><b>${cnt(wn, 'игрок ждёт', 'игрока ждут', 'игроков ждут')} ответа.</b>${u.oldest ? ` Дольше всего: ${ago(u.oldest)}.` : ''}</span></p>` : `<p class="note good">${I('ok')}<span>Все обращения с ответом</span></p>`) +
         `<div class="stats">${tile(num(u.received), 'пришло', was(u.received, u.received_before))}${tile(num(k.bug), 'про ошибки')}${tile(num(u.closed), 'закрыты')}</div>${dl([['Сейчас проверяете', num(u.checking)], ['Обычно до ответа', mins(u.minutes)]])}` +
@@ -816,7 +822,7 @@
         `<div class="block"><h2>Наказания</h2><div class="stats two-c">${tile(num(z.auto_mutes), 'муты Арбитра чата')}${tile(num(z.mutes), 'муты сотрудников')}${tile(num(z.temp_bans), 'баны на срок')}${tile(num(z.bans), 'баны навсегда')}</div>${bars('За что наказывают', z.reasons.map(x => [x.key, x.count]))}</div>` +
         `<div class="block"><h2>Команда</h2>${d.staff.map(person).join('')}<p class="small">Много закрытых дел — не всегда хорошо. Смотрите и на то, сколько наказаний сняли по апелляции.</p></div>`;
     };
-    const s = sheet(() => ({ title: admin ? 'Статистика' : 'Моя статистика', body: `<div class="seg" style="margin:0">${[[7, '7 дней'], [30, '30 дней'], [90, '90 дней']].map(([k, t]) => `<button data-do="period" data-v="${k}" aria-pressed="${n === k}">${t}</button>`).join('')}</div>` + (off ? empty('Статистика ещё не подключена', 'Нужно один раз запустить файл 042 в тестовой базе.') : err ? `<p class="card err">${esc(err)}</p>` : !d ? wait : d.admin ? all() : (d.staff || []).map(person).join('') + after('«Решает дело» — обычное время от «Взять в работу» до решения.')),
+    const s = sheet(() => ({ title: admin ? 'Статистика' : 'Моя статистика', body: `<div class="seg" style="margin:0">${[[7, '7 дней'], [30, '30 дней'], [90, '90 дней']].map(([k, t]) => `<button data-do="period" data-v="${k}" aria-pressed="${n === k}">${t}</button>`).join('')}</div>` + (off ? empty('Статистика ещё не подключена', BASE.live ? 'Нужен файл 063 в основной базе.' : 'Нужно один раз запустить файл 042 в тестовой базе.') : err ? `<p class="card err">${esc(err)}</p>` : !d ? wait : d.admin ? all() : (d.staff || []).map(person).join('') + after('«Решает дело» — обычное время от «Взять в работу» до решения.')),
       on: { period: v => { n = Number(v); at.active = at.new = null; load(); }, col: v => { const [k, j] = v.split('|'); at[k] = Number(j); s.draw(); } } }));
     load();
   }
@@ -850,7 +856,7 @@
   const TABS = { cases: ['Дела', casesHtml], asks: ['Обращения', asksHtml], players: ['Игроки', playersHtml], log: ['Журнал', logHtml], more: ['Ещё', moreHtml] };
   let drawn = '';
   function draw() {
-    if (!me) return; const [t, f] = TABS[tab], html = `<div class="top"><h1>${t}</h1><span class="test">Тест</span>${tab === 'more' ? '' : `<button class="icon" data-do="refresh" aria-label="Обновить">${I('sync')}</button>`}</div>${off ? `<div class="card offline" role="status">${I('info')}<span><b>${offText()}</b><small>${gotAt ? `Дела на экране загружены в ${new Date(gotAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}, могли измениться.` : 'Дела и игроки загружаются с сервера.'} Новое придёт, когда связь вернётся.</small></span></div>` : ''}${f()}`;
+    if (!me) return; const [t, f] = TABS[tab], html = `<div class="top"><h1>${t}</h1>${WHERE}${tab === 'more' ? '' : `<button class="icon" data-do="refresh" aria-label="Обновить">${I('sync')}</button>`}</div>${off ? `<div class="card offline" role="status">${I('info')}<span><b>${offText()}</b><small>${gotAt ? `Дела на экране загружены в ${new Date(gotAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}, могли измениться.` : 'Дела и игроки загружаются с сервера.'} Новое придёт, когда связь вернётся.</small></span></div>` : ''}${f()}`;
     if (html === drawn && !(tab === 'log' && logQ)) return; const a = document.activeElement, typed = $('find')?.q.value, k = $('app').contains(a) ? [a.dataset.do, a.dataset.v, a.name] : null;
     $('app').innerHTML = drawn = html; if (typed !== undefined && $('find') && !found) $('find').q.value = typed;
     if (k) [...$('app').querySelectorAll('[data-do],input')].find(b => b.dataset.do === k[0] && b.dataset.v === k[1] && b.name === k[2])?.focus({ preventScroll: true });
@@ -891,8 +897,8 @@
       me = session.user; admin = r === 'admin'; loginNote(''); $('login').hidden = true; $('app').hidden = $('nav').hidden = false; drawNav(); draw();
       rpc('kapli_mod_admin_find_players', { p_query: me.id }).then(x => { myNick = (x || [])[0]?.nickname || ''; if (tab === 'more') draw(); }, () => {});
       await loadCases(); loadAsks(); clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') { loadCases(true); loadAsks(true); } }, 10000);
-      const m = new URLSearchParams(location.search).get('match_id'); let seen = true; try { seen = localStorage.kapliAdminMemo; localStorage.kapliAdminMemo = 1; } catch (_) {}
-      let lost = ''; try { lost = localStorage.getItem('kapliAdminJob') || ''; } catch (_) {} if (lost && !job) { keepJob(''); toast(`Проверьте, дошло ли наказание. ${lost}`, true); }
+      const m = new URLSearchParams(location.search).get('match_id'); let seen = true; try { seen = localStorage[BASE.memo]; localStorage[BASE.memo] = 1; } catch (_) {}
+      let lost = ''; try { lost = localStorage.getItem(BASE.job) || ''; } catch (_) {} if (lost && !job) { keepJob(''); toast(`Проверьте, дошло ли наказание. ${lost}`, true); }
       pushSync();
       if (m && admin) matchSheet(m); else if (!seen) memoSheet(true);
     } catch (e) { bootedFor = me = null; if (netErr(e) && $('login').hidden) { noLink(); return; } $('login').hidden = false; $('app').hidden = $('nav').hidden = true; loginNote(errText(e), true); }
@@ -913,7 +919,7 @@
   // the panel is an app of its own: it opens without a network and can be put on the phone
   // a new version is loaded beside the open one. Right after the start, with nothing open or typed, the page reloads itself; later it only offers: a case may be under the hands
   if ('serviceWorker' in navigator) {
-    const sw = navigator.serviceWorker, had = !!sw.controller, sending = () => { try { return !!localStorage.getItem('kapliAdminJob'); } catch (_) { return false; } };
+    const sw = navigator.serviceWorker, had = !!sw.controller, sending = () => { try { return !!localStorage.getItem(BASE.job); } catch (_) { return false; } };
     const idle = () => !stack.length && !job && !sending() && ![...document.querySelectorAll('input, textarea')].some(i => i.value);
     sw.addEventListener('controllerchange', () => { if (!had) return; if (performance.now() < 15000 && idle()) location.reload(); else $('newver').hidden = false; });
     // a sanction on its way goes first

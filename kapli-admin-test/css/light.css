@@ -10,7 +10,8 @@
 .calm .nav, .calm .sheet > footer { background: #faf4ea; }
 .calm .nav button[aria-current] { color: var(--fg); }
 .calm .dot { color: #fff; }
-.calm .test { border-color: #845a0866; }
+.calm .test { border-color: #845a0866; } .calm .test.prod { color: #4b2a96; background: #e9dffb; border-color: #8a68cf; }
+html.prod.calm body::before { background: linear-gradient(90deg, #6a3fc0, #9470dc); } html.prod.calm .b.main { background: #6a3fc0; }
 
 /* buttons */
 .calm .b { background: #fdfaf4; }

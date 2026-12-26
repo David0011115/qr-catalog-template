@@ -17,7 +17,9 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 536,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 104,
+  hub: 105,
+  // the panel of the main game: '' until the main base has moderation, then its address
+  modMain: '',
   // files of the application itself, tied to no section of the game
   sqls: [{ f: '059-test-hub-marks', r: 'Общие отметки', p: 'kapli-3d-test/sql/059-test-hub-marks.sql', t: 'ok' }],
   // чат, куда уходит команда. Новый чат: заменить ссылку

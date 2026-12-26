@@ -1,5 +1,5 @@
 /* Капли 3D, панель модерации: the shell opens without a network, the data always comes from the server and is never stored here. */
-const CACHE = "kapliadmintest-v17";
+const CACHE = "kapliadmintest-v18";
 const CORE = ["./", "index.html", "css/admin.css", "css/light.css", "js/texts.js", "js/admin.js", "supabase.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const CORE_URLS = new Set(CORE.map(u => new URL(u, self.registration.scope).href));
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });

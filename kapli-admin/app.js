@@ -90,6 +90,23 @@
     sql: ['Нужен SQL', 'В базе нет места для отметок', 'Запусти в тестовой базе файл 059. Отметки целы, после запуска они уйдут туда сами.', 'Открыть Supabase', SUPA + '/sql/new'], login: ['Нужен вход', 'Войди ещё раз', 'Отметки целы и лежат на этом устройстве. Если почта и пароль не подходят, тестовую базу могли очистить: напиши Claude.'],
     admin: ['Другой аккаунт', 'Это не аккаунт владельца', 'Выйди и войди с почтой, с которой открываешь тестовую панель.'], many: ['Подожди', 'Слишком много попыток', 'Подожди пару минут и попробуй снова.'], full: ['Нет места', 'Браузер не дал сохранить', 'Освободи место в браузере. Отметки пока только на этом устройстве.'], odd: ['Не вышло', 'База ответила непонятно', 'Отметки целы. Попробую ещё раз сам, а если повторится, напиши Claude.'] };
   const stuck = () => { const s = Y.state(); return TROUBLE[s.k] && s.k !== 'net' && (!['sleep', 'odd', 'many'].includes(s.k) || Date.now() - s.at > 36e5) ? TROUBLE[s.k] : null; };
+  // ---------- «Вход»: two accounts at once, one for each base; nothing passes from one to the other ----------
+  const modMain = window.UPDATES.modMain || ''; // the address of the main panel, '' while the main base has no moderation
+  const NEED = ['Запустить набор SQL модерации в основной базе', 'Сделать твой игровой аккаунт там владельцем', 'Поставить панель основной игры'];
+  const mainMod = () => sheet('Модерация', s => {
+    s.body.append(el('div', 'who c-v', tile('shield', 1), el('div', 'g', el('b', '', 'Основная игра'), el('small', '', 'Жалобы и наказания живых игроков'))), el('p', 'note', I('info'), el('span', '', 'В основной базе ещё нет модерации, поэтому открывать пока нечего. Тестовая панель работает: плитка с меткой «ТЕСТ».')),
+      block('Что осталось', el('div', 'group', ...NEED.map((t, i) => el('div', 'rw c-v', el('div', 'open', tile(['db', 'shield', 'web'][i]), el('span', 'g', el('b', '', t))))))));
+    s.foot.append(KIT.link('Открыть в «Планах»', 'plans.html#p-modmain', 'main wide'));
+  });
+  { const m = $('modmain'); m.onclick = () => { if (modMain) location.href = modMain; else mainMod(); }; $('vModMain').replaceChildren(modMain ? 'Живые игроки' : KIT.pill('Ждёт базу', 'warn')); }
+  function enter() {
+    return sheet('Вход', s => {
+      const y = Y.state().k, on = !['off', 'login'].includes(y), one = (c, i, t, d, p, f) => el('div', 'rw c-' + c, btn('open', f, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), p, I('next')));
+      s.body.append(block('Тест', el('div', 'group', one('t', 'cloud', 'Общие отметки', 'Тестовый аккаунт', syncPill(), () => later(sync)), one('t', 'shield', 'Тестовая модерация', 'Тот же тестовый аккаунт', Y.inPanel() ? KIT.pill('Вход есть', 'good') : KIT.pill('Нужен вход', 'warn'), () => { if (Y.inPanel() || on) location.href = '../kapli-admin-test/'; else later(sync); }))),
+        block('Основная', el('div', 'group', one('v', 'shield', 'Модерация живых игроков', 'Твой настоящий аккаунт из игры', modMain ? KIT.pill('Свой вход', '') : KIT.pill('Ждёт базу', 'warn'), () => { if (modMain) location.href = modMain; else later(mainMod); }))),
+        el('p', 'note', I('shield'), el('span', '', 'Это два разных аккаунта, и работают они одновременно. Роли, баны и сохранения из теста в основную игру не попадают.')));
+    });
+  }
   const syncPill = () => { const s = Y.state(); return s.k === 'off' || s.k === 'join' ? KIT.pill('Нужен вход', 'warn') : TROUBLE[s.k] ? KIT.pill(TROUBLE[s.k][0], s.k === 'net' ? '' : 'warn') : KIT.pill('Включены', 'good'); };
   let shared = null, awake = null; const today1 = at => at ? (new Date(at).toDateString() === new Date().toDateString() ? 'Сегодня в ' + new Date(at).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : when(at)) : 'Ещё ни разу';
   // GitHub asks the base every day so that it does not sleep, and stops doing it when nothing changes in the project for two months
@@ -120,7 +137,7 @@
   addEventListener('shared', () => { shared?.(); if (!KIT.busy()) draw(); }); wake();
   // settings: what is touched once a month lives here, not on the main screen
   const pane = $('look'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
-  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; s.body.append(el('div', 'group', el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
+  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; const door = btn('open', () => later(enter), tile('shield'), el('span', 'g', el('b', '', 'Вход'), el('small', '', 'Тест и основная')), I('next')); door.id = 'door'; s.body.append(el('div', 'group', el('div', 'rw c-t', door), el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
   X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';

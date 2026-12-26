@@ -4,7 +4,7 @@
 // A mark is a path in the storage: ["kapliadmin:updates","look","chat","#",2]. shared.m keeps for each path [when it changed, its value]; a mark taken off stays as [when], so it is never taken for a lost one.
 // Two devices are put together path by path: the later change wins. The keys below are open ones (the same as in the panel): without his own sign-in they show nothing.
 window.SYNC = (() => {
-  const X = window.STATE, URL0 = 'https://kccwtpveezsrgwfnflhf.supabase.co', KEY = 'sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf', AUTH = 'kapliadmin:shared-auth', MEM = 'kapliadmin:shared';
+  const X = window.STATE, URL0 = 'https://kccwtpveezsrgwfnflhf.supabase.co', KEY = 'sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf', AUTH = 'kapliadmin:shared-auth', PANEL = 'kapli-admin-test-auth', MEM = 'kapliadmin:shared';
   const U = X.K.u, P = X.K.p, KEYS = [U, P, X.K.seen, X.K.after, X.K.drop, X.K.r, 'kapliadmin:audit', 'kapliadmin:pick', 'kapliadmin:picked'], IDEAS = '@';
   // belongs to this device only: how the lists are opened and sorted, an unfinished idea, sound and vibration
   const HERE = { [U]: ['view'], [P]: ['at', 'o', 'f', 'draft'], [X.K.drop]: ['snd', 'vib'] };
@@ -102,10 +102,15 @@ window.SYNC = (() => {
   const waiting = () => { const s = mem(); if (!s.on) return 0; notice(s); return Object.values(s.m).filter(v => v[0] > s.at).length; };
 
   // ---------- signing in and joining ----------
+  // The test panel is the same account: one sign-in opens it too. It gets a session of its own, written the way its supabase.js keeps it: a shared one would be spent by whoever renews it first.
+  // Nothing is touched when somebody is signed in there already, and a refusal does not spoil the sign-in here
+  async function panel(mail, pass) {
+    if (read(PANEL)) return; try { const j = await ask('/auth/v1/token?grant_type=password', { email: mail, password: pass }); if (j && j.access_token && j.refresh_token && !read(PANEL)) write(PANEL, { ...j, expires_at: j.expires_at || Math.round(Date.now() / 1000) + (j.expires_in || 3600) }); } catch (e) {}
+  }
   async function enter(mail, pass) {
     try {
       const a = keep(await ask('/auth/v1/token?grant_type=password', { email: mail, password: pass })), old = mem(); if (old.u !== a.u) { try { localStorage.removeItem(MEM); } catch (e) {} }
-      const r = await rpc('kapli_hub_marks_read'), s = mem(); s.u = a.u; write(MEM, s); const n = Object.values(r.data).filter(v => v.length > 1).length; return { there: n, dev: Object.values(r.devices || {}) };
+      const r = await rpc('kapli_hub_marks_read'), s = mem(); s.u = a.u; write(MEM, s); await panel(mail, pass); const n = Object.values(r.data).filter(v => v.length > 1).length; return { there: n, dev: Object.values(r.devices || {}) };
     } catch (e) { try { localStorage.removeItem(AUTH); } catch (_) {} return { bad: e && e.k || 'odd' }; }
   }
   // a copy goes to the store on the device before anything is put together
@@ -118,5 +123,5 @@ window.SYNC = (() => {
   const go = () => { if (read(AUTH) && mem().on) now(); }; let last = 0;
   setTimeout(go, 400); addEventListener('online', go); document.addEventListener('visibilitychange', go); addEventListener('pageshow', e => { if (e.persisted) go(); });
   print = mark(); setInterval(() => { if (document.visibilityState !== 'visible') return; const p = mark(), t = Date.now(); if (p !== print && !['sleep', 'net', 'many'].includes(st) || t - last > 60000) { print = p; last = t; go(); } }, 3000);
-  return { state, enter, start, leave, now, _: { flat, notice, join, put, mem, KEYS } };
+  return { state, inPanel: () => !!read(PANEL), enter, start, leave, now, _: { flat, notice, join, put, mem, KEYS } };
 })();

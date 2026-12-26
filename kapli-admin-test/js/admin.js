@@ -238,6 +238,19 @@
     if (ok === false) { closeAll(); await loadAsks(); toast(act === 'take' ? 'Заявку уже взял коллега' : 'Заявка уже закрыта', true); return false; }
     asksDone = null; await loadAsks(); if (aview === 'done') loadAsksDone(); toast(say); return true;
   }
+  // ---------- «общение с 14 лет» (sql/057): only the administrator changes the answer of a player, from his request ----------
+  function ageBox(id, draw, demoReq) {
+    let a = demoReq ? { signed: true, open: demoReq.talk ?? false } : null, err = '';
+    const load = () => demoReq ? 0 : rpc('kapli_age_admin_state', { p_id: id }).then(r => { a = r; }, e => { err = /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message)) ? 'off' : errText(e); }).then(draw);
+    const html = () => {
+      if (err === 'off' || (a && !a.signed)) return ''; const top = '<h3 class="day">Общение с 14 лет</h3>'; if (err) return top + `<p class="card err">${esc(err)}</p>`; if (!a) return '';
+      const say = a.open === null ? ['Игрок ещё не ответил', 'Игра спросит, когда он откроет чат', pill('Не спрошен')] : a.open ? ['Общение открыто', 'Чат, личные сообщения и заявки в друзья', pill('Открыто', 'good')] : ['Общение закрыто', 'Игрок ответил, что ему нет 14 лет', pill('Закрыто', 'warn')];
+      return top + `<div class="card"><div class="row"><span class="g"><b>${say[0]}</b><small>${say[1]}</small></span>${say[2]}</div></div>` + (a.open === null ? '' : `<button class="b wide" data-do="talk">${a.open ? 'Закрыть общение' : 'Открыть общение'}</button>`);
+    };
+    const flip = () => { const to = !a.open; ask({ title: to ? 'Открыть общение?' : 'Закрыть общение?', ok: to ? 'Открыть' : 'Закрыть', text: to ? 'Открывайте, если игрок подтвердил, что ему есть 14 лет и он ошибся в ответе. Запись появится в журнале.' : 'Чат, личные сообщения и заявки в друзья закроются. Запись появится в журнале.',
+      go: async () => { if (demoReq) demoReq.talk = to; else if (!await rpc('kapli_age_admin_set', { p_id: id, p_open: to })) { toast('Изменить не получилось', true); return; } a.open = to; log = null; draw(); toast(to ? 'Общение открыто' : 'Общение закрыто'); } }); };
+    return { load, html, flip };
+  }
   const KEEP = T.keeper;
   // the training request: lives in memory only, nothing goes to the base; the made-up player answers by himself in a few seconds
   let demo = null, demoSup = null;
@@ -284,10 +297,10 @@
       const g = c.given, say = g ? ['Выдано ' + num(g.amount) + ' ◆', g.claimed_at ? 'Игрок забрал ' + ago(g.claimed_at) : 'Игрок ещё не забрал', pill('Готово', 'good')]
         : !c.signed ? [sup ? 'Игрок без аккаунта' : 'Наказание не снято', sup ? 'Гостю монеты выдать нельзя' : 'Монеты только за снятое наказание', pill('Нельзя')]
         : !sup ? ['Ошибка подтверждена', 'Апелляция принята, наказание снято', pill('Доказано', 'good')]
-        : c.proof ? ['Награда не дошла', c.proof.coins === null ? 'Бой закончился, а монеты не начислены' : `Монеты пришли (${num(c.proof.coins)} ◆), остальное из награды нет`, pill('Доказано', 'good')]
-        : ['Доказательства нет', 'Сервер не видит пропавшей награды до этого обращения. По словам монеты не выдаём', pill('Нельзя')];
+        : c.proof ? ['Награда не дошла', (c.proof.coins === null ? 'Бой закончился, а монеты не начислены' : `Монеты пришли (${num(c.proof.coins)} ◆), остальное из награды нет`) + '. Запись прислала игра с телефона игрока', pill('Есть запись', 'warn')]
+        : ['Записи нет', 'До этого обращения игра не сообщала о пропавшей награде. По словам монеты не выдаём', pill('Нельзя')];
       return top + `<div class="card"><div class="row"><span class="g"><b>${say[0]}</b><small>${say[1]}</small></span>${say[2]}</div></div>` +
-        (sup && c.signed ? (c.rounds || []).length ? `<div class="card checks"><small>Последние бои по записям сервера</small>${c.rounds.map(line).join('')}</div>` : '<p class="small">Записей о боях у сервера пока нет.</p>' : '') +
+        (sup && c.signed ? (c.rounds || []).length ? `<div class="card checks"><small>Последние бои, как их записала игра игрока</small>${c.rounds.map(line).join('')}</div>` : '<p class="small">Записей о боях у сервера пока нет.</p>' : '') +
         (!g && c.can ? `<button class="b wide" data-do="coins">${I('coin')} Выдать монеты</button>` : '');
     };
     const give = () => {
@@ -301,7 +314,7 @@
           if (demoReq) { demoReq.coins = c.given = { amount: n, claimed_at: null }; demoReq.messages.push({ by: 'helper', code: 'coins', text: '', at: stamp(0), who: demoWho() }); }
           else {
             const r = await rpc('kapli_coins_admin_give', { p_kind: kind, p_id: id, p_amount: n, p_again: !!soon });
-            if (r !== 'ok') { closeSheet(); await load(); toast({ already: 'Монеты уже выданы', soon: 'Игрок недавно получал монеты. Откройте выдачу ещё раз', noproof: 'Доказательства на сервере нет' }[r] || 'Выдать нельзя', true); return; }
+            if (r !== 'ok') { closeSheet(); await load(); toast({ already: 'Монеты уже выданы', soon: 'Игрок недавно получал монеты. Откройте выдачу ещё раз', noproof: 'Записи о пропавшей награде нет' }[r] || 'Выдать нельзя', true); return; }
             log = null; if (kind === 'support') await loadAsks(); await load();
           }
           closeSheet(); draw(); toast(`Выдано ${n} ◆. Игрок заберёт их в игре`);
@@ -311,8 +324,8 @@
   }
   function supSheet(id) {
     const st = { text: '', rep: false, k: 'fixed' };
-    let box = null;
-    const mkBox = () => { const r = findAsk(id); box = r && admin ? coinBox('support', r.sid, () => { if (s.open) s.draw(); }, r.id === 'sdemo' ? r : null) : null; };
+    let box = null, age = null;
+    const mkBox = () => { const r = findAsk(id), again = () => { if (s.open) s.draw(); }; box = r && admin ? coinBox('support', r.sid, again, r.id === 'sdemo' ? r : null) : null; age = r && admin ? ageBox(r.sid, again, r.id === 'sdemo' ? r : null) : null; };
     const s = sheet(() => {
       const r = findAsk(id); if (!r) return { title: 'Обращение', body: empty('Обращение закрыто', 'Посмотрите в «Закрытых».') };
       const t = T.support[r.topic] || T.support.other, open = r.status !== 'closed', fresh = askNew(r), tg = /^@([A-Za-z0-9_]{5,32})$/.exec(r.contact || '');
@@ -320,16 +333,16 @@
         `<div class="letters">${(r.messages || []).map(m => `<div class="msg ${m.by === 'player' ? '' : 'ours'}"><small>${m.by === 'player' ? esc(supNick(r)) : m.by === 'helper' ? 'Помощник поддержки, система' : 'Поддержка HUGIN'}, ${ago(m.at)}</small>${m.code ? T.helper[m.code] || '' : esc(m.text)}${byStaff(m)}</div>`).join('')}</div>` +
         (r.report ? `<button class="b wide" data-do="rep" aria-expanded="${st.rep}">${I('list')} ${st.rep ? 'Спрятать отчёт' : 'Отчёт об ошибках'}</button>${st.rep ? `<pre class="card report">${esc(r.report)}</pre>` : ''}` : '') +
         (r.contact ? `<div class="card"><div class="row chk"><span class="g"><b>${tg ? 'Telegram' : 'Почта'}</b><small>${esc(r.contact)}</small></span>${tg ? '<button class="b" data-do="tg">Открыть</button>' : '<button class="b" data-do="mail">Скопировать</button>'}</div></div>` : '') +
-        (box && !fresh ? box.html() : '') +
+        (box && !fresh ? box.html() + age.html() : '') +
         (fresh ? takeNote('Помощник') : open ? `<h3 class="day">Ответ игроку</h3><div class="chips tpl" role="group" aria-label="Что ответить">${T.helperActs.map(([t, k]) => `<button data-do="k" data-v="${k}" aria-pressed="${st.k === k}">${t}</button>`).join('')}</div>` + (st.k === 'say' ? `<label class="f">Игрок увидит его в игре<textarea name="text" maxlength="1000">${esc(st.text)}</textarea></label>${after('Подпись будет «Поддержка HUGIN»: так игрок видит, что пишет человек.')}` : `<div class="letters"><div class="msg ours"><small>Помощник поддержки, система</small>${T.helper[st.k]}</div></div>`) : after('Обращение закрыто. Через 90 дней оно удалится целиком.')),
         foot: fresh ? '<button class="b main wide" data-do="take">Взять в работу</button>' : open ? '<button class="b main wide" data-do="send">Отправить ответ</button><button class="b wide" data-do="end">Закрыть обращение</button>' : id === 'sdemo' ? '<button class="b main wide" data-do="again">Начать заново</button>' : '',
-        on: { take: () => askTake(id), coins: () => box.give(), rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'fixed'; demoSup = newDemoSup(); mkBox(); demoDraw(); },
+        on: { take: () => askTake(id), coins: () => box.give(), talk: () => age.flip(), rep: () => { st.rep = !st.rep; s.draw(); }, k: v => { st.k = v; s.draw(); }, again: () => { st.k = 'fixed'; demoSup = newDemoSup(); mkBox(); demoDraw(); },
           tg: () => { if (id === 'sdemo') toast('В учебном обращении Telegram не открывается'); else window.open('https://t.me/' + tg[1], '_blank', 'noopener'); },
           mail: async () => { try { await navigator.clipboard.writeText(r.contact); toast('Почта скопирована'); } catch (_) { toast('Не получилось скопировать', true); } },
           send: async () => { const v = st.k === 'say' ? st.text.trim() : ' '; if (!v) { toast('Напишите ответ', true); s.el.querySelector('textarea').focus(); return; } if (await supAct(r, st.k, v.trim(), 'Отправлено. Игрок увидит ответ в игре')) { st.text = ''; st.k = 'say'; if (s.open) s.draw(); } },
           end: () => ask({ title: 'Закрыть обращение?', ok: 'Закрыть', text: `Помощник напишет игроку: «${T.helper.closed}» Через 90 дней обращение удалится.`, go: async () => { if (await supAct(r, 'close', '', 'Обращение закрыто') && r.id !== 'sdemo') closeAll(); } }) } };
     });
-    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo'; s.ask = String(id); mkBox(); if (box) { s.draw(); box.load(); }
+    s.input = (n, v) => { st[n] = v; }; s.demo = id === 'sdemo'; s.ask = String(id); mkBox(); if (box) { s.draw(); box.load(); age.load(); }
   }
   function askSheet(id) {
     if (String(id)[0] === 's') return supSheet(id);
@@ -666,10 +679,10 @@
   // ---------- section «Журнал» ----------
   async function loadLog() { try { const [a, b] = await Promise.all([rpc('kapli_mod_admin_actions'), rpc('kapli_mod_admin_sanctions', { p_user_id: null }).catch(() => [])]); log = a || []; const by = new Map((b || []).map(s => [String(s.id), s])), seen = new Set(); log.forEach(x => { const k = String(x.sanction_id), s = by.get(k); if (!s || /revoked/.test(x.action) || seen.has(k)) return; seen.add(k); x.term = term(s, x.created_at); }); } catch (e) { log = []; toast(errText(e), true); } if (tab === 'log') draw(); }
   // the days are folded, the same punishments of one player by one person are one line; a number above is a filter
-  const LK = { mute: ['Муты', 'mute', 'k-high', 'мут', 'мута', 'мутов'], ban: ['Баны', 'ban', 'k-critical', 'бан', 'бана', 'банов'], off: ['Снято', 'yes', 'k-good', 'снято', 'снято', 'снято'], coin: ['Монеты', 'coin', 'k-prize', 'выдача монет', 'выдачи монет', 'выдач монет'] };
-  const logOf = x => x.action === 'coins_given' ? 'coin' : /revoked/.test(x.action) ? 'off' : x.sanction_kind === 'mute' ? 'mute' : 'ban', logFrom = () => (log || []).filter(x => logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')), logFull = () => (log || []).length >= 200;
+  const LK = { mute: ['Муты', 'mute', 'k-high', 'мут', 'мута', 'мутов'], ban: ['Баны', 'ban', 'k-critical', 'бан', 'бана', 'банов'], off: ['Снято', 'yes', 'k-good', 'снято', 'снято', 'снято'], coin: ['Монеты', 'coin', 'k-prize', 'выдача монет', 'выдачи монет', 'выдач монет'], talk: ['Общение', 'chat', 'k-good', 'правка', 'правки', 'правок'] };
+  const logOf = x => x.action === 'coins_given' ? 'coin' : /^talk_/.test(x.action) ? 'talk' : /revoked/.test(x.action) ? 'off' : x.sanction_kind === 'mute' ? 'mute' : 'ban', logFrom = () => (log || []).filter(x => logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')), logFull = () => (log || []).length >= 200;
   const logWho = x => x.actor_role === 'arbiter' ? 'Арбитр чата' : x.actor_nickname || 'Сотрудник', logDay = v => new Date(v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' г.', ''), logTime = v => new Date(v).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const logVerb = x => { const k = logOf(x), n = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return k === 'coin' ? 'Выданы монеты' : k === 'off' ? `Снят ${n}${x.action === 'appeal_sanction_revoked' ? ' по апелляции' : ''}` : x.term ? `${x.sanction_kind === 'mute' ? 'Мут' : 'Бан'} на ${x.term}` : n[0].toUpperCase() + n.slice(1); };
+  const logVerb = x => { const k = logOf(x), n = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return k === 'coin' ? 'Выданы монеты' : k === 'talk' ? (x.action === 'talk_opened' ? 'Общение открыто' : 'Общение закрыто') : k === 'off' ? `Снят ${n}${x.action === 'appeal_sanction_revoked' ? ' по апелляции' : ''}` : x.term ? `${x.sanction_kind === 'mute' ? 'Мут' : 'Бан'} на ${x.term}` : n[0].toUpperCase() + n.slice(1); };
   const logSum = l => Object.keys(LK).map(k => [k, l.filter(x => logOf(x) === k).length]).filter(a => a[1]).map(([k, n]) => cnt(n, ...LK[k].slice(3))).join(', ');
   const low = t => /^[А-ЯЁ][а-яё]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
   function logRows(day, l, all) {
@@ -683,7 +696,7 @@
   function logList() {
     if (!log) return wait; const q = logQ.trim().toLowerCase(), has = x => !q || [x.target_nickname, logWho(x), x.reason].some(t => String(t || '').toLowerCase().includes(q)), base = logFrom(), L = base.filter(x => (!logKind || logOf(x) === logKind) && has(x));
     const since = Date.now() - 7 * 864e5, last = log.at(-1), part = logFull() && last && new Date(last.created_at) > since, week = part ? base : base.filter(x => new Date(x.created_at) > since);
-    const top = log.length ? `<h3 class="day">${part ? 'Последние 200 записей' : 'За 7 дней'}</h3><div class="sum1">${Object.entries(LK).filter(([k]) => k !== 'coin' || admin || base.some(x => logOf(x) === k)).map(([k, [t, ic, c]]) => `<button data-do="lkind" data-v="${k}" aria-pressed="${logKind === k}">${tile(ic, c)}<b>${week.filter(x => logOf(x) === k).length}</b><small>${t}</small></button>`).join('')}</div>` : '';
+    const top = log.length ? `<h3 class="day">${part ? 'Последние 200 записей' : 'За 7 дней'}</h3><div class="sum1">${Object.entries(LK).filter(([k]) => (k !== 'coin' || admin) && k !== 'talk' || base.some(x => logOf(x) === k)).map(([k, [t, ic, c]]) => `<button data-do="lkind" data-v="${k}" aria-pressed="${logKind === k}">${tile(ic, c)}<b>${week.filter(x => logOf(x) === k).length}</b><small>${t}</small></button>`).join('')}</div>` : '';
     const days = new Map(); L.forEach(x => { const d = logDay(x.created_at); days.has(d) ? days.get(d).push(x) : days.set(d, [x]); });
     const D = [...days], today = logDay(Date.now()), yest = logDay(Date.now() - 864e5), year = ' ' + new Date().getFullYear(), show = q || logAll || D.length < 6 ? D.length : 4;
     const one = ([d, l], i) => { const key = 'd' + d, on = !!q || (logOpen[key] ?? !i); return `<div class="group day1"><button class="li dh" data-do="lopen" data-v="${esc(key)}" aria-expanded="${on}"><span class="g"><b>${d === today ? 'Сегодня' : d === yest ? 'Вчера' : d.replace(year, '')}</b><small>${logSum(l)}</small></span>${I(on ? 'up' : 'dn')}</button>${on ? logRows(d, l, !!q) : ''}</div>`; };

@@ -162,7 +162,8 @@
       <form class="acct-form" id="acctForm" novalidate>
         <label id="fNickWrap" hidden>Ник<input id="fNick" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false"><small id="fNickHint">3–16 символов: латиница или кириллица (не вместе), цифры и «_». Изменить ник потом нельзя.</small></label>
         <label>Email<input id="fEmail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"><small id="fEmailHint" hidden>Почта нужна для входа, писем не шлём. Забыл пароль: отправь заявку.</small></label>
-        <label id="fPassWrap">Пароль<input id="fPass" type="password" autocomplete="current-password"><small id="fPassHint" hidden>Не короче 6 символов</small></label>
+        <label id="fPassWrap">Пароль<span class="pw"><input id="fPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><small id="fPassHint" hidden>Не короче 6 символов</small></label>
+        <div class="age-q" id="ageWrap" role="radiogroup" aria-labelledby="ageQ" hidden><b id="ageQ">Тебе уже есть 14 лет?</b><span class="age-b"><button type="button" role="radio" aria-checked="false" data-age="1">Да</button><button type="button" role="radio" aria-checked="false" data-age="0">Ещё нет</button></span><small>Младше 14 лет закрыты общий чат, личные сообщения и заявки в друзья. Всё остальное открыто.</small></div>
         <div class="privacy-consent" id="privacyConsentWrap" hidden>
           <label><input type="checkbox" id="privacyConsent" required><span>Я ознакомился(ась) и согласен(на) с <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a>.</span></label>
         </div>
@@ -191,7 +192,7 @@
     <div id="acctPrivacy" class="pane" hidden>
       <h2>Обновление политики конфиденциальности</h2>
       <p class="hint">Чтобы продолжить облачное сохранение прогресса, отправку рекордов и публикацию профиля, ознакомься с актуальной <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности (версия 1.1)</a> и подтверди согласие.</p>
-      <p class="hint">Что изменилось: описано, как проверяются сообщения и что видят сотрудники, как метка устройства и секретное слово помогают вернуть аккаунт, что хранится в заявках «Забыл пароль», обращениях в поддержку, записях о наградах и отчётах о сбоях.</p>
+      <p class="hint">Что изменилось: описано, как проверяются сообщения и что видят сотрудники, как метка устройства и секретное слово помогают вернуть аккаунт, что хранится в заявках «Забыл пароль», обращениях в поддержку, записях о наградах и отчётах о сбоях. Общение теперь открыто с 14 лет.</p>
       <div class="privacy-consent"><label><input type="checkbox" id="privacyExistingConsent"><span>Я ознакомился(ась) и согласен(на) с Политикой конфиденциальности.</span></label></div>
       <p class="acct-msg" id="privacyExistingMsg" aria-live="polite"></p>
       <button class="btn" id="privacyExistingAccept" type="button">Принять и продолжить</button>
@@ -200,7 +201,7 @@
     <div id="acctRecover" class="pane" hidden>
       <form class="acct-form" id="recForm" novalidate>
         <p class="hint">Придумай новый пароль. На других телефонах нужно будет войти заново.</p>
-        <label>Новый пароль<input id="recPass" type="password" autocomplete="new-password"><small>Не короче 6 символов</small></label>
+        <label>Новый пароль<span class="pw"><input id="recPass" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><small>Не короче 6 символов</small></label>
         <p class="acct-msg" id="recMsg" aria-live="polite"></p>
         <button class="btn" id="recSubmit" type="submit">Сохранить пароль</button>
       </form>
@@ -225,6 +226,7 @@
       </div>
     </section>
     <div class="chat-clan" id="chatClan" hidden><b><ui-i n="shield"></ui-i> Клановый чат появится вместе с кланами</b><p>Здесь будут общаться только участники твоего клана, а глава сможет закреплять объявления.</p><button class="btn ghost" type="button" id="chatClanMore">Что будет в кланах</button></div>
+    <div class="chat-clan" id="chatAge" hidden></div>
     <ul class="chat-list" id="chatList" aria-live="polite"></ul>
     <div class="chat-emoji-picker" id="chatEmojiPicker" aria-label="Смайлики" hidden>
     </div><form class="chat-form" id="chatForm" novalidate><button class="btn ghost chat-emoji-btn" id="chatEmojiBtn" type="button" aria-label="Открыть смайлики" title="Смайлики" disabled><ui-i n="smile"></ui-i></button><input id="chatIn" maxlength="200" placeholder="Сообщение…" autocomplete="off" aria-label="Сообщение"><button class="btn" id="chatSend" type="submit" aria-label="Отправить">➤</button></form>

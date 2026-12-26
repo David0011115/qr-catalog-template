@@ -14,14 +14,14 @@
       const { data, error } = await withTimeout(sb.rpc('kapli_has_privacy_consent'), 8000);
       if (error) throw error;
       privacyPending = data !== true;
-      if (privacyPending) canPush = false; else { deviceSeen(); recvAlert(); onlineOn(); }
+      if (privacyPending) canPush = false; else { deviceSeen(); recvAlert(); onlineOn(); ageLoad(); }
       return !privacyPending;
     }
     async function acceptPrivacyConsent() {
       if (!sess) throw new Error('Сначала войди в аккаунт');
       const { error } = await withTimeout(sb.rpc('kapli_accept_privacy_policy'), 8000);
       if (error) throw error;
-      privacyPending = false; deviceSeen(); onlineOn();
+      privacyPending = false; deviceSeen(); onlineOn(); ageLoad();
     }
     // 2.8.1: the profile is loaded before the answer about the policy, so setUser alone never started this: no «в игре», no new messages, no friends' gifts
     function onlineOn() { if (!sess || !Net.uid || FR.timer) return; frStart(); setTimeout(() => pushShowcase(), 3000); }
@@ -40,6 +40,34 @@
       catch (e) { if (netErr(e)) deviceSeen.uid = null; }   // no file in the base yet: quietly leave it till the next start
     }
     let meta = {}; try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
+    // ---- talking is open from 14 (sql/057). Kept is only «is talking open», the age and the date of birth are never asked. The first answer stays, the support changes it ----
+    const ageKnown = () => { const a = meta.age; return sess && a && a.uid === sess.user.id ? a.open : null; }, ageShut = () => ageKnown() === false;
+    function ageKeep(open) { meta.age = { uid: sess.user.id, open }; saveMeta(); const c = $('chatCard'); if (c && !c.hidden) ageDraw(); }
+    async function ageLoad() {   // no file in the base yet: the answer waits on the device and goes there later
+      const uid = sess && sess.user.id; if (!uid) return;
+      try {
+        let { data, error } = await withTimeout(sb.rpc('kapli_age_mine'), 8000); if (error) throw error;
+        if (typeof data !== 'boolean' && sess && sess.user.id === uid && ageKnown() !== null) ({ data, error } = await withTimeout(sb.rpc('kapli_age_answer', { p_open: ageKnown() }), 8000)); if (error) throw error;
+        if (typeof data === 'boolean' && sess && sess.user.id === uid && data !== ageKnown()) ageKeep(data);
+      } catch (e) {}
+    }
+    // true: may talk. Asks once those who have not answered yet; closed without an answer: nothing changes, it asks again next time
+    let ageAsking = null;
+    const ageAsk = () => ageAsking = ageAsking || (async () => {
+      if (!sess) return true; if (ageKnown() === null) await ageLoad();
+      if (ageKnown() === null) {
+        const yes = await askBox('Тебе уже есть 14 лет?', '<p>Общий чат, личные сообщения и заявки в друзья открыты с 14 лет. Всё остальное в игре открыто всем.</p><p>Возраст мы не записываем, только открыто ли общение. Ошибёшься в ответе: напиши в поддержку.</p>', 'Да, есть', 'Ещё нет', true);
+        if (yes === null || !sess) return false; ageKeep(yes); ageLoad();
+      }
+      return !ageShut();
+    })().finally(() => { ageAsking = null; });
+    const AGE_SHUT = 'Общение открыто с 14 лет';
+    function ageDraw() {   // what stands in the chat window: the messages and the input, the bar of a mute, or the note about 14
+      const clan = !$('chatClan').hidden, shut = ageShut() && !clan, box = $('chatAge');
+      $('chatList').hidden = $('chatNote').hidden = shut || clan; $('chatForm').hidden = shut || clan || !!(sess && modStatus && modStatus.active);
+      if (shut && !box.firstChild) box.innerHTML = '<b>Общение открыто с 14 лет</b><p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p><button class="btn ghost" type="button" data-agesup>Ошибка в ответе? Напиши в поддержку</button>';
+      box.hidden = !shut;
+    }
     meta.recSent = meta.recSent || {};
     const saveMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} };
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -96,7 +124,7 @@
       if (!document.getElementById('modStatusStyle')) {
         const style = document.createElement('style');
         style.id = 'modStatusStyle';
-        style.textContent = '.mod-status{margin:8px 0;padding:10px 12px;border:1px solid rgba(255,61,110,.55);border-radius:12px;background:rgba(65,12,38,.9);color:#fff;display:grid;gap:4px;font-size:.82rem;line-height:1.35}.mod-status[hidden]{display:none!important}.mod-status-title{font-weight:700}.mod-status-reason{color:rgba(255,255,255,.82);font-size:.76rem}.mod-status-time{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mod-status-clock{font:700 1.35rem var(--display);font-variant-numeric:tabular-nums;color:#ff8aa2;text-shadow:0 0 10px rgba(255,61,110,.35)}#modGameLock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:22px;background:rgba(8,4,18,.97);color:#fff;text-align:center}#modGameLock[hidden]{display:none!important}.mod-game-lock-card{width:min(520px,100%);padding:26px 22px;border:1px solid rgba(255,90,130,.7);border-radius:20px;background:linear-gradient(145deg,#28102d,#100b20);box-shadow:0 18px 70px #000b}.mod-game-lock-title{font-size:1.35rem;font-weight:900;margin-bottom:10px}.mod-game-lock-reason{color:#e8dced;margin:8px 0}.mod-game-lock-clock{font-size:1.5rem;font-weight:900;color:#ff8aa2;font-variant-numeric:tabular-nums;margin-top:14px}';
+        style.textContent = '#modGameLock{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:22px;background:rgba(8,4,18,.97);color:#fff;text-align:center}#modGameLock[hidden]{display:none!important}.mod-game-lock-card{width:min(520px,100%);padding:26px 22px;border:1px solid rgba(255,90,130,.7);border-radius:20px;background:linear-gradient(145deg,#28102d,#100b20);box-shadow:0 18px 70px #000b}.mod-game-lock-title{font-size:1.35rem;font-weight:900;margin-bottom:10px}.mod-game-lock-reason{color:#e8dced;margin:8px 0}.mod-game-lock-clock{font-size:1.5rem;font-weight:900;color:#ff8aa2;font-variant-numeric:tabular-nums;margin-top:14px}';
         document.head.appendChild(style);
       }
       [['chatCard','chatForm','modStatusChat'],['dmCard','dmForm','modStatusDm']].forEach(([cardId,formId,nodeId]) => {
@@ -104,12 +132,8 @@
         if (!form || document.getElementById(nodeId)) return;
         const node = document.createElement('section');
         node.id = nodeId; node.className = 'mod-status'; node.hidden = true;
-        node.setAttribute('role', 'status'); node.setAttribute('aria-live', 'polite');
-        const card = $(cardId);
-        const messages = card && card.querySelector('.chat-list');
-        // Keep the sanction explanation at the top of the conversation, not below the message history.
-        if (card) card.insertBefore(node, messages || form);
-        else form.parentNode.insertBefore(node, form);
+        node.setAttribute('role', 'status');
+        form.parentNode.insertBefore(node, form);   // stands in place of the input: the messages above stay readable
       });
       if (!document.getElementById('modGameLock')) {
         const overlay = document.createElement('section');
@@ -141,7 +165,8 @@
     }
     function modClock(ms) {
       const sec = Math.max(0, Math.ceil(ms / 1000));
-      return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+      const z = n => String(n).padStart(2, '0'), h = Math.floor(sec / 3600);
+      return (h ? h + ':' : '') + z(Math.floor(sec / 60) % 60) + ':' + z(sec % 60);
     }
     function modUnlockAt(value) {
       const date = new Date(value);
@@ -155,10 +180,10 @@
       ensureModStatusUi();
       const st = modStatus;
       let active = !!(sess && st && st.active), remain = null;
-      if (active && st.kind !== 'ban') {
+      if (active && st.kind !== 'ban' && !st.unsure) {
         remain = Date.parse(st.ends_at) - Date.now();
         if (!Number.isFinite(remain) || remain <= 0) {
-          active = false; modStatus = { active: false };
+          active = false; modStatus = { active: false }; if (st.kind === 'mute' && (!$('chatCard').hidden || !$('dmCard').hidden)) toast('Можно снова писать');
           if (sess && sb && !modStatusBusy) Promise.resolve().then(refreshModerationStatus);
         }
       }
@@ -183,20 +208,18 @@
       ['modStatusChat','modStatusDm'].forEach(id => {
         const node = document.getElementById(id);
         if (!node) return;
-        node.hidden = !active;
-        if (active) {
-          const permanent = st.kind === 'ban';
-          const tempBan = st.kind === 'temp_ban';
-          node.innerHTML = '<div class="mod-status-title">' +
-            (permanent ? '⛔ Аккаунт заблокирован' : tempBan ? '⛔ Аккаунт временно заблокирован' : '⛔ Общение временно заблокировано') + '</div>' +
-            '<div class="mod-status-reason">Причина: ' + modEscape(st.reason || 'Нарушение правил') + '</div>' +
-            '<div class="mod-status-reason">Кем выдано: ' + modEscape(st.issuer_role === 'arbiter' ? '⚖️ Арбитр чата' : (st.issuer_role === 'admin' ? '👑 Администратор' : st.issuer_role === 'moderator' ? '🛡️ Модератор' : 'Сотрудник') + (st.issuer_nickname ? ' · ' + st.issuer_nickname : '')) + '</div>' +
-            (permanent ? '<div class="mod-status-time">Пожизненный бан</div>' :
-              (tempBan
-                ? '<div class="mod-status-time">Разблокировка: <b class="mod-status-clock">' + modEscape(modUnlockAt(st.ends_at)) + '</b></div>'
-                : '<div class="mod-status-time">До окончания <b class="mod-status-clock">' + modClock(remain) + '</b></div>')) +
-            '<a href="./appeal.html" style="display:inline-block;margin-top:5px;color:#9fefff;font-weight:700">📝 Подать апелляцию</a>';
+        const dm = id === 'modStatusDm', show = active && (dm ? $('dmCard').dataset.system !== '1' : !ageShut() && $('chatClan').hidden);
+        node.hidden = !show; if (dm) $('dmForm').hidden = show || $('dmCard').dataset.system === '1'; else ageDraw();
+        if (!show) { node.dataset.k = ''; return; }
+        // built once, then only the clock runs: a tap on the button is not lost and nothing is read aloud every second
+        const key = [st.kind, st.reason, st.issuer_role, st.issuer_nickname, st.unsure, remain === null].join('|');
+        if (node.dataset.k !== key) {
+          node.dataset.k = key; const ban = st.kind === 'ban' || st.kind === 'temp_ban';
+          const by = st.issuer_role === 'arbiter' ? 'Арбитр чата' : st.issuer_role === 'admin' ? 'Администратор' : st.issuer_role === 'moderator' ? 'Модератор' : '';
+          node.innerHTML = `<ui-i n="lock"></ui-i><div class="ms-g"><b>${ban ? 'Аккаунт заблокирован' : 'Писать пока нельзя'}${remain === null ? '' : ' <span class="ms-c" aria-hidden="true"></span>'}</b>` +
+            `<small><span>${st.unsure ? 'Узнаём причину и срок' : `Причина: ${modEscape(st.reason || 'Нарушение правил')}`}</span>${by ? ` <span>${by}${st.issuer_nickname ? ' · ' + modEscape(st.issuer_nickname) : ''}</span>` : ''}</small></div><a class="btn ghost" href="./appeal.html">Апелляция</a>`;
         }
+        const c = node.querySelector('.ms-c'); if (c) c.textContent = st.kind === 'temp_ban' ? modUnlockAt(st.ends_at) : modClock(remain);
       });
       const locked = active;
       if ($('chatIn')) $('chatIn').disabled = !sess || locked;
@@ -209,6 +232,11 @@
       }
       if ($('dmSend')) $('dmSend').disabled = !dmCanWrite || locked;
     }
+    // the server refused a message: the bar comes at once and stays, even if the reason and the time have not arrived yet
+    async function modRefused(kind) {
+      if (!modStatus?.active) { modStatus = { active: true, kind, unsure: true }; renderModStatus(); }
+      if (modStatusPromise) await modStatusPromise; await refreshModerationStatus();
+    }
     async function refreshModerationStatus() {
       if (!sess) { modStatus = { active: false }; renderModStatus(); return; }
       if (!sb) return;
@@ -220,7 +248,7 @@
           if (error) throw error;
           modStatus = data && typeof data === 'object' ? data : { active: false };
         } catch (e) {
-          if (!modStatus) modStatus = { active: false };
+          if (!modStatus || modStatus.unsure && Date.now() - (modStatus.at = modStatus.at || Date.now()) > 60000) modStatus = { active: false };
         } finally {
           modStatusBusy = false;
           modStatusPromise = null;
@@ -475,11 +503,17 @@
     // ---------- account window ----------
     let av = 'login', busy = false;
     const msg = (t, ok) => { $('acctMsg').textContent = t || ''; $('acctMsg').className = 'acct-msg' + (t ? (ok ? ' ok' : ' err') : ''); };
+    // the eye in a password field: shown only while the player wants it, hidden again when the form is sent or changed
+    const pwShow = (b, on) => { const i = b.parentNode.querySelector('input'), t = on ? 'Скрыть пароль' : 'Показать пароль'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', t); b.title = t; }, pwHide = () => document.querySelectorAll('.pw-eye[aria-pressed="true"]').forEach(b => pwShow(b, false));
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.pw-eye'); if (b) { e.preventDefault(); pwShow(b, b.getAttribute('aria-pressed') !== 'true'); } });
+    document.addEventListener('submit', pwHide, true); document.addEventListener('visibilitychange', () => { if (document.hidden) pwHide(); });
+    let ageReg = null; const agePick = v => { ageReg = v; $('ageWrap').querySelectorAll('[data-age]').forEach(b => b.setAttribute('aria-checked', String(v !== null && (b.dataset.age === '1') === v))); };
+    $('ageWrap').addEventListener('click', e => { const b = e.target.closest('[data-age]'); if (b) { agePick(b.dataset.age === '1'); msg(''); } });
     function setView(v) {
-      av = v; msg('');
+      av = v; msg(''); pwHide();
       document.querySelectorAll('[data-av]').forEach(b => b.setAttribute('aria-checked', b.dataset.av === v));
       $('fNickWrap').hidden = $('fPassHint').hidden = $('fEmailHint').hidden = v !== 'reg';
-      $('privacyConsentWrap').hidden = v !== 'reg'; $('privacyConsent').required = v === 'reg';
+      $('privacyConsentWrap').hidden = $('ageWrap').hidden = v !== 'reg'; if (v !== 'reg') agePick(null); $('privacyConsent').required = v === 'reg';
       if (v !== 'reg') $('privacyConsent').checked = false;
       $('fPass').autocomplete = v === 'reg' ? 'new-password' : 'current-password';
       $('acctSubmit').textContent = v === 'reg' ? 'Создать аккаунт' : 'Войти';
@@ -536,6 +570,7 @@
       const email = $('fEmail').value.trim(), pass = $('fPass').value, nick = $('fNick').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('Введи корректный Email');
       if (pass.length < 6) return msg('Пароль — не короче 6 символов');
+      if (av === 'reg' && ageReg === null) return msg('Ответь, есть ли тебе 14 лет');
       if (av === 'reg') { const st = nickLocal(nick); if (st) return msg(NICK_ST[st]); }
       busy = true; $('acctSubmit').disabled = true; msg('Подожди…', true);
       try {
@@ -552,7 +587,7 @@
           if (error) throw error;
           if (data.user && data.user.identities && !data.user.identities.length) throw { message: 'already registered' };
           if (!data.session) { msg('Аккаунт создан. Подтверди Email по ссылке из письма и войди', true); setView('login'); }
-          else { sess = data.session; meta.nick = nick; saveMeta(); $('fPass').value = ''; await acceptPrivacyConsent(); await afterSignIn(); toast(`Аккаунт «${nick}» создан`); }
+          else { sess = data.session; meta.nick = nick; ageKeep(ageReg); $('fPass').value = ''; await acceptPrivacyConsent(); await afterSignIn(); toast(`Аккаунт «${nick}» создан`); }
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
           if (error) throw error;
@@ -657,7 +692,7 @@
         ${st.status === 'new' || st.status === 'work' ? '<p class="recv-warn">Не очищай браузер и не меняй его, пока ждёшь ответа.</p>' : ''}
         <div class="recv-list" id="recvList"><div class="recv-b"><span>Заявка на аккаунт</span> <b translate="no">${escHtml(st.nick)}</b> <small translate="no">${when(st.created_at)}</small></div>${rows}</div>
         ${st.status === 'ask' ? `<form class="recv-say" id="recvSay" novalidate><input id="rvSay" ${wordAsk ? 'type="password" maxlength="40" placeholder="Секретное слово"' : 'maxlength="500" placeholder="Твой ответ"'} autocomplete="off"><button class="btn" type="submit">Ответить</button></form>` : ''}
-        ${st.status === 'approved' ? '<form class="recv-say" id="recvPass" novalidate><input id="rvPass" type="password" maxlength="72" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"><button class="btn" type="submit">Сохранить</button></form>' : ''}
+        ${st.status === 'approved' ? '<form class="recv-say" id="recvPass" novalidate><span class="pw"><input id="rvPass" type="password" maxlength="72" placeholder="Новый пароль, от 6 символов" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><button class="btn" type="submit">Сохранить</button></form>' : ''}
         <p class="acct-msg" id="recvMsg" aria-live="polite"></p>
         <div class="recv-links">${st.status === 'ask' && last && last.code === 'ask_word' ? `<button class="link-btn" id="rvSwap" type="button">${wordAsk ? 'Не помню слово, отвечу иначе' : 'Вспомнил секретное слово'}</button>` : ''}${st.status === 'done' ? '<button class="btn" id="rvLogin" type="button">Войти</button>' : ''}${open ? '<button class="link-btn" id="rvCancel" type="button">Отменить заявку</button>' : st.status === 'done' ? '' : '<button class="btn ghost" id="rvNew" type="button">Новая заявка</button>'}</div>`);
       $('recvList').scrollTop = 1e6;
@@ -1024,9 +1059,10 @@
       (newer ? data : data.reverse()).forEach(m => chatAdd(m));
     }
     async function openChat() {
+      if (sess && !await ageAsk() && !ageShut()) return;   // closed without an answer
       applySavedChatTheme('chatCard', 'kapli3d-chat-theme');
       { const t = $('chatTabs').querySelector('[data-ct="all"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }
-      showCard('chatCard'); const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
+      showCard('chatCard'); ageDraw(); if (ageShut()) { $('chatBack').focus(); return; } const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
       $('chatCard').classList.toggle('pl-guest', !sess);
       if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
       $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение… (не чаще раза в 3 с)' : 'Войди в аккаунт, чтобы писать';
@@ -1052,8 +1088,8 @@
         if (error) throw error; if (data && data[0]) { $('chatIn').value = ''; chatAdd(data[0]); } else { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
       } catch (er) {
         const m = String((er && er.message) || '');
-        toast(/muted/.test(m) ? 'Отправка сообщений временно заблокирована модерацией.' : /banned/.test(m) ? 'Отправка сообщений недоступна: аккаунт заблокирован.' : /too_fast/.test(m) ? 'Отправлять сообщения можно не чаще одного раза в 3 секунды' : /daily_limit/.test(m) ? 'Достигнут суточный лимит публичного чата — 500 сообщений' : /invalid_message/.test(m) ? 'Сообщение пустое или слишком длинное' : /profile_missing/.test(m) ? 'У аккаунта нет ника' : netErr(er) ? 'Нет связи с сервером' : 'Сообщение не отправлено');
-        if (/muted|banned/.test(m)) await refreshModerationStatus();
+        if (!/muted|banned/.test(m)) toast(/age_closed/.test(m) ? AGE_SHUT : /too_fast/.test(m) ? 'Отправлять сообщения можно не чаще одного раза в 3 секунды' : /daily_limit/.test(m) ? 'Достигнут суточный лимит публичного чата — 500 сообщений' : /invalid_message/.test(m) ? 'Сообщение пустое или слишком длинное' : /profile_missing/.test(m) ? 'У аккаунта нет ника' : netErr(er) ? 'Нет связи с сервером' : 'Сообщение не отправлено');
+        if (/muted|banned/.test(m)) await modRefused(/banned/.test(m) ? 'temp_ban' : 'mute');
       } finally { chatBusy = false; renderModStatus(); if (!modStatus?.active) $('chatIn').focus(); }
     });
     $('chatEmojiBtn').addEventListener('click', () => {
@@ -1151,9 +1187,10 @@
     $('chatTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-ct]'); if (!b) return; const clan = b.dataset.ct === 'clan';
       document.querySelectorAll('#chatTabs [data-ct]').forEach(t => t.setAttribute('aria-selected', t === b));
-      $('chatClan').hidden = !clan; $('chatList').hidden = clan; $('chatForm').hidden = clan; $('chatNote').hidden = clan;
+      $('chatClan').hidden = !clan; $('chatList').hidden = clan; $('chatForm').hidden = clan; $('chatNote').hidden = clan; ageDraw(); renderModStatus();
       if (!clan) $('chatList').scrollTop = $('chatList').scrollHeight;
     });
+    $('chatAge').addEventListener('click', e => { if (e.target.closest('[data-agesup]')) supOpen('other'); });
     $('chatClanMore').addEventListener('click', () => { closeChat(); openClans('clanBtn'); });
 
     // ---------- friends, private messages, block list, gifts, online status (server: FRIENDS-DM-MIGRATION.sql) ----------
@@ -1297,6 +1334,7 @@
       if (!sess && !tnOn()) { toast('Войди в аккаунт'); return null; }
       if (act === 'remove' && !await askBox(`Удалить ${nick} из друзей?`, '<p>Переписка с этим игроком закроется. Подружиться можно будет снова.</p>', 'Удалить', 'Отмена')) return null;
       if (act === 'block' && !await askBox(`Заблокировать ${nick}?`, '<p>Дружба и переписка прекратятся. Убрать игрока из чёрного списка можно в «Друзьях».</p>', 'Заблокировать', 'Отмена')) return null;
+      if ((act === 'dm' || act === 'add' || act === 'accept') && sess && !await ageAsk()) { if (ageShut()) toast(AGE_SHUT); return null; }
       if (act === 'dm') { openDm(nick); return 'dm'; }
       try {
         const r = act === 'add' ? await frRpc('kapli_friend_request', { p_query: nick })
@@ -1307,7 +1345,7 @@
         toast(act === 'gift' ? (r === 'sent' ? `🎁 Подарок отправлен: ${nick} получит 100 ◆` : r === 'already' ? 'Сегодня ты уже дарил(а) этому другу' : FA_TXT[r] || r)
           : act === 'cancel' && r === 'removed' ? 'Заявка отменена' : act === 'remove' && r === 'removed' ? `${nick} удалён(а) из друзей` : FA_TXT[r] || r);
         await frLoad().catch(() => {}); return r;
-      } catch (e) { toast(frErr(e)); return null; }
+      } catch (e) { const t = String((e && e.message) || ''); toast(/age_closed/.test(t) ? AGE_SHUT : /peer_closed/.test(t) ? FA_TXT.unavailable : frErr(e)); if (/age_closed/.test(t)) ageLoad(); return null; }
     }
     $('frBtn').addEventListener('click', () => openFriends());
     $('frBack').addEventListener('click', () => { showCard('menuCard'); $('frBtn').focus(); });
@@ -1320,7 +1358,7 @@
     $('frList').addEventListener('click', async e => {
       const b = e.target.closest('[data-fa]');
       if (b) { b.disabled = true; await frAct(b.dataset.fa, b.dataset.nick); if (b.isConnected) b.disabled = false; return; }
-      const th = e.target.closest('[data-dmo]'); if (th) { openDm(th.dataset.dmo); return; }
+      const th = e.target.closest('[data-dmo]'); if (th) { if (th.dataset.dmo === '__kapli_arbiter__') openDm(th.dataset.dmo); else frAct('dm', th.dataset.dmo); return; }   // letters of the Arbiter are open to everyone
       const row = e.target.closest('[data-pc]'); if (row) openPlayerCard(row.dataset.pc);
     });
     $('frList').addEventListener('keydown', e => { const r = e.target.closest('[data-pc], [data-dmo]'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (r.dataset.dmo) openDm(r.dataset.dmo); else openPlayerCard(r.dataset.pc); } });
@@ -1497,7 +1535,7 @@
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }
     function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; FR.dm = null; openFriends(true); }
-    const DM_ERR = { not_friends: 'Писать можно только друзьям', too_fast: 'Отправлять сообщения можно не чаще одного раза в 3 секунды', daily_limit: 'На сегодня лимит сообщений исчерпан', muted: 'Отправка сообщений временно заблокирована модерацией.', banned: 'Отправка сообщений недоступна: аккаунт заблокирован.', empty: '' };
+    const DM_ERR = { not_friends: 'Писать можно только друзьям', too_fast: 'Отправлять сообщения можно не чаще одного раза в 3 секунды', daily_limit: 'На сегодня лимит сообщений исчерпан', muted: '', banned: '', empty: '', age_closed: AGE_SHUT, peer_closed: 'Этому игроку сейчас нельзя написать' };
     $('dmForm').addEventListener('submit', async e => {
       e.preventDefault(); const t = emoGuard($('dmIn').value.trim()); if (!t || !FR.dm || FR.dmBusy) return;
       FR.dmBusy = true; $('dmSend').disabled = true;
@@ -1506,7 +1544,7 @@
         if (!sent || !sent.length) { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
         else { $('dmIn').value = ''; await dmFetch(true); }
       }
-      catch (er) { const k = Object.keys(DM_ERR).find(k => String(er.message || '').includes(k)); toast(k ? DM_ERR[k] || 'Пустое сообщение' : frErr(er)); if (k === 'muted' || k === 'banned') await refreshModerationStatus(); }
+      catch (er) { const k = Object.keys(DM_ERR).find(k => String(er.message || '').includes(k)); if (k !== 'muted' && k !== 'banned') toast(k ? DM_ERR[k] || 'Пустое сообщение' : frErr(er)); if (k === 'muted' || k === 'banned') await modRefused(k === 'banned' ? 'temp_ban' : 'mute'); }
       FR.dmBusy = false; renderModStatus(); if (!modStatus?.active && $('dmCard').dataset.canWrite === '1') $('dmIn').focus();
     });
     $('dmBack').addEventListener('click', closeDm);

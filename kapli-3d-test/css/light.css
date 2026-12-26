@@ -703,6 +703,11 @@ background: radial-gradient(circle at 50% 40%, hsl(38,60%,90.1%), hsl(38,60%,94%
 .rl-box b { text-shadow: 0 0 12px var(--neon-m); }
 .rl-box p { color: var(--muted); }
 .rl-phone { filter: drop-shadow(0 0 10px hsla(26,50%,50%,0.125)); }
+.mod-status { border: 1px solid hsla(350,100%,60%,0.55); background: hsl(20,75%,92%); color: var(--fg); } .mod-status > ui-i { color: hsl(28,30%,31.3%); } .ms-g small { color: var(--muted); }
+.ms-c { color: hsl(28,30%,31.3%); } .mod-status .btn { text-decoration: none; }
+.pw-eye { border: 0; background: none; color: var(--muted); } .pw-eye[aria-pressed="true"] { color: var(--food); }
+.pw-eye::after { background: currentColor; } .pw-eye:focus-visible { outline: 3px solid var(--food); } .age-b button { border: 1px solid var(--line); background: var(--row); color: var(--fg); }
+.age-b button[aria-checked="true"] { border-color: var(--food); color: var(--food); box-shadow: 0 0 12px var(--neon-c); } .age-b button:focus-visible { outline: 3px solid var(--food); }
 .privacy-consent{color:var(--muted)}
 .privacy-consent input{accent-color:var(--accent)}
 .privacy-consent a,.privacy-settings-link{color:color-mix(in srgb, var(--accent) 42%, #2e1f12)}
@@ -1330,7 +1335,7 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 /* windows whose styles are written by the code */
 #chatReportDialog { background: hsl(38,60%,95.6%) !important; color: hsl(28,30%,15%) !important; border-color: hsla(36,38%,62.5%,0.35) !important; } #chatReportDialog p { color: hsl(28,30%,37.4%) !important; }
 #chatReportDialog select, #chatReportDialog textarea { background: hsl(38,60%,96.5%) !important; color: hsl(28,30%,15%) !important; border-color: hsla(36,38%,62.5%,0.35) !important; }
-.mod-status { background: hsl(20,75%,92%) !important; color: #4a0c20 !important; } .mod-status-reason { color: #6b2236 !important; } .mod-status-clock { color: #c4144f !important; text-shadow: none !important; }
+.mod-status { background: hsl(20,75%,92%) !important; } .mod-status > ui-i, .ms-c { color: #c4144f !important; } .ms-g small { color: #6b2236 !important; }
 .toast.big { padding: 6px 18px; border-radius: 14px; background: hsla(38,60%,96.5%,0.93); color: hsl(28,30%,15%); text-shadow: none; box-shadow: 0 8px 26px -8px hsla(30,45%,34%,0.5); }
 .legend-head svg text { fill: #7a4e00; }
 .theme-full-preview .btn.ghost { background: rgba(20,12,52,.72); color: #fff; border-color: rgba(255,255,255,.35); }

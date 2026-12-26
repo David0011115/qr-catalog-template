@@ -65,7 +65,7 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 /* windows whose styles are written by the code */
 #chatReportDialog { background: #fbfaff !important; color: #1c1642 !important; border-color: rgba(112,84,235,.35) !important; } #chatReportDialog p { color: #5b5487 !important; }
 #chatReportDialog select, #chatReportDialog textarea { background: #fff !important; color: #1c1642 !important; border-color: rgba(112,84,235,.35) !important; }
-.mod-status { background: #ffe9ef !important; color: #4a0c20 !important; } .mod-status-reason { color: #6b2236 !important; } .mod-status-clock { color: #c4144f !important; text-shadow: none !important; }
+.mod-status { background: #ffe9ef !important; } .mod-status > ui-i, .ms-c { color: #c4144f !important; } .ms-g small { color: #6b2236 !important; }
 .toast.big { padding: 6px 18px; border-radius: 14px; background: rgba(255,255,255,.93); color: #1c1642; text-shadow: none; box-shadow: 0 8px 26px -8px rgba(60,30,150,.5); }
 .legend-head svg text { fill: #7a4e00; }
 .theme-full-preview .btn.ghost { background: rgba(20,12,52,.72); color: #fff; border-color: rgba(255,255,255,.35); }

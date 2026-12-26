@@ -183,3 +183,5 @@ details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; backgr
 .sheet > .in.news1 { display: flex; flex-direction: column; gap: 10px; } .news1 > * { flex: none; } .news1 > .group { margin: 0; } .news1 > .day { margin-block: 6px 0; }
 /* what the audit has for a release: one line in its card */
 .audn { width: calc(100% - 24px); margin: 10px 12px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; } .audn .g { min-width: 0; } .audn b, .audn small { display: block; } .audn + .audn { margin-top: 0; } .block .audn, section .audn { width: 100%; margin-inline: 0; }
+/* a step of another thing that is already picked */
+.ties { display: grid; gap: 4px; min-width: 0; } .ties .tied { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; } .pill.sel { background: var(--stepb); color: #fff; }

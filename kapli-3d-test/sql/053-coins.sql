@@ -70,8 +70,9 @@ begin
       and not exists (select 1 from public.kapli_coin_grants g where g.recipient = x.user_id and g.reward_id = x.id) order by x.at loop
     v_came := false;
     if w.coins is null and to_regclass('public.kapli_wallet_ops') is not null then
-      execute 'select exists (select 1 from public.kapli_wallet_ops o where o.user_id = $1 and o.kind = ''earn'' and o.src = ''round'' and o.ok and o.at between $2 - interval ''1 minute'' and $2 + interval ''3 minutes'')'
-        into v_came using w.user_id, w.at;
+      execute 'select exists (select 1 from public.kapli_wallet_ops o where o.user_id = $1 and o.kind = ''earn'' and o.src = ''round'' and o.ok and o.at between $2 - interval ''1 minute'' and $2 + interval ''3 minutes''
+          and not exists (select 1 from public.kapli_round_rewards b where b.user_id = $1 and b.id <> $3 and b.coins = o.amount and o.at between b.at - interval ''1 minute'' and b.at + interval ''3 minutes''))'
+        into v_came using w.user_id, w.at, w.id;   -- the coins of another round played right after are not taken for these
     end if;
     if not v_came then return w; end if;
   end loop;

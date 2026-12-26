@@ -15,6 +15,7 @@
     // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
     const add = (i, c, t, to, n, name, why) => rows.push({ i, c, t, to, n, name, why }); // why: a line over the name, when the number may be taken for the next release
     if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход', 'Уже вышла, проверка в основной игре');
+    const due = window.UPDATES.dues(); if (due && due.out) add('db', 'r', `За ПК: запустить в основной базе, осталось ${due.left.length}`, 'updates.html#sql', due.left.length, 'SQL за ПК');
     if (red) add('flag', 'r', `Не прошли проверки: ${red}`, 'updates.html#sum', red, 'Ошибки');
     if (soft) add('flag', 'r', 'Поправить записи, запуску не мешает', 'updates.html#sum', soft, 'Записи');
     if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');

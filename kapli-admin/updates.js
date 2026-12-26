@@ -317,11 +317,21 @@
     const d = el('details', 'card sq c-r', el('summary', '', tile('db'), el('span', 'g', el('b', '', 'Отдельно от выпусков'), el('small', '', 'Из аудита, за ПК')), pill(n ? `Не запущено: ${n}` : 'Готово', n ? 'warn' : 'good')), el('div', '', ...a.map(one)));
     d.dataset.sql = 'apart'; d.open = apartOpen; d.addEventListener('toggle', () => { if (d.isConnected) apartOpen = d.open; }); return d;
   }
+  // the reminder: what waits for the computer right after the release, one by one in this order
+  function dueCard() {
+    const D = U.dues(); if (!D) return ''; const cur = D.left[0], ol = el('ol', 'stp2');
+    D.l.forEach((s, i) => { const li = el('li', s.ok ? 'ok' : D.out && s === cur ? 'now' : '', el('i', '', s.ok ? '✓' : i + 1), el('span', 'g', s.r)); if (D.out && s === cur) li.setAttribute('aria-current', 'step'); ol.append(li); });
+    const go = D.out ? btn('b main s', () => toChat(`${D.ver} вышла, я за ПК. Давай следующий шаг для основной базы: «${cur.r}». Дай текст и скажи, какой ответ верный.`), 'Начать с Claude') : ''; if (go) go.id = 'due';
+    const c = el('div', 'card tgp due c-r', el('b', '', D.out ? `Запустить за ПК после ${D.ver}` : `Сразу после выпуска ${D.ver}, за ПК`), el('div', 'tags', pill(D.out ? `Осталось: ${D.left.length}` : 'Пока не запускать', D.out ? 'bad' : 'warn')), el('p', 'small', D.why + ' Строго по одному: запустил, прислал ответ, получил следующий.'), ol, go); return c;
+  }
   function sqlPage(A) {
+    A.append(dueCard());
     const more = broken().find(p => (p.to.sqls || []).some(v => !has(v, 'm'))), need = chosen(), qa = sqlOf(need).filter(v => !has(v, 'm')), q = qa.filter(v => v.p), all = items.filter(x => x.sqls && x.sqls.some(v => !has(v, 'm'))), run = x => x.sqls.every(v => v.p), was = [...document.querySelectorAll('.sq')].map(d => [d.dataset.sql, d.open]), by1 = (a, b) => Math.min(...a.sqls.map(v => v.n)) - Math.min(...b.sqls.map(v => v.n));
-    A.append(el('p', 'note' + (q.length || qa.length || more ? ' rep' : ''), I(q.length ? 'db' : qa.length || more ? 'info' : 'yes'), el('span', '', el('b', '', q.length ? `Для ближайшего выпуска: ${files(q.length)}. ` : qa.length ? 'Пока запускать нечего. ' : 'Для выпуска ничего запускать не нужно. '), q.length ? 'Начни с тестовой базы.' : '', qa.length > q.length ? ` Файл ещё не написан: ${names([...new Set(qa.filter(v => !v.p).map(v => v.x))])}.` : '', !qa.length && !more ? `В нём ${count(need.length)}, база не меняется.` : '', more ? ` С разделом «${more.to.t}» понадобится файл для базы.` : '')));
+    // everything that is left waits for the release itself: nothing to run now
+    const late = !!qa.length && !more && qa.every(v => v.w === 'after' && has(v, 't')); if (late) A.append(el('p', 'note', I('yes'), el('span', '', el('b', '', 'До выпуска запускать нечего. '), `Файлов на потом: ${qa.length}, они ниже по разделам.`)));
+    else A.append(el('p', 'note' + (q.length || qa.length || more ? ' rep' : ''), I(q.length ? 'db' : qa.length || more ? 'info' : 'yes'), el('span', '', el('b', '', q.length ? `Для ближайшего выпуска: ${files(q.length)}. ` : qa.length ? 'Пока запускать нечего. ' : 'Для выпуска ничего запускать не нужно. '), q.length ? 'Начни с тестовой базы.' : '', qa.length > q.length ? ` Файл ещё не написан: ${names([...new Set(qa.filter(v => !v.p).map(v => v.x))])}.` : '', !qa.length && !more ? `В нём ${count(need.length)}, база не меняется.` : '', more ? ` С разделом «${more.to.t}» понадобится файл для базы.` : '')));
     A.append(apartList());
-    const L = [['Нужно сейчас', all.filter(x => run(x) && on(x))], ['Понадобится позже', all.filter(x => run(x) && !on(x))]]; let first = true;
+    const L = [[late ? 'После выпуска' : 'Нужно сейчас', all.filter(x => run(x) && on(x))], ['Понадобится позже', all.filter(x => run(x) && !on(x))]]; let first = true;
     L.forEach(([h, a]) => { if (!a.length) return; A.append(el('h3', 'day', h)); a.sort(by1).forEach(x => { const o = was.find(v => v[0] === x.id); A.append(sqlCard(x, o ? o[1] : first)); first = false; }); });
     const w = all.filter(x => !run(x)); if (w.length) A.append(el('h3', 'day', 'Файлы готовит Claude'), el('div', 'group', ...w.map(x => { const o = btn('open', () => openItem(x), KIT.med(x), el('span', 'g', el('b', '', x.t), el('span', 'mk1', pill(x.sqls[0].t === 'ok' ? 'Для основной не собран' : 'Файла ещё нет')))); o.dataset.open = x.id; return el('div', 'rw c-' + x.c, o); })));
   }

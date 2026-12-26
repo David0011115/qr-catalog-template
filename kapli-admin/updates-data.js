@@ -18,7 +18,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 541,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 113,
+  hub: 114,
   // the panel of the main game: '' until the main base has moderation, then its address
   modMain: '../kapli-admin-main/',
   // files of the application itself, tied to no section of the game
@@ -51,6 +51,9 @@ window.UPDATES = {
   // файлы для базы, которые не ждут выпуска (вкладка «Сервер», «Отдельно от выпусков»): f файл, p путь или пусто (файл только в чате: защита), d до запуска.
   // t и m тестовая и основная база: ['no'] не запущен | ['ok', дата] выполнен | ['later', когда понадобится] | ['off', почему не нужен]. 'ok' ставить только по слову владельца, что проверка ответила true.
   // a что делает файл, простыми словами: файл о защите описывать только после запуска в основной базе. Тогда же положить его в kapli-3d/sql с «Карточкой SQL», вписать p и отметить шаг в планах
+  // что запустить в основной базе за ПК сразу после выпуска ver, строго по порядку. На главном экране видно, только когда ver уже в archive и не всё готово. f файл: готов, когда у него m: 'ok'; ok у того, что не файл
+  due: { ver: '2.10.0', why: 'Без них «Забыли пароль?» не работает. Остальная игра работает.', l: [{ f: '067-mod-filter-on-main', r: 'Включить фильтр чата' }, { f: '049-privacy-policy-1-1', r: 'Политика 1.1' }, { f: '050-device-mark', r: 'Метка телефона' }, { f: '051-account-requests', r: 'Заявки «Забыл пароль»' },
+    { id: 'recover', r: 'Функция kapli-recover: новый пароль', ok: false }, { f: '052-support-requests', r: 'Обращения в поддержку' }, { f: '053-coins', r: 'Монеты от поддержки' }, { f: '057-age-14', r: 'Общение с 14 лет' }] },
   apart: [
     { id: 'rec', f: 'main-01-rekordy.sql', r: 'Рекорды: проверка', d: 'Пункт № 2 аудита. Показанные рекорды не меняет.', t: ['off', 'Там этого нет'], m: ['no'] },
     { id: 'promo', f: 'main-02-promokody.sql', r: 'Промокоды: проверка', d: 'Пункт № 3 аудита. Коды и выданные награды не меняет.', t: ['later', 'Вместе с кошельком'], m: ['no'] },
@@ -219,6 +222,8 @@ window.UPDATES = {
   U.items.forEach(x => x.ch && x.ch.sort((a, b) => a.b - b.b)); // the pages show the last one: newest at the end, however they are written above
   const later = (x, i, b) => (x.ch || []).some(c => c.b > (b || 0) && (!c.i || c.i.includes(i))), tick = (s, x) => { const m = mine(x); return !!m && !!(obj(s.tick)[x.id] ?? m.ok); };
   U.spots = x => [...new Set(U.points(x).map((_, i) => (x.at || {})[i] || 'test'))];
+  // what is still to be run in the main base after the release: null when there is nothing to remind of. out: the release is already with the players
+  U.dues = () => { const D = U.due; if (!D) return null; const q = [...U.items, ...U.archive].flatMap(x => x.sqls || []), l = D.l.map(s => ({ ...s, ok: s.f ? q.some(v => v.f === s.f && v.m === 'ok') : !!s.ok })), left = l.filter(s => !s.ok); return left.length ? { ...D, l, left, out: U.archive.some(a => a.ver === D.ver) } : null; };
   U.points = x => x.look || ['Открой раздел в тестовой игре', 'Всё работает и выглядит аккуратно'];
   U.ok = (s, x) => tick(s, x) && !(x.ch || []).some(c => c.b > (obj(s.tb)[x.id] || 0) && (!c.i || c.i.length));   // i: [] says that no point has to be looked at again
   const marked = (s, x) => { const all = U.points(x).map((_, i) => i), l = obj(s.look)[x.id]; return tick(s, x) ? all : all.filter(i => Array.isArray(l) && l.includes(i)); }, since = (s, x, i) => tick(s, x) ? obj(s.tb)[x.id] : part(s, 'lb', x)[i];

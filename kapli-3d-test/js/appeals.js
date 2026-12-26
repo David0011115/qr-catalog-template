@@ -11,6 +11,9 @@
   const client=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'kapli3dtest-auth'}});
   let session=null,busy=false;
   function message(t,kind=''){const el=$('message');el.hidden=!t;el.textContent=t;el.className='status'+(kind?' '+kind:'');}
+  // our own question: confirm() of the browser may be blocked when the game runs inside a frame
+  function ask(t){return new Promise(res=>{const d=document.createElement('dialog');d.className='panel ask';d.setAttribute('aria-labelledby','askT');d.innerHTML='<p id="askT"></p><div class="actions"><button type="button" data-a="">Отмена</button><button type="button" class="primary" data-a="1">Отправить</button></div>';d.querySelector('p').textContent=t;
+    let v=false;d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){v=!!b.dataset.a;d.close();}else if(e.target===d)d.close();});d.addEventListener('close',()=>{d.remove();res(v);});document.body.append(d);d.showModal();});}
   function errorText(e){const m=String(e?.message||e||'Ошибка');if(m.includes('appeal_already_sent'))return 'Апелляция по этой санкции уже отправлена.';if(m.includes('sanction_not_active_or_not_owned'))return 'Санкция уже не действует или не относится к этому аккаунту.';if(m.includes('appeal_length'))return 'Текст должен содержать от 10 до 2000 символов.';if(m.includes('not_authenticated'))return 'Сначала войди в аккаунт.';return m;}
   async function rpc(name,args={}){const {data,error}=await client.rpc(name,args);if(error)throw error;return data;}
   function active(s){return !s.revoked_at&&(s.kind==='ban'||(s.ends_at&&new Date(s.ends_at)>new Date()));}
@@ -54,7 +57,7 @@
     const form=e.target.closest('[data-appeal-form]');if(!form||busy)return;e.preventDefault();
     const body=new FormData(form).get('body').trim();
     if(body.length<10||body.length>2000){message('Текст должен содержать от 10 до 2000 символов.','error');return;}
-    if(!confirm('Отправить апелляцию по санкции #'+form.dataset.appealForm+'?'))return;
+    if(!await ask('Отправить апелляцию по санкции #'+form.dataset.appealForm+'?'))return;
     busy=true;const b=form.querySelector('button');b.disabled=true;
     try{await rpc('kapli_mod_submit_appeal',{p_sanction_id:Number(form.dataset.appealForm),p_body:body});message('Апелляция отправлена. Ответ появится здесь после рассмотрения.','ok');await load();}
     catch(err){message(errorText(err),'error');b.disabled=false;}

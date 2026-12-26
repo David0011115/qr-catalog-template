@@ -1,14 +1,14 @@
 /* installable app: offline cache + install button */
 const APP_VER = '246';
 // shown to players as 1.5.9 instead of 59 (and 2.0.0 for 200): generation . tens of updates . update within them
-const APP_LABEL = '2.9.0 · тест 535'; // The version of the main game this copy goes on from, and the build of the test: the same number as CACHE in sw.js (gates.mjs compares them).
+const APP_LABEL = '2.9.0 · тест 536'; // The version of the main game this copy goes on from, and the build of the test: the same number as CACHE in sw.js (gates.mjs compares them).
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
   if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); }
-  // Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
+  // inside a frame the site may forbid the full screen: then there is no button, only the words «turn your phone». Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
   const box = document.getElementById('rotateLock'), go = document.documentElement.requestFullscreen;
-  if (box && go && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
+  if (box && go && document.fullscreenEnabled && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
     // any tap while the phone is upright counts, the splash screen too
     document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
 if ('serviceWorker' in navigator) {

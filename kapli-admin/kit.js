@@ -34,7 +34,7 @@ window.KIT = (() => {
   // the text goes to the chat through the clipboard: the owner pastes and sends it, so the page holds no keys
   // copied is not received: every text has a number, and the answer in the chat repeats it. Returns the number, or false
   let was = ''; const number = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); let n = `${z(d.getDate())}${z(d.getMonth() + 1)}-${z(d.getHours())}${z(d.getMinutes())}`; if (was.startsWith(n)) n += `-${(+was.split('-')[2] || 1) + 1}`; return n; };
-  async function toChat(text) { const no = number(), ok = await copy(`${text}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; toast(`№ ${no.replace(/-/g, '\u2011')} скопирован. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
+  async function toChat(text) { const no = number(), own = window.STATE ? window.STATE.tail() : null, ok = await copy(`${text}${own ? own.t : ''}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; if (own) own.done(); toast(`№ ${no.replace(/-/g, '\u2011')} скопирован. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
   // one opened screen at a time; the phone's «back» closes it
   let cur = null;
   function sheet(title, fill, closed, keep) {
@@ -74,7 +74,7 @@ window.KIT = (() => {
   // q.fl: files of the step [[name, address]], buttons under it
   // q.need: numbers (from 0) of the steps of this very list to be done earlier, q.wait: steps of other plans [{x, i, t}]
   // pick {key, what, more: words to add, then: after sending, go: opens another plan}: the owner taps the steps he wants, in any order, and hands over only those. What a step cannot go without is picked with it, and leaves together. ol.bar is the row with the button: the caller says where it stands
-  // pick.own(q, on, redraw): the owner marks his own step himself; q.mine: marked so, q.sent: Claude has been told
+  // pick.own(q, on, redraw): the owner marks his own step himself; q.mine: marked so
   const PICK = 'kapliadmin:pick', TOLD = 'kapliadmin:picked', box = (st, k, v) => { try { const m = JSON.parse(st.getItem(k)) || {}; if (v) st.setItem(k, JSON.stringify(v)); return m; } catch (e) { return {}; } };
   const steps = (a, pick) => {
     const cur = pick ? null : a.find(q => !q.ok), ol = el('ol', 'stp2 who2' + (pick ? ' picks' : '')), left = q => (q.need || []).filter(i => a[i] && !a[i].ok), deep = (q, s = new Set()) => { left(q).forEach(i => { if (!s.has(i)) { s.add(i); deep(a[i], s); } }); return s; }, waits = q => [q, ...[...deep(q)].map(i => a[i])].flatMap(v => v.wait || []);
@@ -97,7 +97,7 @@ window.KIT = (() => {
     a.forEach((q, i) => {
       const tie = q.ok ? [] : [...left(q).map(k => k + 1).length ? [`После ${left(q).length === 1 ? 'шага' : 'шагов'} ${left(q).map(k => k + 1).join(', ')}`] : [], ...(q.wait || []).map(v => `После «${v.x.t}», шаг ${v.i + 1}`)], shut = can(q) && !open(q);
       const by = q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '');
-      const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.tx ? el('span', 'nm', q.t) : q.t, q.tx ? by : '', q.nu ? pill('Новый шаг', 'warn') : '', q.mine ? pill('Отметил ты', 'good') : '', q.mine && !q.sent ? pill('Не отправлено', 'warn') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.sql ? pill(q.sql, 'sql') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : '', tie.length ? el('small', 'aft', I('link'), tie.join('. ')) : ''), q.tx ? '' : by], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
+      const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.tx ? el('span', 'nm', q.t) : q.t, q.tx ? by : '', q.nu ? pill('Новый шаг', 'warn') : '', q.mine ? pill('Отметил ты', 'good') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.sql ? pill(q.sql, 'sql') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : '', tie.length ? el('small', 'aft', I('link'), tie.join('. ')) : ''), q.tx ? '' : by], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
       if (can(q)) { const b = btn('pk' + (shut ? ' shut' : ''), () => tap(q), ...body); if (!shut) bs.push([b, q]); li.append(b); } else if (back(q)) li.append(btn('pk mine', () => tap(q), ...body)); else li.append(...body);
       if (q.tx) { const d = el('p', 'stx', q.tx), h = btn('qm', () => { d.hidden = !d.hidden; h.setAttribute('aria-expanded', !d.hidden); }, el('span', '', '?')); d.hidden = true; h.setAttribute('aria-expanded', 'false'); h.setAttribute('aria-label', 'Что за шаг: ' + q.t); li.classList.add('hasq'); li.append(h, d); }
       if (q.fl) { if (!can(q)) li.classList.add('hasf'); li.append(el('div', 'fls', ...q.fl.map(([t, h]) => link(t, h)))); } if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);

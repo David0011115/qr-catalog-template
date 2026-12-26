@@ -36,12 +36,19 @@ window.KIT = (() => {
   let was = ''; const number = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); let n = `${z(d.getDate())}${z(d.getMonth() + 1)}-${z(d.getHours())}${z(d.getMinutes())}`; if (was.startsWith(n)) n += `-${(+was.split('-')[2] || 1) + 1}`; return n; };
   async function toChat(text) { const no = number(), own = window.STATE ? window.STATE.tail(text) : null, ok = await copy(`${text}${own ? own.t : ''}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; if (own) own.done(no); toast(`№ ${no.replace(/-/g, '\u2011')} скопирован${own && own.what && !text.startsWith('Обнови планы') && !text.startsWith('Новое из') && !text.startsWith('Исправь в тест') ? `, внутри и новое: ${own.what}` : ''}. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
   // one opened screen at a time; the phone's «back» closes it
-  let cur = null;
-  function sheet(title, fill, closed, keep) {
-    $('toast')?.replaceChildren();
+  // side: the id of a row. On a wide window (body.split) such a screen stands beside the list, and the list stays alive: another row takes its place
+  let cur = null, inside = false; const wide = matchMedia('(min-width: 1240px) and (min-height: 481px)');
+  const lit = () => document.querySelectorAll('#app [data-open]').forEach(b => { if (cur && cur.docked && b.dataset.open === cur.side) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  addEventListener('click', e => { if (e.target.closest?.('.sheet')) inside = true; else if (e.target.closest?.('[data-under]')) inside = false; }, true);
+  // the list was drawn anew: the screen beside it follows, unless the change came from the screen itself or the owner is writing there
+  const refresh = () => { if (cur && cur.docked && !inside && !cur.foot.querySelector('textarea')) { const y = cur.body.scrollTop; cur.draw(); cur.body.scrollTop = y; } lit(); };
+  // something else instead of the screen beside the list: it is closed first, so the history stays clean
+  const undock = f => { if (!cur || !cur.docked) return f(); addEventListener('popstate', () => setTimeout(f), { once: true }); history.back(); };
+  function sheet(title, fill, closed, keep, side) {
+    $('toast')?.replaceChildren(); if (cur && cur.docked) { cur.end(); keep = true; } const docked = !!side && wide.matches && document.body.classList.contains('split');
     const back = btn('icon', () => history.back(), I('back')); back.setAttribute('aria-label', 'Назад'); const h = el('h2', '', title); h.tabIndex = -1; const body = el('div', 'in'), foot = el('footer'), s = el('section', 'sheet', el('header', '', back, h), body, foot);
-    s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', title); const from = document.activeElement; document.body.append(s); document.querySelectorAll('[data-under]').forEach(e => { e.inert = true; }); document.body.style.overflow = 'hidden';
-    cur = { body, foot, h, draw: () => { body.replaceChildren(); foot.replaceChildren(); fill(cur); }, end: () => { s.remove(); document.querySelectorAll('[data-under]').forEach(e => { e.inert = false; }); document.body.style.overflow = ''; cur = null; if (closed) closed(); if (from && from.isConnected) from.focus({ preventScroll: true }); } };
+    s.setAttribute('role', docked ? 'region' : 'dialog'); if (docked) s.classList.add('side'); else s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', title); const from = document.activeElement; document.body.append(s); if (!docked) { document.querySelectorAll('[data-under]').forEach(e => { e.inert = true; }); document.body.style.overflow = 'hidden'; }
+    cur = { body, foot, h, side, docked, draw: () => { body.replaceChildren(); foot.replaceChildren(); fill(cur); lit(); }, end: () => { s.remove(); document.querySelectorAll('[data-under]').forEach(e => { e.inert = false; }); document.body.style.overflow = ''; cur = null; if (closed) closed(); lit(); if (from && from.isConnected) from.focus({ preventScroll: true }); } };
     cur.draw(); if (keep) history.replaceState({ sheet: 1 }, ''); else history.pushState({ sheet: 1 }, ''); h.focus(); return cur;
   }
   // a question over everything; the phone's «back» means «cancel»
@@ -141,5 +148,5 @@ window.KIT = (() => {
   // a few drops fly up from the middle: a thing is finished
   function cheer(n = 14) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = el('div', 'cheer'); w.setAttribute('aria-hidden', 'true'); for (let i = 0; i < n; i++) { const d = el('i'), a = Math.PI * (i + .5) / n; d.style.cssText = `--x:${(Math.cos(a) * (90 + i % 3 * 45)).toFixed()}px;--y:${(-Math.sin(a) * (120 + i % 4 * 40)).toFixed()}px;--c:var(--${'otgvrkb'[i % 7]});animation-delay:${i % 4 * 40}ms`; w.append(d); } document.body.append(w); setTimeout(() => w.remove(), 1300); }
   const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
-  return { brief, med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, picks, hint, choose, busy: () => !!(cur || dlg) };
+  return { brief, med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, picks, hint, choose, refresh, undock, busy: () => !!(cur || dlg) };
 })();

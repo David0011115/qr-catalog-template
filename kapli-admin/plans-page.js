@@ -89,7 +89,7 @@
     if (x.st === 'work') { const b = btn('b', () => back(`«${x.t}»`), 'Отложить'), g = x.say && btn('b main', () => give(x, x.say).then(v => v && again()), sent ? 'Отправить ещё раз' : 'Поручить Claude'); if (g) { g.id = 'give'; s.foot.append(el('div', 'two', b, g)); } else { b.classList.add('wide'); s.foot.append(b); } return; }
     if (sent) s.foot.append(btn('b wide', () => { delete S.sent[x.id]; save(); draw(); again(); }, 'Вернуть в планы'));
     if (x.opt) { const d = el('div', x.opt.length === 2 ? 'two' : 'three'); x.opt.forEach(([o, say]) => d.append(btn('b', () => give(x, say).then(v => v && again()), o))); s.foot.append(d); } else s.foot.append(btn('b wide' + (sent ? '' : ' main'), () => give(x, x.say).then(v => v && again()), sent ? 'Отправить ещё раз' : ACT[k]));
-  }, () => { mem(null); draw(); refocus(x.id); }, keep); history.replaceState({ ...history.state, id: x.id }, ''); };
+  }, () => { mem(null); draw(); refocus(x.id); }, keep, x.id); history.replaceState({ ...history.state, id: x.id }, ''); };
   const pickedOf = x => { const n = KIT.picks().filter(v => v.key.split(':')[1] === x.id).reduce((k, v) => k + v.l.length, 0); return n ? el('small', 'has', `Выбрано шагов: ${n}`) : ''; };
 
   // ---------- an idea of one's own ----------
@@ -166,7 +166,7 @@
     A.replaceChildren(el('div', 'top', back, el('h1', '', 'Планы'), ord, add, ask('plans')), seg, box); seg.before(NEWS.bar({ 'p:': x => { tabOf(x); open(x); } }, draw)); TABS[view][2](box);
     A.append(el('p', 'small foot-note', lost ? 'Ничего не сохраняется: браузер запретил хранение на этом устройстве.' : `Идеи, заметки, важность и твои отметки шагов хранятся на этом устройстве. Claude видит их, когда они уходят в чат. Общий список обновлён ${P.date}.`));
     const v = X.unsent(S), c = X.size(v), L = $('launch');
-    L.hidden = !c; document.body.classList.toggle('has-bar', !!c); L.replaceChildren(); if (c) { const b = btn('b main', () => tell(), 'Отправить всё новое'); b.id = 'all'; L.append(el('span', '', el('b', '', 'Новое: ' + c), el('small', '', X.what(v))), b); }
+    L.hidden = !c; document.body.classList.toggle('has-bar', !!c); L.replaceChildren(); if (c) { const b = btn('b main', () => tell(), 'Отправить всё новое'); b.id = 'all'; L.append(el('span', '', el('b', '', 'Новое: ' + c), el('small', '', X.what(v))), b); } KIT.refresh();
   }
   addEventListener('storage', e => { if ((e.key === KEY || e.key === 'kapliadmin:updates') && !KIT.busy()) { load(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && !KIT.busy()) { load(); draw(); } });
   const from = by((location.hash.match(/^#p-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', location.pathname); // opened from the main screen

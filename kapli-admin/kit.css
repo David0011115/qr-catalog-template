@@ -196,3 +196,17 @@ details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; backgr
 .hero.goal { display: grid; gap: 12px; } .hero.goal .h { display: flex; align-items: center; gap: 12px; } .hero.goal .h .g { flex: 1; min-width: 0; } .hero.goal .h small, .hero.goal .h .big { display: block; } .hero.goal .h > .b { flex: none; } .mk1:has(.pill + .pill) { display: flex; flex-wrap: wrap; gap: 6px; } .hero.goal p { margin: 0; } :is(#mine, #later, #clau) .rw .open > svg:last-child { transform: scaleX(-1); flex: none; width: 18px; height: 18px; opacity: .55; }
 #mine a.open { color: inherit; text-decoration: none; } #clau > .b { margin-top: 10px; }
 .trust { display: flex; gap: 8px; align-items: center; margin: 0; } .trust svg { width: 17px; height: 17px; flex: none; } .trust.good { color: var(--p-goodf); } .trust.warn { color: var(--p-warnf, var(--text)); }
+/* a computer: the list on the left, the opened row beside it (kit.js, side). A narrower window keeps the screen over the page */
+@media (min-width: 1240px) and (min-height: 481px) {
+  body.split { --pane: clamp(480px, 42vw, 780px); } .split #app { width: calc(100vw - var(--side) - var(--pane)); max-width: none; margin: 0 0 0 var(--side); padding: 0 28px 100px; } .split #app .top { margin-inline: 0; padding-inline: 0; }
+  .split .launch, .split.has-bar .launch { right: var(--pane); padding-inline: 28px; } .split .rw:has(> .open[aria-current]) { box-shadow: inset 4px 0 0 var(--num); background: color-mix(in srgb, var(--num) 16%, transparent); }
+  body.split::after { content: attr(data-side); position: fixed; z-index: 1; inset: 0 0 0 auto; box-sizing: border-box; width: var(--pane); display: grid; place-items: center; padding: 40px; text-align: center; color: var(--mut); border-left: 1px solid var(--line); background: color-mix(in srgb, var(--card) 45%, transparent); }
+  .sheet.side { inset: 0 0 0 auto; width: var(--pane); border: 0; border-left: 1px solid var(--line2); border-radius: 0; box-shadow: none; animation: none; } .sheet.side > .in { padding: 18px 24px; } .sheet.side > header, .sheet.side > footer { padding-inline: 24px; }
+  .has-nav:not(.split) #app { max-width: 1100px; margin-left: max(200px, calc(200px + (100vw - 1300px) / 2)); }
+}
+@media (min-width: 1000px) {
+  .wide #app { max-width: 1240px; padding-inline: 32px; } .wide #app .top { margin-inline: 0; padding-inline: 0; } .wide.has-bar .launch { padding-inline: max(32px, calc(50vw - 588px)); }
+  .wide .sqout .group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border: 0; border-radius: 0; background: none; overflow: visible; } .wide .sqout .group > .rw { border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+  .wide .sqout:has(> .sqg) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; } .wide .sqout > .sqg { margin: 0; } .wide .sqout > .sqg[open] { grid-column: 1 / -1; } .wide .sqg > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .wide .sqg > div > .rw { border-top: 1px solid var(--line); } .wide .sqg > div > .rw:nth-child(odd) { border-right: 1px solid var(--line); }
+}
+@media (hover: hover) and (min-width: 1000px) { .rw .open:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); } }

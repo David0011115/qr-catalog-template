@@ -519,7 +519,7 @@
       $('acctSubmit').textContent = v === 'reg' ? 'Создать аккаунт' : 'Войти';
       $('acctForgot').hidden = v === 'reg';
     }
-    let acctRet = 'menuCard';
+    let acctRet = 'menuCard', recMail = false;   // recMail: opened by the link from a letter, the old password is not asked
     function openAccount(view, ret) {
       if (ret) acctRet = ret; else if ($('accountCard').hidden) acctRet = 'menuCard';
       showCard('accountCard');
@@ -527,7 +527,7 @@
       $('acctPrivacy').hidden = !privacy; $('acctRecover').hidden = !rec; $('acctGuest').hidden = !!(sess || rec || privacy); $('acctUser').hidden = !sess || rec || privacy;
       if (sess && !rec) { $('auNick').textContent = keepN(Net.nick) || 'Без ника'; $('auId').textContent = Net.shortId; $('auEmail').textContent = Net.email || ''; renderChip(); $('auDelConfirm').hidden = true; $('auDelete').hidden = false; $('wordForm').hidden = true; }
       if (!sess) { setView(view === 'reg' ? 'reg' : 'login'); $('acctPlace').innerHTML = placeLine(KAPLI_PLACE.save(), 'save'); }
-      if (privacy) $('privacyExistingAccept').focus(); else if (rec) { recoverPending = false; $('recPass').focus(); } else $('acctBack').focus();
+      if (privacy) $('privacyExistingAccept').focus(); else if (rec) { recMail = recoverPending; recoverPending = false; $('recOldRow').hidden = $('recForgot').hidden = recMail; $('recOld').value = $('recPass').value = ''; $('recMsg').textContent = ''; $(recMail ? 'recPass' : 'recOld').focus(); } else $('acctBack').focus();
     }
     const ERR = [
       [/invalid login credentials|invalid_credentials/i, 'Неверный Email или пароль'],
@@ -615,11 +615,24 @@
       try { await sb.auth.signOut(); } catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (er) {} }
       sess = null; privacyPending = false; canPush = false; meta = { recSent: {} }; saveMeta(); setUser(null); openAccount(); renderAll();
     });
+    // whoever holds an unlocked phone must not take the account over: the password in use is asked first. A separate request, so the current sign-in stays as it is
+    async function passRight(pass) {
+      const r = await withTimeout(fetch(SB_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ email: sess.user.email, password: pass }) }), 12000);
+      if (r.ok) return true;
+      const e = await r.json().catch(() => ({})), t = `${e.error_code || e.code || ''} ${e.msg || e.message || e.error_description || ''}`;
+      if (/invalid_credentials|invalid login/i.test(t)) return false;
+      throw { code: r.status === 429 ? 'rate limit' : '', message: t.trim() || String(r.status) };
+    }
+    $('recForgot').addEventListener('click', () => recvOpen());
     $('recForm').addEventListener('submit', async e => {
       e.preventDefault(); if (busy) return; const p = $('recPass').value;
-      if (p.length < 6) { $('recMsg').textContent = 'Пароль — не короче 6 символов'; $('recMsg').className = 'acct-msg err'; return; }
-      busy = true; $('recSubmit').disabled = true;
-      try { const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; $('recPass').value = ''; try { await sb.auth.signOut({ scope: 'others' }); } catch (e2) {} toast('Пароль изменён. На других телефонах нужно войти заново'); openAccount(); }
+      const old = $('recOld').value, no = (t, f) => { $('recMsg').textContent = t; $('recMsg').className = 'acct-msg err'; $(f).focus(); };
+      if (!recMail && !old) return no('Введи нынешний пароль', 'recOld');
+      if (p.length < 6) return no('Пароль — не короче 6 символов', 'recPass');
+      if (!recMail && old === p) return no('Новый пароль должен отличаться от старого', 'recPass');
+      busy = true; $('recSubmit').disabled = true; $('recMsg').textContent = '';
+      try { if (!recMail && !await passRight(old)) { no('Нынешний пароль неверный', 'recOld'); return; }
+        const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error; $('recPass').value = $('recOld').value = ''; try { await sb.auth.signOut({ scope: 'others' }); } catch (e2) {} toast('Пароль изменён. На других телефонах нужно войти заново'); openAccount(); }
       catch (er) { $('recMsg').textContent = errText(er); $('recMsg').className = 'acct-msg err'; }
       finally { busy = false; $('recSubmit').disabled = false; }
     });

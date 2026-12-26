@@ -201,9 +201,11 @@
     <div id="acctRecover" class="pane" hidden>
       <form class="acct-form" id="recForm" novalidate>
         <p class="hint">Придумай новый пароль. На других телефонах нужно будет войти заново.</p>
+        <label id="recOldRow">Нынешний пароль<span class="pw"><input id="recOld" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span></label>
         <label>Новый пароль<span class="pw"><input id="recPass" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><small>Не короче 6 символов</small></label>
         <p class="acct-msg" id="recMsg" aria-live="polite"></p>
         <button class="btn" id="recSubmit" type="submit">Сохранить пароль</button>
+        <button class="link-btn" id="recForgot" type="button">Не помню нынешний пароль</button>
       </form>
     </div>
     <button class="btn ghost" id="acctBack" type="button">Назад</button>
@@ -543,7 +545,7 @@
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <div class="g-group prof-secs" data-grpid="pSeasons" hidden><h2 class="g-title"><ui-i n="calendar"></ui-i> Сезоны</h2>
     <div id="profRecaps"></div>
-    <details open class="res-drawer"><summary>Сезоны <small class="cnt" id="psSeasons"></small></summary><ul class="quests" id="profSeasons"></ul></details>
+    <details open class="res-drawer"><summary><span id="psSeasonsT">Сезоны</span> <small class="cnt" id="psSeasons"></small></summary><ul class="quests" id="profSeasons"></ul></details>
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <button class="btn" id="profBack">Готово</button>
   </div>
@@ -569,8 +571,8 @@
       <button class="btn ghost hub-btn" data-grp="iLeague" data-on><ui-i n="trophy"></ui-i> Лиги<small>лига, Хаос-лига, архив</small></button>
       <button class="btn ghost hub-btn" data-grp="iProg"><ui-i n="star"></ui-i> Прогресс и награды<small>монеты, способности, сундуки, мастерская, достижения</small></button>
       <button class="btn ghost hub-btn" data-grp="iLook"><ui-i n="palette"></ui-i> Внешний вид<small>скины, эффекты, питомцы</small></button>
-      <a class="btn ghost hub-btn" href="rules.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="scroll"></ui-i> Правила игры и сообщества</a>
-      <a class="btn ghost hub-btn" href="privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="lock"></ui-i> Политика конфиденциальности</a>
+      <a class="btn ghost hub-btn" href="rules.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="scroll"></ui-i> Правила игры и сообщества<small>что можно и чего нельзя</small></a>
+      <a class="btn ghost hub-btn" href="privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="lock"></ui-i> Политика конфиденциальности<small>какие данные хранит игра</small></a>
     </div>
     <div class="g-group" data-grpid="iPlay" hidden><h2 class="g-title"><ui-i n="pad"></ui-i> Как играть</h2>
     <details><summary>Как играть</summary>

@@ -272,6 +272,7 @@
   #tabInfoModal .ti-body .keys dd { margin: 1px 0 10px; break-before: avoid; break-inside: avoid; }
   #tutModal:not(.nw-wide) .modal-card { max-width: 600px; padding: 22px 26px; }
   .modal > :is(.share-card, .recap-card, .pc-modal-card) { max-width: 560px; }
+  .modal > .modal-card.recv-card:not(.small) { max-width: 1000px; }
 }
 /* a low computer screen: the long lists take a third column, the abilities a fourth */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) and (max-height: 860px) {
@@ -282,3 +283,7 @@
   #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) li { margin-bottom: 6px; }
 }
 @media (orientation: landscape) and (min-width: 1240px) and (min-height: 561px) and (max-height: 700px) { #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) { columns: 5; column-gap: 18px; font-size: .74rem; line-height: 1.3; } }
+/* «Информация» with the leagues closed: one tile less, the last one stays in its own cell */
+.online-soon #infoCard .g-tiles .hub-btn:last-child:nth-child(odd) { grid-column: auto; }
+#infoCard .g-tiles .hub-btn { margin: 0; }
+.rc-fold > summary { align-items: center; }

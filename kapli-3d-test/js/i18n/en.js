@@ -5896,4 +5896,11 @@
   "Писать пока нельзя": "You can't write yet",
   "Апелляция": "Appeal",
   "Узнаём причину и срок": "Finding out the reason and the time",
+  "Нынешний пароль": "Current password",
+  "Не помню нынешний пароль": "I don't remember the current password",
+  "Введи нынешний пароль": "Enter your current password",
+  "Нынешний пароль неверный": "The current password is wrong",
+  "Прошлые сезоны": "Past seasons",
+  "что можно и чего нельзя": "what is allowed and what is not",
+  "какие данные хранит игра": "what data the game keeps",
 };

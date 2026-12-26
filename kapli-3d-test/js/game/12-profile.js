@@ -1439,7 +1439,7 @@
     $('psMastery').textContent = `· с уровнем ${soloNow().filter(id => masteryLv(save.mastery[id] || 0)).length} из ${soloNow().length}`;
     const spNow = SPECIAL.filter(b => (save.badges || {})[b.id] || !waitsOnline('badge', b));
     $('psSpecial').textContent = `· ${(save.legendBadge ? 1 : 0) + (save.badges && save.badges.millionaire ? 1 : 0) + SPECIAL.filter(b => save.badges && save.badges[b.id]).length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length} из ${2 + spNow.length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length}`;
-    $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted && !ONLINE_SOON ? 1 : 0)}`;
+    $('psSeasonsT').textContent = ONLINE_SOON ? 'Прошлые сезоны' : 'Сезоны'; $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted && !ONLINE_SOON ? 1 : 0)}`;
     $('profMastery').innerHTML = (ONLINE_SOON ? '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆.</p>' : '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆; «Легенда» во всех режимах — рамка «Мастер режимов».</p>') +
       soloNow().map(id => [id, MODES[id]]).map(([id, m]) => {
         const pts = save.mastery[id] || 0, lv = masteryLv(pts), prev = lv ? MASTERY_LV[lv - 1].pts : 0, nx = MASTERY_LV[lv];

@@ -224,7 +224,7 @@
   #profileCard .prof-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
   #profileCard .prof-cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; } #profileCard .prof-card, #profileCard .ps-mini, #profileCard .prof-head, #profileCard .g-tiles { margin: 0; }
   #profileCard .prof-r .prof-head { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } #profileCard .prof-head div { padding: 5px 9px; gap: 0; } #profileCard .prof-head small { font-size: .62rem; letter-spacing: .02em; text-transform: none; } #profileCard .prof-head b { font-size: .9rem; }
-  #profileCard [data-grpid="pPrest"] > [data-grpback] { display: none; }
+  #profileCard [data-grpid="pPrest"] > [data-grpback] { position: absolute; visibility: hidden; }   /* not display: none — ← in the header looks for it */
   #profPsAll { padding: 9px 14px; gap: 6px; } #profPsAll .ps-tiers { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } #profPsAll .t2 ul { grid-template-columns: 1fr 1fr; }
   #profileCard .prof-r .g-tiles { gap: 6px; } #profileCard .prof-r .g-tiles .hub-btn { padding: 7px 10px; font-size: .88rem; min-height: 54px; } #profileCard .prof-r .g-tiles .hub-btn small { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

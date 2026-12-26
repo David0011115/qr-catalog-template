@@ -49,9 +49,17 @@
       if (cloud) { P.leaving = true; if (adopt(c)) window.kapliReload(); else { P.leaving = false; P.pending = c; } return; }
       put(KEY + '-place-backup', JSON.stringify(c)); hold = false; open(); push(true, true); },
   };
+  // the copy goes without the number of the «Капли» account: a one-way print stands in its place. The account itself is put back when its owner signs in (14-net.js) or when the save on this device is his:
+  // the coins and things not confirmed by the server yet are kept with it, so nothing is lost or counted twice
+  var print = function (id) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < id.length; i++) { var c = id.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return '#' + (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  var OWNED = ['wal', 'inv'];
+  function veil(o) { var r = Object.assign({}, o); OWNED.forEach(function (k) { var w = r[k]; if (w && w.uid && String(w.uid)[0] !== '#') r[k] = Object.assign({}, w, { uid: print(String(w.uid)) }); }); return r; }
+  P.own = function (s, uid) { OWNED.forEach(function (k) { if (s && s[k] && uid && s[k].uid === print(uid)) s[k].uid = uid; }); };
   function link(o, at) { meta = { who: who, fp: fp(o), at: at || 0 }; put(META, JSON.stringify(meta)); }
   function adopt(c) { var old = get(KEY); if (old) put(KEY + '-backup', JSON.stringify({ at: new Date().toISOString(), tag: 'before-place', save: old }));
-    if (!put(KEY, JSON.stringify(c.save))) return false; link(c.save, c.at); return true; }
+    var was = parse(old), mine = JSON.parse(JSON.stringify(c.save)); OWNED.forEach(function (k) { if (was && was[k] && was[k].uid) P.own(mine, String(was[k].uid)); });
+    if (!put(KEY, JSON.stringify(mine))) return false; link(c.save, c.at); return true; }
   function wantAsk(c) { P.pending = c; hold = true; state = 'ask'; if (P.onask) P.onask(); }
   function open() { hold = false; state = who === 'guest' ? 'guest' : 'ok'; }
   // live: the game is already running on the local save, so taking the other one needs the player's word
@@ -71,7 +79,7 @@
     var o = parse(get(KEY)); if (!o || !earned(o) && !any) return; var at = Date.now(); if (!now && meta.who === who && sent && sent.raw === JSON.stringify(o)) return;
     busy = true; sent = { at: at, o: o, raw: JSON.stringify(o) }; meta.sent = at; put(META, JSON.stringify(meta));
     // one letter at a time: after a refusal «the copy was changed elsewhere» nothing more may be standing in the queue
-    PD.save({ v: 1, at: at, save: o }); Promise.resolve(PD.flush({ unloading: document.visibilityState === 'hidden' })).then(function (r) { if (r === false) { hold = true; loaded = false; state = 'off'; again2(); return; } link(o, at); if (state === 'off') open(); }, function (e) { if (!P.pending && !(e && e.code === 'save_conflict')) { state = 'off'; } })
+    PD.save({ v: 1, at: at, save: veil(o) }); Promise.resolve(PD.flush({ unloading: document.visibilityState === 'hidden' })).then(function (r) { if (r === false) { hold = true; loaded = false; state = 'off'; again2(); return; } link(o, at); if (state === 'off') open(); }, function (e) { if (!P.pending && !(e && e.code === 'save_conflict')) { state = 'off'; } })
       .then(function () { busy = false; if (again) { again = false; P.saved(); } });
   }
   function read(live) {

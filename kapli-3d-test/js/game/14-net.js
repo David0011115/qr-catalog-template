@@ -1813,6 +1813,7 @@
       if (walBusy) { walAgain = true; return; }
       if (!sb || !sess || privacyPending || walOff) return;
       if (!canPush || pending) { walletSoon(15000); return; }   // canPush: the save on this phone is the account's one (no «which save?» question open)
+      if (KAPLI_PLACE.own) KAPLI_PLACE.own(save, sess.user.id);   // a copy kept by the place has only a print of the account
       const uid = sess.user.id, W = save.wal && save.wal.uid === uid && Array.isArray(save.wal.q) ? save.wal : null;
       walBusy = true; walAgain = false;
       try {
@@ -1916,6 +1917,7 @@
       if (invBusy) { invAgain = true; return; }
       if (!sb || !sess || privacyPending || walOff || invOff) return;
       if (!canPush || pending) { invSoon(15000); return; }
+      if (KAPLI_PLACE.own) KAPLI_PLACE.own(save, sess.user.id);   // a copy kept by the place has only a print of the account
       const uid = sess.user.id, W = save.wal && save.wal.uid === uid && Array.isArray(save.wal.q) ? save.wal : null;
       if (!W || W.q.length) { walletSoon(1000); return; }   // the wallet first; it calls this again when it is done
       invBusy = true; invAgain = false;

@@ -218,4 +218,7 @@
   $('resumeBtn').addEventListener('click', () => setPause(false));
   $('quitBtn').addEventListener('click', () => { paused = false; $('overlay').hidden = true; setGameUi(true); finishRound('Раунд завершён досрочно', 0, false); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused && !dying) setPause(true); });
+  // on the full screen Esc belongs to the browser and only closes it, no key comes to the game: leaving the full screen is the pause itself. The second line is for a page that shows the game in a frame
+  { const left = on => { if (!on && running && !paused && !dying) setPause(true); }, m = matchMedia('(display-mode: fullscreen)');
+    document.addEventListener('fullscreenchange', () => left(document.fullscreenElement)); if (m.addEventListener) m.addEventListener('change', () => left(m.matches)); }
 

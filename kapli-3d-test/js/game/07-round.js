@@ -23,6 +23,8 @@
   const keys = {};
   const pointer = new THREE.Vector2(); let pointerActive = false, pointerTouch = false;
   const overlayOpen = () => !$('overlay').hidden;
+  let escWin = false;   // Esc that closes a window over the battle is used up by it (some windows are already gone when the key gets here)
+  addEventListener('keydown', e => { if (e.code === 'Escape') escWin = [...document.querySelectorAll('.modal, #nwOv')].some(m => !m.hidden && m.getClientRects().length > 0); }, true);
   addEventListener('keydown', e => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // typing (chat, account, promo) never triggers game keys
     keys[e.code] = true;
@@ -35,6 +37,7 @@
     if (e.code === 'KeyE' && running) useSlot(1);
     if (e.code === 'KeyQ' && running) useSlot(2);
     if (e.code === 'KeyP' && running && !dying) setPause(!paused);
+    if (e.code === 'Escape' && running && !paused && !dying && !e.repeat && !overlayOpen() && !escWin) setPause(true);   // only opens the pause: a second press never throws the player back into the battle by accident
     if (e.code === 'Enter' && !running && overlayOpen() && !onButton) keyStart();
     if (e.code === 'Escape' && !$('shopCard').hidden) closeShop();
   });

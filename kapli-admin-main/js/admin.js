@@ -178,6 +178,10 @@
   const askWaits = r => r.status === 'new' || r.status === 'answered', askNew = r => !r.assigned_to && askWaits(r);
   const askOf = k => (asks || []).filter(r => k === 'waits' ? askWaits(r) : askNew(r) === (k === 'new')).sort((a, b) => k === 'work' ? (b.status === 'answered') - (a.status === 'answered') : 0);
   const askWho = r => !r.assigned_to ? '' : pill(r.assigned_to === me?.id || r.assigned_to === 'demo' ? 'Ведёте вы' : 'Ведёт ' + esc(r.assigned_nick || 'коллега'));
+  // the live base keeps a sanction before the filter (sql/067) is on, but the game does not obey it yet: say so where one is given
+  let idle = false;
+  const idleSync = () => { if (BASE.live) rpc('kapli_mod_rules_on').then(() => { idle = false; }, e => { idle = missing(e); }); };
+  const idleNote = () => idle ? `<p class="note rep">${I('info')}<span><b>Пока не действует в игре.</b> Наказание запишется, но заработает после выпуска 2.10.0, когда включим фильтр.</span></p>` : '';
   const byTime = l => l.sort((a, b) => new Date(b.closed_at || b.updated_at) - new Date(a.closed_at || a.updated_at));
   // each kind has its own SQL: one of them may be missing on the server
   async function askLists(closed) {
@@ -576,7 +580,7 @@
       const times = st.kind === 'mute' ? T.muteTimes.filter(t => t[1] <= top) : T.banTimes, a = adv(), now = (past || []).filter(active);
       const chip = (g, v, t, on, tip) => `<button data-do="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}${tip ? '<small>по памятке</small>' : ''}</button>`;
       return { title: 'Наказать ' + esc(nick),
-        body: (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => `${T.kinds[n.kind].toLowerCase()} ${until(n)}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</span></p>` : '') +
+        body: idleNote() + (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => `${T.kinds[n.kind].toLowerCase()} ${until(n)}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</span></p>` : '') +
           `<div class="block"><h3 class="n"><i>1</i>За что</h3><div class="chips half">${R.map(r => chip('reason', r, r, st.reason === r)).join('')}</div><label class="f">Пояснение, его увидит игрок (можно не писать)<input name="text" maxlength="300" value="${esc(st.text)}"></label></div>` +
           `<div class="block"><h3 class="n"><i>2</i>Наказание</h3>${advText()}${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p class="small">Вам доступен мут до 1 дня. Дольше или бан — решает администратор.</p>'}` +
           (st.kind === 'ban' ? '' : `<div class="chips third">${times.map(([t, m]) => chip('min', m, t, !(st.own && st.kind === 'mute') && st.min === m, st.kind === 'mute' && a && a.v === m)).join('')}${st.kind === 'mute' ? chip('own', '1', 'Свой срок', st.own) : ''}</div>`) +
@@ -899,7 +903,7 @@
       await loadCases(); loadAsks(); clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible') { loadCases(true); loadAsks(true); } }, 10000);
       const m = new URLSearchParams(location.search).get('match_id'); let seen = true; try { seen = localStorage[BASE.memo]; localStorage[BASE.memo] = 1; } catch (_) {}
       let lost = ''; try { lost = localStorage.getItem(BASE.job) || ''; } catch (_) {} if (lost && !job) { keepJob(''); toast(`Проверьте, дошло ли наказание. ${lost}`, true); }
-      pushSync();
+      pushSync(); idleSync();
       if (m && admin) matchSheet(m); else if (!seen) memoSheet(true);
     } catch (e) { bootedFor = me = null; if (netErr(e) && $('login').hidden) { noLink(); return; } $('login').hidden = false; $('app').hidden = $('nav').hidden = true; loginNote(errText(e), true); }
   }

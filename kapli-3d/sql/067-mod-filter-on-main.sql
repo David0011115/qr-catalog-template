@@ -166,8 +166,15 @@ $function$;
 revoke all on function public.kapli_chat_before_insert() from public, anon, authenticated;
 revoke all on function public.kapli_dm_send(text,text) from public, anon;
 grant execute on function public.kapli_dm_send(text,text) to authenticated;
+
+-- по этой функции панель видит, что наказания в игре уже действуют
+create or replace function public.kapli_mod_rules_on() returns boolean
+language sql stable set search_path to '' as 'select true';
+revoke all on function public.kapli_mod_rules_on() from public, anon;
+grant execute on function public.kapli_mod_rules_on() to authenticated;
 commit;
 
--- must be: true, true
+-- must be: true, true, true
 select pg_get_functiondef('public.kapli_chat_before_insert()'::regprocedure) like '%kapli_mod_is_insult%' as "чат под фильтром",
-  pg_get_functiondef('public.kapli_dm_send(text,text)'::regprocedure) like '%kapli_mod_is_insult%' as "личные под фильтром";
+  pg_get_functiondef('public.kapli_dm_send(text,text)'::regprocedure) like '%kapli_mod_is_insult%' as "личные под фильтром",
+  to_regprocedure('public.kapli_mod_rules_on()') is not null as "панель знает";

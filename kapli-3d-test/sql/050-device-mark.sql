@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Начнёт запоминать только после принятия политики 1.1, поэтому сначала файл 049.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D TEST: a random mark of the device, see the privacy policy 1.1.
 -- Only a fingerprint is kept, different for every account. Nothing is kept until the player accepts the policy 1.1.

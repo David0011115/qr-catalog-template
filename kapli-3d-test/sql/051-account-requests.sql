@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Сначала файлы 049 и 050. Новый пароль ставит отдельная функция kapli-recover, её подключают после этого файла.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D TEST. Requests «forgot the password»: a guest sends one and reads the answers with the random key of the request,
 -- which stays in the browser. The decision is always made by the administrator. The letters of the Arbiter are not touched. Can be run again.

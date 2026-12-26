@@ -19,7 +19,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.12.0'
+export const VERSION = '0.12.1'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -885,10 +885,10 @@ t === openTask && sheet(t),
 isTake && tab.length > 0 && (
             <Text weight={c.weight} dimColor={c.isDim} size="caption">
               {tab === later
-                ? 'Остальные дела, которые уже можно начать. Нажми на строку, чтобы взять.'
+                ? 'Остальные дела, которые уже можно начать. Лимит тратят только те, где на метке есть слово «лимит».'
                 : tab === sorted
-                ? 'Эти дела тратят лимит. «Можно сейчас»: по прикидке хватит.'
-                : `Это делаешь ты, лимит Claude не тратится${tab === pc ? ', но нужен компьютер' : ''}. Отметки с телефона здесь пока не видны.`}
+                ? 'Делает Claude, это тратит лимит. На метке размер дела и хватит ли лимита, по прикидке.'
+                : `Делаешь ты${tab === pc ? ' за компьютером' : ''}, лимит не тратится: можно в любое время. Отметки с телефона здесь не видны.`}
             </Text>
           ),
 (isTake ? tab.slice(start, start + rows) : []).map(s => {
@@ -907,10 +907,9 @@ isTake && tab.length > 0 && (
                       plain
                       onPress={() => update($, open, (was): string => (was === key ? '' : key))}><Text weight={c.weight} wrap="truncate-end">{short(s.t, 46)}</Text></Button>
                   </Box>
-                  {s.ai && <Text weight={c.weight} size="caption" dimColor={c.isDim}>{SIZE[s.z] ?? ''}</Text>}
                   {s.sql !== '' && pill('SQL', c.blue)}
-                  {force > 0 && pill(word, force === 2 ? c.yellow : c.gray)}
-                  {inChat.includes(key) ? pill('В чате', c.blue) : (s.pc ? pill('Нужен ПК', c.blue) : s.ai && !spare ? pill('Лимит неизвестен', c.gray) : canTake(s) ? pill('Можно сейчас', c.green) : pill('После сброса', c.gray))}
+                  {force > 0 && pill(word, force === 2 ? c.yellow : c.violet)}
+                  {inChat.includes(key) ? pill('В чате', c.blue) : s.ai ? pill(`${SIZE[s.z] ?? 'Среднее'}: ${!spare ? 'лимит неизвестен' : canTake(s) ? 'лимита хватит' : 'лимита мало'}`, spare && canTake(s) ? c.green : c.gray) : tab !== later ? null : pill(s.pc ? 'Нужен ПК' : 'Делаешь ты', c.blue)}
                 </Box>,
 isOpen && (
                   <Box flexDirection="column" gap="sm" paddingLeft={2} paddingBottom="sm">

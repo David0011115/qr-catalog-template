@@ -70,7 +70,7 @@ export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => nu
     for (const m of x.made || []) { const l = (x.parts || []).filter(q => q[0].startsWith([].concat(m)[0])); no(l.length !== 1 || l[0][1], `${t}: «готово, ждёт» у шага «${[].concat(m)[0]}», которого нет, их два или он уже сделан`); }
     const p = x.parts || []; no(p.length && p.every(q => q[1]), `${t}: все шаги сделаны, а он ещё в планах`);
     const T = p.map(q => q[0]), L = p.map(q => P.links(T, q[5], i => p[i][1])), ring = (i, way = []) => way.includes(i) || L[i].need.some(k => ring(k, [...way, i]));
-    p.forEach((q, i) => { no(!q[1] && !Array.isArray(q[5]), `${t}: у шага «${q[0]}» не указаны связи (ни от чего не зависит: пустой список)`); no(!q[1] && !(q[6] === '' || P.SQL[q[6]]), `${t}: у шага «${q[0]}» не указано, нужен ли SQL`); no(!q[1] && /^sql:/.test(q[3] || '') && q[6] !== 'run', `${t}: шаг «${q[0]}» ждёт запуска SQL, а метки нет`); L[i].bad.forEach(b => no(true, `${t}: шаг «${q[0]}» связан с тем, чего нет: ${b}`)); });
+    p.forEach((q, i) => { no(!q[1] && !Array.isArray(q[5]), `${t}: у шага «${q[0]}» не указаны связи (ни от чего не зависит: пустой список)`); no(!q[1] && !(q[6] === '' || P.SQL[q[6]]), `${t}: у шага «${q[0]}» не указано, нужен ли SQL`); no(!q[1] && /^sql:/.test(q[3] || '') && !/^run[tmb]$/.test(q[6]), `${t}: шаг «${q[0]}» ждёт запуска SQL, а метки нет`); L[i].bad.forEach(b => no(true, `${t}: шаг «${q[0]}» связан с тем, чего нет: ${b}`)); });
     no(p.some((q, i) => ring(i)), `${t}: шаги ждут друг друга по кругу`);
     for (const [s, ok, , proof] of p) {
       n.all++; if (!proof) { n.none++; continue; } const h = holds(proof); if (!h) { n.none++; no(true, `${t}: шаг «${s}» не с чем сверить`); continue; } n[h.how]++;

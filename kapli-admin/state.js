@@ -74,7 +74,8 @@ window.STATE = (() => {
   function after() {
     const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, small = r.k === 'patch' && !r.after && (r.look || []).length, look = r.look || [], list = small ? [...look, U.after[U.door]] : [...(r.after || U.after), ...look], now = small || r.after ? 0 : U.now, all = list.map((_, i) => i);
     let ok = Array.isArray(own.ok) ? own.ok : []; if (small && ok.length && own.n === undefined) ok = [...ok.filter(i => i >= U.after.length).map(i => i - U.after.length), ...(ok.includes(U.door) ? [look.length] : [])]; // marks from the time of the long list
-    if (r.w && !own.bad) ok = all; ok = ok.filter(i => i < list.length); return { r, list, now, small: !!small, said: r.w || '', ok, done: (!!own.done || !!r.w) && !own.bad && ok.length === list.length, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, n: list.length, ok, done: own.done, bad: own.bad, ...v }) };
+    if (r.w && !own.bad) ok = all; else if (small && r.wi && !own.bad) ok = [...new Set([...ok, ...r.wi])]; // wi: the points of look he has named checked in the chat, the rest still waits
+    ok = ok.filter(i => i < list.length); return { r, list, now, small: !!small, said: r.w || '', ok, done: (!!own.done || !!r.w) && !own.bad && ok.length === list.length, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, n: list.length, ok, done: own.done, bad: own.bad, ...v }) };
   }
 
   // ---------- a copy of the marks ----------

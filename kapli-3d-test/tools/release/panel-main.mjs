@@ -7,13 +7,13 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), A = path.join(ROOT, 'kapli-admin-test'), B = path.join(ROOT, 'kapli-admin-main');
-const SAME = ['js/admin.js', 'js/texts.js', 'css/admin.css', 'css/light.css', 'supabase.js', 'LICENSE.txt'];
+const SAME = ['js/admin.js', 'js/texts.js', 'css/admin.css', 'css/light.css', 'raven-dark.svg', 'raven-calm.svg', 'supabase.js', 'LICENSE.txt'];
 const WORDS = [['<html lang="ru">', '<html lang="ru" class="prod">'], ['<title>Модерация · Тест</title>', '<title>Модерация · Капли 3D</title>'], ['<h1>Модерация, тест</h1>', '<h1>Модерация</h1><span class="test prod">Живые игроки</span>'],
   ['Почта и пароль из тестовой игры. К живым игрокам эта панель не относится.', 'Почта и пароль от вашего аккаунта в «Каплях 3D». Решения отсюда сразу видят игроки.']];
 const swap = (t, l) => l.reduce((s, [a, b]) => { if (s.split(a).length !== 2) throw new Error('index.html changed, not found once: ' + a); return s.replace(a, b); }, t);
 const html = () => swap(rd(path.join(A, 'index.html'), 'utf8'), WORDS), num = () => { try { return +/kapliadminmain-v(\d+)/.exec(rd(path.join(B, 'sw.js'), 'utf8'))[1]; } catch (e) { return 0; } };
 const sw = n => rd(path.join(A, 'sw.js'), 'utf8').replace(/kapliadmintest-v\d+/, 'kapliadminmain-v' + n).replace('"kapliadmintest-"', '"kapliadminmain-"');
-const sum = () => createHash('sha256').update([...SAME, 'index.html', 'js/base.js', 'manifest.json'].map(f => rd(path.join(B, f))).join('\0')).digest('hex').slice(0, 16);
+const sum = () => createHash('sha256').update([...SAME, 'index.html', 'js/base.js', 'manifest.json'].filter(f => existsSync(path.join(B, f))).map(f => rd(path.join(B, f))).join('\0')).digest('hex').slice(0, 16);
 export function check() {
   const bad = [], base = rd(path.join(B, 'js/base.js'), 'utf8'), idx = rd(path.join(B, 'index.html'), 'utf8'), s = rd(path.join(B, 'sw.js'), 'utf8');
   if (!/live: true/.test(base) || !base.includes('kprkslsptcnxajdllwje') || base.includes('kccwtpveezsrgwfnflhf')) bad.push('в js/base.js не основная база');

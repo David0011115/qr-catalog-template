@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { advice, fits, usual } from '../hooks/budget'
+import { advice, fits } from '../hooks/budget'
 import { SKINS, problems } from '../hooks/look'
 import { shortOf, squeeze, words } from '../hooks/memory'
 import { since, verdict } from '../hooks/base'
@@ -158,7 +158,7 @@ test('панели показывают лимиты, чат, задачи, ша
   expect(await p.find({ type: 'Text', text: /^SQL$/ })).toBeDefined()
   await p.press({ key: 'tab-ai' })
   expect(await p.find({ type: 'Text', text: /: лимита хватит$/ })).toBeDefined()
-  expect(await p.find({ type: 'Text', text: /: лимита мало$/ })).toBeDefined()
+  expect(await p.find({ type: 'Text', text: /: лимита мало$/ })).toBeUndefined()
   await p.press({ key: 'step-fast-3' })
   await p.press({ key: 'give-fast-3' })
   const order = filled.pop() ?? ''
@@ -236,17 +236,15 @@ test('панели показывают лимиты, чат, задачи, ша
 test('совет по лимиту', () => {
   const l = (pct: number, at = 0, week = 41) => [{ kind: 'five_hour', pct, at }, { kind: 'seven_day', pct: week, at: 0 }]
   expect(advice(l(4), 0)).toBe('На 5 часов осталось 96%. Прикидка: лимита должно хватить и на большое дело.')
-  expect(advice(l(4), 0, 4)).toContain('осталось 96%, это примерно 24 таких ответа, как в этом чате')
-  expect(advice(l(4), 0, 1)).toContain('больше 50')
-  expect(advice(l(97), 0, 4)).toContain('может не хватить')
+  expect(advice(l(4), 0, [1, 0, 3])).toContain('осталось 96%. Последние 3 ответа здесь потратили 4%.')
+  expect(advice(l(4), 0, [0, 0, 0, 0, 0])).toContain('Последние 5 ответов здесь потратили меньше 1%')
   expect(advice(l(89, 53 * 60000), 0)).toBe('На 5 часов осталось 11%. Прикидка: лимита хватит только на быстрое дело. Сброс через 53 мин, большое лучше начать после него.')
   expect(advice(l(3, 0, 94), 0)).toContain('На неделю осталось 6%')
   expect(advice(l(99, 5), 10)).toBe('Лимит сбросился. Новая цифра придёт с ответом Claude.')
-  expect(advice(l(4), 3 * 3600000, 0, null, 1)).toContain('назад')
-  expect(advice(l(4), 0, 0, { left: 40, max: 400 })).toContain('скоро сожмётся')
-  expect(fits(2, 29)).toBe(false)
-  expect(usual([1, 2])).toBe(0)
-  expect(usual([0, 1, 2])).toBe(1)
+  expect(advice(l(4), 3 * 3600000, [], null, 1)).toContain('назад')
+  expect(advice(l(4), 0, [], { left: 40, max: 400 })).toContain('скоро сожмётся')
+  expect(fits(2, 14)).toBe(false)
+  expect(fits(2, 15)).toBe(true)
 })
 
 test('база: ответ, сбой, сон, расписание', () => {

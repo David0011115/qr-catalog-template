@@ -17,7 +17,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 536,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 106,
+  hub: 107,
   // the panel of the main game: '' until the main base has moderation, then its address
   modMain: '',
   // files of the application itself, tied to no section of the game

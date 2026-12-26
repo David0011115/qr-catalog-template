@@ -3,7 +3,7 @@ import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
 import type { Base, Card, Chat, Health, Info, Squeeze, Step, Task } from '../types'
 import { BASE, since, verdict } from './base'
-import { SIZE, advice, fits, isReset, pctNow, rest, usual } from './budget'
+import { SIZE, advice, fits, isReset, pctNow, rest } from './budget'
 import { BLOCKS, WAIT, chatFrom, failed, isNewer, limitsOf, merge, report, stepsFrom, tasksFrom, tell } from './health'
 import { SKINS } from './look'
 import type { Skin, SkinId } from './look'
@@ -19,7 +19,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.12.2'
+export const VERSION = '0.12.3'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -496,7 +496,8 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     if (['composer', 'bridge', 'sdk', 'plugin', 'unclassified'].includes(e.origin.kind)) {
       await update($, ask, () => '')
-      from = await five($)
+      // Сообщение посреди работы продолжает тот же ответ: счёт заново не начинаем.
+      if (Number.isNaN(from)) from = await five($)
       const key = takenKey(e.text)
       if (key) await update($, taken, l => (l.includes(key) ? l : [...l, key].slice(-40)))
     }
@@ -672,9 +673,9 @@ export const register: Register = on => {
           ...(b.isMainUp === undefined ? [] : [{ key: 'main', name: 'Основная база', v: verdict(b, now, true), isOpen: await read($, isMainOpen), flip: () => update($, isMainOpen, was => !was) }]),
         ]
       : []
-    const one = usual(await read($, costs))
+    const spentBy = await read($, costs)
     const spare = rest(limits, now)
-    const tip = advice(limits, now, one, chat, heard)
+    const tip = advice(limits, now, spentBy, chat, heard)
     const canTake = (s: Step) => !s.ai || !spare || fits(s.z, spare.left)
     const mine = steps.filter(s => !s.pc && !s.ai && !s.isLater)
     // Остальные дела из «Планов», которые уже можно начать, но они не срочные.

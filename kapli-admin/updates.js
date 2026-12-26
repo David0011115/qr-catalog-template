@@ -92,7 +92,7 @@
   const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); save(); if (seen) seen(); return v; }, U.again(S, x), x.at);
   // the section changed after he had looked at it: what exactly, and that the other marks are kept
   const news1 = x => { const n = U.again(S, x).length, c = (x.ch || []).at(-1); return n ? el('p', 'note rep', I('info'), el('span', '', el('b', '', 'Проверь ещё раз. '), `После твоей проверки изменилось: ${c.t}.${n < lookN(x) ? ' Остальные отметки остались.' : ''}`)) : ''; };
-  const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };
+  const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/?hugin=1'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };
   // «Всё хорошо» or «Есть проблема»: the same buttons in a section and in the check one by one
   function verdict(x, s, next, skip) {
     const no = btn('b', () => {
@@ -146,7 +146,7 @@
       }
       const n = st.ids.length, bar = el('i'), p = el('span', 'pbar', bar); bar.style.width = st.i / n * 100 + '%';
       s.body.append(el('div', 'pr', el('small', '', `${st.i + 1} из ${n}`), p), el('div', 'end c-' + x.c, KIT.med(x, 1), el('h2', '', x.t), el('p', 'small', x.d)), about(x)); if (bad(x)) s.body.append(trouble(x, () => s.draw()));
-      if (held(x)) s.body.append(el('p', 'note rep', I('link'), el('span', '', 'Ещё не решено, войдёт ли этот раздел. Можно пропустить.'))); s.body.append(spots(U.spots(x)), news1(x), looks(x), el('p', 'small', 'В тестовой игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте.')); verdict(x, s, step, step);
+      if (held(x)) s.body.append(el('p', 'note rep', I('link'), el('span', '', 'Ещё не решено, войдёт ли этот раздел. Можно пропустить.'))); s.body.append(spots(U.spots(x)), news1(x), looks(x), el('p', 'small', 'В тестовой игре сбоку есть круглая кнопка: там этот же список, отмечать можно прямо на месте. Она появляется, только если открыть игру отсюда.')); verdict(x, s, step, step);
     }, () => { mem(null); draw(); if (X.copied().due) toast('Отметок уже много. Сохрани копию, чтобы не потерять.', 'Сохранить', () => { location.href = './#copy'; }); }, keep);
   }
   const start = a => check({ ids: a.map(x => x.id), i: 0 });

@@ -1,12 +1,16 @@
 /* TEST COPY ONLY. The owner's check list over the test game: the points come from HUGIN ID and the marks go back there.
-   Shown only on a device where HUGIN ID was opened. Not for a release: do not carry this file and its line in index.html to kapli-3d.
+   Shown only when HUGIN ID opened the game (?hugin=1, kept until this window is closed): the installed game never shows it. Not for a release: do not carry this file and its line in index.html to kapli-3d.
    It lives in a shadow root, so the game's styles and translation do not touch it; Russian only, like the whole owner's app.
    The page has patched getItem/setItem (own prefix), so the shared marks are read and written as plain properties. */
 (() => {
   if (!/\/kapli-3d-test\//.test(location.pathname)) return;
-  const KEY = 'kapliadmin:updates', OFF = 'kapliadmin:ingame', POS = 'kapliadmin:ingame-at', HERE = 'kapliadmin:check';
+  const KEY = 'kapliadmin:updates', OFF = 'kapliadmin:ingame', POS = 'kapliadmin:ingame-at', HERE = 'kapliadmin:check', FROM = 'kapliadmin:from';
   const read = (st, k) => { try { const v = JSON.parse(st[k]); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }, write = (st, k, v) => { try { st[k] = JSON.stringify(v); return true; } catch (e) { return false; } };
-  try { if (!localStorage['kapliadmin:here'] || localStorage[OFF] === 'off') return; } catch (e) { return; }
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('hugin')) { sessionStorage[FROM] = '1'; u.searchParams.delete('hugin'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    if (!sessionStorage[FROM] || !localStorage['kapliadmin:here'] || localStorage[OFF] === 'off') return;
+  } catch (e) { return; }
 
   const el = (t, c, ...x) => { const e = document.createElement(t); if (c) e.className = c; e.append(...x.filter(v => v != null && v !== '')); return e; }, btn = (c, f, ...x) => { const b = el('button', c, ...x); b.type = 'button'; b.onclick = f; return b; };
   const svg = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return t.content.firstChild; }, YES = 'M5 12.5l4.5 4.5L19 7.5', LIST = 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8', L = 'M15 5l-7 7 7 7', R = 'M9 5l7 7-7 7', X = 'M6 6l12 12M18 6L6 18';

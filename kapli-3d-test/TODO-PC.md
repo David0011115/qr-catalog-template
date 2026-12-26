@@ -40,6 +40,7 @@ union all select 'компенсация монетами (053)', exists(select 
 
 Код уже в тесте. Пока SQL не запущен, покупки работают по-старому.
 
+- [ ] `sql/059-promo-tables-test.sql`: пустые таблицы промокодов, без них 12 не запускается.
 - [ ] Если кошелька нет — сначала `kapli-3d/sql/12-WALLET-MIGRATION.sql`, затем `21-WALLET-LIMIT-MIGRATION.sql`.
 - [ ] `sql/039-inventory-core.sql`
 - [ ] `sql/040-inventory-catalog.sql`

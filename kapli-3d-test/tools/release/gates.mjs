@@ -5,6 +5,7 @@
 // and the result goes to release.json of the branch kapli-checks. LIST is about the test game as a whole and the main game as the players have it now, not about a release.
 // A line of LIST with a third value 1 is about the records of HUGIN ID, not about a game: warn, shown to the owner, never holds a release.
 // ok true | false | null: null means the check itself could not run, so nobody takes it for a passed one.
+import { check as panelMain } from './panel-main.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -75,8 +76,8 @@ const LIST = [
   // since the last passed check of this kind (or the upload before): a folder has changed, its number has not
   ['Версия и номера сборок подняты', () => {
     if (!base) throw new Skip('не с чем сравнить'); const bad = [];
-    for (const [d, n] of [[TEST, 'тестовая игра'], [MAIN, 'основная игра'], [HUB, 'HUGIN ID'], ['kapli-admin-test', 'панель модерации']]) {
-      const num = t => (t.match(/CACHE\s*=\s*["'][a-z0-9]+-v(\d+)/) || [])[1], late = git('diff', '--name-only', base, '--', d).split('\n').filter(f => f && !/\/(tools|sql|tests|server|docs)\/|\.md$/.test(f));
+    for (const [d, n] of [[TEST, 'тестовая игра'], [MAIN, 'основная игра'], [HUB, 'HUGIN ID'], ['kapli-admin-test', 'панель модерации'], ['kapli-admin-main', 'панель основной игры']]) {
+      const num = t => (t.match(/CACHE\s*=\s*["'][a-z0-9]+-v(\d+)/) || [])[1], late = !git('ls-tree', base, `${d}/sw.js`).trim() ? [] : git('diff', '--name-only', base, '--', d).split('\n').filter(f => f && !/\/(tools|sql|tests|server|docs)\/|\.md$/.test(f));
       if (late.length && num(git('show', `${base}:${d}/sw.js`)) === num(read(`${d}/sw.js`))) bad.push(n + ' изменена, номер прежний');
       // every upload to the main game, a small mend too, has its own version
       if (d === MAIN) { const ver = t => (t.match(/APP_LABEL = '([\d.]+)'/) || [])[1], v = ver(read(`${MAIN}/js/app.js`)), w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/updates-data.js`), w); const ok = w.UPDATES.archive[0].same || []; // the owner kept the number for one build: it is named with the reason in the archive (same: [cache, why])
@@ -112,6 +113,8 @@ const LIST = [
     { const w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/rules.js`), w); const Q = w.RULES, gs = new Set(Q.groups.map(g => g[0])), c = Q.list.find(x => x.cols)?.cols || []; // the rules: whole records, and the colours of the news as in the code
       no(new Set(Q.list.map(x => x.id)).size !== Q.list.length, 'правила: номер повторяется'); for (const x of Q.list) no(!x.t || !x.d || !gs.has(x.g) || !['own', 'ask', 'you'].includes(x.st) || (x.st === 'own') !== !!x.on, `правило ${x.id}: неполная запись`);
       for (const d of [TEST, MAIN]) { const m = read(`${d}/js/game/08b-news.js`).match(/COL = \{([^}]*)\}/), now = m ? [...m[1].matchAll(/'([^']+)': '(#\w+)'/g)].map(q => q[1] + q[2]).sort().join() : ''; no(now !== c.map(q => q.join('')).sort().join(), `правила: цвета новостей разошлись с кодом (${d === TEST ? 'тест' : 'основная'}), обновить таблицу в правиле 21`); } }
+    bad.push(...panelMain().map(t => 'панель основной игры: ' + t)); // the copy for the live players is whole and speaks to its own base
+    { const w = {}; w.window = w; vm.createContext(w); vm.runInContext(read(`${HUB}/team.js`), w); const l = w.TEAM.all(); no(new Set(l.map(x => x.no)).size !== l.length || l.some(x => !x.t || !x.d), 'команда: номер повторяется или пункт пустой'); }
     bad.push(...sqlCards()); // every SQL file has its card, and the list in the app is gathered from them
     no(walk(HUB, /\.(js|html)$/).some(f => /eyJ[\w-]{20,}\.|sb_secret_|[\w.]+@(gmail|mail|yandex)\./.test(read(f))), 'в открытом списке ключ или почта'); return some(bad);
   }, 1],

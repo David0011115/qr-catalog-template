@@ -17,9 +17,9 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 537,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 108,
+  hub: 109,
   // the panel of the main game: '' until the main base has moderation, then its address
-  modMain: '',
+  modMain: '../kapli-admin-main/',
   // files of the application itself, tied to no section of the game
   sqls: [{ f: '059-test-hub-marks', r: 'Общие отметки', p: 'kapli-3d-test/sql/059-test-hub-marks.sql', t: 'ok' }],
   // чат, куда уходит команда. Новый чат: заменить ссылку
@@ -109,6 +109,7 @@ window.UPDATES = {
         {"d": "Запущен в основной 26 декабря.", "f": "064-mod-words-main", "r": "Модерация: словарь", "m": "ok", "n": 12, "p": "kapli-3d/sql/064-mod-words-main.sql", "t": "ok", "w": "before"},
         {"d": "Запущен в основной 26 декабря.", "f": "065-mod-owner-main", "r": "Модерация: владелец", "m": "ok", "n": 13, "p": "kapli-3d/sql/065-mod-owner-main.sql", "t": "ok", "w": "before"},
         {"d": "Запущен в основной 26 декабря.", "f": "066-mod-push-main", "r": "Модерация: уведомления", "m": "ok", "n": 14, "p": "kapli-3d/sql/066-mod-push-main.sql", "t": "ok", "w": "before"},
+        {"d": "Для панели основной игры: сообщения рядом с жалобой. Верный ответ: true, true, true.", "f": "068-mod-chat-main", "r": "Модерация: чат вокруг жалобы", "m": "no", "n": 15, "p": "kapli-3d/sql/068-mod-chat-main.sql", "t": "ok", "w": "before"},
         {"d": "Только после выпуска: прежняя игра не объяснит игроку мут.", "f": "067-mod-filter-on-main", "r": "Модерация: включить фильтр", "m": "no", "n": 80, "p": "kapli-3d/sql/067-mod-filter-on-main.sql", "t": "ok", "w": "after"}
       ] },
     { "id": "dm", "mk": "kapli_mod_my_system", "i": "mail", "c": "v", "g": 2, "t": "Проверка личных сообщений", "d": "Пометка в чате и политика 1.1.", "h": "Личные сообщения", "n": "Понятно написано, как они проверяются.", "rel": "r3", "p": 2, "st": "test", "need": ["moder"], "left": "Нужны SQL и проверка на телефоне",

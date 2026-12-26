@@ -1,4 +1,4 @@
-// «Команда»: roles, duties and rules of the staff. Words only. ЧЕРНОВИК: the owner has not approved it yet, the panel does not load it.
+// «Команда»: roles, duties and rules of the staff. Words only. ЧЕРНОВИК: the owner reads and marks it on team.html («Правила» → «Команда»); the moderation panel gets it after his word.
 // The number of a clause is its address: a warning and a removal from a role name it, so it never changes and never passes to another clause.
 // A clause changed or appeared: raise v of its part, write what changed in was; those who have the part accept it within `days` days.
 // The game badge «Бета-тестер» (promo code) is not a role and gives none: the owner gives a role by hand and it works only after the person has accepted the duties.
@@ -31,9 +31,10 @@ window.TEAM = {
   // an application: only for these roles and only while the owner has opened it; the contacts are seen by the owner alone
   apply: { roles: ['trainee', 'tester'], need: ['Telegram'], may: ['Discord'], ask: ['Почему хочешь помогать', 'Когда обычно бываешь в игре'] },
   // the way into a role: application or offer > duties accepted > exam > two approvals > the role, the look and a letter come by themselves > trial.
-  // two = a senior and the owner. No senior yet, or he is the candidate: the owner alone. Nobody approves himself; only the owner removes
+  // the owner took the person himself: his word is enough. A senior brought the candidate: two = the senior and the owner. No senior yet, or he is the candidate: the owner alone. Nobody approves himself; only the owner removes
   way: { two: ['senior', 'owner'], trial: 14, from: 'Куратор команды' },
   // the exam is checked by the server. The questions' right answers live only there: this file is public. must = topics where every answer has to be right
+  // every role has its own set, made of the clauses this role has (of()); a promotion asks mostly about what is new (left()); the must topics are in every set
   exam: { roles: ['trainee', 'mod', 'senior'], n: 10, pass: 8, tries: 3, wait: 1, must: ['Угроза жизни', 'Безопасность детей', 'Данные игроков'] },
   // the mark beside the nick in the chat follows the role itself, whatever the player wears; frozen = no mark
   chat: true,
@@ -106,5 +107,29 @@ window.TEAM = {
   of(roles) { const R = [].concat(roles), ok = w => !w || w.split(' ').some(x => R.includes(x)); return this.parts.filter(p => ok(p.who)).map(p => ({ ...p, l: p.l.filter(c => ok(c[3])) })); },
   // what is left to accept: done = { part id: accepted version }. A new role asks only for the parts he has not accepted yet, and for those where it adds clauses
   left(roles, done = {}, was = []) { const old = [].concat(was).length ? this.of(was) : []; return this.of(roles).filter(p => done[p.id] !== p.v || old.some(o => o.id === p.id && o.l.length < p.l.length)); },
+  // how it all works, in words for the owner: [number, title, text]. '?' at the end of the number = Claude's proposal, he has not said it yet
+  how: [
+    ['К1', 'Путь в команду', 'Заявка или приглашение, потом обязанности, экзамен, согласие, роль и испытательный срок.'],
+    ['К2', 'Кто назначает', 'Принял ты лично: мнение старшего не нужно. Кандидата привёл старший: нужны оба, он и ты. Старшего пока нет: решаешь ты один. Одобрить себя никто не может.'],
+    ['К3', 'Экзамен', 'Перед каждой ролью, кроме тестера, прямо в HUGIN ID. У каждой роли свои вопросы, по её обязанностям. При повышении спрашиваем больше о новом. 10 вопросов, нужно 8 верных. Про угрозу жизни, детей и данные игроков нужно ответить верно всё. Три попытки, следующая через день.'],
+    ['К4?', 'Испытательный срок', '14 дней у каждой новой роли. В конце выбираешь: оставить, продлить или вернуть в прежнюю роль.'],
+    ['К5', 'Заморозка', 'Обязанности изменились, а человек не принял их за 3 дня: права и оформление выключены. Принял: вернулись сразу. Повышение без ответа отменяется, прежняя роль остаётся.'],
+    ['К6', 'Оформление роли', 'Метка, рамка, титул и фон даются по роли, а не по промокоду. Сменилась роль: меняются, сняли: убираются все. Купленное и заработанное остаётся.'],
+    ['К7', 'Метка в чате', 'Стоит рядом с ником всегда, даже если оформление не надето. Роль заморожена или снята: метки нет.'],
+    ['К8?', 'Сообщения о роли', 'Окно в игре и личное сообщение от «Куратора команды»: назначен, повышен или снят. При повышении видно, что было и что стало.'],
+    ['К9', 'Заявка', 'Telegram обязателен, Discord по желанию. Контакты видишь только ты.'],
+    ['К10', 'Снятие с роли', 'Снимаешь только ты, старший может лишь предложить. Кнопка стоит отдельно от «Напомнить» и «Ещё 3 дня» и сразу не срабатывает: в окне видно ник, роль и что человек потеряет. Выбираешь пункт правил и подтверждаешь ещё раз.'],
+    ['К11', 'Бета-тестеры', 'Их пометка в игре остаётся пометкой и роль тестера не даёт.'],
+  ],
+  // everything the owner answers to: [{no, t, d, g, q}]; sig: an answer to an old wording asks again
+  all() {
+    const W = { trainee: 'стажёр', mod: 'модератор', senior: 'старший', tester: 'тестер' }, who = c => c[3] ? 'Кому: ' + c[3].split(' ').map(k => W[k]).join(', ') : '';
+    return [...this.how.map(([n, t, d]) => ({ no: n.replace('?', ''), t, d, g: 'Как всё устроено', c: 'v', i: 'info', q: n.endsWith('?') })),
+      ...this.roles.map((r, i) => ({ no: 'Р' + (i + 1), t: r.t, d: `Может: ${r.can.join('; ')}.${r.no.length ? ` Не может: ${r.no.join('; ')}.` : ''}`, g: 'Роли', c: 'b', i: 'user' })),
+      ...this.parts.flatMap((p, i) => p.l.map(c => ({ no: c[0], t: c[1], d: c[2], w: who(c) || (p.who ? p.s : ''), g: `${p.id}. ${p.t}`, c: 'gtrok'[i % 5], i: 'book' })))];
+  },
+  sig: x => [x.t, x.d].join('|'),
+  said(a, x) { const q = (a || {})['t' + x.no]; return q && q.v === this.sig(x) ? q : null; },
+  wait(a) { return this.all().filter(x => !this.said(a, x)); },
   agree: ['Я прочитал обязанности и правила', 'Увиденное не выношу', 'Понимаю, за что могут снять с роли'],
 };

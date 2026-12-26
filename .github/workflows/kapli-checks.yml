@@ -11,6 +11,7 @@ on:
       - 'kapli-3d-test/**'
       - 'kapli-admin/**'
       - 'kapli-admin-test/**'
+      - 'kapli-admin-main/**'
       - '.github/workflows/kapli-checks.yml'
 
 concurrency:

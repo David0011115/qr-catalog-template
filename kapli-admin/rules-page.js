@@ -51,7 +51,8 @@
     out.replaceChildren(...(!v && pick !== 'w' ? [el('p', 'small', pick === 'a' ? 'Здесь все правила. Они разложены по темам, поэтому номера идут не подряд. Номер 16 пустой.' : `Здесь ${R.list.filter(side(pick)).length} из ${R.list.length}. Остальные во вкладке ${pick === 'p' ? '«Новости»' : '«Проект»'}.`)] : []), ...(l.length ? R.groups.map(g => [g, l.filter(x => x.g === g[0])]).filter(p => p[1].length).map(([g, a]) => block(g[1], el('div', 'group', ...a.map(row)))) : [el('p', 'note', I(v ? 'info' : 'yes'), el('span', '', v ? 'Такого правила нет. Попробуй другое слово.' : 'Всё решено, ничего не ждёт твоего слова.'))]), ...now);
     const n = fresh().length; bar.hidden = !n; document.body.classList.toggle('has-bar', !!n); bar.replaceChildren(el('span', '', el('b', '', `Ответов: ${n}`), el('small', '', 'Уйдут в чат одним текстом')), btn('b main', send, 'Отправить Claude'));
   }
-  q.oninput = draw; $('app').append(el('div', 'top', home, el('h1', '', 'Правила'), ask('rules')), chips, q, out); document.body.append(bar); draw();
+  const seg = el('nav', 'seg two2'); [['rules.html', 'Проект и новости'], ['team.html', 'Команда']].forEach(([h, t]) => { const a = el('a', '', t), n = h === 'team.html' && window.TEAM.wait(S.a).length; a.href = h; if (h === 'rules.html') a.setAttribute('aria-current', 'page'); if (n) a.append(pill(String(n), 'warn')); a.id = h === 'team.html' ? 'team' : ''; seg.append(a); });
+  q.oninput = draw; $('app').append(el('div', 'top', home, el('h1', '', 'Правила'), ask('rules')), seg, chips, q, out); document.body.append(bar); draw();
   const go = () => { const m = location.hash.match(/^#r-(\d+)$/), x = m && R.list.find(y => y.id === +m[1]); if (location.hash === '#wait') { pick = 'w'; draw(); } if (x) { draw(); history.replaceState(null, '', location.pathname); show(x); } }; go(); addEventListener('hashchange', go);
   addEventListener('storage', e => { if (e.key === X.K.r) { S = X.get(X.K.r); draw(); } });
 }

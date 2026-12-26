@@ -299,3 +299,29 @@
   #chatCard .chat-topline .chat-tabs { grid-template-columns: repeat(2, 1fr); } .online-soon #chatCard .chat-topline .chat-tabs { grid-template-columns: repeat(3, auto); }
 }
 #chatCard #chatNote[hidden], #chatCard #chatThemeGear[hidden] { display: none !important; }
+/* a chosen chat scene can be bright: the tabs, the title, the messages and the lists lie on a dense dark plate, nothing shows through the words */
+.chat-card.chat-themed .chat-tabs, .chat-card.chat-themed .dm-head-wrap { background: rgba(14, 9, 40, .92); }
+.chat-card.chat-themed .chat-tabs .tab:not([aria-selected="true"]) { color: #d6cff5; }
+.chat-card.chat-themed .dm-head-wrap { border-radius: 14px; padding-block: 4px; }
+#chatCard.chat-themed .chat-topline h1 { border-radius: 4px; background: rgb(18, 12, 46); box-shadow: 0 0 0 6px rgb(18, 12, 46); }
+@media (orientation: landscape) { #chatCard.chat-themed .chat-topline h1 { margin-left: 14px; padding: 0 !important; } }
+.chat-card.chat-themed > .card-back, #chatCard.chat-themed > .card-back, .chat-card.chat-themed .theme-gear { background: rgba(14, 9, 40, .92); }
+.chat-card.chat-themed .fr-row { background: rgba(20, 13, 54, .94); border: 1px solid rgba(154, 174, 255, .3); }
+.chat-card.chat-themed .th-pv, .chat-card.chat-themed .th-tm { color: #d6cff5; }
+.chat-card.chat-themed .chat-list li:not(.emo-only) { background: rgba(20, 13, 54, .92); }
+.chat-card.chat-themed .chat-list li.me:not(.emo-only) { background: rgba(58, 18, 70, .93); }
+.chat-card.chat-themed #chatRowsNote, .chat-card.chat-themed #chatNote, .chat-card.chat-themed #dmNote, .chat-card.chat-themed .ct-rows .empty-box, .chat-card.chat-themed .ct-rows .pl-line { align-self: center; padding: 5px 14px; border-radius: 10px; background: rgba(14, 9, 40, .92); color: #e4defc; }
+.chat-card.chat-themed .ct-rows .empty-note { color: #e4defc; } .chat-card.chat-themed .ct-rows .pl-line { width: fit-content; }
+#chatRowsNote:empty { display: none; }
+#chatCard #chatNew { flex: 0 0 auto; align-self: center; width: auto; margin: 0; padding: 9px 20px; } #chatCard #chatNew[hidden] { display: none; }
+/* a private chat: the face on the left over both lines, then the name and the last message */
+#chatRows .th-row[data-dmo]:not(.system-thread) { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av nm tm" "av pv n"; column-gap: 10px; }
+#chatRows .th-row[data-dmo]:not(.system-thread) .rk-who { display: contents; } #chatRows .th-row[data-dmo]:not(.system-thread) .rk-av { grid-area: av; align-self: center; min-width: 34px; min-height: 34px; } #chatRows .th-row[data-dmo]:not(.system-thread) .rk-n { grid-area: nm; min-width: 0; } #chatRows .rk-av:empty { display: inline-flex; }
+#chatRows .rk-nm { font-weight: 700; }
+/* private chats and letters: two in a row where the window is wide, a single one takes the whole row */
+@media (min-width: 640px) {
+  #chatCard .ct-rows:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  #chatCard .ct-rows > li:only-child, #chatCard .ct-rows > :not(.fr-row) { grid-column: 1 / -1; }
+}
+/* upright: the window ends above the edge of the screen, the lower button is whole */
+@media (orientation: portrait) { #chatCard { height: calc(100dvh - 32px) !important; max-height: calc(100dvh - 32px) !important; } }

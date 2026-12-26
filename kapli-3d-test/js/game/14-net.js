@@ -1085,7 +1085,7 @@
     }
     function ctShow() {
       document.querySelectorAll('#chatTabs [data-ct]').forEach(x => x.setAttribute('aria-selected', x.dataset.ct === ctTab)); ctCount();
-      $('chatClan').hidden = ctTab !== 'clan'; $('chatRows').hidden = $('chatRowsNote').hidden = ctTab !== 'dm' && ctTab !== 'sys'; $('chatThemeGear').hidden = ctTab !== 'all';
+      $('chatClan').hidden = ctTab !== 'clan'; $('chatRows').hidden = $('chatRowsNote').hidden = ctTab !== 'dm' && ctTab !== 'sys'; if (ctTab !== 'dm') $('chatNew').hidden = true; $('chatThemeGear').hidden = ctTab !== 'all';
       if (ctTab !== 'all') { $('chatEmojiPicker').hidden = true; if (!$('chatThemePanel').hidden) $('chatThemeClose').click(); }
       ageDraw(); renderModStatus();
     }
@@ -1094,7 +1094,7 @@
     }
     async function ctLoad() {
       const t = ctTab, on = !!sess || tnOn(); $('chatRows').innerHTML = skelHTML(3);
-      $('chatRowsNote').textContent = t === 'sys' ? 'Ответы на жалобы, апелляции, заявки и обращения. Их видишь только ты.' : on ? 'Начать переписку можно в «Друзьях», кнопка «Написать» у друга.' : '';
+      $('chatRowsNote').textContent = t === 'sys' ? 'Ответы на жалобы, апелляции, заявки и обращения. Их видишь только ты.' : ''; $('chatNew').hidden = t !== 'dm' || !on;
       if (t === 'dm' && !on) { $('chatRows').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; return; }
       const jobs = on ? [frLoad()] : []; FR.sysErr = null;
       if (t === 'sys') jobs.push(sysMore());
@@ -1116,7 +1116,7 @@
         const nk = f => escHtml(keepN(f.nickname)), list = FR.threads.filter(x => !x.system);
         html = FR.thrErr || FR.sysErr ? emptyHTML(/kapli_dm_threads|function|PGRST20|schema cache/i.test(String((FR.thrErr || FR.sysErr).message || (FR.thrErr || FR.sysErr).code || '')) ? 'Список переписок ещё не включён на сервере. Открыть переписку можно в «Друзьях».' : frErr(FR.thrErr || FR.sysErr), 'sad')
           : list.length ? list.map(t => row(`data-dmo="${nk(t)}" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}"`, t.online ? 'on' : '', `<span class="rk-who" data-who="${nk(t)}">${whoHTML(t.nickname, null)}</span>`, t.last_at, `${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}`, t.unread, true)).join('')
-          : emptyHTML('Переписок пока нет. Напиши другу: открой «Друзья» и нажми «Написать».', 'sleep');
+          : emptyHTML('Переписок пока нет. Напиши первым!', 'sleep');
       } else {
         const t = sysThread(), out = [];
         if (t) { const c = courtRead(t.last_body); out.push([t.last_at, row('data-dmo="__kapli_arbiter__"', 'system-thread', sysHead('court', 'Арбитр Суда'), t.last_at, c.k ? `<span>${courtNo(c)}</span>: <span>${COURT_T[c.k][0]}</span>` : escHtml(courtLines(t.last_body)), t.unread, !c.k)]); }
@@ -1124,7 +1124,9 @@
         for (const q of supList) { const m = q.messages.filter(x => x.by !== 'player').at(-1); if (m) out.push([m.at, row(`data-sysq="${q.id}"`, 'system-thread', sysHead('mail', m.by === 'helper' ? 'Помощник поддержки' : 'Поддержка HUGIN', m.by !== 'helper'), m.at, m.code ? SUP_TXT[m.code] || '' : escHtml(m.text || ''), q.fresh ? 1 : 0, !m.code)]); }
         html = out.length ? out.sort((a, b) => new Date(b[0]) - new Date(a[0])).map(x => x[1]).join('') : FR.sysErr && netErr(FR.sysErr) ? emptyHTML(frErr(FR.sysErr), 'sad') : emptyHTML('Системных сообщений нет. Сюда приходят ответы на жалобы, заявки и обращения.', 'sleep');
       }
-      $('chatRows').innerHTML = html; if (ctTab === 'dm') decorateWho($('chatRows')); ctCount();
+      $('chatRows').innerHTML = html; ctCount();
+      // a face for everybody: the look of a player who has not shown it is the plain drop
+      if (ctTab === 'dm') decorateWho($('chatRows')).then(() => $('chatRows').querySelectorAll('.rk-av:empty').forEach(e => { e.innerHTML = pcAvatar({}, 34); }));
     }
     async function chatLoad() {
       if (ageShut()) { $('chatBack').focus(); return; } if (chatOn) { $('chatList').scrollTop = $('chatList').scrollHeight; return; }
@@ -1384,7 +1386,7 @@
       const on = !!sess || tnOn(); $('frIn').disabled = $('frAddBtn').disabled = !on;
       $('frTabs').hidden = !on;
       if (!on) { $('frTabs').innerHTML = ''; $('frList').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; $('frBack').focus(); return; }
-      if (keepTab !== true) FR.tab = FR.counts.requests ? 'req' : 'friends';
+      if (keepTab !== true) { FR.tab = FR.counts.requests ? 'req' : 'friends'; FR.fromChat = false; }
       $('frList').innerHTML = skelHTML(5); $('frBack').focus();
       try { await frLoad(); frRender(); if (FR.counts.gifts) frClaim().catch(() => {}); } catch (e) {}
     }
@@ -1410,7 +1412,9 @@
       } catch (e) { const t = String((e && e.message) || ''); toast(/age_closed/.test(t) ? AGE_SHUT : /peer_closed/.test(t) ? FA_TXT.unavailable : frErr(e)); if (/age_closed/.test(t)) ageLoad(); return null; }
     }
     $('frBtn').addEventListener('click', () => openFriends());
-    $('frBack').addEventListener('click', () => { showCard('menuCard'); $('frBtn').focus(); });
+    $('frBack').addEventListener('click', () => { if (FR.fromChat) { FR.fromChat = false; openChat('dm'); return; } showCard('menuCard'); $('frBtn').focus(); });
+    // «Начать переписку» in the chat: straight to the list of friends, the way back leads to the chat
+    $('chatNew').addEventListener('click', async () => { FR.tab = 'friends'; FR.fromChat = true; await openFriends(true); if (!$('friendsCard').hidden && FR.tab === 'friends' && $('frList').querySelector('[data-fa="dm"]')) $('frNote').textContent = 'Выбери друга и нажми «Написать».'; });
     $('frTabs').addEventListener('click', e => { const b = e.target.closest('[data-frt]'); if (b) { FR.tab = b.dataset.frt; frRender(); const a = $('frTabs').querySelector(`[data-frt="${FR.tab}"]`); if (a) a.focus(); } });
     $('frAdd').addEventListener('submit', async e => {
       e.preventDefault(); const q = $('frIn').value.trim(); if (!q) return;

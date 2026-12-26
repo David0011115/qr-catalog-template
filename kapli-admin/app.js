@@ -21,11 +21,11 @@
     if (u.check.length) add('pick', 't', `Проверить в тестовой игре: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
     if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
     if (u.wait.length) add('chat', 'v', `Claude исправляет: ${names(u.wait)}`, `updates.html#s-${u.wait[0].id}`, u.wait.length, 'У Claude');
-    const you = X.all.filter(x => x.g[0] === 'you' && !window.PLANS.busy(S, x)); if (you.length) add('star', 'g', `Принять решение: ${names(you)}`, 'plans.html', you.length, 'Решить');
+    const you = P.todo(S).filter(t => t.now && t.who === 'you'); if (you.length) add('star', 'g', `${KIT.brief(you[0].q[0])}: «${you[0].x.t}»`, 'plans.html', you.length, 'Тебе');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)), all = NEWS.count();
     // what the tiles below already show is not repeated here: the main thing and only what has no tile
-    const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Решить'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
-    const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Решить': 'Решить', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
+    const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Тебе'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
+    const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
     first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), f.why ? el('small', 'why', f.why) : '', el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
       ];
     chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
@@ -33,7 +33,7 @@
     if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
     const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { return el('i', 'new cnt', 'Новое ' + k); };
     fill('vUpd', [u.check.length ? KIT.pill('Проверить: ' + u.check.length, 'warn') : '', nu.length ? fresh(nu.length) : ''].filter(Boolean), KIT.pill('Проверено', 'good'));
-    fill('vPlans', [np.length ? fresh(np.length) : '', you.length ? KIT.pill('Решить: ' + you.length, 'warn') : ''].filter(Boolean), 'В планах: ' + P.left());
+    fill('vPlans', [np.length ? fresh(np.length) : '', you.length ? KIT.pill('Тебе: ' + you.length, 'warn') : ''].filter(Boolean), 'В планах: ' + P.left());
   }
 
   // the automatic checks are shown here only when something is wrong

@@ -76,12 +76,15 @@ window.KIT = (() => {
   // pick {key, what, more: words to add, then: after sending, go: opens another plan}: the owner taps the steps he wants, in any order, and hands over only those. What a step cannot go without is picked with it, and leaves together. ol.bar is the row with the button: the caller says where it stands
   // pick.own(q, on, redraw): the owner marks his own step himself; q.mine: marked so
   const PICK = 'kapliadmin:pick', TOLD = 'kapliadmin:picked', box = (st, k, v) => { try { const m = JSON.parse(st.getItem(k)) || {}; if (v) st.setItem(k, JSON.stringify(v)); return m; } catch (e) { return {}; } };
+  // what is picked in all the things of «Планы»; a step that is done meanwhile is not picked any more
+  const picks = () => { const S = window.PLANS.mine(); return Object.entries(box(localStorage, PICK)).map(([key, v]) => ({ key, what: v.what, l: (v.l || []).filter(q => window.PLANS.live(S, key, q.t)) })).filter(v => v.l.length); };
   const steps = (a, pick) => {
     const cur = pick ? null : a.find(q => !q.ok), ol = el('ol', 'stp2 who2' + (pick ? ' picks' : '')), left = q => (q.need || []).filter(i => a[i] && !a[i].ok), deep = (q, s = new Set()) => { left(q).forEach(i => { if (!s.has(i)) { s.add(i); deep(a[i], s); } }); return s; }, waits = q => [q, ...[...deep(q)].map(i => a[i])].flatMap(v => v.wait || []);
-    const can = q => pick && !q.ok && !q.off, back = q => pick && pick.own && q.mine, open = q => can(q) && !waits(q).length, own = pick ? new Set((box(sessionStorage, PICK)[pick.key] || []).filter(t => a.some(q => q.t === t && open(q)))) : null, told = pick ? box(localStorage, TOLD)[pick.key] || [] : [], bar = el('div', 'pickbar');
-    const keep = () => box(sessionStorage, PICK, { ...box(sessionStorage, PICK), [pick.key]: [...own] }), bs = [];
-    const paint = () => { const n = own.size; bar.hidden = !n; bs.forEach(([b, q]) => { press(b, own.has(q.t)); b.querySelector('i').textContent = own.has(q.t) ? '✓' : a.indexOf(q) + 1; }); if (n) bar.firstChild.textContent = `Выбрано: ${n}`; };
-    const words = () => { const l = a.filter(q => own.has(q.t)), part = (h, f) => { const v = l.filter(f); return v.length ? `\n\n${h}\n${v.map(q => `• ${a.indexOf(q) + 1}. ${q.t}${q.sql ? ` [${q.sql}]` : ''}`).join('\n')}` : ''; }; return `${pick.what}: делаем только выбранные мной шаги.${part('ДЕЛАЕТ CLAUDE:', q => !q.who)}${part('ПОМОГИ МНЕ С МОИМИ:', q => q.who === 'you')}${part('ВМЕСТЕ ЗА КОМПЬЮТЕРОМ:', q => q.who === 'pc')}\n\nНужные для них шаги приложение уже добавило, порядок бери из связей. Остальные не начинай и не торопи с ними: их выберу сам. Нашёл связь, которой в приложении нет, впиши её. Ничего не заливай и не отправляй без моего разрешения.${pick.more ? pick.more() : ''}`; };
+    const can = q => pick && !q.ok && !q.off, back = q => pick && pick.own && q.mine, open = q => can(q) && !waits(q).length, own = pick ? new Set(((box(localStorage, PICK)[pick.key] || {}).l || []).map(v => v.t).filter(t => a.some(q => q.t === t && open(q)))) : null, told = pick ? box(localStorage, TOLD)[pick.key] || [] : [], bar = el('div', 'pickbar');
+    // the picks are kept with their numbers and names: another thing can hand them over too
+    const keep = () => { const m = { ...box(localStorage, PICK) }; if (own.size) m[pick.key] = { what: pick.what, l: a.flatMap((q, i) => own.has(q.t) ? [{ t: q.t, n: i + 1, who: q.who || '', sql: q.sql || '' }] : []) }; else delete m[pick.key]; box(localStorage, PICK, m); }, bs = [], others = () => pick.key.startsWith('p:') ? picks().filter(v => v.key !== pick.key) : [];
+    const paint = () => { const n = own.size; bar.hidden = !n; bs.forEach(([b, q]) => { press(b, own.has(q.t)); b.querySelector('i').textContent = own.has(q.t) ? '✓' : a.indexOf(q) + 1; }); if (n) { const o = others(), m = o.reduce((k, v) => k + v.l.length, 0); bar.firstChild.replaceChildren(`Выбрано: ${n + m}`, m ? el('small', '', `из них в других делах: ${m}`) : ''); } };
+    const words = () => { const one = (what, l) => { const part = (h, f) => { const v = l.filter(f); return v.length ? `\n\n${h}\n${v.map(q => `• ${q.n}. ${q.t}${q.sql ? ` [${q.sql}]` : ''}`).join('\n')}` : ''; }; return `${what}: делаем только выбранные мной шаги.${part('ДЕЛАЕТ CLAUDE:', q => !q.who)}${part('ПОМОГИ МНЕ С МОИМИ:', q => q.who === 'you')}${part('ВМЕСТЕ ЗА КОМПЬЮТЕРОМ:', q => q.who === 'pc')}`; }; return `${[one(pick.what, a.flatMap((q, i) => own.has(q.t) ? [{ ...q, n: i + 1 }] : [])), ...others().map(v => one(v.what, v.l))].join('\n\n')}\n\nНужные для них шаги приложение уже добавило, порядок бери из связей. Остальные не начинай и не торопи с ними: их выберу сам. Нашёл связь, которой в приложении нет, впиши её. Ничего не заливай и не отправляй без моего разрешения.${pick.more ? pick.more() : ''}`; };
     const many = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'шаг' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'шага' : 'шагов'}`;
     const tap = q => {
       if (q.mine) { choose('Вернуть шаг?', `«${q.t}» снова станет несделанным.`, [['Вернуть шаг', 'main', () => pick.own(q, 0)]]); return; }
@@ -103,7 +106,7 @@ window.KIT = (() => {
       if (q.fl) { if (!can(q)) li.classList.add('hasf'); li.append(el('div', 'fls', ...q.fl.map(([t, h]) => link(t, h)))); } if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);
     });
     if (pick && bs.length) {
-      const cnt = el('b', 'g'); cnt.setAttribute('role', 'status'); bar.append(cnt, btn('b s', () => { own.clear(); keep(); paint(); bs[0][0].focus({ preventScroll: true }); }, 'Сбросить'), btn('b s main', async () => { const l = [...own]; if (!await toChat(words())) return; box(localStorage, TOLD, { ...box(localStorage, TOLD), [pick.key]: [...new Set([...told, ...l])] }); own.clear(); keep(); paint(); if (pick.then) pick.then(); }, 'Поручить'));
+      const cnt = el('b', 'g'); cnt.setAttribute('role', 'status'); bar.append(cnt, btn('b s', () => { own.clear(); keep(); paint(); bs[0][0].focus({ preventScroll: true }); }, 'Сбросить'), btn('b s main', async () => { const o = others(), gone = [{ key: pick.key, l: [...own] }, ...o.map(v => ({ key: v.key, l: v.l.map(q => q.t) }))]; if (!await toChat(words())) return; const m = { ...box(localStorage, TOLD) }, p = { ...box(localStorage, PICK) }; gone.forEach(v => { m[v.key] = [...new Set([...(m[v.key] || []), ...v.l])]; delete p[v.key]; }); box(localStorage, TOLD, m); box(localStorage, PICK, p); own.clear(); paint(); if (pick.then) pick.then(o.map(v => v.key)); }, 'Поручить'));
       paint(); ol.bar = bar;
     }
     return ol;
@@ -113,7 +116,8 @@ window.KIT = (() => {
   // one branch of a tree of ties: a button or a link with the state under the name
   const nd = (x, c, state, go, kids = []) => { const body = [med(x), el('span', 'g', el('b', '', x.t), el('small', '', state)), go ? I('back') : ''], n = !go ? el('div', 'nd me c-' + c, ...body) : typeof go === 'string' ? el('a', 'nd c-' + c, ...body) : btn('nd c-' + c, go, ...body); if (!go) n.setAttribute('aria-current', 'true'); else if (typeof go === 'string') n.href = go; n.dataset.tie = x.id; return el('li', '', n, kids.length ? el('ul', 'kid', ...kids) : ''); };
   addEventListener('popstate', () => { if (dlg) dlg(); else if (cur) cur.end(); });
-  const resumed = !!(history.state && history.state.sheet); if (resumed) history.replaceState(null, '');
+  const resumed = history.state && history.state.sheet ? history.state : null; // its id: what was open on this very page of the history
+   if (resumed) history.replaceState(null, '');
   addEventListener('keydown', e => { if (e.key === 'Escape' && (cur || dlg)) history.back(); });
   addEventListener('storage', e => { if (e.key === 'kapliadmin:theme') kitTheme(); });
   // the «?» of a tab: the same memo as in the moderation panel
@@ -129,5 +133,5 @@ window.KIT = (() => {
   // a few drops fly up from the middle: a thing is finished
   function cheer(n = 14) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const w = el('div', 'cheer'); w.setAttribute('aria-hidden', 'true'); for (let i = 0; i < n; i++) { const d = el('i'), a = Math.PI * (i + .5) / n; d.style.cssText = `--x:${(Math.cos(a) * (90 + i % 3 * 45)).toFixed()}px;--y:${(-Math.sin(a) * (120 + i % 4 * 40)).toFixed()}px;--c:var(--${'otgvrkb'[i % 7]});animation-delay:${i % 4 * 40}ms`; w.append(d); } document.body.append(w); setTimeout(() => w.remove(), 1300); }
   const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
-  return { med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, hint, choose, busy: () => !!(cur || dlg) };
+  return { med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, picks, hint, choose, busy: () => !!(cur || dlg) };
 })();

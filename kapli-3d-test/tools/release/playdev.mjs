@@ -1,7 +1,7 @@
 // The game for playdev.ru: a ZIP with index.html at the root. Made from the main game as it is in the current commit. Run: node playdev.mjs <empty folder> → <folder>/kapli-3d-playdev and .zip
 // Sends nothing anywhere: the owner uploads the file himself. The code of the game is the same, different only: js/place.js (texts of the place, progress in its SDK, the sign-in is not kept),  no service worker (their page serves the files), fonts inside the build,
 // the letter for a new password leads to the main address, no «install the app» hint. The base is the main one: after signing in it is the same account.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { newsOf } from './news-old.mjs'; import vm from 'node:vm';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { ADDR, seen, unknown } from './addr.mjs'; import { newsOf } from './news-old.mjs'; import vm from 'node:vm';
 const NEWS_FROM = '2.9.0';
 if (!process.argv[2]) throw new Error('куда положить сборку?');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'kapli-3d'), TO = path.resolve(process.argv[2]), OUT = path.join(TO, 'kapli-3d-playdev'), HOME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/';
@@ -35,7 +35,6 @@ rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip
 console.log(readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1], '· файлов', all.length, '· архив', (statSync(OUT + '.zip').size / 1048576).toFixed(1), 'МБ', OUT + '.zip');
 // for the form in the Studio: only what the game itself calls. Links the player opens by hand (Telegram, our site), names inside SVG and font licenses are not calls;
 // the server of the duo modes is not called while they are closed (raidDuo «Скоро») and is printed apart. A new address must be sorted here, otherwise the build stops
-const ADDR = { 'www.w3.org': 0, 't.me': 0, 'david0011115.github.io': 0, 'kapli-3d-online-test.mistari501.workers.dev': 1, 'kprkslsptcnxajdllwje.supabase.co': 2 }, seen = [...new Set(all.filter(f => /\.(js|html|css)$/.test(f) && !f.endsWith('supabase.js')).flatMap(f => [...readFileSync(f, 'utf8').matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map(m => m[1])))];
-const unknown = seen.filter(h => !(h in ADDR)); console.log('Все адреса в файлах:', seen.join(', '));
-if (unknown.length) throw new Error('новый адрес, реши, обращается ли к нему игра: ' + unknown.join(', '));
-console.log('Адреса для Студии:', seen.filter(h => ADDR[h] === 2).join(', ')); if (seen.some(h => ADDR[h] === 1)) console.log('Добавить, когда откроются режимы вдвоём:', seen.filter(h => ADDR[h] === 1).join(', '));
+const l = seen(OUT), bad = unknown(OUT), of = w => l.filter(h => ADDR[h] && ADDR[h][0] === w).join(', '); console.log('Все адреса в файлах:', l.join(', '));
+if (bad.length) throw new Error('новый адрес, реши в addr.mjs, обращается ли к нему игра: ' + bad.join(', ')); if (of('font')) throw new Error('шрифты должны лежать внутри сборки');
+console.log('Адреса для Студии:', of('call')); if (of('duo')) console.log('Добавить, когда откроются режимы вдвоём:', of('duo'));

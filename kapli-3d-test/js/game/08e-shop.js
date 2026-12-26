@@ -23,7 +23,7 @@
   function wshHtml() {
     const W = wshState(), days = Math.max(1, Math.ceil((W.week + 1) * 7 - 3 - Date.now() / 864e5));
     const card = (o, i) => { const x = wshItem(o.t, o.id); if (!x) return ''; const rar = x.chest, own = wshOwned(o.t, o.id), price = WSH_PRICE[rar];
-      const ico = o.t === 'skin' ? `<span class="${swClass(x)}" style="${swatch(x)};width:52px;height:52px">${headIcon(x)}</span>` : thumbImg(o.t === 'deco' ? 'deco' : o.t, o.id);
+      const ico = o.t === 'skin' ? `<span class="${swClass(x)}" style="${swatch(x)};width:52px;height:52px">${headIcon(x)}</span>` : o.t === 'deco' ? (x.kind === 'frame' ? pcAvatar({ skin: save.skin, frame: o.id }, 48) : `<span class="tt-ico ttl ${x.cls || ''}" style="color:${x.color};border-color:${x.color};--a:${x.a};--b:${x.b}">${x.ico || 'Аа'}</span>`) : thumbImg(o.t, o.id);
       const kind = o.t === 'skin' ? 'скин' : o.t === 'fx' ? 'эффект' : o.t === 'pet' ? 'питомец' : (x.kind === 'frame' ? 'рамка' : x.kind === 'title' ? 'титул' : 'украшение');
       return `<div class="wsh-card" style="--rc:${RARITY[rar].color}" data-info="${o.t}:${o.id}" tabindex="0" role="button" aria-label="${escHtml(x.name)} — посмотреть"><span class="wsh-ico">${ico}</span><b>${escHtml(x.name)}</b><small>${kind} · <span style="color:${RARITY[rar].color}">${RARITY[rar].name}</span></small>` +
         (own ? '<button class="buy sel" disabled>Куплено</button>' : `<button class="buy" data-wsh="${i}" ${save.coins >= price ? '' : 'disabled'}>${price.toLocaleString(KAPLI_LOC)} ◆</button>`) + '<em aria-hidden="true">👁</em></div>'; };

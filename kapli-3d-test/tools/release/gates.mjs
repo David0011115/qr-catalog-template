@@ -12,7 +12,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { journal, plans } from './plans.mjs';
-import { facts } from './sql-facts.mjs'; import { check as sqlCards } from './sql-cards.mjs';
+import { ADDR, seen, unknown } from './addr.mjs'; import { facts } from './sql-facts.mjs'; import { check as sqlCards } from './sql-cards.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), TEST = 'kapli-3d-test', MAIN = 'kapli-3d', HUB = 'kapli-admin';
 const read = f => readFileSync(path.join(ROOT, f), 'utf8'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -51,6 +51,7 @@ const LIST = [
   }],
   ['В нашей игре нет названий чужих площадок', () => { const bad = []; for (const d of [TEST, MAIN]) for (const f of [`${d}/index.html`, ...walk(`${d}/js`, /\.js$/), ...walk(`${d}/css`, /\.css$/)]) { // the policy may name them, its translation too
     const s = read(f).split('\n').filter(l => !/i18n\//.test(f) || !/GitHub Pages/.test(l)).join('\n'); if (/__playdev|playdev\b|crazygames|itch\.io/i.test(s)) bad.push(f); } return some(bad.map(f => `${f}: названа чужая площадка`)); }],
+  ['Все адреса, к которым обращается игра, записаны', () => { const bad = [TEST, MAIN].flatMap(d => unknown(path.join(ROOT, d)).map(h => `${d}: новый адрес ${h}`)); if (seen(path.join(ROOT, MAIN)).some(h => ADDR[h] && ADDR[h][0] === 'test')) bad.push('в основной игре адрес тестовой базы'); return some(bad); }],
   ['Тестовый режим в основной выключен', async () => { const { code } = await run('node', ['--test', 'tests/release-guard.test.js'], MAIN); return code ? 'в основной игре включён тестовый режим или тестовая панель' : ''; }],
   ['Тесты режимов и правил боя', async () => { const { code, out } = await run('node', ['--test', ...walk(`${MAIN}/tests`, /\.test\.js$/).map(f => path.relative(MAIN, f))], MAIN); return code ? `не прошло: ${(out.match(/# fail (\d+)/) || [])[1] || '?'} из ${(out.match(/# tests (\d+)/) || [])[1] || '?'}. ${line(out, /^not ok/).replace(/^not ok \d+ - /, '')}` : ''; }],
   ['Тестовая игра открывается, бой начинается', game(TEST)],

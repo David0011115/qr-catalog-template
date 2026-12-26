@@ -3,9 +3,29 @@
   const { $, el, I, btn, tile, block, sheet, ask, toast, choose } = KIT, X = window.STATE, P = window.PLANS;
   // the versions are read from the games' own files, so the tiles are never out of date
   const read = (url, re) => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (t.match(re) || [])[1] || '').catch(() => '');
+  const vers = [], WAIT = { n: 0, rows: [] };
+  // ---------- «Шторки»: many applications are put away by drawers, one is open; few of them stand large and need no drawers ----------
+  // a tile that the role has no right to is taken out before this (hidden), so the look follows the number of what is left
+  const BOX = 'kapliadmin:drawer', dws = [...document.querySelectorAll('.dw')], live = d => [...d.querySelectorAll('.dg > .app')].filter(a => !a.hidden);
+  function unfold(d) { dws.forEach(x => { const on = x === d; x.classList.toggle('on', on); x.querySelector('.dh').setAttribute('aria-expanded', String(on)); }); }
+  function shelves() {
+    const n = dws.reduce((a, d) => a + live(d).length, 0), a = $('app'); a.classList.toggle('few', n < 7); a.classList.toggle('c2', n < 5); a.classList.toggle('c3', n > 4 && n < 7);
+    dws.forEach(d => { const l = live(d), h = d.querySelector('.dh'); d.hidden = !l.length; d.querySelector('.mini').replaceChildren(...l.map(x => x.querySelector('.ic').cloneNode(true)));
+      h.onclick = () => { const on = d.classList.contains('on'); unfold(on ? null : d); try { localStorage.setItem(BOX, on ? '' : d.dataset.d); } catch (e) {} }; });
+    let o = null; try { o = localStorage.getItem(BOX); } catch (e) {} unfold(dws.find(d => !d.hidden && d.dataset.d === (o ?? 'job')) || null);
+  }
+  // the guide shows a tile inside a closed drawer: the drawer opens by itself
+  window.GUIDE.unfold = e => { const d = e.closest('.dw'); if (d && !d.classList.contains('on') && !e.closest('.dh')) unfold(d); };
+  // the word at the right of a drawer: what is inside waits for something
+  const note = (id, t, c) => { const e = $('n-' + id); e.className = c ? 'pill ' + c : 'nt'; e.textContent = t; };
+  const notes = () => {
+    note('game', vers.filter(Boolean).join(' · ')); const w = WAIT.n; note('job', w ? `Ждёт тебя: ${w}` : 'Всё сделано', w ? 'warn' : 'good');
+    const a = X.get(X.K.r).a, t = window.TEAM.wait(a).length, n = window.RULES.wait(a).length; note('team', t ? 'Прочитать' : 'Скоро', t ? 'warn' : ''); note('hand', n ? 'Решить: ' + n : ready() ? 'Пост готов' : '', n || ready() ? 'warn' : '');
+    $('vWork').replaceChildren(WORK.now() ? KIT.pill('Идёт: ' + WORK.now(), '') : 'Лимиты, базы'); $('vDuty').replaceChildren(t ? KIT.pill('Прочитать', 'warn') : KIT.pill('Приняты', 'good')); for (const k of ['vExam', 'vJoin', 'vCrew']) $(k).textContent = 'Скоро';
+  };
   const versions = () => {
-    read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; });
-    read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; });
+    read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; vers[0] = v.split(' ')[0]; notes(); });
+    read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; vers[1] = v; notes(); });
   };
   $('top').append(ask('home'));
 
@@ -25,6 +45,7 @@
     const you = P.todo(S).filter(t => t.now && t.who === 'you'); if (you.length) add('star', 'g', `${KIT.brief(you[0].q[0])}: «${you[0].x.t}»`, 'plans.html', you.length, 'Тебе');
     const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)), all = NEWS.count();
     // what the tiles below already show is not repeated here: the main thing and only what has no tile
+    WAIT.rows = rows.filter(r => !['v', 'k'].includes(r.c)); WAIT.n = WAIT.rows.length + WORK.you();
     const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Тебе'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
     const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
     first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), f.why ? el('small', 'why', f.why) : '', el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
@@ -32,7 +53,7 @@
     chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
     if (all) { const b = btn('chip new', () => NEWS.open({}, draw), 'Новое', el('b', '', String(all))); b.id = 'news1'; b.setAttribute('aria-label', `Новое: ${all}. Показать, что и где`); chips.push(b); }
     if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
-    const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { return el('i', 'new cnt', 'Новое ' + k); };
+    const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { const b = el('i', 'new cnt', String(k)); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Новое: ' + k); return b; };
     fill('vUpd', [u.check.length ? KIT.pill('Проверить: ' + u.check.length, 'warn') : '', nu.length ? fresh(nu.length) : ''].filter(Boolean), KIT.pill('Проверено', 'good'));
     fill('vPlans', [np.length ? fresh(np.length) : '', you.length ? KIT.pill('Тебе: ' + you.length, 'warn') : ''].filter(Boolean), 'В планах: ' + P.left());
   }
@@ -151,8 +172,12 @@
   });
   const SRV = [['База данных', 'db', [['Файлы SQL', 'Что делает каждый и где стоит', 'sql.html', 'in', 'doc'], ['Тестовая база', 'Здесь ты запускаешь SQL сначала', 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf'], ['Основная база', 'Настоящие игроки', 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje', 'bad', 'shield']]], ['Сервер игры', 'cloud', [['Cloudflare', 'Сервер режимов вдвоём', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages']]], ['Код и заливки', 'doc', [['Заливки и проверки', 'Прошла ли последняя заливка', 'https://github.com/David0011115/qr-catalog-template/actions', '', 'pick'], ['Файлы проекта', 'Весь код на GitHub', 'https://github.com/David0011115/qr-catalog-template', '', 'code']]]];
   $('srv').onclick = () => sheet('Сервисы', s => { s.body.append(...SRV.map(([h, i, l]) => block(h, el('div', 'group', ...l.map(([t, d, to, c, ic]) => { const a = el('a', 'open', tile(ic || i), el('span', 'g', el('b', '', t), el('small', '', d)), c === 'bad' ? KIT.pill('Осторожно', c) : '', I('next')); a.href = to; if (c !== 'in') { a.target = '_blank'; a.rel = 'noopener'; } return el('div', 'rw c-' + (c === 'bad' ? 'r' : c ? 't' : 'b'), a); })))), el('p', 'note', I('shield'), el('span', '', 'Войти нужно на самих сайтах, пароли и ключи тут не хранятся.'))); });
+  // ---------- «Задачи» and what the team will get later ----------
+  WORK.rows = () => WAIT.rows.map(r => { const [t, ...d] = r.t.split(': '); return { t: r.name === 'SQL за ПК' ? r.name : t, d: r.name === 'SQL за ПК' ? 'Основная база, осталось ' + r.n : d.join(': ').replace(/^./, c => c.toUpperCase()), to: r.to, n: r.name === 'Тебе' ? 'в планах' : r.name }; }); $('work').onclick = () => WORK.open(() => KIT.chat()); WORK.load().then(() => { if (!KIT.busy()) draw(); });
+  const SOON = { exam: ['Экзамен', 'study', 'Перед каждой ролью, кроме тестера', ['Вопросы по обязанностям этой роли', 'Три попытки, следующая через день', 'Сдал: дальше решают люди']], join: ['Заявки в команду', 'mail', 'Кто хочет помогать', ['Telegram обязателен, Discord по желанию', 'Нужны два согласия: старшего и твоё', 'Принял человека сам: хватит твоего']], crew: ['Состав', 'user', 'Кто в команде и на какой должности', ['Кто назначен, когда и кем', 'Кто ещё не принял обязанности', 'Снять с роли можно только с подтверждением']] };
+  for (const [k, [t, i, d, l]] of Object.entries(SOON)) $(k).onclick = () => sheet(t, s => { s.body.append(el('div', 'who c-v', tile(i, 1), el('div', 'g', el('b', '', t), el('small', '', d)), KIT.pill('Скоро', '')), block('Как будет', el('ul', 'rq', ...l.map(x => el('li', '', x)))), el('p', 'note', I('clock'), el('span', '', 'Появится вместе с порталом сотрудников. Начну по твоему слову.'))); s.foot.append(KIT.link('Открыть в «Планах»', 'plans.html#p-staff', 'main wide')); });
   window.GUIDE.drawn = () => draw();
-  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length + (window.TEAM.wait(X.get(X.K.r).a).length ? 1 : 0); $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } window.GUIDE.snow(); };
+  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } notes(); window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   if (location.hash === '#sync') { history.replaceState(null, '', location.pathname); setTimeout(sync); }
@@ -164,7 +189,7 @@
   const look = () => { kitTheme(); mark(); draw(); };
   // a phone may count the height together with its status bar: what does not fit is taken from the rows of tiles
   const fit = () => { const a = $('app'), d = document.documentElement; if (innerWidth > innerHeight || innerWidth > 599) { a.style.minHeight = ''; a.classList.remove('nocap'); a.style.removeProperty('--ic'); return; }
-    for (const ic of ['', '42px', '40px', '34px']) { a.style.minHeight = ''; a.classList.toggle('nocap', ic === '40px' || ic === '34px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };
+    for (const ic of ['', '42px', '40px', '34px', '28px']) { a.style.minHeight = ''; a.classList.toggle('nocap', !!ic && ic !== '42px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };
   new ResizeObserver(fit).observe($('next')); new MutationObserver(fit).observe($('app'), { childList: true, characterData: true, subtree: true }); // a label or a reminder that came later addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('load', fit);
-  draw(); versions(); addEventListener('pageshow', e => { if (e.persisted) { versions(); if (!KIT.busy()) look(); } }); addEventListener('storage', () => { if (!KIT.busy()) look(); });
+  shelves(); draw(); versions(); addEventListener('pageshow', e => { if (e.persisted) { versions(); if (!KIT.busy()) look(); } }); addEventListener('storage', () => { if (!KIT.busy()) look(); });
 }

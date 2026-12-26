@@ -234,7 +234,7 @@
   // the bounty is eaten (07-round calls this when a whole owner is gone)
   function evOwnerEaten(victim, eater, lastMass) {
     if (!evOn('bounty') || ev.target !== victim || victim === player) return;
-    if (eater === player) { const bonus = Math.round((lastMass || 0) * .5); if (player.cells.length) mainOf(player).mass += bonus; stats.modeXCoins = (stats.modeXCoins || 0) + 50; toast(`🎯 Награда за голову: +${bonus.toLocaleString('ru-RU')} массы и +50 ◆`); Sound.play('level'); }
+    if (eater === player) { const bonus = Math.round((lastMass || 0) * .5); if (player.cells.length) mainOf(player).mass += bonus; stats.modeXCoins = (stats.modeXCoins || 0) + 50; toast(`🎯 Награда за голову: +${bonus.toLocaleString(KAPLI_LOC)} массы и +50 ◆`); Sound.play('level'); }
     ev.target = null; bountyRing.visible = false;
   }
   // «Монетный дождь»: coins right away for every bot and boss you eat

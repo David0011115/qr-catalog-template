@@ -19,6 +19,7 @@
   // (save.wal.q) with its own id; 14-net.js sends the queue and takes the server's balance. A guest has only the number here.
   const coinDev = (() => { try { let d = localStorage.getItem('kapli3d-dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('kapli3d-dev', d); } return d.replace(/[^A-Za-z0-9]/g, '').slice(1, 11) || 'x'; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 10); } })();
   let coinSeq = 0;
+  const coinOpId = () => `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`;   // the id of one operation: counted once by the server
   // 2.7.4: the server takes at most 20 000 in one earning and 250 000 a day (UTC day; 100 000 before 2.7.5). It refuses a whole piece that goes over the day,
   // so the game cuts the piece at what is left of the day: everything that fits is counted, only the rest is refused
   const WAL_DAY = 250000, utcDay = () => new Date().toISOString().slice(0, 10);
@@ -31,16 +32,29 @@
     n = Math.round(+n || 0); if (!(n > 0)) return;
     save.coins = Math.max(0, (save.coins || 0) + (k === 's' ? -n : n));
     const W = save.wal; if (!W || !W.uid || !Array.isArray(W.q)) return;
-    const push = m => W.q.push({ id: key ? `${key}-${part++}` : `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`, k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
+    const push = m => W.q.push({ id: key ? `${key}-${part++}` : coinOpId(), k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
     if (k === 's') push(n);
     else { let room = Math.max(0, WAL_DAY - walDayUsed());
       for (let left = n; left > 0;) { const m = Math.min(left, 20000, room > 0 ? room : 20000); push(m); left -= m; room = Math.max(0, room - m); } }
     try { Net.walletSoon(); } catch (e) {}   // Net is made a little below; refunds at start only queue
   }
   // the time the day limit starts again, in the player's own clock (the server's day is UTC)
-  const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); };
+  const walResetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' }); };
   function coinsAdd(n, src, key) { coinOp('e', n, src, key); }
   function coinsSpend(n, src) { coinOp('s', n, src); }
+  // 2.8 economy V2 (stage 1, sql/039-inventory-core.sql): a signed-in player's purchase is checked by the server.
+  // The game gives the item at once and keeps the purchase in save.inv.q: the server checks the price in its catalog,
+  // takes the coins from the wallet and confirms it (14-net.js inventorySync); a purchase it refuses is taken back and
+  // costs nothing. A guest, or a phone that has not had the first inventory answer for this account yet, pays as before.
+  // k: skin / fx / pet / deco / abil / arena / up / abup, i: the item, n: the price, s: shop / wsh / arch, lv: the new level, label: the wallet's source name
+  function buyPaid(k, i, n, s, lv, label) {
+    n = Math.round(+n || 0); if (!(n > 0)) return;
+    let on = false; try { on = Net.invOn(); } catch (e) {}
+    if (!on) { coinsSpend(n, label); return; }
+    save.coins = Math.max(0, (save.coins || 0) - n);
+    save.inv.q.push({ id: coinOpId(), a: 'buy', k, i, n, s, ...(lv ? { lv } : {}) });
+    try { Net.invSoon(2500); } catch (e) {}
+  }
   // the «Обзор» upgrade was removed (the camera is farther for everyone): refund what was spent on it
   if (save.up.vision) { coinsAdd(costs(25, 5).slice(0, save.up.vision).reduce((a, b) => a + b, 0), 'refund'); }
   delete save.up.vision;
@@ -104,12 +118,13 @@
   }
   fillQuests();
   try { localStorage.removeItem('blobs3d-save'); } catch (e) {}
-  const Net = { uid: null, nick: null, shortId: '', email: '', submitRecord() {}, boot() {}, pushShowcase() {}, getShowcases: async () => new Map(), pcSocial() {}, pcSocialClick() {}, walletSoon() {}, walletSync() {} };   // filled by the accounts block below
+  const Net = { uid: null, nick: null, shortId: '', email: '', submitRecord() {}, boot() {}, pushShowcase() {}, getShowcases: async () => new Map(), pcSocial() {}, pcSocialClick() {}, walletSoon() {}, walletSync() {}, rewardDue: () => '', rewardPaid() {} };   // filled by the accounts block below
   const escHtml = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   let persistHook = null;   // cloud sync: told about every local save
   // every save also refreshes a safe copy (at most once a minute); a full storage is reported once instead of failing silently
   let safeAt = 0, storageWarned = false;
   const persist = () => {
+    if (KAPLI_PLACE.leaving) return;   // another save has just been put in place, the page is reloading
     try {
       const json = JSON.stringify(save); localStorage.setItem(SAVE_KEY, json);
       if (Date.now() - safeAt > 60000) { safeAt = Date.now(); localStorage.setItem(SAVE_KEY + '-safe', JSON.stringify({ at: new Date().toISOString(), save })); }
@@ -117,7 +132,7 @@
       KapliErr.log(e, 'save-write');
       if (!storageWarned) { storageWarned = true; setTimeout(() => { try { toast('⚠ Память браузера заполнена — прогресс может не сохраниться. Войди в аккаунт, чтобы он хранился в облаке'); } catch (er) {} }, 0); }
     }
-    if (persistHook) persistHook();
+    if (persistHook) persistHook(); if (KAPLI_PLACE.saved) KAPLI_PLACE.saved();
   };
   if (saveRestored) setTimeout(() => { try { toast(saveRestored === 'missing' ? 'Сохранение не нашлось — прогресс восстановлен из резервной копии' : 'Сохранение было повреждено — прогресс восстановлен из резервной копии'); } catch (e) {} }, 2500);
   save.mode = MODES[save.mode] && !REMOVED_MODES.includes(save.mode) && !(DUO_SOON && isDuoMode(save.mode)) ? save.mode : 'classic';
@@ -199,7 +214,11 @@
   const ssNew = id => ({ id, r: 0, t: 0, m: 0, w: 0, c: 0, x: 0, ch: {}, md: {} });
   let seasonNotice = '';
   if (!seasonStarted) save.season = { id: 1, pts: 0 };   // nothing counts before the first season opens
-  if (save.season.id !== seasonNow) {
+  // ONLINE_SOON: the leagues stand still. At the first start with them closed the season is paid by its points, once (save.lgOff remembers it), and the points stay as they are.
+  // The payment has the id of the usual end of this season, so another device of the account cannot get it again; when the leagues open, a paid season is not paid twice.
+  const lgOff = save.lgOff || {}, lgPay = ONLINE_SOON ? seasonStarted && lgOff.s === undefined : save.season.id !== seasonNow, chPay = ONLINE_SOON ? chaosStarted && lgOff.c === undefined : chaosStarted && !!save.chaos && save.chaos.id !== chaosNow;
+  if (lgPay && !ONLINE_SOON && lgOff.s === save.season.id) save.season = { id: seasonNow, pts: 0 };
+  else if (lgPay) {
     // a season ended while away: pay out by the league reached
     const li = leagueOf(save.season.pts), sd = seasonData(save.season.id), L = lgView(li, sd.holiday);
     if (save.season.pts > 0) {   // badge and rewards only for a season you actually played
@@ -225,7 +244,7 @@
       save.recaps.push({ id: S.id, n: sd.name, r: S.r, t: Math.round(S.t), m: S.m, w: S.w, c: S.c, x: S.x, ch: S.ch, fav: fav || null, lg: save.season.pts > 0 ? li : -1, pts: save.season.pts });
       save.recaps = save.recaps.slice(-6); save.recapShow = S.id;
     }
-    save.season = { id: seasonNow, pts: 0 };
+    if (ONLINE_SOON) save.lgOff = { ...lgOff, s: save.season.id }; else save.season = { id: seasonNow, pts: 0 };
   }
   if (!save.ss || save.ss.id !== save.season.id) save.ss = ssNew(save.season.id);
   addExtraCollections();   // after the Chaos League tables: its collections need them
@@ -237,10 +256,12 @@
   save.abil.xa = save.abil.xa || []; save.abil.looks = save.abil.looks || []; save.abil.lookOn = save.abil.lookOn || {};
   save.chaosTop = save.chaosTop || 0;
   save.pc = save.pc || { bg: 'bg_base', badge: '' };
+  for (const a of ACH) if (a.title && (save.ach || []).includes(a.id) && !(save.decor || []).includes(a.title)) (save.decor = save.decor || []).push(a.title);   // 2.8: lines that got a new title give it to those who already finished them
   ensureChaosSkin(save.chaos.id);
   let chaosNotice = '';
   if (!chaosStarted) save.chaos = { id: 1, pts: 0 };
-  if (save.chaos.id !== chaosNow && chaosStarted) {
+  if (chPay && !ONLINE_SOON && lgOff.c === save.chaos.id) save.chaos = { id: chaosNow, pts: 0 };
+  else if (chPay) {
     const ti = chaosOf(save.chaos.pts), id = save.chaos.id;
     if (save.chaos.pts > 0) {
       coinsAdd(CHAOS_CFG.coins[ti], 'chaos', 'chaos-' + Math.round((CHAOS_EPOCH + id * CHAOS_LEN) / 36e5)); save.legend.coins = (save.legend.coins || 0) + CHAOS_CFG.coins[ti];
@@ -249,8 +270,11 @@
       const tok = save.archTok === undefined ? 0 : archTokAdd(ARCH_TOK_CHAOS); if (tok) got.push(`жетоны архива +${tok} 🎟`);
       chaosNotice = `Хаос-сезон ${id} завершён: ступень «${ctName(ti)}». Награда: ${CHAOS_CFG.coins[ti]} ◆${got.map(g => ', ' + g).join('')}.`;
     }
-    save.chaos = { id: chaosNow, pts: 0 };
+    if (ONLINE_SOON) save.lgOff = { ...(save.lgOff || {}), c: save.chaos.id }; else save.chaos = { id: chaosNow, pts: 0 };
   }
+  if (!ONLINE_SOON) delete save.lgOff;
+  // the frame for «Разлом» was not given because of a mistake in the code: those who ended a season there get it now
+  if ((save.chaosLog || []).some(x => x.tier >= 4) && !save.decor.includes('fr_cq1')) { save.decor.push('fr_cq1'); chaosNotice = chaosNotice || 'Рамка «Эпоха хаоса I» за «Разлом» в Хаос-лиге теперь у тебя: раньше она не выдавалась из-за ошибки.'; }
   if (save.archTok === undefined) {   // 1.7.0: tokens for the seasons already played
     save.archTok = 0; archTokAdd(save.seasonLog.reduce((a, x) => a + ARCH_TOK_LEAGUE[x.league], 0) + save.chaosLog.length * ARCH_TOK_CHAOS + 1);
   }

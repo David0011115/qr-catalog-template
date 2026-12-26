@@ -277,10 +277,10 @@
 
     // ---------- sync status shown in the menu chip and the account window ----------
     const SYNC_TXT = { guest: ['', 'Профиль · войти или создать аккаунт'], ok: ['ok', '☁ Сохранено в облаке'], pending: ['', '☁ Изменения скоро отправятся'], busy: ['', '☁ Синхронизация…'],
-      err: ['warn', '⚠ Нет связи — прогресс сохранён на устройстве'], wait: ['warn', '⚠ Нужно выбрать сохранение'], newer: ['err', '⚠ Сохранение из новой версии — обнови игру'], off: ['warn', 'Офлайн — прогресс на устройстве'] };
+      err: ['warn', '⚠ Нет связи — прогресс сохранён на устройстве'], wait: ['warn', '⚠ Нужно выбрать сохранение'], priv: ['warn', '⚠ Прими новую политику'], newer: ['err', '⚠ Сохранение из новой версии — обнови игру'], off: ['warn', 'Офлайн — прогресс на устройстве'] };
     function setSync(st) { sync = st; renderChip(); }
     function renderChip() {
-      const t = SYNC_TXT[sess ? sync : (sync === 'off' ? 'off' : 'guest')] || SYNC_TXT.guest;
+      const t = SYNC_TXT[sess ? (privacyPending && sync === 'guest' ? 'priv' : sync) : (sync === 'off' ? 'off' : 'guest')] || SYNC_TXT.guest;
       $('acctName').textContent = sess ? (keepN(Net.nick) || 'Аккаунт') : 'Гость';
       $('acctSync').textContent = t[1]; $('acctSync').className = t[0];
       if (!$('accountCard').hidden && !$('acctUser').hidden) $('auSync').textContent = t[1];

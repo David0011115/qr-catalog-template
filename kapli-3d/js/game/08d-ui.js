@@ -2,7 +2,9 @@
   // ---- 2.0.7: icons, header back arrows, goals fade, empty states, «new in the shop», the menu blob ----
   const ICON_SVG = {
     chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    court: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>',
     friends: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.8 13.7c2.9.3 5.2 2.3 5.2 5.3"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.6 5.3-3.6 8.5s1 6.1 3.6 8.5M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5"/>',
     clan: '<path d="M12 3l7.5 3v5.3c0 4.5-3.1 8-7.5 9.9-4.4-1.9-7.5-5.4-7.5-9.9V6z"/><path d="M12 7.5v9M8.5 11h7"/>',
     rating: '<path d="M3 20.5h18M5 20.5v-6h4v6M10 20.5V10h4v10.5M15 20.5v-8h4v8"/><path d="M12 2.8l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z"/>',
     news: '<path d="M4 10v4h3l7 4.5v-13L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6M20 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -44,8 +46,13 @@
   const uiEm = e => UI_EMO[e] ? `<ui-i n="${UI_EMO[e]}"></ui-i>` : e;
   const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_SVG[k]}</svg>`;
   document.querySelectorAll('.ic[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
+  if (ONLINE_SOON) {   // one door to everything that waits for the online, instead of a «скоро» on every tile
+    document.documentElement.classList.add('online-soon');
+    const b = $('clanBtn'); b.querySelector('.ic').innerHTML = icon('globe'); b.querySelector('small').textContent = 'Онлайн'; b.title = 'Онлайн — скоро'; b.setAttribute('aria-label', 'Онлайн — скоро');
+  }
+  $('onlineRoyale').innerHTML = modeIcon('royale');
   // every window gets ← in its header (landscape); it does what its own back button does, or closes an open section first
-  [['accountCard', 'acctBack'], ['chatCard', 'chatBack'], ['clanCard', 'clanBack'], ['friendsCard', 'frBack'], ['dmCard', 'dmBack'], ['rankCard', 'rankBack'],
+  [['accountCard', 'acctBack'], ['chatCard', 'chatBack'], ['clanCard', 'clanBack'], ['onlineCard', 'onlineBack'], ['friendsCard', 'frBack'], ['dmCard', 'dmBack'], ['rankCard', 'rankBack'],
    ['shopCard', 'backBtn'], ['chestCard', 'chestBack'], ['modesCard', 'modesBack'], ['chaosCard', 'chaosBack'], ['leagueCard', 'leagueBack'], ['profileCard', 'profBack'],
    ['infoCard', 'infoBack'], ['settingsCard', 'setBack'], ['wsCard', 'wsBack'], ['duoCard', 'duoBack'], ['hubLeague', null], ['hubCol', null], ['hubRew', null]].forEach(([cid, bid]) => {
     const card = $(cid), own = bid ? $(bid) : card.querySelector(':scope > [data-hubback]'); if (!card || !own) return;
@@ -87,7 +94,7 @@
     if (!MB.r) {
       MB.r = new THREE.WebGLRenderer({ canvas: $('mbCanvas'), antialias: true, alpha: true }); MB.r.setClearColor(0x000000, 0);
       MB.scene = new THREE.Scene(); MB.scene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-      const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); MB.scene.add(d);
+      const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); MB.scene.add(d);
       MB.cam = new THREE.PerspectiveCamera(30, 1, .1, 80); MB.cam.position.set(0, 2.3, 6.6); MB.cam.lookAt(0, .45, 0);
     }
     if (MB.vis) MB.scene.remove(MB.vis.mesh);
@@ -130,11 +137,11 @@
     checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {}
     // menu chip = a mini profile: your avatar with its frame and the emblem of your league
     { const av = $('acctChip').querySelector('.ac-ava'), sc = myShowcase(), li = leagueOf(save.season.pts), k = JSON.stringify([sc.skin, sc.frame, li]);
-      if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = rankEmblem(li, 18, { still: true }); } }
+      if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = ONLINE_SOON ? '' : rankEmblem(li, 18, { still: true }); } }
     const li = levelInfo(save.xp);
     const pst = li.max ? prestigeOf(save.xp) : null;
     $('lvlName').innerHTML = `Уровень ${li.level}${li.max ? '' : ` из ${MAX_LEVEL}`}` + (pst && (pst.s || pst.n) ? `<span class="ps-badge${pst.tier === 2 ? ' nova' : ''}">${pst.label}</span>` : '');
-    $('lvlXp').textContent = !li.max ? `${fmtN(li.into)} / ${fmtN(li.need)} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString('ru-RU')} / ${pst.need.toLocaleString('ru-RU')} до ${pst.next}`;
+    $('lvlXp').textContent = !li.max ? `${fmtN(li.into)} / ${fmtN(li.need)} опыта` : !pst ? 'максимальный уровень' : pst.top ? 'вершина престижа' : `${pst.into.toLocaleString(KAPLI_LOC)} / ${pst.need.toLocaleString(KAPLI_LOC)} до ${pst.next}`;
     $('lvlFill').style.width = (pst ? (pst.top ? 100 : pst.into / pst.need * 100) : li.into / li.need * 100) + '%';
     $('lvlFill').classList.toggle('ps', !!pst && pst.tier === 1); $('lvlFill').classList.toggle('nova', !!pst && pst.tier === 2);
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
@@ -148,12 +155,12 @@
       $('menuQuests').innerHTML = tab === 'day'
         ? (sw => save.quests.map(id => QUESTS.find(q => q.id === id)).map(q => `<li><span class="g-txt">${q.text}</span>` +
             (sw ? `<button type="button" class="g-swap" data-qswap="${q.id}" title="Заменить эту цель (раз в день)" aria-label="Заменить цель «${q.text}»">↻</button>` : '') +
-            `<span class="g-rw"><b>+${qCoins(q)} ◆</b><small>+${qXp(q)} оп.</small></span></li>`).join('') +
+            `<span class="g-rw"><b>+${qCoins(q)} ◆</b><small>+${qXpGot(q)} оп.</small></span></li>`).join('') +
           `<li class="g-note">За один раунд · ${sw ? 'неудобную цель можно заменить ↻ раз в день' : 'замена цели уже использована сегодня'}</li>` +
           `<li class="g-note">${(q => q && q.sh ? 'Сундук осколков за три цели сегодня получен' : `Три цели за день — сундук осколков: ${q ? Math.min(3, q.n) : 0}/3`)(save.qDay && save.qDay.d === today ? save.qDay : null)}</li>`)(save.qSwapDay !== today)
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
             return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${t.text(t.n)}<span class="g-bar"><i style="width:${(v / t.n * 100).toFixed(0)}%;background:${R.color}"></i></span></span>` +
-              `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString('ru-RU')}/${t.n.toLocaleString('ru-RU')}</small></span></li>`; }).join('') +
+              `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString(KAPLI_LOC)}/${t.n.toLocaleString(KAPLI_LOC)}</small></span></li>`; }).join('') +
           `<li class="g-note">Ещё ${days} дн. · ${W.bonus ? 'награда за неделю получена' : `за все три: сундук «${RARITY[WEEK_CHEST].name}», 2 сундука осколков, +${fmtN(WEEK_BONUS)} ◆ и 🎟`}</li>`;
     }
     ['menuCoins', 'resCoins', 'shopCoins'].forEach(id => $(id).textContent = `${fmtN(save.coins)} ◆`);
@@ -164,7 +171,7 @@
       mb.classList.toggle('duo', isDuoMode(id)); mb.innerHTML = `<span class="art">${modeIcon(id)}</span><span class="hd"><span class="k">${isDuoMode(id) ? '<ui-i n="friends"></ui-i> Вдвоём · онлайн' : id === ModeX.dayMode() ? '<ui-i n="flame"></ui-i> Режим дня · ×1,25' : 'Режим'}</span><b class="n">${MODES[id].name}</b></span><span class="more">все ▸</span>` +
         (isDuoMode(id) ? `<span class="ln">${duoLine(id)}</span>` : `<span class="ln"><span>Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span>Мастерство <b style="color:#ffd23f">${ms.name ? `«${ms.name}»` : '—'}</b></span></span>`) + `<span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>`; }
     { const plv = playerLevel(), tab = modesTab();
-      const ids = MODE_IDS.filter(id => !!MODES[id].duo === (tab === 'duo'));
+      const ids = MODE_IDS.filter(id => ONLINE_SOON ? !MODES[id].duo && id !== 'royale' : !!MODES[id].duo === (tab === 'duo'));
       $('mtSolo').textContent = MODE_IDS.filter(id => !MODES[id].duo).length; $('mtDuo').textContent = MODE_IDS.filter(id => MODES[id].duo).length;
       document.querySelectorAll('#modesTabs [data-mtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.mtab === tab));
       $('modesDuoNote').hidden = tab !== 'duo';
@@ -172,7 +179,7 @@
       $('modes').innerHTML = ids.map(id => [id, MODES[id]]).map(([id, m]) => {
         const a = modeArt(id), ms = modeMastery(id), on = save.mode === id;
         const lock = id === 'royale' && !TEST_MODE ? `<span>🔒</span>Только в лиге<small>сезон ${nextSeasonOf('royale')}</small>` : m.lvl && plv < m.lvl ? `<span>🔒</span>С ${m.lvl} уровня<small>сейчас ${plv}</small>` : '';
-        const chips = (id === leagueMode() ? '<span class="mchip lg">🏆 режим лиги</span>' : '') + (id === ModeX.dayMode() ? '<span class="mchip day">🔥 режим дня · ◆×1,25</span>' : '') + (a.isNew && !lock ? '<span class="mchip fresh">новый</span>' : '');
+        const chips = (id === leagueMode() && !ONLINE_SOON ? '<span class="mchip lg">🏆 режим лиги</span>' : '') + (id === ModeX.dayMode() ? '<span class="mchip day">🔥 режим дня · ◆×1,25</span>' : '') + (a.isNew && !lock ? '<span class="mchip fresh">новый</span>' : '');
         const raid = id === 'raid' ? (() => { const rs = raidState(), b = raidBoss(rs.week); return `<span class="m-raid">${b.name} · ступени ${rs.cleared.length}/5${rs.cleared.length >= 5 ? ' — всё пройдено, новый босс в понедельник' : ` · попыток ${Math.max(0, RAID_DAY_TRIES - (rs.tries || 0))}/${RAID_DAY_TRIES}`}</span>`; })() : '';
         const soon = m.duo && DUO_SOON;
         return `<button class="mode mcard m27${m.duo ? ' duo' : ''}${soon ? ' soon' : ''}" id="mode-${id}" data-mode="${id}"${soon ? ' data-soon="1"' : ''} role="radio" aria-checked="${on}" style="--mc:${a.c};--mc2:${a.c2}" ${lock ? 'disabled' : ''}>` +
@@ -180,15 +187,15 @@
           `<span class="tx">${chips || soon ? `<span class="mchips">${soon ? '<span class="mchip soon">⏳ скоро</span>' : ''}${chips}</span>` : ''}<b>${m.name}</b><small>${MODE_SHORT[id] || m.desc}</small><span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>${raid}</span>` +
           (m.duo ? `<span class="ft">${duoLine(id, 'rec')}</span>` : `<span class="ft"><span class="rec">Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span class="ms">Мастерство${ms.name ? ` · ${ms.name}` : ''}<i><s style="width:${(ms.pct * 100).toFixed(0)}%"></s></i></span></span>`) +
           (lock ? `<span class="lk">${lock}</span>` : '') + `</button>`; }).join(''); }
-    $('abilCount').textContent = `${save.abil.owned.length}/${ABILITIES.length}`;
-    $('achCount').textContent = `${save.ach.length + save.chDone.length}/${ACH.length + CHALLENGES.length}`;
+    $('abilCount').textContent = `${save.abil.owned.length}/${nowN('abil', ABILITIES, save.abil.owned)}`;
+    $('achCount').textContent = `${save.ach.length + save.chDone.length}/${achNowN() + chNow().length}`;
     { const lg = lgView(leagueOf(save.season.pts), seasonStarted ? holidayOf(save.season.id) : null), ct = CHAOS_TIERS[chaosOf(save.chaos.pts)];
       $('hubLeagueSub').innerHTML = ''; void ct;   // 2.2: the tile shows the two season clocks instead of the rank line
       seasonTimerTick();
       const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
-      $('hubColSub').textContent = ready ? `можно забрать: ${ready}` : `коллекций ${save.colDone.length}/${COLLECTIONS.length}`;
+      $('hubColSub').textContent = ready ? `можно забрать: ${ready}` : `коллекций ${save.colDone.length}/${colsNow().length}`;
       const ch = chestTotal() + (save.dailyChestDay !== today ? 1 : 0);
-      $('hubRewSub').textContent = ch ? `сундуков: ${ch}` : `достижений ${save.ach.length}/${ACH.length}`;
+      $('hubRewSub').textContent = ch ? `сундуков: ${ch}` : `достижений ${save.ach.length}/${achNowN()}`;
       { const sh = RAR_KEYS.reduce((a, k) => a + (save.shards[k] || 0), 0), can = Object.keys(CR_PRICE).filter(id => canPay(id) && !wsOwned(id)).length;
         const goal = save.wsPin && CR_PRICE[save.wsPin] && !wsOwned(save.wsPin) ? save.wsPin : null;
         $('wsSub').textContent = can ? `можно создать: ${can}` : goal ? `цель: ${Math.round(wsProg(goal) * 100)}%` : `осколков: ${sh}`; $('wsX').textContent = can ? '●' : ''; }
@@ -196,15 +203,15 @@
       const li = leagueOf(save.season.pts), nx = LEAGUES[li + 1];
       if ($('hubLeagueX').dataset.li !== String(li)) { $('hubLeagueX').dataset.li = li; $('hubLeagueX').innerHTML = rankEmblem(li, 34); }
       $('hubLeagueBar').style.width = (nx ? Math.max(3, (save.season.pts - LEAGUES[li].pts) / (nx.pts - LEAGUES[li].pts) * 100) : 100).toFixed(0) + '%';
-      $('hubColBar').style.width = Math.max(3, save.colDone.length / COLLECTIONS.length * 100).toFixed(0) + '%';
+      $('hubColBar').style.width = Math.max(3, save.colDone.length / Math.max(1, colsNow().length) * 100).toFixed(0) + '%';
       $('hubColBtn').classList.toggle('pulse', ready > 0); $('hubColX').innerHTML = ready ? `<b class="hb-cnt">${ready}</b>` : '';
       $('hubRewBtn').classList.toggle('pulse', ch > 0); $('hubRewX').innerHTML = ch ? `<b class="hb-cnt">${ch}</b>` : '';
       const nw = shopNewCount(); $('hubShopX').innerHTML = nw ? `<b class="hb-new">новое · ${nw}</b>` : ''; }
     $('chestCountBtn').textContent = chestTotal() + (save.dailyChestDay !== today ? ' +1' : '');
-    $('petCount').textContent = `${save.pets.length}/${PETS.length}`;
+    $('petCount').textContent = `${save.pets.length}/${nowN('pet', PETS, save.pets)}`;
     try { hubCardsInfo(); } catch (e) {}
     { const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
-      $('colCount').textContent = `${save.colDone.length}/${COLLECTIONS.length}` + (ready ? ` · забрать ${ready}` : ''); }
+      $('colCount').textContent = `${save.colDone.length}/${colsNow().length}` + (ready ? ` · забрать ${ready}` : ''); }
     { const L = lgView(leagueOf(save.season.pts), seasonStarted ? holidayOf(save.season.id) : null);
       $('leagueBtn').innerHTML = `<span class="lg-logo">${leagueLogoSVG(56)}</span><span class="lg-tx"><b class="lg-ttl">Лига</b>` +
         `<small class="lg-me"><b class="rk-name" style="color:${L.color}">${rankEmblem(leagueOf(save.season.pts), 22)}${L.name}</b> · ${save.season.pts} очков${curHoliday ? ` · ${HOLIDAYS[curHoliday].name}` : ''}</small>` +
@@ -216,7 +223,9 @@
     crystal: 'conic-gradient(from 30deg, rgba(255,255,255,.45), transparent 15%, rgba(255,255,255,.25) 30%, transparent 45%, rgba(255,255,255,.4) 60%, transparent 75%, rgba(255,255,255,.2) 90%), ',
     rim: '', magma: '', matte: '' };
   function swatch(s) {
+    if (SW_3D.has(s.id)) try { return `background:url(${skinThumb(s)}) center/cover;box-shadow:0 0 12px ${s.accent || s.color};`; } catch (e) { KapliErr.report && KapliErr.report(e); }
     if (EVO_SW[s.id]) return EVO_SW[s.id];
+    if (s.sw) return s.sw;   // 2.8: shader bodies carry their own swatch
     if ((s.pattern && !OLD_PAT.includes(s.pattern)) || s.mat) {
       const base = s.pattern ? `url(${swatchUrl(s)}) center/cover` : s.color;
       const rim = s.mat === 'rim' ? `box-shadow:inset 0 0 8px 3px ${s.accent || s.color}, 0 0 14px ${s.accent || s.color};` : s.glow ? `box-shadow:0 0 14px ${s.color};` : '';
@@ -247,6 +256,7 @@
     pets:     { title: 'Питомцы', tabs: [['wpet', 'Мои питомцы'], ['pcat', 'Где получить']] },
     goals:    { title: 'Достижения', tabs: [['ach', 'Достижения'], ['ch', 'Испытания'], ['skill', 'Мастерские'], ['legend', 'Легендарные']] },
   };
+  if (ONLINE_SOON) { SHOP_VIEWS.shop.groups = SHOP_VIEWS.shop.groups.filter(g => g[1][0] !== 'archive'); SHOP_VIEWS.shop.tabs = SHOP_VIEWS.shop.tabs.filter(t => t[0] !== 'archive'); }
   let shopView = 'shop';
   const FX_ICON = { trail: '〰', aura: '◎', eat: '✦' };
   // ---- previews: 3D thumbnails for pets and auras, drawn previews for trails and eat effects ----
@@ -256,8 +266,8 @@
     thumbR = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     thumbR.setPixelRatio(1); thumbR.setSize(112, 112, false); thumbR.setClearColor('#160c36', 1);
     thumbScene = new THREE.Scene();
-    thumbScene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-    const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); thumbScene.add(d);
+    thumbScene.add(new THREE.HemisphereLight(0xb4a8ff, 0x0e0624, .9));
+    const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); thumbScene.add(d);
     thumbCam = new THREE.PerspectiveCamera(35, 1, .1, 60);
   }
   function render3D(key, obj, dist, y) {
@@ -275,11 +285,33 @@
   }
   function auraThumb(f) {
     const key = 'aura_' + f.id + '_' + save.skin; if (thumbCache[key]) return thumbCache[key];
-    const holder = new THREE.Group(), sc = new THREE.Color(skin().color);
-    const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: .4, roughness: .3 }));
-    holder.add(sph); const aura = buildAura(f.id); sph.add(aura);
-    animateAura({ aura, mesh: sph }, 1700);
-    return render3D(key, holder, 6.2, .35);
+    const { holder, sph } = thumbDrop(), aura = buildAura(f.id); sph.add(aura);
+    animateAura({ aura, mesh: sph }, f.id === 'moonAura' ? 6200 : 1700);
+    const url = render3D(key, holder, auraDist(f.id, aura, 6.2), .35); sph.remove(aura); return url;
+  }
+  // how far the camera stands so that the whole aura fits (moons, twin stars and beams were cut off)
+  const AURA_R = {};
+  function auraDist(id, aura, base) {
+    if (!AURA_R[id]) { let m = 1; const p = new THREE.Vector3(), b = new THREE.Box3(), top = aura.parent; aura.updateWorldMatrix(true, true); const o = new THREE.Vector3().setFromMatrixPosition(aura.matrixWorld);
+      aura.traverse(q => { if (!q.visible) return; if (q.isSprite) { p.setFromMatrixPosition(q.matrixWorld); if (p.y < -90) return; m = Math.max(m, p.distanceTo(o) + (q.material.map === glowTex ? .22 : .4) * q.scale.x); }
+        else if (q.isMesh && q.geometry) { b.setFromObject(q); if (!isFinite(b.min.x) || b.min.y < -90) return; m = Math.max(m, Math.abs(b.max.x - o.x), Math.abs(b.min.x - o.x), Math.abs(b.max.y - o.y) * .9, Math.abs(b.max.z - o.z), Math.abs(b.min.z - o.z)); } });
+      AURA_R[id] = Math.min(m, 3.6); void top; }
+    return Math.max(base, AURA_R[id] * 3.5 + 1);   // 35° lens: half a frame is .315 of the distance
+  }
+  // the drop on the effect tiles: the worn skin itself (a light skin was a flat white circle)
+  let thDrop = null;
+  function thumbDrop() {
+    const k = skin(), key = k.id + '|' + QUALITY; if (thDrop && thDrop.key === key) { thDrop.sph.position.set(0, 0, 0); return thDrop; }
+    const v = previewBlob(k, 0, null), holder = new THREE.Group(); holder.add(v.mesh); v.mesh.rotation.y = .5; if (v.evoTick) evoTick(v, 1700); animateHead(v, 1700); animateLook(v, 1700, null); v.glow.material.opacity *= .55;
+    if (v.head && !k.premium) v.head.visible = false;   // the effect is the subject here, tall hats were cut off
+    return (thDrop = { key, holder, sph: v.mesh });
+  }
+  // skins whose look is in the things around the body (a mask, a dragon, rings): their tile is a picture of the real drop
+  const SW_3D = new Set(['sk_virtuoso', 'raid_q4', 'pr_dragon', 'pr_samurai', 'pr_akaoni', 'pr_aooni', 'pr_hannya']);
+  function skinThumb(s) {
+    const key = 'skin_' + s.id; if (thumbCache[key]) return thumbCache[key];
+    const v = previewBlob(s, 0, null), g = new THREE.Group(); g.add(v.mesh); v.mesh.rotation.y = .35; if (v.evoTick) evoTick(v, 1700); animateHead(v, 1700); animateLook(v, 1700, null); v.glow.material.opacity *= .6;
+    const [dist, y] = { sk_virtuoso: [6.6, .6], pr_dragon: [6.2, .15], raid_q4: [5.8, .1], pr_samurai: [5.4, .3], pr_aooni: [5.4, .3], pr_akaoni: [5.2, .25] }[s.id] || [5, .2]; return render3D(key, g, dist, y);
   }
   const RAINBOW = ['#ff4fd8', '#ffd23f', '#3dffa2', '#22e6ff', '#7b3dff'];
   const FX_COLS = { sparksTrail: null, bubbleTrail: ['#7fe8ff', '#ffffff'], starTrail: ['#ffd23f', '#fff6a0'], fireTrail: ['#ff3d00', '#ff9a3d', '#ffd23f'],
@@ -339,13 +371,13 @@
   }
   // ---- 3D previews of trails and eat effects (item window and list thumbnails), drawn by the same effect code as in battle ----
   let fxTarget = null;   // when set, emit / emitIcons / wave / trailIcon draw into a preview scene instead of the arena
-  function makePreviewFx(sc, pSize = .4) {
+  function makePreviewFx(sc, pSize = .4, cam = null) {
     const N = 600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), data = Array.from({ length: N }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, r: 0, g: 0, b: 0 }));
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: pSize, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); pts.frustumCulled = false; sc.add(pts);
     const icons = Array.from({ length: 40 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sp.visible = false; sc.add(sp); return { sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }; });
     const wv = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; sc.add(m); return { m, life: 0, max: 1, r0: 1, r1: 3 }; });
-    let pn = 0, inx = 0, wn = 0;
+    let pn = 0, inx = 0, wn = 0, hal = null, halT = 0, bm = null, dials = null, frozen = null; const rib = {};   // 2.8: ribbons, a halo, beams
     const T = { scale: 1, yOff: -1, eatY: 1.4,
       emit(x, y, z, color, n, speed, life) { tmpCol.set(color); for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; const a = Math.random() * 6.283, sp = speed * (.35 + Math.random() * .8) * T.scale;
         d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp; d.vy = (Math.random() * .8 + .2) * sp * .5; pos[k] = x; pos[k + 1] = y + T.yOff; pos[k + 2] = z; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; d.life = d.max = life * (.6 + Math.random() * .6); } },
@@ -353,17 +385,24 @@
         d.sp.material.map = ICONS[icon]; d.sp.material.color.set(color); d.sp.material.needsUpdate = true; d.sp.position.set(x, y + T.yOff, z); d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp;
         d.vy = (gentle ? 1.2 : 6 + Math.random() * 6) * T.scale; d.size = size * Math.max(.35, T.scale) * (.7 + Math.random() * .6); d.life = d.max = .9 + Math.random() * .4; d.sp.visible = true; } },
       wave(x, z, color, r0, r1, life) { const w = wv[wn]; wn = (wn + 1) % wv.length; w.m.position.set(x, T.yOff + .02, z); w.m.material.color.set(color); w.r0 = r0 * T.scale; w.r1 = r1 * T.scale; w.life = w.max = life; w.m.visible = true; },
+      ribbon(style, x, y, z, w, now) { const R = rib[style] || (rib[style] = makeRibbon(sc, style)); ribbonAdd(R, x, y + T.yOff, z, w, now); return true; },
+      halo(x, y, z, size, color) { if (!hal) { hal = new THREE.Sprite(new THREE.SpriteMaterial({ map: ICONS.halo, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sc.add(hal); } hal.visible = true; hal.position.set(x, y + T.yOff, z); hal.scale.set(size, size, 1); hal.material.color.set(color); halT = performance.now(); },
+      beam(x, y0, z, h, color, life, w) { if (!bm) bm = makeBeams(sc, 3); bm.fire(x, y0 + T.yOff, z, h * T.scale, color, life, w * T.scale); },
+      dial(x, y, z) { if (!dials) dials = makeDials(sc, 1); const d = dials[0]; d.g.position.set(x, y + T.yOff, z); d.g.scale.setScalar(1.5); d.life = 1.1; d.g.visible = true; },
+      freeze(x, y, z) { if (!frozen) frozen = makeFrozen(sc, 1); const d = frozen[0]; d.m.position.set(x, y + T.yOff + .5, z); d.m.scale.setScalar(.85); d.r = .85; d.k = 3; d.life = .55; d.done = false; d.m.visible = true; },
+      swirl(x, y, z, color, n, rad, life) { tmpCol.set(color); const tmp = [0, 0, 0]; for (let i = 0; i < n; i++) { const d = data[pn], k = pn * 3; pn = (pn + 1) % N; swirlInto(d, tmp, x, y + T.yOff, z, rad * T.scale, life); pos[k] = tmp[0]; pos[k + 1] = tmp[1]; pos[k + 2] = tmp[2]; d.r = tmpCol.r; d.g = tmpCol.g; d.b = tmpCol.b; } },
       update(dt) {
+        for (const k in rib) ribbonDecay(rib[k]); if (bm) bm.tick(dt); if (dials || frozen) crShowTick(dt, dials || [], frozen || [], cam || camera, (x, y, z, col, n, sp, life) => T.emit(x, y - T.yOff, z, col, n, sp, life)); if (hal && performance.now() - halT > 200) hal.visible = false;
         const drag = Math.exp(-3 * dt);
-        for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; continue; }
+        for (let i = 0; i < N; i++) { const d = data[i], k = i * 3; if (d.life <= 0) { col[k] = col[k + 1] = col[k + 2] = 0; pos[k + 1] = -1e4; continue; }   // 2.8: a dead particle still wrote its alpha into a transparent canvas (dark blotches around auras) — move it out of sight
           d.life -= dt; pos[k] += d.vx * dt; pos[k + 1] += d.vy * dt; pos[k + 2] += d.vz * dt; d.vx *= drag; d.vy = d.vy * drag - 6 * T.scale * dt; d.vz *= drag;
           if (pos[k + 1] < T.yOff + .05) { pos[k + 1] = T.yOff + .05; d.vy = 0; } const f = Math.max(0, d.life / d.max); col[k] = d.r * f; col[k + 1] = d.g * f; col[k + 2] = d.b * f; }
         geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
         for (const d of icons) { if (!d.sp.visible) continue; d.life -= dt; if (d.life <= 0) { d.sp.visible = false; continue; }
-          d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); }
+          d.sp.position.x += d.vx * dt; d.sp.position.y += d.vy * dt; d.sp.position.z += d.vz * dt; d.vy -= 9 * T.scale * dt; const f = d.life / d.max; d.sp.material.opacity = Math.min(1, f * 1.6); d.sp.scale.setScalar(d.size * (.6 + .4 * f)); if (d.spin) d.sp.material.rotation += d.spin * dt; }
         for (const w of wv) { if (!w.m.visible) continue; w.life -= dt; if (w.life <= 0) { w.m.visible = false; continue; } const f = w.life / w.max; w.m.scale.setScalar(w.r0 + (w.r1 - w.r0) * (1 - f)); w.m.material.opacity = f; } },
-      clear() { data.forEach(d => d.life = 0); col.fill(0); geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
-      dispose() { sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
+      clear() { for (const k in rib) { rib[k].pts.length = 0; rib[k].m.visible = false; } if (bm) bm.clear(); if (hal) hal.visible = false; (dials || []).forEach(d => { d.g.visible = false; d.life = 0; }); (frozen || []).forEach(d => { d.m.visible = false; d.life = 0; }); data.forEach(d => d.life = 0); col.fill(0); for (let k = 1; k < pos.length; k += 3) pos[k] = -1e4; geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; icons.forEach(d => { d.sp.visible = false; d.life = 0; }); wv.forEach(w => { w.m.visible = false; w.life = 0; }); },
+      dispose() { for (const k in rib) sc.remove(rib[k].m); if (bm) bm.dispose(); if (hal) sc.remove(hal); (dials || []).forEach(d => sc.remove(d.g)); (frozen || []).forEach(d => sc.remove(d.m)); sc.remove(pts); icons.forEach(d => sc.remove(d.sp)); wv.forEach(w => sc.remove(w.m)); } };
     return T;
   }
   // a fake one-cell owner so the trail code can run in a preview
@@ -374,14 +413,13 @@
   function fxThumb3D(f) {
     const key = 'fx3_' + f.id + '_' + save.skin; if (thumbCache[key]) return thumbCache[key];
     if (!thumbR) thumbInit();
-    if (!thumbFx) thumbFx = makePreviewFx(thumbScene, .75);
+    if (!thumbFx) thumbFx = makePreviewFx(thumbScene, .75, thumbCam);
     thumbFx.clear();
-    const holder = new THREE.Group(), sc = new THREE.Color(skin().color);
-    const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: .4, roughness: .3 })); holder.add(sph);
+    const { holder, sph } = thumbDrop(), sc = new THREE.Color(skin().glowCol || skin().color);
     const vis = { glow: { material: { color: sc } } };
     if (f.slot === 'trail') { const o = pvOwner(f.id, vis); let now = 1000;
-      for (let t = 0; t < 1.3; t += .02) { const x = -3.2 + t * 3.4; pvTrailStep(thumbFx, f.id, o, x, 0, 1, 0, now += 20); thumbFx.update(.02); }
-      sph.position.x = .2; }
+      for (let i = 0; i < 65; i++) { const x = -3.4 + i * .068; now += 20; if (i % 2) pvTrailStep(thumbFx, f.id, o, x, 0, 1, 0, now); thumbFx.update(.02); }   // the battle pace — twice as often burned it out to white
+      sph.position.x = 1; }   // the drop stands at the end of its trail (it covered most of it)
     else { pvEat(thumbFx, f.id, 0, 1.2, '#' + sc.getHexString()); for (let t = 0; t < .32; t += .02) thumbFx.update(.02); }
     const url = render3D(key, holder, f.slot === 'trail' ? 6.4 : 5.6, .2);
     thumbFx.clear();
@@ -405,7 +443,7 @@
     };
     requestAnimationFrame(step);
   }
-  const buyable = x => !x.craft && !x.prestige && !x.raid && x.price > 0 && !x.tut && !x.chaos && !x.ex && !x.chest && !x.season && !x.lchest && !x.special && !x.legend && !x.skill;
+  const buyable = x => !x.premium && !x.craft && !x.prestige && !x.raid && x.price > 0 && !x.tut && !x.chaos && !x.ex && !x.chest && !x.season && !x.lchest && !x.special && !x.legend && !x.skill;
   function sourceBadge(x) {
     if (save.archived && save.archived.includes(x.id)) return '<span class="badge-ex" style="color:#9fd8ff">из архива</span>';
     if (x.craft) return `<span class="badge-r" style="color:${RARITY[x.craft].color}">Мастерская · ${RARITY[x.craft].name}</span>`;
@@ -443,11 +481,12 @@
   }
   // ---- 2.7: «Достижения» — counts on the tabs, «почти готово» first, the done ones folded, 👁 on rewards ----
   function goalCount(id) {
-    if (id === 'ach') { const L = ACH.filter(a => a.line); return [L.reduce((t, a) => t + achTier(a), 0), L.reduce((t, a) => t + a.steps.length, 0)]; }
-    if (id === 'ch') return [save.chDone.length, CHALLENGES.length];
-    if (id === 'skill') return [save.skillDone.length, SKILL.length];
-    return [LEGEND.filter(L => save.legendDone.includes(L.id)).length, LEGEND.length];
+    if (id === 'ach') { const L = linesNow(); return [L.reduce((t, a) => t + achTier(a), 0), L.reduce((t, a) => t + a.steps.length, 0)]; }
+    if (id === 'ch') return [save.chDone.length, chNow().length];
+    if (id === 'skill') return [save.skillDone.length, skNow().length];
+    return [LEGEND.filter(L => save.legendDone.includes(L.id)).length, legNow().length];
   }
+  const achNowN = () => goalsOf('ach', ACH, a => save.ach.includes(a.id)).length;
   // items: [{ pct 0..1, done, html }]; «near» = at least 60% of the way
   function goalGroups(items, near = 'Почти готово', rest = 'В процессе', doneName = 'Выполнено') {
     const open = items.filter(x => !x.done).sort((a, b) => b.pct - a.pct), done = items.filter(x => x.done);

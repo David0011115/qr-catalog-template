@@ -114,7 +114,7 @@
         if (!t || !t.games) return '<p class="hint duo-stats" style="margin:0">Здесь появится твоя статистика: победы, поражения, доля поля и лучшие матчи.</p>';
         const R_ = { win: 'победа', loss: 'поражение', draw: 'ничья' };
         return `<div class="duo-stats"><div class="duo-st-row"><span>Победы <b>${t.wins}</b></span><span>Поражения <b>${t.losses}</b></span><span>Ничьи <b>${t.draws}</b></span><span>Средняя доля <b>${Math.round(t.sum / t.games)}%</b></span><span>Лучшая <b>${t.best}%</b></span></div>` +
-          `<ol class="duo-top">${t.top.map(m => `<li><b>${m.p}%</b> · ${R_[m.r]}${m.e ? ' досрочно' : ''} · с ${escHtml(m.n)} · ${new Date(m.d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</li>`).join('')}</ol></div>`;
+          `<ol class="duo-top">${t.top.map(m => `<li><b>${m.p}%</b> · ${R_[m.r]}${m.e ? ' досрочно' : ''} · с ${escHtml(m.n)} · ${new Date(m.d).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'short' })}</li>`).join('')}</ol></div>`;
       },
       lost(o, eater) {   // eating the other player: the border jumps toward the one who was eaten
         if (!eater || (eater !== player && eater !== DuoM.rival) || eater === o) return;

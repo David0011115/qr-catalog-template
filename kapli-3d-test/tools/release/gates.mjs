@@ -71,7 +71,7 @@ const LIST = [
   // the main base itself: only asked whether the names are there, nothing is run or written (base.mjs)
   ['Всё, что просит основная игра, есть в основной базе', async () => {
     const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); if (code) return 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила');
-    const later = parseInt(g('ПОЗЖЕ')); return { s: `Найдено всё: ${g('ВСЕГО')}.${later ? ` Ещё ${later} нужны только новинкам теста, их SQL в основной базе не запускали. Сверяются имена, не версии.` : ''}` };
+    const later = parseInt(g('ПОЗЖЕ')), due = parseInt(g('ЖДУТ')); return { s: `Найдено всё: ${g('ВСЕГО') - (due || 0)}.${due ? ` Ещё ${due} появятся после SQL за ПК, их список в «Обновления», «Сервер».` : ''}${later ? ` Ещё ${later} нужны только новинкам теста, их SQL в основной базе не запускали. Сверяются имена, не версии.` : ''}` };
   }],
   // since the last passed check of this kind (or the upload before): a folder has changed, its number has not
   ['Версия и номера сборок подняты', () => {
@@ -141,7 +141,7 @@ const RELEASE = [
   }],
   ['Выпуск открывается, бой начинается', game(MAIN)], ['Окна и режимы выпуска работают', windows(MAIN)],
   ['Нынешние сохранения открываются без потерь', twice(() => old({ OLD: was }))],
-  ['Всё, что просит выпуск, есть в основной базе', async () => { const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90, { KAPLI_ONLY_MAIN: '1' }), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); return code ? 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила') : { s: `Найдено всё: ${g('ВСЕГО')}. Сверяются имена, не версии.` }; }],
+  ['Всё, что просит выпуск, есть в основной базе', async () => { const { code, out } = await run('node', [path.join(HERE, 'base.mjs')], '.', 90, { KAPLI_ONLY_MAIN: '1' }), g = k => line(out, new RegExp('^' + k)).replace(k, '').trim(); if (code === 2) throw new Skip(g('НЕ ВЫШЛО')); return code ? 'нет в базе: ' + (g('НЕТ') || 'проверка не ответила') : { s: `Найдено всё: ${g('ВСЕГО') - (parseInt(g('ЖДУТ')) || 0)}.${parseInt(g('ЖДУТ')) ? ` Ещё ${parseInt(g('ЖДУТ'))} появятся после SQL за ПК.` : ''} Сверяются имена, не версии.` }; }],
   ['Возврат к нынешней версии работает', async () => { const { code, out } = await run('bash', [path.join(HERE, 'rollback-try.sh')], '.', 90); return code ? line(out, /^НЕ /) || 'откат не прошёл' : { s: 'Проверено на копии. База не откатывается.' }; }],
   ['Номера подняты, основная не ушла вперёд', () => { const g = (t, re) => (t.match(re) || [])[1], a = f => readFileSync(path.join(was, MAIN, f), 'utf8'), bad = [], V = /APP_LABEL = '([\d.]+)'/, C = /kapli3d-v(\d+)/; if (g(read(`${MAIN}/js/app.js`), V) !== R.ver || g(a('js/app.js'), V) === R.ver) bad.push('версия не поднята'); if (+g(read(`${MAIN}/sw.js`), C) <= +g(a('sw.js'), C)) bad.push('номер сборки не поднят');
     if (git('diff', '--name-only', git('merge-base', 'HEAD', 'origin/main'), 'origin/main', '--', MAIN)) bad.push('основная игра изменилась после сборки выпуска'); for (const u of JSON.parse(read(`${MAIN}/sw.js`).match(/const CORE = (\[[^\]]*\])/)[1])) if (u !== './' && !existsSync(path.join(ROOT, MAIN, u))) bad.push('нет файла ' + u); return some(bad); }],

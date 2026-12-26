@@ -170,6 +170,7 @@
     setGameUi(true);
     $('best').textContent = fmtBest(mode, save.bests[mode] || 0);
     if (isTut) tutBegin();
+    RoundKeep.start();
     if (isChaos) chaosBanner(); else if (isRb) chaosBanner('Случайный билд · способности на этот раунд');
     if (stats.arena && stats.arena !== 'default') setTimeout(() => { if (running) toast(`Арена «${arenaDef().name}»: ${ARENA_FX[stats.arena]}`); }, 2600);
   }

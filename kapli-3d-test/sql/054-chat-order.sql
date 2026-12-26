@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Нужен файл 006.
--- По записи: тестовая да, основная нет
+-- По записи: тестовая да, основная да
 
 -- Kapli-3D TEST. The number and the time of a message in the common chat come from the base. Messages which are already there are not touched. Can be run again.
 begin;

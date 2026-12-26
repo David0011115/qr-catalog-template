@@ -1,14 +1,15 @@
+const T = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => p && k in p ? p[k] : m);   // the languages are left out of this release (tools/release/mend.mjs)
 /* installable app: offline cache + install button */
 const APP_VER = '246';
 // shown to players as 1.5.9 instead of 59 (and 2.0.0 for 200): generation . tens of updates . update within them
-const APP_LABEL = '2.9.1'; // Public release version.
+const APP_LABEL = '2.10.0'; // Public release version.
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
   if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); }
-  // Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
+  // inside a frame the site may forbid the full screen: then there is no button, only the words «turn your phone». Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
   const box = document.getElementById('rotateLock'), go = document.documentElement.requestFullscreen;
-  if (box && go && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
+  if (box && go && document.fullscreenEnabled && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
     // any tap while the phone is upright counts, the splash screen too
     document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
 if ('serviceWorker' in navigator) {
@@ -18,7 +19,7 @@ if ('serviceWorker' in navigator) {
   // 2.6: a new version never reloads the page in the middle of a round: it waits until the player is back in the menu
   // 2.7: it waits for the main menu (no round, pause, result screen or open window), says so on a small bar, and saves once more before the reload
   const updBar = () => { if (document.getElementById('updBar')) return; const b = document.createElement('div'); b.id = 'updBar'; b.setAttribute('role', 'status');
-    b.textContent = '🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'; document.body.appendChild(b); };
+    b.textContent = T('🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'); document.body.appendChild(b); };
   const reloadWhenFree = () => { if (reloaded) return; let busy = false; try { busy = !!(window.kapliBusy && window.kapliBusy()); } catch (e) {}
     if (busy) { updBar(); setTimeout(reloadWhenFree, 2000); return; }
     reloaded = true; try { if (window.kapliSave) window.kapliSave(); } catch (e) {} location.reload(); };
@@ -30,12 +31,12 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {}));
 }
 // version line at the bottom of Settings, so you can see which build is running
-{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = 'Версия приложения: ' + APP_LABEL; card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = '© 2026 HUGIN Studio. Все права защищены'; card.appendChild(c); } }
+{ const card = document.getElementById('settingsCard'); if (card) { const p = document.createElement('p'); p.id = 'appVer'; p.textContent = T('Версия приложения: {v}', { v: T(APP_LABEL) }); card.appendChild(p); const c = document.createElement('p'); c.className = 'set-copy'; c.textContent = T('© 2026 HUGIN Studio. Все права защищены'); card.appendChild(c); } }
 (function () {
   const btn = document.getElementById('installBtn'), hint = document.getElementById('iosHint');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   let deferred = null;
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone) btn.hidden = false; });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone && matchMedia('(pointer: coarse)').matches) btn.hidden = false; });   // «на телефон»: not on a computer
   btn.addEventListener('click', async () => {
     if (!deferred) return;
     deferred.prompt();

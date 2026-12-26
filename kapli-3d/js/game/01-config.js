@@ -2,6 +2,9 @@
   const TEST_FLAG = false;   // the test copy (tools/build-site-test.py) switches this on; tests/release-guard.test.js stops a release with it left on
   const TEST_MODE = TEST_FLAG && !/\/kapli-3d\//.test(location.pathname);   // second lock: the main game (…/kapli-3d/) never runs in test mode, whatever the flag says
   // 2.7 FPS: Math.hypot takes any number of arguments and allocates on every call (a profile on the stress test: megabytes a second); two numbers need only this
+  const keepN = s => (window.kapliKeep ? window.kapliKeep(s) : s);   // a player's nickname or message: never translated (js/i18n.js)
+  const T = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => p && k in p ? p[k] : m);   // the languages are left out of this release
+  const KAPLI_LOC = 'ru-RU';   // numbers and dates in the player's language (js/i18n.js)
   const hyp = (a, b) => Math.sqrt(a * a + b * b);
   const SAVE_KEY = TEST_MODE ? 'blobs3d-save-test' : 'blobs3d-save-v2';
   // 2.7 «Хронос 2.0»: items taken out of the workshop. Whoever crafted them keeps them; nobody can craft them any more,
@@ -90,7 +93,7 @@
     try { const d = JSON.parse(localStorage.getItem(KEY + '-cur') || 'null');
       if (d && d.at) { const F = d.fps || {}; d.fps = { avg: F.n ? Math.round(F.sum / F.n) : null, min: F.n ? F.min : null, lowSec: F.low, hitch50: F.h50, hitch100: F.h100, hitchInCode: F.hJs || 0, hitchOutside: F.hOut || 0, worstMs: F.worst, hitches: F.ms };
         const lt = Math.max(((d.samples || []).slice(-1)[0] || [0])[0] || 0, ((d.ev || []).slice(-1)[0] || [0])[0] || 0);
-        d.end = `Раунд прервался — зависание или закрытие игры; последняя запись на ${lt} с` + (d.draftAt ? ` (${new Date(d.draftAt).toLocaleTimeString('ru-RU')})` : '');
+        d.end = `Раунд прервался — зависание или закрытие игры; последняя запись на ${lt} с` + (d.draftAt ? ` (${new Date(d.draftAt).toLocaleTimeString(KAPLI_LOC)})` : '');
         d.dur = lt; const L = load(); L.push(d); store(L); }
       localStorage.removeItem(KEY + '-cur'); } catch (e) {}
     return { begin, ev, extra, fps, frame, net, tick, end, get on() { return !!cur; }, list: load, clear: () => store([]), r1 };
@@ -118,7 +121,7 @@
     // modes for two phones on one network (a room by code): marked «вдвоём · локально» everywhere; 2.5 — replaces «Испытание дня»
     territory: { name: 'Захват территории', desc: 'Вдвоём, через сервер игры. Поле разделено границей: ешь ботов на своей половине, расти — и граница ползёт к сопернику. 4 минуты, досрочная победа при 90% поля (не раньше 2:00)', duo: true },
     duoback:  { name: 'Спина к спине', desc: 'Вдвоём, через сервер игры. Вместе против 50 волн боссов: перерывы с едой, усиления, особый босс каждую 5-ю волну, финал на 50-й. Три сложности: от неё зависят сила и число боссов, еда и таяние', duo: true },   // 2.5 — replaces «Гонка массы»
-    raid:     { name: 'Босс-рейд',      desc: 'Пара колоссов недели и 5 ступеней сложности. Колоссы атакуют: волны, рывки, взрывы и особая атака босса недели; слабые ядра дают тройной урон. 3 попытки в день на непройденные ступени, пройденные — без ограничений. Награда за ступень раз в неделю, на III — трофей недели' },
+    raid:     { name: 'Босс-рейд',      desc: 'Пара колоссов недели и 5 ступеней сложности. Колоссы атакуют: волны, рывки, взрывы и особая атака босса недели; слабые ядра сразу дают 5% урона ступени. 3 попытки в день на непройденные ступени, пройденные — без ограничений. Награда за ступень раз в неделю, на III — трофей недели' },
     royale:   { name: 'Королевская битва', desc: 'Зона сужается ступенями и смещается — следующий круг виден заранее, в нём падают бонусы. Боты не возрождаются, побеждает последний. Только в лиге, в свой сезон' },
   };
   const TIMED_LEN = 300, PLACE_BONUS = [40, 25, 15];
@@ -131,6 +134,30 @@
   // modes for two: no mastery, no solo records; achievements «во всех режимах» count the solo ones
   const isDuoMode = m => !!(MODES[m] && MODES[m].duo), SOLO_MODE_IDS = MODE_IDS.filter(m => !isDuoMode(m));
   const DUO_SOON = !TEST_MODE;   // 2.7 release: the modes for two are moving to the full online — closed with «скоро» (the test copy keeps them for testing)
+  const ONLINE_SOON = !TEST_MODE || (() => { try { return localStorage.getItem('kapli3d-soon') === '1'; } catch (e) { return false; } })();   // the leagues, the modes for two, «Королевская битва» and the clans wait for the online: one window «Онлайн» tells about them, the menu and the modes show only what can be played (the test copy keeps everything open; its panel can close it to look at the main game's view)
+  // what can only be got in the closed modes (leagues and their seasons, Chaos League, the modes for two, «Королевская битва»). One rule for every list:
+  // a list leaves it out until the player owns it, a card that still shows it says SOON_TXT. t: skin / fx / pet / deco / bg / hat / arena / badge / col / ach / ch / sk / legend
+  const SOON_TXT = 'Скоро, вместе с онлайном';
+  const SOON_IDS = { skin: ['sk_virtuoso', 'duo_twin', 'duo_shield', 'duo_const'], deco: ['fr_modes', 'tt_sk13', 'fr_master', 'fr_finish', 'fr_calendar', 'tt_shoulder', 'fr_shoulder'],
+    bg: ['bg_sakura', 'bg_city', 'bg_wisteria', 'bg_fireflies', 'bg_bamboo', 'bg_neon', 'bg_champion', 'bg_sing', 'bg_rift', 'bg_duo_terr', 'bg_duo_50', 'bg_duo_back'],
+    hat: ['crystals', 'cup'], arena: ['olympus', 'sakura', 'inferno', 'retro'], ach: ['ln_duo', 'ln_league', 'ln_season', 'ln_chaos'], ch: ['ch_race2', 'ch_daily7'], sk: ['sk_race', 'sk_royale'], legend: ['lwins'],
+    badge: ['collector', 'modes', 'neonchamp', 'firstneon', 'leaguelegend', 'conqueror', 'chaosheart', 'veteran', 'allhands', 'legend', 'duo50n', 'duo50h', 'duo50m'] };
+  function waitsOnline(t, x) {
+    if (!ONLINE_SOON || !x) return false;
+    if ((SOON_IDS[t] || []).includes(x.id)) return true;
+    if (t === 'skin' || t === 'fx' || t === 'pet') return !!(x.season || x.holiday || x.lchest || x.chaos || x.chaosQ || x.special === 'league');
+    if (t === 'deco') return !!(x.half || x.cq || x.league !== undefined || x.chaos || SOON_IDS.ach.includes('ln_' + x.line) || COLLECTIONS.some(c => (c.title === x.id || c.frame === x.id) && waitsOnline('col', c)));
+    if (t === 'abil') return !!x.xa;
+    if (t === 'col') return ['league', 'seasons', 'chaos', 'holiday'].includes(x.group);
+    return t === 'ach' && !!x.hol && !!x.steps;
+  }
+  const goalsOf = (t, L, done) => L.filter(x => !waitsOnline(t, x) || done(x));   // the goals that can be reached now, and the reached ones
+  const nowN = (t, L, own) => L.filter(x => own.includes(x.id) || !waitsOnline(t, x)).length;
+  const soloNow = () => SOLO_MODE_IDS.filter(id => !ONLINE_SOON || id !== 'royale');
+  const colsNow = () => goalsOf('col', COLLECTIONS, c => save.colDone.includes(c.id) || colOwned(c) === colItems(c).length);
+  const linesNow = () => goalsOf('ach', ACH.filter(a => a.line), a => save.ach.includes(a.id));
+  const chNow = () => goalsOf('ch', CHALLENGES, c => save.chDone.includes(c.id)), skNow = () => goalsOf('sk', SKILL, k => save.skillDone.includes(k.id)), legNow = () => goalsOf('legend', LEGEND, L => save.legendDone.includes(L.id));
+  const soonNote = n => n > 0 ? `<p class="empty-note soon-note"><span class="soon-badge">скоро</span> Вместе с онлайном откроется ещё: ${n}. Твой прогресс сохранён.</p>` : '';
   const DAILY = [
     { id: 'fog',      name: 'Туман',        desc: 'Видно только ближнее окружение' },
     { id: 'dashonly', name: 'Только рывок', desc: 'Деления нет, рывок раз в секунду' },
@@ -162,7 +189,7 @@
   const psReached = (p, t, n) => !!p && (t === 1 ? p.s >= n : p.n >= n);
   // [tier, step, kind, id or description]
   const PS_REWARDS = [[1, 1, 'look', 'Серебряная обводка уровня'], [1, 10, 'look', 'Золотая обводка и звёзды у ника в рейтинге'], [1, 18, 'pbg', 'bg_ps_const'], [1, 25, 'deco', 'tt_ps25'],
-    [2, 1, 'deco', 'fr_ps_orbit'], [2, 5, 'fx', 'psDust'], [2, 10, 'fx', 'psNova'], [2, 20, 'pbg', 'bg_ps_nova'], [2, 25, 'deco', 'tt_ps_lg'], [2, 25, 'pbg', 'bg_ps_gal']];
+    [2, 1, 'deco', 'fr_ps_orbit'], [2, 5, 'fx', 'psDust'], [2, 10, 'fx', 'psNova'], [2, 15, 'deco', 'tt_ps_sn'], [2, 20, 'pbg', 'bg_ps_nova'], [2, 25, 'deco', 'tt_ps_lg'], [2, 25, 'pbg', 'bg_ps_gal']];
   // level hexagon outline by prestige: none → cyan/pink, ★1 silver, ★10 gold, ✦25 rainbow
   const psStops = p => !p || (!p.s && !p.n) ? ['#22e6ff', '#ff4fd8'] : p.n >= 25 ? ['#ff4fd8', '#ffd23f', '#3dffa2', '#22e6ff', '#b26bff'] : p.s >= 10 ? ['#fff6a0', '#ffd23f', '#ff9a3d'] : ['#ffffff', '#c0c8e0', '#7d86a6'];
   const xpForLevel = L => { let t = 0; for (let k = 1; k < L; k++) t += levelNeed(k); return t; };
@@ -173,11 +200,11 @@
   const ACH = [
     // 1.7.0: 10 lines of 3 steps (I · II · III) — 150 / 400 / 1 000 ◆; III of five hardest lines gives a title. B = save.achBest (per-round bests)
     ...[
-      ['ln_hunter', 'Охотник',   'Съешь капли за всё время', ['50 капель', '500 капель', '5 000 капель'], T => [50, 500, 5000].filter(n => T.kills >= n).length],
+      ['ln_hunter', 'Охотник',   'Съешь капли за всё время', ['50 капель', '500 капель', '5 000 капель'], T => [50, 500, 5000].filter(n => T.kills >= n).length, 'tt_ln_hunter'],
       ['ln_boss',   'Боссобой',  'Побеждай боссов', ['1 босс', '50 боссов', '500 боссов'], T => [1, 50, 500].filter(n => T.bosses >= n).length, 'tt_ln_boss'],
       ['ln_star',   'Звездобой', 'Съешь ботов-звёзд', ['1 звезда', '25 звёзд', '250 звёзд'], T => [1, 25, 250].filter(n => T.starKills >= n).length],
       ['ln_giant',  'Исполин',   'Набери массу за один раунд', ['масса 1 500', 'масса 5 000', 'масса 12 000'], (T, B) => [1500, 5000, 12000].filter(n => (B.mass || 0) >= n).length, 'tt_ln_giant'],
-      ['ln_combo',  'Комбо',     'Сделай комбо', ['комбо ×5', 'комбо ×10', 'комбо ×15'], T => [5, 10, 15].filter(n => T.bestCombo >= n).length],
+      ['ln_combo',  'Комбо',     'Сделай комбо', ['комбо ×5', 'комбо ×10', 'комбо ×15'], T => [5, 10, 15].filter(n => T.bestCombo >= n).length, 'tt_ln_combo'],
       ['ln_surv',   'Выживший',  'Держись в «Выживании»', ['5 минут', '10-я волна', '15-я волна'], (T, B) => ((B.survT || 0) >= 300 ? 1 : 0) + ((B.wave || 0) >= 10 ? 1 : 0) + ((B.wave || 0) >= 15 ? 1 : 0)],
       ['ln_duo',    'Спина к спине', 'Держитесь вдвоём против волн боссов', ['10-я волна', '20-я волна', '30-я волна'], () => [10, 20, 30].filter(n => duoBestWave() >= n).length, 'tt_ln_duo'],
       ['ln_league', 'Лига',      'Поднимайся в лиге в любом сезоне', ['«Золото»', '«Алмаз»', '«Неон»'], () => [2, 4, 5].filter(n => (save.totals.maxLeague || 0) >= n).length],
@@ -258,7 +285,6 @@
   const C = k => new THREE.Color(tok(k));
   const $ = id => document.getElementById(id);
   // 1010689 -> 1 010 689 (the separator of the chosen language); no Intl call, the HUD uses it every frame
-  const KAPLI_LOC = 'ru-RU';   // numbers and dates
   const NSEP = (1234567).toLocaleString(KAPLI_LOC).replace(/\d/g, '')[0] || '\u00a0';
   const fmtN = v => { const s = String(Math.round(v) || 0); return s.length < 4 ? s : s.replace(/\B(?=(\d{3})+$)/g, NSEP); };
   // a number with a fraction in the player's language: «6,4» in Russian, «6.4» in English
@@ -275,13 +301,13 @@
     { id: 'speed',    lvl: 1, name: 'Обтекаемость',     desc: '+1% к скорости за уровень. Бонус «Ускорение» даёт +45%. Рывок: ×3,2 от стартовой скорости у маленькой капли, у крупной меньше', cost: costs(40, 10), info: l => `скорость ${100 + l}% (+${l}%)` },
     { id: 'dash',     lvl: 1, name: 'Реактивный рывок', desc: 'Рывок перезаряжается на 3% быстрее за уровень', cost: costs(35, 8), info: l => `перезарядка ${fmtD(4 * (1 - 0.03 * l), 2)} с` },
     { id: 'greed',    lvl: 1, name: 'Жадность',         desc: '+2% монет за раунд за уровень', cost: costs(50, 10), info: l => `+${2 * l}% монет` },
-    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${fmtD(0.8 * l)} к радиусу` },
-    { id: 'splitmax', lvl: 3, name: 'Больше частей',    desc: '+1 к максимуму частей за уровень (базово 4)', cost: costs(80, 6, 1.5), info: l => `${4 + l} частей` },
+    { id: 'magnet',   lvl: 2, name: 'Магнит',           desc: 'Подбираешь крошки дальше на 0,8 за уровень', cost: costs(40, 8), info: l => `+${fmtD(0.8 * l, l ? 1 : 0)} к радиусу` },
+    { id: 'splitmax', lvl: 3, name: 'Больше частей',    desc: '+1 к максимуму частей за уровень (базово 4)', cost: costs(80, 6, 1.5), info: l => l ? `${4 + l} частей` : `${4 + l} части` },
     { id: 'bonus',    lvl: 3, name: 'Удачливость',      desc: 'Бонусы действуют на 5% дольше за уровень', cost: costs(50, 8), info: l => `+${5 * l}% к длительности` },
-    { id: 'digest',   lvl: 4, name: 'Пищеварение',      desc: '+1,5% массы от еды и крошек за уровень (съеденные капли — без бонуса)', cost: costs(60, 10), info: l => `+${String(1.5 * l).replace('.', ',')}% массы с еды` },
+    { id: 'digest',   lvl: 4, name: 'Пищеварение',      desc: '+1,5% массы от еды и крошек за уровень (съеденные капли — без бонуса)', cost: costs(60, 10), info: l => `+${fmtD(1.5 * l, l % 2)}% массы с еды` },
     { id: 'merge',    lvl: 4, name: 'Быстрое слияние',  desc: 'Части сливаются на 3% быстрее за уровень', cost: costs(50, 8), info: l => `слияние ${fmtD(14 * (1 - 0.03 * l))} с` },
     { id: 'life',     lvl: 5, name: 'Второй шанс',      desc: '+1 спасение за раунд: возрождаешься с 40% массы. В «Хардкоре» не действует', cost: costs(300, 3, 2.5), info: l => `спасений: ${l}` },
-    { id: 'light',    lvl: 5, name: 'Лёгкий рывок',     desc: 'Рывок длиннее, а массы забирает на 8% меньше за уровень', cost: costs(40, 6), info: l => `рывок ${(0.35 + 0.035 * l).toFixed(2)} с (×${((0.35 + 0.035 * l) / 0.35).toFixed(2)} длины), −${(3 * (1 - 0.08 * l)).toFixed(1)}% массы` },
+    { id: 'light',    lvl: 5, name: 'Лёгкий рывок',     desc: 'Рывок длиннее, а массы забирает на 8% меньше за уровень', cost: costs(40, 6), info: l => `рывок ${fmtD(0.35 + 0.035 * l, 2)} с (×${fmtD((0.35 + 0.035 * l) / 0.35, 2)} длины), −${fmtD(3 * (1 - 0.08 * l))}% массы` },
     { id: 'spike',    lvl: 4, name: 'Шипостойкость',    desc: 'Шип разрывает тебя на 1 часть меньше за уровень (без улучшения — до 8 частей)', cost: costs(45, 4), info: l => `не больше ${8 - l} частей` },
     { id: 'guard',    lvl: 6, name: 'Защита',           desc: 'Крупная капля теряет массу на 4% медленнее, а врагу нужно быть на 1% крупнее, чтобы съесть тебя — за каждый уровень', cost: costs(80, 8), info: l => `−${4 * l}% потерь, +${l}% к защите` },
     { id: 'keep',     hidden: true, lvl: 6, name: 'Сохранность',      desc: 'Крупная капля теряет массу на 10% медленнее за уровень', cost: costs(50, 8), info: l => `−${10 * l}% потерь` },
@@ -322,7 +348,7 @@
     { id: 'iceEat',        slot: 'eat',   name: 'Ледяной взрыв',    desc: 'Осколки льда и холодная волна',                chest: 'rare' },
     { id: 'pixelTrail',    slot: 'trail', name: 'Пиксели',          desc: 'Рассыпающиеся пиксели в духе ретро-игр',       chest: 'epic' },
     { id: 'snowglobeAura', slot: 'aura',  name: 'Снежный шар',      desc: 'Стеклянная сфера, внутри идёт снег',           chest: 'epic' },
-    { id: 'miniholeEat',   slot: 'eat',   name: 'Мини-дыра',        desc: 'Добыча исчезает в тёмном вихре',               chest: 'epic' },
+    { id: 'miniholeEat',   slot: 'eat',   name: 'Тёмный вихрь',     desc: 'Добычу по спирали затягивает в тёмную воронку',               chest: 'epic' },
     { id: 'raysAura',      slot: 'aura',  name: 'Солнечная корона', desc: 'Вращающиеся золотые лучи и протуберанцы',      chest: 'legendary' },
     // league seasons (Diamond of even seasons)
     { id: 'sf_2',  slot: 'trail', name: 'Кибер-закат',        desc: 'Ретро-полосы заката тянутся за каплей',  season: 2 },
@@ -351,7 +377,7 @@
     { id: 'electricAura', slot: 'aura',  name: 'Искрящаяся аура', desc: 'По капле бегают разряды',         ch: 'rare' },
     { id: 'supernova',    slot: 'eat',   name: 'Взрыв звезды',    desc: 'Яркий взрыв и две ударные волны', ch: 'epic' },
     // legendary achievements
-    { id: 'lg_titanTrail', slot: 'trail', name: 'Тропа титанов',   desc: 'Золотые и алые кольца остаются за каплей', colors: ['#ffd23f', '#ff2d55', '#ffffff'], style: 'rings', legend: 'bosses' },
+    { id: 'lg_titanTrail', slot: 'trail', name: 'Тропа титанов',   desc: 'За каплей остаются тяжёлые золотые и алые следы с трещинами', colors: ['#ffd23f', '#ff2d55', '#ffffff'], style: 'rings', legend: 'bosses' },
     { id: 'lg_crownAura',  slot: 'aura',  name: 'Звёздная корона', desc: 'Два кольца золотых и розовых звёзд вращаются навстречу', legend: 'stars3' },
     { id: 'lg_moneyAura',  slot: 'aura',  name: 'Денежный дождь',  desc: 'Золотые монеты кружат и сыплются вокруг капли', legend: 'coins2' },
     { id: 'lg_burstEat',   slot: 'eat',   name: 'Взрыв легенды',   desc: 'Золотая волна, звёзды и радужные искры', legend: 'combo' },
@@ -364,7 +390,7 @@
     { id: 'neonAura', slot: 'aura', name: 'Неоновые кольца', desc: 'Три неоновых кольца пульсируют вокруг капли', special: 'league' },
     // 2.1.0 prestige rewards (not sold, not in chests)
     { id: 'psDust', slot: 'trail', name: 'Звёздная пыль', desc: 'Шлейф белых, розовых и голубых искр', prestige: '✦5' },
-    { id: 'psNova', slot: 'eat', name: 'Звёздный взрыв', desc: 'Вспышка звезды и кольцо искр', prestige: '✦10' },
+    { id: 'psNova', slot: 'eat', name: 'Вспышка новой', desc: 'Вспышка звезды и кольцо искр', prestige: '✦10' },
     // 2.3 workshop «Хронос» (craft only)
     { id: 'cr_cogs',     slot: 'trail', name: 'Шестерёнки',       desc: 'За каплей катятся и исчезают крупные шестерёнки', craft: 'rare' },
     { id: 'cr_tick',     slot: 'eat',   name: 'Тик-так',          desc: 'На месте добычи вспыхивает циферблат, стрелка делает круг, и он гаснет', craft: 'rare' },
@@ -448,7 +474,7 @@
     { id: 'lg_eternal',   name: 'Вечный чемпион',   color: '#fff6a0', accent: '#ffd23f', pattern: 'laurel', holo: true, holoBase: .1, holoSpan: .04, glow: true, head: 'laurel', shine: 'stripe', legend: 'wins3', sig: 'лавры и сияние' },
     // special
     { id: 'tut_student', name: 'Ученик',  color: '#9fe8ff', accent: '#ffd23f', pattern: 'dots', glow: true, head: 'gradcap', tut: true, sig: 'шапочка выпускника' },
-    { id: 'sk_virtuoso', name: 'Виртуоз', color: '#22e6ff', accent: '#ff4fd8', pattern: 'zigzag', glow: true, pulse: true, head: 'prism', shine: 'bolt', skill: 'all', sig: 'призма и молния' },
+    { id: 'sk_virtuoso', name: 'Призма виртуоза', color: '#22e6ff', accent: '#ff4fd8', pattern: 'zigzag', glow: true, pulse: true, head: 'prism', shine: 'bolt', skill: 'all', sig: 'призма и молния' },
     { id: 'cv_skin',     name: 'Хаосит',  color: '#0a0010', accent: '#ff2dd8', pattern: 'split', anim: 'glitch', head: 'fragments', glow: true, chaosVet: true, sig: 'расслоение цвета и осколки на орбите' },
     // 2.3 workshop «Хронос»: only crafted from shards (craft = rarity); `live` skins redraw their texture every few frames
     { id: 'cr_engrave',  name: 'Гравировка',      color: '#3a1a08', accent: '#ffd27a', pattern: 'live', live: 'engrave', craft: 'epic', sig: 'светящиеся гравированные шестерни вращаются' },
@@ -476,7 +502,7 @@
   const seasonStarted = Date.now() >= SEASON_EPOCH;
   const seasonNow = Math.max(1, Math.floor((Date.now() - SEASON_EPOCH) / SEASON_LEN) + 1);
   const seasonEnd = id => SEASON_EPOCH + id * SEASON_LEN;
-  const fmtDate = t => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const fmtDate = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
   // 1.7.0: 26 regular seasons = one year. Odd seasons: skin at «Алмаз», pet at «Неон»; even seasons: effect at «Алмаз».
   // «Платина» gives the season frame, «Неон» the season title. After season 26 the names repeat as «год 2» without items until the next content update.
   const SEASON_NAMES = ['Полярное сияние', 'Кибер-закат', 'Звёздный шторм', 'Неоновый дракон', 'Ледяная комета', 'Солнечный ветер', 'Глубокий космос',
@@ -680,6 +706,8 @@
     fr('fr_tempered', 'Закалка', 'legendary', '#ff6a00', '#ffd23f', { src: '«Хардкор»: 5 раундов подряд с массой 3 000 и больше.' }),
     tt('tt_ln_duo', 'Несокрушимые', 'epic', '#3dffa2', '#22e6ff', '❖', { line: 'duo' }),
     tt('tt_ln_boss', 'Истребитель', 'epic', '#ff3d6e', '#ffd23f', '❖', { line: 'boss' }),
+    tt('tt_ln_hunter', 'Хищник', 'epic', '#ff3d6e', '#ff9a3d', '⚔', { line: 'hunter' }),   // 2.8: the line's background «Охотничий радар» was retired
+    tt('tt_ln_combo', 'Король комбо', 'epic', '#22e6ff', '#ffd23f', '⚡', { line: 'combo' }),   // 2.8: instead of «Электрошторм»
     tt('tt_ln_star', 'Звездобой', 'epic', '#ffd23f', '#ff4fd8', '❖', { line: 'star' }),
     tt('tt_ln_giant', 'Исполин', 'epic', '#3dffa2', '#22e6ff', '❖', { line: 'giant' }),
     tt('tt_ln_league', 'Неоновая легенда', 'legendary', '#ff4fd8', '#22e6ff', '❖', { line: 'league' }),
@@ -758,7 +786,7 @@
   const ownList = kind => kind === 'skin' ? save.skins : kind === 'pet' ? save.pets : save.fxOwned;
   const ownsOffer = o => ownList(o.kind).includes(o.id);
   function archiveOffers() {
-    if (!seasonStarted) return [];
+    if (!seasonStarted || ONLINE_SOON) return [];
     const seen = new Set(), out = [];
     for (let id = 1; id < seasonNow; id++) for (const o of seasonOffers(id)) if (!seen.has(o.id)) { seen.add(o.id); if (!ownsOffer(o)) out.push(o); }
     return out;
@@ -789,7 +817,7 @@
     easy: [
       { id: 'w_rounds', text: n => `Сыграй ${n} раундов`, n: 15, add: S => 1 },
       { id: 'w_kills', text: n => `Съешь ${n} капель`, n: 40, add: S => S.kills },
-      { id: 'w_crumbs', text: n => `Собери ${n.toLocaleString('ru-RU')} крошек`, n: 3000, add: S => S.crumbs },
+      { id: 'w_crumbs', text: n => `Собери ${n.toLocaleString(KAPLI_LOC)} крошек`, n: 3000, add: S => S.crumbs },
       { id: 'w_bonus', text: n => `Подбери ${n} бонусов`, n: 20, add: S => S.bonuses },
     ],
     mid: [
@@ -802,7 +830,7 @@
       { id: 'w_stars', text: n => `Съешь ${n} ботов-звёзд`, n: 5, add: S => S.starKills || 0 },
       { id: 'w_modes', text: n => `Сыграй в ${n} разных режимах`, n: 6, modes: true },
       { id: 'w_big', text: () => 'Набери 10 000 массы за один раунд', n: 1, add: S => S.maxMass >= 10000 ? 1 : 0 },
-      { id: 'w_raid', text: n => `Нанеси ${n.toLocaleString('ru-RU')} урона боссу рейда`, n: 20000, add: S => S.mode === 'raid' ? S.raidDmg || 0 : 0 },
+      { id: 'w_raid', text: n => `Нанеси ${n.toLocaleString(KAPLI_LOC)} урона боссу рейда`, n: 20000, add: S => S.mode === 'raid' ? S.raidDmg || 0 : 0 },
       { id: 'w_wave', text: () => 'Доживи до 8-й волны «Выживания»', n: 1, add: S => S.mode === 'survival' && S.wave >= 8 ? 1 : 0 },
     ],
   };
@@ -857,6 +885,10 @@
     { id: 'tt_creator', kind: 'title', name: 'Создатель игры', color: '#ffd23f', cls: 'tt-gold', ico: '♛', promo: true },
     { id: 'tt_vet', kind: 'title', name: 'Ветврач', color: '#3dffa2', cls: 'tt-pulse', ico: '✚', promo: true });
   DECOR.push(fr('fr_master', 'Мастер', 'legendary', '#22e6ff', '#ff4fd8', { skill: 'all' }));
+  // 2.8: legendary titles get their own touch on the plaque (css/04-features «2.8 titles»)
+  const TT_FX_28 = { tt_cq1: 'tt-x-glitch', tt_chaos: 'tt-x-rift', tt_starstorm: 'tt-x-stars', tt_invincible: 'tt-x-shield', tt_millionaire: 'tt-x-coins', tt_rb_magma: 'tt-x-magma',
+    tt_raidlord: 'tt-x-horns', tt_sk13: 'tt-x-chess', tt_ps_sn: 'tt-x-flame', tt_ps_lg: 'tt-x-const' };
+  DECOR.forEach(d => { if (TT_FX_28[d.id]) d.cls = ((d.cls || '') + ' tt-x ' + TT_FX_28[d.id]).trim(); });
   function checkSkill(S) {
     const out = [];
     for (const k of SKILL) {
@@ -1013,15 +1045,15 @@
     ['p_3',  'Метеорит',           'meteor',  '#ff6a00', '#ffd23f', 'speed',  2, { season: 3 }],
     ['p_5',  'Ледяной лис',        'fox',     '#e8fbff', '#4d7cff', 'shield', 2, { season: 5 }],
     ['p_7',  'Астронавт',          'astro',   '#ffffff', '#b26bff', 'xp',     2, { season: 7 }],
-    ['p_9',  'Кубит',              'qubit',   '#22e6ff', '#ffd23f', 'coins',  2, { season: 9 }],
+    ['p_9',  'Кубит',              'qubit',   '#22e6ff', '#ffd23f', 'coins',  2, { season: 9, look: 'qubit2' }],
     ['p_11', 'Плазменный змей',    'snake',   '#7b3dff', '#ff3d6e', 'eater',  2, { season: 11 }],
     ['p_13', 'Звёздочка',          'star',    '#fff6a0', '#ff4fd8', 'magnet', 2, { season: 13 }],
     ['p_15', 'Кассетник',          'tape',    '#ff4fd8', '#22e6ff', 'xp',     2, { season: 15 }],
-    ['p_17', 'Светляк-дерево',     'beetle',  '#3dffa2', '#0b3a1a', 'speed',  2, { season: 17 }],
-    ['p_19', 'Голо-кот',           'cat',     '#22e6ff', '#ff4fd8', 'coins',  2, { season: 19, holo: true }],
+    ['p_17', 'Светляк-дерево',     'beetle',  '#3dffa2', '#0b3a1a', 'speed',  2, { season: 17, look: 'treebug' }],
+    ['p_19', 'Голо-кот',           'cat',     '#22e6ff', '#ff4fd8', 'coins',  2, { season: 19, look: 'holocat' }],
     ['p_21', 'Кристаллик',         'crystal', '#9fe8ff', '#b26bff', 'shield', 2, { season: 21 }],
     ['p_23', 'Мини-дыра',          'hole',    '#05021a', '#b26bff', 'eater',  2, { season: 23 }],
-    ['p_25', 'Неоновый дракончик', 'dragon',  '#ff4fd8', '#22e6ff', 'coins',  3, { season: 25 }],
+    ['p_25', 'Неоновый дракончик', 'dragon',  '#ff4fd8', '#22e6ff', 'coins',  3, { season: 25, look: 'dragon2' }],
     // holidays (Platinum of the holiday season)
     ['hp_halloween', 'Тыковка',  'pumpkin', '#ff7a00', '#3dff6e', 'magnet', 2, { holiday: 'halloween' }],
     ['hp_newyear',   'Олешек',   'deer',    '#c98a4b', '#ff2d55', 'coins',  2, { holiday: 'newyear' }],
@@ -1029,22 +1061,22 @@
     // chests
     ['c_p_mint',      'Мятная капелька',    'drop',    '#3dffa2', '#22e6ff', 'magnet', 1, { chest: 'common' }],
     ['c_p_ginger',    'Рыжий котик',        'cat',     '#ff9a3d', '#fff3d6', 'coins',  1, { chest: 'common' }],
-    ['c_p_cube',      'Кубик-рубик',        'cube',    '#4d7cff', '#ffd23f', 'xp',     1, { chest: 'common' }],
-    ['c_p_neonfly',   'Неоновый светлячок', 'firefly', '#22e6ff', '#ff4fd8', 'eater',  1, { chest: 'rare' }],
-    ['c_p_rusty',     'Ржавый робот',       'robot',   '#c98a4b', '#ffd23f', 'shield', 1, { chest: 'rare' }],
-    ['c_p_lav',       'Лавандовая медуза',  'jelly',   '#c38bff', '#ff9ec4', 'speed',  1, { chest: 'rare' }],
-    ['c_p_chameleon', 'Призрак-хамелеон',   'ghost',   '#3dffa2', '#b26bff', 'speed',  2, { chest: 'epic', holo: true }],
-    ['c_p_goldcat',   'Золотой котик',      'cat',     '#ffd23f', '#ff9a3d', 'coins',  2, { chest: 'epic' }],
-    ['c_p_slime',     'Пиксельный слизень', 'slime',   '#b9ff3d', '#1f4d00', 'eater',  2, { chest: 'epic' }],
-    ['c_p_rainbow',   'Радужный светлячок', 'firefly', '#ff4fd8', '#3dffa2', 'shield', 3, { chest: 'legendary', rainbow: true }],
+    ['c_p_cube',      'Кубик-рубик',        'cube',    '#4d7cff', '#ffd23f', 'xp',     1, { chest: 'common', look: 'rubik' }],
+    ['c_p_neonfly',   'Неоновый светлячок', 'firefly', '#22e6ff', '#ff4fd8', 'eater',  1, { chest: 'rare', look: 'neonfly' }],
+    ['c_p_rusty',     'Ржавый робот',       'robot',   '#c98a4b', '#ffd23f', 'shield', 1, { chest: 'rare', look: 'rusty' }],
+    ['c_p_lav',       'Лавандовая медуза',  'jelly',   '#c38bff', '#ff9ec4', 'speed',  1, { chest: 'rare', look: 'ribbonjelly' }],
+    ['c_p_chameleon', 'Призрак-хамелеон',   'ghost',   '#3dffa2', '#b26bff', 'speed',  2, { chest: 'epic', look: 'chameleon' }],
+    ['c_p_goldcat',   'Золотой котик',      'cat',     '#ffd23f', '#ff9a3d', 'coins',  2, { chest: 'epic', look: 'goldcat' }],
+    ['c_p_slime',     'Пиксельный слизень', 'slime',   '#b9ff3d', '#1f4d00', 'eater',  2, { chest: 'epic', look: 'voxslime' }],
+    ['c_p_rainbow',   'Радужный светлячок', 'firefly', '#ff4fd8', '#3dffa2', 'shield', 3, { chest: 'legendary', rainbow: true, look: 'rainbowfly' }],
     // league chest
-    ['lc_p_mascot', 'Лиговый талисман', 'cube',  '#c0c8e0', '#4d7cff', 'coins', 1, { lchest: 'common' }],
-    ['lc_p_cupbot', 'Кубок-робот',      'robot', '#ffd23f', '#ff9a3d', 'xp',    2, { lchest: 'rare' }],
-    ['lc_p_spirit', 'Неоновый дух',     'ghost', '#ff4fd8', '#22e6ff', 'speed', 3, { lchest: 'legendary' }],
+    ['lc_p_mascot', 'Лиговый талисман', 'cube',  '#c0c8e0', '#4d7cff', 'coins', 1, { lchest: 'common', look: 'mascot' }],
+    ['lc_p_cupbot', 'Кубок-робот',      'robot', '#ffd23f', '#ff9a3d', 'xp',    2, { lchest: 'rare', look: 'cupbot' }],
+    ['lc_p_spirit', 'Неоновый дух',     'ghost', '#ff4fd8', '#22e6ff', 'speed', 3, { lchest: 'legendary', look: 'neonspirit' }],
     // legends and raid
-    ['lg_starpet', 'Звёздный страж',     'robot', '#fff6a0', '#ff4fd8', 'shield', 3, { legend: 'stars2' }],
-    ['lg_pet',     'Хранитель вечности', 'ghost', '#ffd23f', '#ff4fd8', 'coins',  3, { legend: 'time' }],
-    ['raid_kraken', 'Кракенёнок',       'jelly', '#22e6ff', '#ff4fd8', 'coins',  2, { raid: true, raidB: 3 }],
+    ['lg_starpet', 'Звёздный страж',     'robot', '#fff6a0', '#ff4fd8', 'shield', 3, { legend: 'stars2', look: 'starguard' }],
+    ['lg_pet',     'Хранитель вечности', 'ghost', '#ffd23f', '#ff4fd8', 'coins',  3, { legend: 'time', look: 'eternity' }],
+    ['raid_kraken', 'Кракенёнок',       'jelly', '#22e6ff', '#ff4fd8', 'coins',  2, { raid: true, raidB: 3, look: 'kraken' }],
     ['raid_p',     'Рейдер',             'brute', '#ff2d55', '#ffd23f', 'eater',  2, { raid: true }],
     // 2.3 workshop «Хронос» (craft only)
     ['cr_p_cuckoo', 'Кукушка',          'cuckoo', '#e8b05a', '#7a4a12', 'cuckoo', 1, { craft: 'rare' }],
@@ -1104,7 +1136,8 @@
       save.chaosRift = (save.chaosRift || 0) + 1;
       if (save.chaosRift >= 10 && !save.arenas.includes('inferno')) { save.arenas.push('inferno'); out.push('арена «Пекло»'); }
       const k = ensureChaosSkin(id); if (!save.skins.includes(k.id)) { save.skins.push(k.id); out.push(`скин «${k.name}»`); }
-      const f = decorById('fr_cq1');   // 2.7: one frame for every era of Chaos if (!save.decor.includes(f.id)) { save.decor.push(f.id); out.push(`рамка «${f.name}»`); }
+      const f = decorById('fr_cq1');   // 2.7: one frame for every era of Chaos
+      if (!save.decor.includes(f.id)) { save.decor.push(f.id); out.push(`рамка «${f.name}»`); }   // this line was inside the comment above: nobody got the frame
     }
     if (ti >= 5) {
       const t = decorById('tt_cq1'); if (!save.decor.includes(t.id)) { save.decor.push(t.id); out.push(`титул «${t.name}»`); }   // 2.5: one «Хаос-чемпион» for every quarter (2.7 fix: this line was inside the comment)
@@ -1174,7 +1207,7 @@
   ];
   // quest rewards grow with your level (×2 at level 31)
   const questMul = () => 1 + (levelInfo(save.xp).level - 1) / 30;
-  const qCoins = q => Math.round(q.coins * questMul()), qXp = q => Math.round(q.xp * questMul());
+  const qCoins = q => Math.round(q.coins * questMul()), qXp = q => Math.round(q.xp * questMul()), qXpGot = q => Math.round(qXp(q) * XP_RATE);   // qXpGot: what really comes, shown to the player
   const BONUS_HINT = { speed: 'ты на 45% быстрее', shield: 'тебя нельзя съесть', double: 'еда даёт вдвое больше массы', magnet: 'крошки притягиваются издалека', fountain: 'вокруг рассыпались крошки, собирай быстрее ботов' };
   const BONUS = {
     speed:  { name: 'Ускорение',    color: '#ffd166', dur: 7 },
@@ -1192,8 +1225,8 @@
     boss:       { tag: 'босс',     sense: 2,   chase: 1,   flee: 0,   preyK: 1 },
   };
   // 2.5: fewer titles. These are no longer given out; whoever already has one keeps it and can wear it (an «archived» title)
-  // 2.7 (showcase with the owner): «Гроза ботов», «Повелитель арены», «Неоновая легенда», «Виртуоз», «Пылающая звезда» are given again; «Алмазный ас», «Ветеран Хаоса», «Гроза гигантов», «Исполин», «Знаток» retire
-  const OLD_TITLES = ['tt_crumb', 'tt_tactic', 'tt_lg3', 'tt_lg4', 'tt_sh2', 'tt_cq2', 'tt_cq3', 'tt_cq4', 'tt_cvet', 'tt_cvetall', 'tt_xarsenal', 'tt_lv10', 'tt_ps5', 'tt_starcatcher', 'tt_ln_star', 'tt_ln_giant', 'tt_giants', 'tt_sk3', 'tt_sk6'];
+  // 2.7 (showcase with the owner): «Гроза ботов», «Повелитель арены», «Неоновая легенда», «Виртуоз», «Пылающая звезда» are given again; «Алмазный ас», «Ветеран Хаоса», «Гроза гигантов», «Знаток» retire («Исполин» is still given by its line, so it is not archived)
+  const OLD_TITLES = ['tt_crumb', 'tt_tactic', 'tt_lg3', 'tt_lg4', 'tt_sh2', 'tt_cq2', 'tt_cq3', 'tt_cq4', 'tt_cvet', 'tt_cvetall', 'tt_xarsenal', 'tt_lv10', 'tt_ps5', 'tt_starcatcher', 'tt_ln_star', 'tt_giants', 'tt_sk3', 'tt_sk6'];
   OLD_TITLES.forEach(id => { const d = DECOR.find(x => x.id === id); if (d) d.old = true; });
   { const d = DECOR.find(x => x.id === 'tt_unbreak'); if (d) d.name = 'Повелитель волн'; }   // was «Несокрушимый», too close to «Несокрушимые»
   // 2.7: frames cut down with the owner (the online-mode ones stay); an owner gets the nearest kept frame instead (save: deco27)
@@ -1236,8 +1269,93 @@
   for (const [id, [nm, sig, look]] of Object.entries(SKIN_27)) { const s = SKINS.find(k => k.id === id); if (!s) continue;
     if (nm && nm !== s.name) { SKIN_RENAMED_27[id] = s.name; s.name = nm; } s.sig = sig; LOOK_KEYS_27.forEach(k => delete s[k]); Object.assign(s, look); }
   // two new skins from the showcase: the boss hunter (challenge «Гроза гигантов») and obsidian (epic chest)
-  // 2.9: the setting (world) each skin belongs to, shown in the item window
+  // 2.8: the setting (world) each skin belongs to — shown in the item window; premium skins carry it in their own entry too
   const SKIN_SETTING = {};
   [['Ледяной север', 's_1 s_5 h_newyear raid_q4f'], ['Хронос', 'cr_engrave cr_watch cr_windup cr_skeleton cr_sandup cr_spiral cr_moon'], ['Космос', 'saturn c_nebula c_starborn s_3 s_7 s_11 s_13 s_23 lg_worlds lg_supernova duo_const cr_architect'], ['Ретро-неон', 'neon c_neontiger s_15 s_25 c_lavalamp'], ['Цифровой мир', 'cyber c_circuit matrix s_19 s_9'], ['Хаос', 'cs_q1 cs_q2 cs_q3 cs_q4 cv_skin'], ['Стихии', 'magma c_obsidian phoenix s_17'], ['Море', 'marmalade ocean abyss c_peach'], ['Самоцветы', 'c_marble c_crystal s_21 c_chrome'], ['Лето', 'coral melon amanita c_soda c_caramel c_chameleon'], ['Арена славы', 'lc_shield lc_cup lc_diamond lc_absolute champion lg_eternal lg_tycoon ch_hunter titan hc_berserk duo_shield duo_twin sk_virtuoso tut_student'], ['Логово боссов', 'raid_q1 raid_q2 raid_q3 raid_q4'], ['Праздники', 'h_halloween h_valentine']].forEach(([n, ids]) => ids.split(' ').forEach(id => { SKIN_SETTING[id] = n; }));
   SKINS.push({ id: 'ch_hunter', name: 'Охотник на боссов', color: '#5a0a14', accent: '#ffd23f', pattern: 'scales', mat: 'matte', crown: true, anim: 'heartbeat', glow: true, ch: 'epic', sig: 'багровая чешуя с золотом, корона охотника' },
     { id: 'c_obsidian', name: 'Обсидиан', color: '#08060c', accent: '#ff6a00', pattern: 'cracks', emi: true, emiColor: '#ff8a2a', mat: 'glass', anim: 'magma', glow: true, chest: 'epic', sig: 'чёрное вулканическое стекло, сквозь трещины пульсирует расплав' });
+  // 2.8: the cosmetics review with the owner — 35 skins reworked. Same ids, so whoever owns one keeps it with the new look.
+  // body: a shader body (03b-evo.js SKIN_BODY); sw: the shop swatch for looks a flat texture cannot show.
+  const LOOK_KEYS_28 = [...LOOK_KEYS_27, 'body', 'sw', 'rgb', 'sparkle', 'hourglass', 'c2'];
+  const SKIN_28 = {
+    marmalade:   [null, 'стеклянный аквариум: плавают рыбки, у дна колышутся водоросли', { color: '#1f8bff', accent: '#bff4ff', pattern: 'live', live: 'aquarium', mat: 'glass', bubbles: true, glow: true }],
+    ocean:       [null, 'волны с белой пеной на гребнях, снизу тёмная глубина', { color: '#1a5fd1', accent: '#9fe8ff', pattern: 'ocean2', flow: [.05, 0] }],
+    neon:        [null, 'тёмное тело, мерцает только неоновый контур', { color: '#0d0624', accent: '#22e6ff', mat: 'rim', anim: 'flicker', glow: true, sw: 'background:radial-gradient(circle at 50% 45%, #1a0c40 0 52%, #22e6ff 72%, #0d0624 90%);box-shadow:0 0 12px #22e6ff;' }],
+    c_caramel:   [null, 'по-настоящему прозрачный: течёт радужная плёнка, в боку отражается окно', { color: '#cfe8ff', accent: '#ff9ef2', pattern: 'aurora', body: 'soap', glow: true,
+      sw: 'background:radial-gradient(circle at 32% 28%, #fff 0 7%, transparent 18%), conic-gradient(from 40deg, rgba(255,158,242,.6), rgba(159,232,255,.6), rgba(255,240,150,.55), rgba(170,255,200,.55), rgba(255,158,242,.6));box-shadow:inset 0 0 6px 1px #fff;' }],
+    c_marble:    [null, 'полированный мрамор: серые и золотые прожилки', { color: '#ece8e0', accent: '#4a4458', pattern: 'marble2', mat: 'polish' }],
+    c_peach:     [null, 'солнце садится за горизонт, полосы облаков и дорожка на воде', { color: '#ffb36a', accent: '#ff5fa8', c2: '#3a0a5a', pattern: 'sunset2' }],
+    c_circuit:   [null, 'зелёная плата: золотые дорожки, чипы и светодиоды', { color: '#06401f', accent: '#ffd23f', pattern: 'pcb', emi: true, anim: 'breath', glow: true }],
+    c_chrome:    [null, 'жидкая ртуть: отражает свет, бежит рябь, вниз стекает капля', { color: '#c9d2e6', accent: '#ffffff', pattern: 'waves', body: 'mercury',
+      sw: 'background:radial-gradient(circle at 35% 28%, #fff 0 9%, transparent 26%), linear-gradient(172deg, #f6f8ff 0%, #c4cbdc 38%, #2a2e3a 50%, #9aa3b8 68%, #eef1f8 100%);' }],
+    c_neontiger: [null, 'тёмное тело, восемь неоновых тигриных полос вспыхивают', { color: '#ff4fd8', accent: '#ff7ae6', pattern: 'tiger2', emi: true, anim: 'flash', glow: true }],
+    c_lavalamp:  [null, 'стеклянная колба: снизу тёплый свет, всплывают крупные капли воска', { color: '#ff7a3d', accent: '#7b2a9e', pattern: 'bubbles', body: 'lavalamp', glow: true,
+      sw: 'background:radial-gradient(circle at 40% 36%, #ffc04a 0 14%, transparent 15%), radial-gradient(circle at 62% 70%, #ff5f8a 0 18%, transparent 19%), radial-gradient(circle at 30% 76%, #ffb04a 0 9%, transparent 10%), linear-gradient(180deg, #2a0846, #7b2a9e 55%, #ff7a3d);box-shadow:0 0 14px #ff7a3d;' }],
+    c_chameleon: [null, 'крупная чешуя переливается, цвет меняется от скорости', { color: '#3dffa2', accent: '#ffffff', pattern: 'scales2', anim: 'chameleon', glow: true,
+      sw: 'background:radial-gradient(circle at 50% 100%, transparent 0 62%, rgba(0,30,15,.45) 64% 72%, transparent 74%) 0 0/12px 10px, conic-gradient(from 200deg, #3dffa2, #b9ff3d, #ffd23f, #ff9a3d, #22e6ff, #3dffa2);box-shadow:0 0 14px #3dffa2;' }],
+    c_crystal:   [null, 'острые голубые грани, внутри вспыхивают искры, над головой призма', { color: '#1a8cff', accent: '#9fe8ff', pattern: 'facets', mat: 'crystal', sparkle: '#e8fbff', head: 'prism', shine: 'bolt', glow: true }],
+    c_starborn:  [null, 'внутри звёздное поле, радужный край и крылья из света', { color: '#ff4fd8', accent: '#22e6ff', pattern: 'stars', body: 'starborn', head: 'starwings', shine: 'bolt', glow: true,
+      sw: 'background:radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0/9px 11px, radial-gradient(circle, #ffd23f 0 .8px, transparent 1.3px) 4px 5px/13px 9px, radial-gradient(circle at 40% 40%, #8a1aa8, #12042e 72%);box-shadow:inset 0 0 7px 2px #ff4fd8, 0 0 14px #22e6ff;' }],
+    s_1:         [null, 'вертикальные занавеси сияния: зелёные внизу, фиолетовые вверху', { color: '#0b3a3a', accent: '#3dffa2', pattern: 'aurora', body: 'aurora', glow: true,
+      sw: 'background:repeating-linear-gradient(90deg, transparent 0 3px, rgba(160,255,210,.45) 4px 5px, transparent 6px 9px), linear-gradient(180deg, #04081a, #8a3dff 22%, #3dffa2 58%, #021418);box-shadow:0 0 14px #3dffa2;' }],
+    s_3:         [null, 'яркие метеоры с длинными хвостами чертят по стеклу', { color: '#1c1a6e', accent: '#22e6ff', pattern: 'meteors2', emi: true, flow: [.14, .05], glow: true }],
+    s_5:         [null, 'ледяной кристалл, за ним тянется хвост изо льда', { color: '#bfefff', accent: '#4d7cff', pattern: 'facets', mat: 'crystal', head: 'icetail', glow: true }],
+    s_7:         [null, 'из полюсов бьют два луча и вращаются, как у маяка', { color: '#0a1030', accent: '#9fe8ff', pattern: 'live', live: 'pulsar', head: 'beams', glow: true }],
+    s_9:         [null, 'капля всё время двоится на красную и голубую копии, вокруг скачут квантовые точки', { color: '#22e6ff', accent: '#ffd23f', pattern: 'glitch', anim: 'glitch', rgb: true, head: 'qdots', glow: true }],
+    s_11:        [null, 'спираль плазмы закручивается к горящему ядру', { color: '#ff3d6e', accent: '#7b3dff', pattern: 'spiral', body: 'plasma', glow: true,
+      sw: 'background:radial-gradient(circle, #fff 0 8%, #ff7ab0 16%, transparent 38%), repeating-conic-gradient(from 0deg, #4a1a8e 0 18deg, #ff3d6e 30deg, #4a1a8e 45deg);box-shadow:0 0 14px #ff3d6e;' }],
+    s_15:        [null, 'ретро-солнце с полосами на макушке, внизу неоновая сетка', { color: '#ff4fd8', accent: '#22e6ff', pattern: 'synth2', glow: true }],
+    s_19:        [null, 'голограмма: бегут полосы развёртки, прозрачность мерцает', { color: '#22e6ff', accent: '#ff4fd8', pattern: 'holo2', flow: [0, .2], mat: 'holo', anim: 'holoflick', holo: true, holoBase: .5, holoSpan: .12, glow: true }],
+    s_23:        [null, 'тело закручивается воронкой, в центре чёрная точка', { color: '#b26bff', accent: '#05021a', pattern: 'vortex', body: 'wormhole', glow: true,
+      sw: 'background:radial-gradient(circle, #000 0 15%, #d8b8ff 18%, transparent 25%), repeating-conic-gradient(from 0deg, #1a0648 0 22deg, #8a4dff 34deg, #1a0648 48deg);box-shadow:0 0 14px #b26bff;' }],
+    h_newyear:   [null, 'ледяной кристалл, корона из снежинок, вокруг падает снег', { color: '#cfefff', accent: '#4d7cff', pattern: 'snow', flow: [0, -.08], mat: 'crystal', head: 'snowcrown', shine: 'bolt', glow: true }],
+    h_valentine: [null, 'бархат с золотой сеткой, на макушке бьётся сердце, крылья из перьев', { color: '#b3001e', accent: '#ffd23f', pattern: 'live', live: 'queen', head: 'heartwings', crown: true, anim: 'heartbeat', glow: true }],
+    raid_q3:     [null, 'сундук с золотыми оковками; время от времени показывает зубастую пасть', { color: '#7a4a1a', accent: '#ffd23f', pattern: 'chest', mat: 'matte', head: 'mimicmaw' }],
+    raid_q4f:    [null, 'инеевые узоры, изо рта идёт пар, вокруг кружат снежинки', { color: '#2f8fc8', accent: '#ffffff', pattern: 'b_frost', anim: 'breath', head: 'frostbreath', glow: true }],
+    lc_shield:   [null, 'серебряная медаль: лавры по кругу, звезда и блик', { color: '#c8d0de', accent: '#6f8fff', pattern: 'medal', mat: 'polish', shine: 'stripe', glow: true }],
+    lc_diamond:  [null, 'острые яркие грани, внутри вспыхивают искры, над головой звёздный взрыв', { color: '#b26bff', accent: '#5a1aff', pattern: 'facets', mat: 'gem', sparkle: '#ffffff', head: 'nova', shine: 'bolt', glow: true }],
+    lc_absolute: [null, 'перламутр переливается, крупная звёздная корона и ореол из лучей', { color: '#ffe9a0', accent: '#ffd23f', pattern: 'stars', body: 'pearl', head: 'raycrown', glow: true,
+      sw: 'background:radial-gradient(circle at 35% 30%, #fff 0 10%, transparent 30%), conic-gradient(from 90deg, #fff6fb, #ffd8f0, #d8ecff, #fff4c8, #ecdcff, #fff6fb);box-shadow:0 0 14px #ffd23f;' }],
+    phoenix:     [null, 'огненные перья, по бокам крылья из пламени', { color: '#ff3d00', accent: '#ffd23f', pattern: 'feathers', flow: [0, -.1], head: 'firewings', glow: true }],
+    abyss:       [null, 'тёмная глубина с далёкими огнями, вокруг тянутся щупальца-тени', { color: '#22e6ff', accent: '#020210', pattern: 'vortex', body: 'abyss', head: 'tentacles', glow: true,
+      sw: 'background:radial-gradient(circle, #8ff 0 1px, transparent 1.6px) 0 0/10px 12px, radial-gradient(circle at 50% 45%, #0a2a50, #000 75%);box-shadow:inset 0 0 7px 2px #22e6ff;' }],
+    cr_watch:    [null, 'крупный циферблат со стрелками спереди и на макушке', { color: '#e8b05a', accent: '#7a4a12', pattern: 'live', live: 'watch' }],
+    cr_windup:   [null, 'латунь с заклёпками, большой ключ крутится на ходу', { color: '#e8b05a', accent: '#7a4a12', pattern: 'brass2', head: 'windkey' }],
+    cr_sandup:   [null, 'внутри стеклянные песочные часы, золотой песок сыплется вверх', { color: '#bff8ff', accent: '#ffd27a', mat: 'sandglass', hourglass: true }],
+    c_obsidian:  [null, 'чёрное стекло, яркие трещины пульсируют расплавом', { color: '#ff6a00', accent: '#ff6a00', pattern: 'cracks', body: 'obsidian', glow: true,
+      sw: 'background:linear-gradient(115deg, transparent 0 44%, #ffd27a 45.5%, #ff6a00 47%, transparent 49%), linear-gradient(35deg, transparent 0 58%, #ff8a2a 60%, transparent 62%), linear-gradient(160deg, #1a1420, #050308);box-shadow:0 0 12px #ff6a00;' }],
+  };
+  for (const [id, [nm, sig, look]] of Object.entries(SKIN_28)) { const s = SKINS.find(k => k.id === id); if (!s) continue;
+    if (nm && nm !== s.name) s.name = nm; s.sig = sig; LOOK_KEYS_28.forEach(k => delete s[k]); Object.assign(s, look); }
+  // 2.9: the skins review by settings — overexposed light skins toned down (expo), the weak ones reworked. Same ids, owners keep them.
+  const LOOK_KEYS_29 = [...LOOK_KEYS_28, 'expo', 'rimCol', 'glowCol', 'mcount'];
+  const SKIN_29 = {
+    s_5:          [null, 'синий ледяной кристалл в трещинах, за ним тянется хвост из ледяных осколков', { color: '#2a7cff', accent: '#dff8ff', pattern: 'icefacet', mat: 'crystal', head: 'icetail', glow: true, expo: .5, glowCol: '#6fb8ff' }],
+    h_newyear:    [null, 'снежно-белая, в кружеве снежинок, иней по краю, корона из снежинок', { color: '#eef6ff', accent: '#5b8cff', pattern: 'snowflakes', head: 'snowcrown', rimCol: '#8fc8ff', shine: 'bolt', glow: true, expo: .32, glowCol: '#8fc8ff' }],
+    s_19:         [null, 'голограмма: бегут полосы развёртки, прозрачность мерцает', { color: '#0b4a6e', accent: '#22e6ff', pattern: 'holo2', flow: [0, .2], mat: 'holo', anim: 'holoflick', rimCol: '#ff4fd8', glow: true, expo: .6, glowCol: '#22e6ff' }],
+    s_9:          [null, 'волны вероятности и орбиты электронов; капля двоится на красную и голубую копии', { color: '#0a1440', accent: '#22e6ff', pattern: 'quantum', anim: 'glitch', rgb: true, head: 'qdots', glow: true, glowCol: '#22e6ff' }],
+    marmalade:    [null, 'стеклянный аквариум: плавают рыбки, у дна колышутся водоросли', { color: '#1f8bff', accent: '#3ab8ff', pattern: 'live', live: 'aquarium', mat: 'glass', bubbles: true, glow: true }],
+    c_crystal:    [null, 'сапфировые грани с радужными бликами, внутри вспыхивают искры, над головой призма', { color: '#1a6cff', accent: '#9fe8ff', pattern: 'facets2', mat: 'crystal', sparkle: '#e8fbff', head: 'prism', shine: 'bolt', glow: true, expo: .6 }],
+    lg_supernova: [null, 'в тёмном космосе взрывается звезда: на макушке вспышка, вниз бегут ударные кольца', { color: '#1a0636', accent: '#ff4fd8', pattern: 'supernova', emi: true, emiColor: '#ffffff', pulse: true, head: 'nova', shine: 'bolt', glow: true, glowCol: '#ff4fd8' }],
+    cr_sandup:    [null, 'внутри стеклянные песочные часы, золотой песок сыплется вверх', { color: '#8fe0f8', accent: '#ffd27a', mat: 'sandglass', hourglass: true, expo: .8, glowCol: '#ffd27a' }],
+    coral:        [null, 'прохладная мятная капля с веточкой мяты, мягко дышит', { color: '#1fd8a8', accent: '#bffff0', pattern: 'mint', anim: 'breath', head: 'mintleaf', glow: true, expo: .5 }],
+    neon:         [null, 'тёмное стекло, вокруг тела две неоновые трубки, на макушке неоновое кольцо со звездой', { color: '#0d0624', accent: '#22e6ff', pattern: 'neontube', emi: true, emiColor: '#ffffff', mat: 'rim', anim: 'flicker', glow: true, glowCol: '#22e6ff', sw: 'background:radial-gradient(circle at 50% 45%, #1a0c40 0 52%, #22e6ff 72%, #0d0624 90%);box-shadow:0 0 12px #22e6ff;' }],
+    s_25:         [null, 'тёмный шар в неоновой сетке меридианов, контур бьётся как сердце, корона', { color: '#14082e', accent: '#ff4fd8', pattern: 'neongrid', emi: true, emiColor: '#ffffff', rimCol: '#ff4fd8', anim: 'heartbeat', crown: true, glow: true, glowCol: '#ff4fd8' }],
+    s_1:          [null, 'вертикальные занавеси сияния, сверху светится овал, как над полюсом', { color: '#0b3a3a', accent: '#3dffa2', pattern: 'aurora', body: 'aurora', glow: true, glowCol: '#3dffa2',
+      sw: 'background:radial-gradient(circle at 50% 30%, transparent 0 22%, rgba(61,255,162,.9) 26%, transparent 32%), repeating-linear-gradient(90deg, transparent 0 3px, rgba(160,255,210,.45) 4px 5px, transparent 6px 9px), linear-gradient(180deg, #04081a, #8a3dff 22%, #3dffa2 58%, #021418);box-shadow:0 0 14px #3dffa2;' }],
+    titan:        [null, 'броня из титановых пластин с заклёпками, по швам пульсирует ядро, корона', { color: '#3a4050', accent: '#ffb000', pattern: 'titan2', emi: true, emiColor: '#ffffff', mat: 'polish', anim: 'heartbeat', crown: true, glow: true, glowCol: '#ffb000' }],
+    ch_hunter:    [null, 'багровая чешуя с золотой каймой, на макушке три золотых следа когтей, корона', { color: '#5a0a14', accent: '#ffd23f', pattern: 'hscales', mat: 'matte', crown: true, anim: 'heartbeat', glow: true, glowCol: '#ff2d4d' }],
+    amanita:      [null, 'капля-гриб: красная шляпка с белыми крапинами сидит на макушке, на ножке кружевная юбочка', { color: '#f2e6cc', accent: '#ff2d4d', pattern: 'stem', head: 'cap2', glowCol: '#ff2d4d', expo: .55,
+      sw: 'background:radial-gradient(circle at 30% 30%, #fff 0 9%, transparent 10%), radial-gradient(circle at 66% 24%, #fff 0 7%, transparent 8%), radial-gradient(circle at 52% 52%, #fff 0 8%, transparent 9%), radial-gradient(circle at 24% 62%, #fff 0 6%, transparent 7%), radial-gradient(circle at 74% 64%, #fff 0 6%, transparent 7%), radial-gradient(circle at 40% 30%, #ff5a70, #c8001e 75%);' }],
+    raid_q4f:     [null, 'морозные папоротники по глубокому льду, на макушке ледяная звезда, изо рта идёт пар', { color: '#1f6fb0', accent: '#ffffff', pattern: 'frost2', anim: 'breath', head: 'frostbreath', rimCol: '#7fd8ff', glow: true, expo: .3, glowCol: '#7fd8ff' }],
+    s_13:         [null, 'раскалённая звезда: кипит поверхность, тёмные пятна, дуги вспышек, на макушке белое ядро', { color: '#ff7a00', accent: '#fff3a0', pattern: 'sun2', anim: 'heartbeat', head: 'nova', glow: true, expo: .7, glowCol: '#ff7a00' }],
+    s_3:          [null, 'метеорный поток: десятки ярких метеоров с хвостами, сверху видно, откуда они летят', { color: '#1c1a6e', accent: '#22e6ff', pattern: 'meteors2', emi: true, flow: [.14, .05], mcount: 26, glow: true }],
+    cs_q1:        [null, 'сломанный экран: рваные RGB-полосы, битые пиксели, на макушке настроечная таблица', { color: '#0a0a1a', accent: '#ff2d55', pattern: 'glitch2', emi: true, emiColor: '#ffffff', anim: 'glitch', mat: 'rim', glow: true }],
+    s_17:         [null, 'ветви-молнии растут снизу и бьют с макушки', { color: '#06140a', accent: '#3dffa2', pattern: 'branches', emi: true, emiColor: '#3dffa2', anim: 'flicker', glow: true, glowCol: '#3dffa2' }],
+    c_peach:      [null, 'персиковое небо, солнце садится в море, по воде бежит золотая дорожка', { color: '#ffae6e', accent: '#ff7f78', c2: '#7a3a8e', pattern: 'sunset2', expo: .5, glowCol: '#ffa07a' }],
+    c_chameleon:  [null, 'крупная чешуя меняет цвет от зелёного до фиолетового — чем быстрее, тем сильнее', { color: '#3dffa2', accent: '#ffffff', pattern: 'scales2', anim: 'chameleon', glow: true, expo: .45,
+      sw: 'background:radial-gradient(circle at 50% 100%, transparent 0 62%, rgba(0,30,15,.45) 64% 72%, transparent 74%) 0 0/12px 10px, conic-gradient(from 200deg, #3dffa2, #b9ff3d, #ffd23f, #ff9a3d, #ff3d6e, #b23dff, #3dffa2);box-shadow:0 0 14px #3dffa2;' }],
+    tut_student:  [null, 'страница тетради в клетку: формулы, звёздочка и красная пятёрка, шапочка выпускника', { color: '#eef6ff', accent: '#2a4fd0', pattern: 'notebook', head: 'gradcap', expo: .3, glowCol: '#9fe8ff' }],
+  };
+  for (const [id, [nm, sig, look]] of Object.entries(SKIN_29)) { const s = SKINS.find(k => k.id === id); if (!s) continue;
+    if (nm && nm !== s.name) s.name = nm; s.sig = sig; LOOK_KEYS_29.forEach(k => delete s[k]); Object.assign(s, look); }

@@ -13,7 +13,7 @@
   let activeMode = null, room = null, role = '', userId = '', socket = null;
   let paused = false, matchStarted = false, leaving = false, connected = false;
   let inputSeq = 0, abilitySeq = 0, boostSeq = 0, actionSeq = 0, reconnectDelay = 1000, reconnectTimer = null;
-  let lastModeState = null, lastClock = 0, lastMatchId = null, lastProcessedSeqs = null;
+  let lastModeState = null, lastClock = 0, lastMatchId = null, lastProcessedSeqs = null, lastMatchPeer = null;
 
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -472,6 +472,9 @@
     activeMode = payload.mode || activeMode || room.mode;
     const self = payload.owners.find(owner => owner.role === role);
     const peer = payload.owners.find(owner => owner.isPlayer && owner.role !== role);
+    const peerRoom = room.players?.find(player => player.id !== userId);
+    lastMatchPeer = peer?.id ? { id: peer.id, nickname: peer.name || peerRoom?.nickname || 'Игрок' }
+      : peerRoom?.id ? { id: peerRoom.id, nickname: peerRoom.nickname || peer?.name || 'Игрок' } : null;
 
     if (!DuoM.server) {
       DuoM.serverBegin(role, {
@@ -495,7 +498,120 @@
     else if ($('duoCard')) $('duoCard').hidden = true;
   }
 
+  const MATCH_REPORT_REASONS = [
+    ['cheating', 'Подозрение на читы или нечестную игру'],
+    ['insult', 'Оскорбления'],
+    ['threats', 'Угрозы или травля'],
+    ['harassment', 'Преследование или токсичное поведение'],
+    ['spam', 'Спам или флуд'],
+    ['other', 'Другая причина'],
+  ];
+  let matchReportContext = null, matchReportBusy = false;
+
+  function ensureMatchReportUi() {
+    if (!document.getElementById('matchPlayerReportStyle')) {
+      const style = document.createElement('style');
+      style.id = 'matchPlayerReportStyle';
+      style.textContent = '#matchPlayerReportPanel{position:fixed;z-index:2147482000;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 24px));padding:13px 14px;border:1px solid rgba(120,190,255,.55);border-radius:15px;background:rgba(15,22,42,.97);box-shadow:0 12px 40px #0009;color:#fff;display:grid;gap:8px;font:500 14px/1.4 system-ui,sans-serif}#matchPlayerReportPanel[hidden],#matchPlayerReportDialog[hidden]{display:none!important}#matchPlayerReportPanel .mpr-title{font-weight:800}#matchPlayerReportPanel .mpr-actions{display:flex;gap:8px;flex-wrap:wrap}#matchPlayerReportPanel button,#matchPlayerReportDialog button{border:1px solid rgba(150,190,255,.45);border-radius:10px;padding:9px 12px;background:#263b62;color:#fff;font-weight:700}#matchPlayerReportPanel button.mpr-close{background:transparent}#matchPlayerReportDialog{position:fixed;z-index:2147482500;inset:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 32px);margin:auto;padding:0;border:1px solid rgba(130,170,255,.5);border-radius:18px;background:#111a30;color:#fff;box-shadow:0 20px 70px #000b}#matchPlayerReportDialog::backdrop{background:#050914c9}#matchPlayerReportDialog form{display:grid;gap:12px;padding:20px;font:500 14px/1.4 system-ui,sans-serif}#matchPlayerReportDialog h3{margin:0;font-size:19px}#matchPlayerReportDialog p{margin:0;color:#c5d0e8}#matchPlayerReportDialog label{display:grid;gap:6px;font-weight:700}#matchPlayerReportDialog select,#matchPlayerReportDialog textarea{box-sizing:border-box;width:100%;border:1px solid #465675;border-radius:10px;padding:10px;background:#0b1223;color:#fff;font:inherit}#matchPlayerReportDialog textarea{min-height:100px;resize:vertical}#matchPlayerReportDialog .mpr-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}';
+      document.head.appendChild(style);
+    }
+    let panel = document.getElementById('matchPlayerReportPanel');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'matchPlayerReportPanel';
+      panel.hidden = true;
+      panel.setAttribute('role', 'status');
+      panel.innerHTML = '<div class="mpr-title" id="matchPlayerReportTitle">Матч завершён</div><div id="matchPlayerReportText">Если во время матча было нарушение, можно отправить жалобу.</div><div class="mpr-actions"><button type="button" id="matchPlayerReportOpen">Пожаловаться на соперника</button><button type="button" class="mpr-close" id="matchPlayerReportClose" aria-label="Закрыть">Закрыть</button></div>';
+      document.body.appendChild(panel);
+      panel.querySelector('#matchPlayerReportOpen').addEventListener('click', () => {
+        if (!matchReportContext) return;
+        const dialog = ensureMatchReportDialog();
+        dialog.querySelector('#matchPlayerReportOpponent').textContent = keepN(matchReportContext.peer.nickname) || 'Игрок';
+        dialog.showModal();
+      });
+      panel.querySelector('#matchPlayerReportClose').addEventListener('click', () => { panel.hidden = true; });
+    }
+    return panel;
+  }
+
+  function ensureMatchReportDialog() {
+    let dialog = document.getElementById('matchPlayerReportDialog');
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.id = 'matchPlayerReportDialog';
+    dialog.innerHTML = '<form id="matchPlayerReportForm"><h3>Жалоба на соперника</h3><p>Игрок: <b id="matchPlayerReportOpponent"></b></p><p>Жалоба будет привязана к завершённому серверному матчу. Она не приводит к автоматическому наказанию.</p><label>Причина<select id="matchPlayerReportReason" required>' +
+      MATCH_REPORT_REASONS.map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('') +
+      '</select></label><label>Пояснение (необязательно)<textarea id="matchPlayerReportDetails" maxlength="500" placeholder="Опиши, что произошло. До 500 символов"></textarea></label><div class="mpr-actions"><button type="button" id="matchPlayerReportCancel">Отмена</button><button type="submit" id="matchPlayerReportSubmit">Отправить жалобу</button></div></form>';
+    document.body.appendChild(dialog);
+    dialog.querySelector('#matchPlayerReportCancel').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.querySelector('#matchPlayerReportForm').addEventListener('submit', submitMatchPlayerReport);
+    return dialog;
+  }
+
+  async function submitMatchPlayerReport(event) {
+    event.preventDefault();
+    if (matchReportBusy || !matchReportContext) return;
+    const button = document.getElementById('matchPlayerReportSubmit');
+    const reason = document.getElementById('matchPlayerReportReason').value;
+    const details = document.getElementById('matchPlayerReportDetails').value.trim();
+    matchReportBusy = true;
+    button.disabled = true;
+    try {
+      if (typeof Net === 'undefined' || typeof Net.client !== 'function') throw new Error('Сервис аккаунта не подключён');
+      const client = await Net.client();
+      const { data, error } = await client.rpc('kapli_match_player_report', {
+        p_match_id: matchReportContext.matchId,
+        p_reported_user_id: matchReportContext.peer.id,
+        p_reason_category: reason,
+        p_reason_details: details || null,
+      });
+      if (error) throw error;
+      if (data === 'reported') {
+        toast('Жалоба отправлена модераторам');
+        document.getElementById('matchPlayerReportDialog').close();
+        const panel = document.getElementById('matchPlayerReportPanel');
+        if (panel) panel.hidden = true;
+        matchReportContext = null;
+      } else if (data === 'already') {
+        toast('Ты уже отправлял жалобу на этого игрока в этом матче');
+        document.getElementById('matchPlayerReportDialog').close();
+        const panel = document.getElementById('matchPlayerReportPanel');
+        if (panel) panel.hidden = true;
+        matchReportContext = null;
+      } else if (data === 'match_not_found') {
+        toast('Сервер ещё не подтвердил результат матча. Попробуй отправить жалобу чуть позже.');
+      } else {
+        toast('Не удалось отправить жалобу');
+      }
+    } catch (error) {
+      const message = String(error?.message || error || '');
+      if (/not_signed_in/i.test(message)) toast('Войди в аккаунт, чтобы отправить жалобу');
+      else if (/kapli_match_player_report|PGRST202|function.*not found/i.test(message)) toast('Функция жалоб ещё не подключена в TEST-базе');
+      else toast('Жалоба не отправлена. Попробуй ещё раз.');
+      console.error('match player report failed', error);
+    } finally {
+      matchReportBusy = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function showMatchReportPanel(context) {
+    if (!context?.matchId || !context.peer?.id || context.peer.id === userId) return;
+    matchReportContext = context;
+    const panel = ensureMatchReportUi();
+    panel.querySelector('#matchPlayerReportTitle').textContent = 'Матч завершён · соперник: ' + (keepN(context.peer.nickname) || 'Игрок');
+    panel.querySelector('#matchPlayerReportText').textContent = 'Если соперник нарушал правила, отправь жалобу. Матч будет приложен автоматически.';
+    panel.hidden = false;
+  }
+
   function endClientMatch(result) {
+    const peer = lastMatchPeer || room?.players?.find(player => player.id !== userId);
+    const reportContext = lastMatchId && peer?.id ? {
+      matchId: lastMatchId,
+      mode: activeMode || room?.mode || '',
+      peer: { id: peer.id, nickname: peer.nickname || peer.name || 'Игрок' },
+    } : null;
     paused = false; stopWatchdog();
 
     if (activeMode === 'territory') {
@@ -523,6 +639,8 @@
       socket = null;
       try { old.close(1000, 'match-ended'); } catch {}
     }
+    lastMatchPeer = null;
+    if (reportContext) setTimeout(() => showMatchReportPanel(reportContext), 1200);
   }
 
   function handleMessage(message) {
@@ -657,7 +775,7 @@
     let code = '', mode = '';
     try { const p = new URLSearchParams(location.search); code = (p.get('room') || '').trim().toUpperCase(); mode = p.get('m') || ''; } catch { return; }
     if (!code) return;
-    try { const u = new URL(location.href); u.searchParams.delete('room'); u.searchParams.delete('m'); window.history.replaceState(null, '', u.toString()); } catch {}   // window.: the game has its own «history» (the mass graph)
+    try { const u = new URL(location.href); u.searchParams.delete('room'); u.searchParams.delete('m'); window.history.replaceState(window.history.state, '', u.toString()); } catch {}   // window.: the game has its own «history» (the mass graph)
     if (DUO_SOON) { setTimeout(() => duoSoon(), 2500); return; }   // 2.7 release: the modes for two are closed for now
     if (!MODES[mode] || !/^[A-HJ-NP-Z2-9]{5}$/.test(code)) { setTimeout(() => toast('Ссылка на комнату устарела или неверная'), 2500); return; }
     // 2.7 after the owner's test: it waited behind start-up windows for up to a minute and gave up at once without a session.
@@ -701,6 +819,7 @@
     lastModeState = null;
     lastClock = 0;
     lastMatchId = null;
+    lastMatchPeer = null;
     showLobbyCard();
     checkHealth().then(() => { if (activeMode === mode && !room) render(); });
   }

@@ -1,36 +1,43 @@
   // ================= item details (wardrobe and pets) =================
-  let imFx = null, imFxSlot = null, imFxT = 0, imFxEat = 0;
+  let imFx = null, imFxSlot = null, imFxT = 0, imFxEat = 0, imPremFx = false, imPremTrail = null, imPremEat = null, imPremEatT = 0, imBgId = null;   // 2.8: a premium skin's window can show its own trail and eat effect
   let imR = null, imScene, imCam, imObj = null, imVis = null, imKind = '', imId = '', imAnim = 0, imReturn = null;
   function imInit() {
     imR = new THREE.WebGLRenderer({ canvas: $('imCanvas'), antialias: true, alpha: true });
     imR.setPixelRatio(1); imR.setSize(480, 480, false); imR.setClearColor(0x000000, 0);
     imScene = new THREE.Scene();
-    imScene.add(new THREE.HemisphereLight(0xc8c0ff, 0x10082a, 1.1));
-    const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(2, 3, 4); imScene.add(d);
+    imScene.add(new THREE.HemisphereLight(0xb4a8ff, 0x0e0624, .9));
+    const d = new THREE.DirectionalLight(0xf4f0ff, .75); d.position.set(2, 3, 4); imScene.add(d);
     imCam = new THREE.PerspectiveCamera(35, 1, .1, 80);
   }
   // a blob like the in-game one, built for the preview only
   function previewBlob(s, stars, hat) {
     const col = new THREE.Color(s.color);
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, roughness: .22, metalness: .1 }));
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .45, roughness: .22, metalness: .1, transparent: true, opacity: .9 }));   // 2.9: transparent like the arena drop — glass skins rendered solid white in previews
     const glow = glowSprite(s.color, 3.2, .85); mesh.add(glow);
-    [-0.35, 0.35].forEach(x => { const e = new THREE.Mesh(eyeGeo, eyeMat); e.position.set(x, 0.35, 0.86); const pu = new THREE.Mesh(pupilGeo, pupilMat); pu.position.set(0, 0, .09); e.add(pu); mesh.add(e); });
+    const eyesP = [-0.35, 0.35].map(x => { const e = new THREE.Mesh(eyeGeo, eyeMat); e.position.set(x, 0.35, 0.86); const pu = new THREE.Mesh(pupilGeo, pupilMat); pu.position.set(0, 0, .09); e.add(pu); mesh.add(e); return e; });
     const crown = makeCrown(); crown.visible = false; mesh.add(crown);
-    const v = { mesh, glow, crown, ring: { material: new THREE.MeshBasicMaterial() }, jig: 0, mine: true };
+    const v = { mesh, glow, crown, eyesP, ring: { material: new THREE.MeshBasicMaterial() }, jig: 0, mine: true };
     applySkin(v, s, stars, hat);
     return v;
   }
   const SLOT_NAME = { trail: 'След за каплей', aura: 'Аура вокруг капли', eat: 'Эффект при поедании' };
-  const HEAD_NAME = { windkey: 'заводной ключ', ring: 'кольцо планеты', cap: 'шляпка гриба', icecrown: 'ледяная корона', gradcap: 'шапочка выпускника', shards: 'кристаллы на орбите', swarm: 'рой', portal: 'портальные кольца', stem: 'хвостик тыквы с огоньком', flame: 'пламя', antenna: 'антенны', halo: 'нимб', gem: 'парящий кристалл', star: 'звезда', horns: 'рожки', wings: 'крылья', moons: 'три луны', coins: 'стопка монет', nova: 'звёздный взрыв', laurel: 'лавровый венок', prism: 'вращающаяся призма' };
-  const PATTERN_NAME = { stripes: 'полоски', dots: 'горошек', gradient: 'градиент', grid: 'сетка', zigzag: 'зигзаг', rings: 'кольца', stars: 'звёзды',
+  const HEAD_NAME = { windkey: 'заводной ключ', ring: 'кольцо планеты', cap: 'шляпка гриба', icecrown: 'ледяная корона', gradcap: 'шапочка выпускника', shards: 'кристаллы на орбите', swarm: 'рой', portal: 'портальные кольца', stem: 'хвостик тыквы с огоньком', flame: 'пламя', antenna: 'антенны', halo: 'нимб', gem: 'парящий кристалл', star: 'звезда', horns: 'рожки', wings: 'крылья', moons: 'три луны', coins: 'стопка монет', nova: 'звёздный взрыв', laurel: 'лавровый венок', prism: 'вращающаяся призма',
+    lemon: 'долька лимона и трубочка', fragments: 'осколки на орбите', warhelm: 'рогатый шлем', crest: 'герб лиги', cuphandles: 'ручки кубка', starcrown: 'корона из звёзд', coincrown: 'корона из монет',   // 2.8: these showed the raw id («fragments»)
+    starwings: 'звёздные крылья', icetail: 'ледяной хвост', beams: 'лучи', qdots: 'квантовые точки', snowcrown: 'снежная корона', heartwings: 'крылья-сердца', mimicmaw: 'пасть мимика', frostbreath: 'морозное дыхание', raycrown: 'корона из лучей', firewings: 'огненные крылья', tentacles: 'щупальца', mintleaf: 'листик мяты', cap2: 'шляпка гриба' };
+  const PATTERN_NAME = { icefacet: 'ледяные грани', snowflakes: 'снежинки', quantum: 'квантовые волны', facets2: 'сапфировые грани', supernova: 'взрыв звезды', mint: 'мятные завитки', neontube: 'неоновые трубки', neongrid: 'неоновая сетка', titan2: 'титановая броня', hscales: 'багровая чешуя', stem: 'ножка гриба', frost2: 'морозные узоры', sun2: 'раскалённая звезда', glitch2: 'битый экран', notebook: 'тетрадь в клетку',
+    stripes: 'полоски', dots: 'горошек', gradient: 'градиент', grid: 'сетка', zigzag: 'зигзаг', rings: 'кольца', stars: 'звёзды',
     waves: 'волны', spiral: 'спираль', marble: 'мрамор', hex: 'соты', scales: 'чешуя', circuit: 'микросхема', cracks: 'трещины', bubbles: 'пузыри', sunset: 'закат', synth: 'синтвейв',
     aurora: 'северное сияние', swirl: 'галактика', glitch: 'цифровой сбой', code: 'бегущий код', plates: 'бронеплиты', hearts: 'сердечки', ribs: 'тыквенные дольки', snow: 'снегопад',
     melon: 'арбузная корка', amanita: 'пятна мухомора', branches: 'ветви-молнии', scan: 'развёртка голограммы', facets: 'грани', fractal: 'фрактал', vortex: 'воронка', meteors: 'метеоры',
-    tiger: 'тигровые полосы', laurel: 'лавры' };
+    tiger: 'тигровые полосы', laurel: 'лавры', ocean2: 'океан', pcb: 'печатная плата', tiger2: 'неоновый тигр', scales2: 'крупная чешуя', meteors2: 'метеорный поток', synth2: 'ретро-закат',
+    holo2: 'голограмма', shatter: 'осколки', chest: 'сундук', medal: 'медаль', feathers: 'перья' };
+  // the 'live' pattern draws a different moving picture for each skin
+  const LIVE_NAME = { aquarium: 'аквариум', pulsar: 'пульсар', jack: 'светильник Джека', queen: 'бархат с сердцами', engrave: 'гравировка', watch: 'циферблат', spring: 'часовая спираль', moon: 'лунная поверхность', volcano: 'вулкан' };
   const MAT_NAME = { chrome: 'зеркальный металл', glass: 'стекло', jelly: 'желе', crystal: 'кристалл', rim: 'неоновый контур', magma: 'раскалённый камень', matte: 'матовый камень' };
   const ANIM_NAME = { breath: 'дышит', heartbeat: 'бьётся как сердце', flicker: 'мерцает как неон', glitch: 'сбоит', magma: 'трещины пульсируют', dissolve: 'рассыпается и собирается', chameleon: 'меняет цвет от скорости', twin: 'двоится' };
   function sourceText(x) {
     if (x.evoSrc) return x.evoSrc;
+    if (x.premium) return 'раздел «Премиум» в магазине';
     if (save.archived && save.archived.includes(x.id)) return 'куплен в архиве сезонов';
     if (x.legend) return `легендарное достижение «${LEGEND.find(l => l.id === x.legend).name}»`;
     if (x.skill) return 'все мастерские достижения';
@@ -49,7 +56,7 @@
     if (x.special === 'league') return 'лига «Неон» в конце сезона';
     if (x.lchest) return `сундук лиги · ${RARITY[x.lchest].name.toLowerCase()}`;
     if (x.chest) return `сундук · ${RARITY[x.chest].name.toLowerCase()}`;
-    if (x.ex) { const ch = CHALLENGES.find(c => c.reward && c.reward[1] === x.id); return ch ? `испытание «${ch.name}»` : 'испытание'; }
+    if (x.ex || CHALLENGES.some(c => c.reward && c.reward[1] === x.id)) { const ch = CHALLENGES.find(c => c.reward && c.reward[1] === x.id); return ch ? `испытание «${ch.name}»` : 'испытание'; }
     if (x.holiday) return `праздник «${HOLIDAYS[x.holiday].name}»`;
     if (x.season) return 'награда сезона лиги';
     return x.price ? `магазин · ${fmtN(x.price)} ◆${x.lvl > 1 ? `, с ${x.lvl} уровня` : ''}` : 'есть с самого начала';
@@ -60,17 +67,18 @@
     const [kind, ...rest] = ref.split(':'), id = rest.join(':');
     imKind = kind; imId = id; imReturn = document.activeElement; imFxT = 0; imFxEat = 0; if (imFx) { imFx.owner = null; imFx.fired = false; }
     if (!imR) imInit();
-    if (imObj) { imScene.remove(imObj); imObj = null; } imVis = null; imFxSlot = null; if (imFx) imFx.clear();
+    if (imObj) { imScene.remove(imObj); imObj = null; } imVis = null; imFxSlot = null; imPremTrail = imPremEat = null; if (imFx) imFx.clear();
     let name = '', tag = '', rows = [], flat = '', act = '';
     const rarTag = r => r ? `<span class="badge-r" style="color:${RARITY[r].color}">${RARITY[r].name}</span>` : '';
     if (kind === 'skin') {
       const k = SKINS.find(x => x.id === id), st = starsOf(k);
-      name = k.name; tag = rarTag(k.chest || k.lchest || k.craft) + sourceBadge(k).replace(/badge-r[^>]*>[^<]*<\/span>/, '');
+      name = k.name; tag = rarTag(k.chest || k.lchest || k.craft) + sourceBadge(k).replace(/<span class="badge-r[^>]*>[^<]*<\/span>/, '');
       imVis = previewBlob(k, st, null); imObj = imVis.mesh; imVis.look = k;
       if (EVO[id] && evoPv[id]) { imVis.evoF = evoPv[id]; evoApply(imVis, k, true); }
-      const look = k.craft ? k.sig : [k.pattern ? `узор «${PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
-      if (SKIN_SETTING[id]) rows.push(['Сеттинг', `«${SKIN_SETTING[id]}»`]);   // 2.9: the world a skin belongs to
-      rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I; формы II и III открываются дальше (см. «Эволюция»)` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
+      if (k.premium && imPremFx) { imFxSlot = 'trail'; imPremTrail = k.ptrail; imPremEat = k.peat; imPremEatT = 0; }
+      const look = k.craft || k.premium ? k.sig : [k.pattern ? `узор «${(k.pattern === 'live' && LIVE_NAME[k.live]) || PATTERN_NAME[k.pattern] || k.pattern}»` : 'однотонный', k.mat && MAT_NAME[k.mat], k.anim && ANIM_NAME[k.anim], k.flow && 'живой узор', k.glow && 'свечение', k.pulse && 'пульсация', k.holo && 'голограмма (переливается)', k.rainbow && 'радужный перелив', k.crown && 'корона'].filter(Boolean).join(', ');
+      if (k.setting || SKIN_SETTING[id]) rows.push(['Сеттинг', `«${k.setting || SKIN_SETTING[id]}»`]);   // 2.8: the world a skin belongs to (premium first; the rest later)
+      rows.push(['Откуда', EVO[id] ? `${sourceText(k)} — это форма I` : sourceText(k)], ['Вид', EVO[id] ? k.sig : look]);
       if (EVO[id]) { const E = EVO[id], n = evoOpen(id), cur = evoForm(id), freshF = (save.evoNew || {})[id] || 0; if (freshF) { delete save.evoNew[id]; persist(); }
         if (E.rar) tag = '<span class="badge-r" style="color:#ff3d2d">Хардкор</span>' + tag;
         tag += `<span class="badge-ex evo-tag"><svg viewBox="0 0 24 24" aria-hidden="true">${DI.dna}</svg>эволюция</span>`;
@@ -79,14 +87,15 @@
         // 2.7: a tap on a form only shows it; the button below puts it on (it used to be put on silently)
         rows.push(['Эволюция', `<span class="evo-forms">${[1, 2, 3].map(f => f <= n && own ? `<button type="button" class="evo-f${f === shown ? ' on' : ''}${f === cur ? ' worn' : ''}${f === freshF && f !== cur ? ' fresh' : ''}" data-evof="${f}">${R[f]}<small>${f === cur ? 'надета' : f === freshF ? 'новая!' : E.need[f - 1]}</small></button>` : `<button type="button" class="evo-f lock${f === shown ? ' on' : ''}" data-evopv="${f}" title="Посмотреть форму · ${E.need[f - 1]} ${E.unit}">🔒 ${R[f]}<small>${E.need[f - 1]}</small></button>`).join('')}</span>` +
           `<small class="evo-u">${[1, 2, 3].map(f => `${R[f]} — ${E.need[f - 1]}`).join(' · ')}${E.unit ? ' ' + E.unit : ''}</small>` +
-          (evoPv[id] && !(evoPv[id] <= n && own) ? `<small class="evo-u" style="color:#ffd23f">Это предпросмотр формы ${R[evoPv[id]]} — она ещё закрыта</small>` : `<small class="evo-u">нажми на форму, чтобы посмотреть${own && n > 1 ? '; надеть — кнопкой ниже' : ''}</small>`)],
+          (evoPv[id] && !(evoPv[id] <= n && own) ? `<small class="evo-u" style="color:#ffd23f">Это предпросмотр формы ${R[evoPv[id]]} — она ещё закрыта</small>` : `<small class="evo-u evo-hint">нажми на форму, чтобы посмотреть${own && n > 1 ? '; надеть — кнопкой ниже' : ''}</small>`)],
           ['Свои эффекты', 'след, аура, предмет над головой и эффект поедания — свои и растут с формой; дополнительные не надеваются']); }
-      if (k.head) rows.push(['Над головой', HEAD_NAME[k.head] || k.head]);
+      if (k.head && !k.premium) rows.push(['Над головой', HEAD_NAME[k.head] || k.head]);   // premium: the head is part of the skin, described in «Вид»
       if (isShiny(k)) rows.push(['Блик', k.shine === 'bolt' ? 'молния' : 'полоса']);
       if (k.chest || k.lchest) rows.push(['Звёзды', `${'★'.repeat(st)}${'☆'.repeat(3 - st)} — ${st ? STAR_TEXT[st] + `; бонус, пока скин надет: ${starBonusOf(k).text(st)}` : `пока нет; звёзды этого скина дадут: ${STAR_BONUS[k.chest || k.lchest].text(1)} за каждую`}${st < 3 ? `. Следующая за повтор из сундука: ${STAR_TEXT[st + 1]}` : ''}`]);
       const cw = colsWith(id); if (cw) rows.push(['Коллекция', cw]);
       if (save.hat) rows.push(['Сейчас надето', `${HATS[save.hat].name} вместо предмета скина`]);
       act = !save.skins.includes(id) ? `<button class="btn ghost" disabled>${k.craft ? 'Создаётся в мастерской' : buyable(k) ? 'Купить можно в магазине' : 'Ещё не получен'}</button>` : save.skin === id ? '<button class="btn ghost" disabled>Выбран</button>' : `<button class="btn" data-act="skin-${id}">Выбрать</button>`;
+      if (k.premium) act = (TEST_MODE ? (save.skin === id ? '<button class="btn ghost" disabled>Надет · примерка</button>' : '<button class="btn" data-premtry="1">Примерить (тест)</button>') : '') + (k.ptrail ? `<button class="btn" data-premfx="1">${imPremFx ? 'Показать скин' : 'След и поедание'}</button>` : '') + `<button class="btn ghost" disabled>Премиум · скоро</button>`;
       if (EVO[id] && save.skins.includes(id)) {   // the button names the form it puts on
         const R = ['', 'I', 'II', 'III'], n = evoOpen(id), cur = Math.max(1, evoForm(id)), pv = evoPv[id] && evoPv[id] <= n ? evoPv[id] : cur;
         act = save.skin === id ? (pv === cur ? `<button class="btn ghost" disabled>Выбран · форма ${R[cur]}</button>` : `<button class="btn" data-evoset="${pv}">Применить форму ${R[pv]}</button>`)
@@ -118,7 +127,8 @@
       const b = pbgById(id), own = (save.pbg || []).includes(id), on = (save.pc || {}).bg === id;
       name = b.name; tag = rarTag(b.rar) + '<span class="badge-ex">фон профиля</span>';
       flat = `<span class="im-pbg"><canvas data-pbg="${pbgKey(id)}"></canvas><span class="im-pbg-av">${pcAvatar({ skin: save.skin, frame: save.frame }, 64)}</span></span>`;
-      rows.push(['Где видно', 'фон твоей карточки игрока: в профиле, в рейтинге и у друзей'], ['Откуда', b.craft ? `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(id)) || PACKS[0]).name}»: создаётся только из осколков` : b.src]);
+      if (b.setting) rows.push(['Сеттинг', `«${b.setting}»`]);
+      rows.push(['Где видно', 'фон твоей карточки игрока: в профиле, в рейтинге и у друзей'], ['Откуда', b.craft ? `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(id)) || PACKS[0]).name}»: создаётся только из осколков` : b.old ? `${b.src} · больше не выдаётся (архив)` : b.src]);
       act = own ? (on ? '<button class="btn ghost" disabled>Стоит в профиле</button>' : `<button class="btn" data-act="pbg-${id}">Поставить в профиль</button>`) : `<button class="btn ghost" disabled>${b.craft ? 'Создаётся в мастерской' : 'Ещё не получен'}</button>`;
     } else if (kind === 'abil') {
       const a = abilById(id), own = save.abil.owned.includes(id);
@@ -132,7 +142,7 @@
       name = d.name; tag = rarTag(decoRarity(d)) + `<span class="badge-ex">${d.kind === 'frame' ? 'рамка имени' : 'титул'}</span>`;
       flat = d.kind === 'frame' ? `<span class="im-frame">${pcAvatar({ skin: save.skin, frame: id }, 110)}${decoPreview(d)}</span>` : decoPreview(d);
       rows.push(['Где видно', d.kind === 'frame' ? 'рамка вокруг твоего имени в таблице лидеров и в профиле' : 'подпись после твоего имени в таблице лидеров и в профиле'],
-        ['Откуда', d.old || d.src ? decoSource(d).replace(/\.$/, '') : d.craft ? decoSource(d).replace(/\.$/, '') : d.chaos ? decoSource(d).replace(/\.$/, '') : d.level ? `${d.level}-й уровень игрока` : d.skill ? (d.skill === 'all' ? 'все мастерские достижения' : `мастерское достижение «${SKILL.find(k => k.id === d.skill).name}»`) : d.legend ? `легендарное достижение «${LEGEND.find(l => l.id === d.legend).name}»` : d.league !== undefined ? 'награда лиги в конце сезона' : d.col ? 'награда за коллекцию эффектов' : d.mastery ? `мастерство режима «${MODES[d.mastery].name}» (${d.kind === 'frame' ? 'уровень «Золото»' : 'уровень «Легенда»'})` : d.chest ? `сундук · ${RARITY[d.chest].name.toLowerCase()}` : decoSource(d).replace(/\.$/, '')]);
+        ['Откуда', d.old || d.src ? decoSource(d).replace(/\.$/, '') : d.craft ? decoSource(d).replace(/\.$/, '') : d.chaos ? decoSource(d).replace(/\.$/, '') : d.level ? `${d.level}-й уровень игрока` : d.skill ? (d.skill === 'all' ? 'все мастерские достижения' : `мастерское достижение «${SKILL.find(k => k.id === d.skill).name}»`) : d.legend ? `легендарное достижение «${LEGEND.find(l => l.id === d.legend).name}»` : d.league !== undefined ? 'награда лиги в конце сезона' : d.col ? 'награда за коллекцию эффектов' : d.mastery === 'all' ? 'мастерство «Легенда» во всех режимах' : d.mastery ? `мастерство режима «${MODES[d.mastery].name}» (${d.kind === 'frame' ? 'уровень «Золото»' : 'уровень «Легенда»'})` : d.chest ? `сундук · ${RARITY[d.chest].name.toLowerCase()}` : decoSource(d).replace(/\.$/, '')]);
       act = save.decor.includes(id) ? `<button class="btn ${on ? 'ghost' : ''}" data-act="deco-${id}">${on ? 'Снять' : 'Выбрать'}</button>` : `<button class="btn ghost" disabled>${d.craft ? 'Создаётся в мастерской' : 'Ещё не получена'}</button>`;
     } else if (kind === 'arena') {
       const a = ARENAS.find(x => x.id === id), on = save.arena === id;
@@ -142,14 +152,21 @@
         ['Откуда', a.src ? a.src : a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.price ? `магазин · ${fmtN(a.price)} ◆` : 'есть с самого начала']);
       act = `<button class="btn ghost" data-apv="${id}">👁 Посмотреть арену</button>` + (on ? '<button class="btn ghost" disabled>Выбрана</button>' : `<button class="btn" data-act="arena-${id}">Выбрать</button>`);
     }
+    {   // the way to get it is closed until the online: the card says so
+      const at = { skin: [SKINS, save.skins], fx: [FX, save.fxOwned], pet: [PETS, save.pets], deco: [DECOR, save.decor], pbg: [PBG, save.pbg || []], abil: [ABILITIES, save.abil.owned], arena: [ARENAS, save.arenas], hat: [[{ id }], save.hats] }[kind];
+      if (at && !at[1].includes(id) && waitsOnline(kind === 'pbg' ? 'bg' : kind, at[0].find(x => x.id === id))) rows.splice(rows.findIndex(r => r[0] === 'Откуда') + 1, 0, ['Когда', `<span class="soon-when">${SOON_TXT}</span>`]);
+    }
     $('imName').textContent = name; $('imTag').innerHTML = tag;
     $('imInfo').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     $('imActions').innerHTML = act + '<button class="btn ghost" id="imOk">Закрыть</button>';
     $('imFlat').innerHTML = flat; $('imFlat').hidden = !flat; $('imCanvas').hidden = !!flat; if (flat) pbgMount($('imFlat'));
     if (imObj) imScene.add(imObj);
-    const big = kind === 'pet' ? 3.6 : imFxSlot === 'trail' ? 12.5 : imFxSlot ? 10 : imVis && imVis.aura ? 7.4 : imVis && imVis.evo ? 8.4 : 6.4, y = kind === 'pet' ? 0 : imFxSlot ? .4 : .6;
-    if (imFxSlot && !imFx) imFx = makePreviewFx(imScene, 1);
+    const big = kind === 'pet' ? 3.6 : imFxSlot === 'trail' ? 12.5 : imFxSlot ? 10 : imVis && imVis.aura ? auraDist(imVis.aura.userData.type, imVis.aura, 7.4) : imVis && imVis.evo ? 8.4 : 6.4, y = kind === 'pet' ? 0 : imFxSlot ? .4 : .6;
+    if (imFxSlot && !imFx) imFx = makePreviewFx(imScene, 1, imCam);
     imR.setClearColor(imFxSlot ? '#160c36' : 0x000000, imFxSlot ? 1 : 0);   // glowing particles need a dark backdrop
+    { const bgId = kind === 'skin' && SKINS.find(k => k.id === id)?.premium ? id : null; let bc = $('imBg');   // 2.8: a premium skin's own card backdrop behind the 3D view
+      if (bgId && !bc) { bc = document.createElement('canvas'); bc.id = 'imBg'; bc.width = bc.height = 480; $('imCanvas').before(bc); }
+      if (bc) bc.hidden = !bgId; imBgId = bgId; if (bgId) imR.setClearColor(0x000000, 0); }
     imCam.position.set(0, y + big * .28, big); imCam.lookAt(0, y, 0);
     $('itemModal').hidden = false; $('imClose').focus();
     cancelAnimationFrame(imAnim);
@@ -164,7 +181,8 @@
           if (imFxSlot === 'trail') { const a = now / 900, x = Math.cos(a) * 2.4, z = Math.sin(a) * 2.4, hx = -Math.sin(a), hz = Math.cos(a);
             imObj.position.set(x, 0, z); imObj.rotation.y = Math.atan2(hx, hz);
             imFxEat += dt; const o = imFx.owner || (imFx.owner = pvOwner(imId, imVis));
-            while (imFxEat > .03) { imFxEat -= .03; const b = (now - imFxEat * 1000) / 900; pvTrailStep(imFx, imId, o, Math.cos(b) * 2.4, Math.sin(b) * 2.4, -Math.sin(b), Math.cos(b), now); } }
+            while (imFxEat > .03) { imFxEat -= .03; const b = (now - imFxEat * 1000) / 900; pvTrailStep(imFx, imPremTrail || imId, o, Math.cos(b) * 2.4, Math.sin(b) * 2.4, -Math.sin(b), Math.cos(b), now); }
+            if (imPremEat && (imPremEatT += dt) > 1.8) { imPremEatT = 0; pvEat(imFx, imPremEat, x + hx * 1.6, z + hz * 1.6, imVis.look.color); } }
           else { imObj.position.set(0, 0, 0); if ((imFxEat += dt) > 1.3 || !imFx.fired) { imFxEat = 0; imFx.fired = true; pvEat(imFx, imId, 0, 1.4, skin().color); } }
           imFx.update(dt);
         }
@@ -178,6 +196,7 @@
           if (v.starGlow && v.starGlow.visible) v.starGlow.material.opacity = .3 + .25 * Math.sin(now / 320);
         } else if (imKind === 'pet') imObj.position.y = Math.sin(now / 400) * .08;
         shineT.value = now / 1000;
+        if (imBgId) { const bc = $('imBg'); try { premCardBg(bc.getContext('2d'), 480, 480, imBgId, now / 1000); } catch (e) {} }
         alphaSafe(imScene); imR.render(imScene, imCam);
       }
       imAnim = requestAnimationFrame(loop);
@@ -188,13 +207,15 @@
     $('itemModal').hidden = true; cancelAnimationFrame(imAnim); evoPv = {};
     if (imReturn && imReturn.isConnected) imReturn.focus();
   }
-  $('imClose').addEventListener('click', closeItem);
+  $('imClose').addEventListener('click', () => { imPremFx = false; closeItem(); });
   $('itemModal').addEventListener('click', e => {
     if (e.target === $('itemModal') || e.target.id === 'imOk') { closeItem(); return; }
     const pv = e.target.closest('button[data-apv]'); if (pv) { const ret = imReturn; closeItem(); openArenaPreview(pv.dataset.apv, ret && ret.id); return; }
     const ef = e.target.closest('button[data-evof]'); if (ef) { evoPv[imId] = +ef.dataset.evof; openItem(imKind + ':' + imId); return; }
     const es = e.target.closest('button[data-evoset]'); if (es) { const f = +es.dataset.evoset; save.evo = { ...(save.evo || {}), [imId]: f }; persist(); refreshSkin(); toast(`Форма ${['', 'I', 'II', 'III'][f]} надета`);
       if (!es.dataset.act) { openItem(imKind + ':' + imId); return; } }
+    if (e.target.closest('button[data-premfx]')) { imPremFx = !imPremFx; openItem(imKind + ':' + imId); return; }
+    if (TEST_MODE && e.target.closest('button[data-premtry]')) { save.skin = imId; persist(); refreshSkin(); toast('Премиум-скин надет для примерки (только в тестовой версии)'); openItem(imKind + ':' + imId); return; }   // test copy only: try a premium skin on for free (it is not added to the owned skins)
     const ep = e.target.closest('button[data-evopv]'); if (ep) { evoPv[imId] = +ep.dataset.evopv; openItem(imKind + ':' + imId); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const orig = $(b.dataset.act);
@@ -221,6 +242,7 @@
     return Math.min(R.cap, minutes * R.rate * (1 + Math.min(.25, mass / 80000) + (win ? .1 : 0)));
   }
   const LEG_PITY = 80;
+  const DUP_SHARD = { common: 6, rare: 8, epic: 10, legendary: 15 };   // 2.8: shards for an empty duplicate
   const CHEST_SRC = { normal: 'За раунды', daily: 'Ежедневные', league: 'Сундуки лиги', level: 'За уровни', week: 'Задания недели', raid: 'Рейд', challenge: 'Испытания', archive: 'Сундук архива' };
   function logChest(src, rar) {
     if (save.ss) save.ss.ch[rar] = (save.ss.ch[rar] || 0) + 1;
@@ -233,7 +255,7 @@
     const a = ranked ? d.r : d.n; a[0] += Math.round(sec); a[1]++; a[2] += got ? 1 : 0;
     const cut = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     save.chestDays = save.chestDays.filter(x => x.d > cut);
-  }   // round + daily chests: after 60 in a row without a legendary, the next one is legendary
+  }   // round + daily chests: after 80 in a row without a legendary, the next one is legendary
   const leagueExcl = () => [...SKINS.filter(k => k.lchest).map(k => ['skin', k]), ...FX.filter(f => f.lchest).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest).map(pt => ['pet', pt])];
   const ownsTI = ([type, item]) => (type === 'skin' ? save.skins : type === 'pet' ? save.pets : type === 'deco' ? save.decor : save.fxOwned).includes(item.id);
   const RAR_KEYS = Object.keys(RARITY);
@@ -257,7 +279,7 @@
   }
   function giftItems(ev) {
     return ev.give.map(g => {
-      if (g.coins) return { ico: promoCoinSVG(g.coins), name: `${g.coins.toLocaleString('ru-RU')} ◆`, kind: 'Монеты' };
+      if (g.coins) return { ico: promoCoinSVG(g.coins), name: `${g.coins.toLocaleString(KAPLI_LOC)} ◆`, kind: 'Монеты' };
       if (g.emote) return { ico: `<span class="gift-emo emo-play" data-emote="${g.emote}">${KapliEmo.svg(g.emote)}</span>`, name: `Смайлик «${KapliEmo.E[g.emote].n}»`, kind: 'Стикер в чате' };
       if (g.badge) { const b = PROMO_BADGES.find(x => x.id === g.badge); return { ico: specialBadgeSVG(b, true), name: `Значок «${b.name}»`, kind: 'Значок в профиле' }; }
       if (g.frame) return { ico: pcAvatar({ skin: save.skin, frame: g.frame }, 50), name: `Рамка «${decorById(g.frame).name}»`, kind: 'Рамка аватара' };
@@ -292,10 +314,10 @@
   function rollChest(opts) {
     let rar, pool;
     if (opts.league) {
-      const lpool = r => [...SKINS.filter(k => k.lchest === r).map(k => ['skin', k]), ...FX.filter(f => f.lchest === r).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest === r).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === r).map(d => ['deco', d])];
+      const lpool = r => [...SKINS.filter(k => k.lchest === r).map(k => ['skin', k]), ...FX.filter(f => f.lchest === r).map(f => ['fx', f]), ...PETS.filter(pt => pt.lchest === r).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === r && !d.old).map(d => ['deco', d])];   // 2.8: archived frames/titles never come back
       const w = LEAGUE_CHEST_W[opts.league];
       if (leagueExcl().some(x => !ownsTI(x))) {
-        // until all 12 league exclusives are collected: no repeats, only missing items; the rarity odds keep the table among rarities that still have something missing
+        // until all 10 league exclusives are collected: no repeats, only missing items; the rarity odds keep the table among rarities that still have something missing
         const miss = r => leagueExcl().filter(x => x[1].lchest === r && !ownsTI(x));
         const ww = RAR_KEYS.map((r, i) => miss(r).length ? w[i] : 0);
         if (ww.some(x => x > 0)) { rar = pickRarity(ww); pool = miss(rar); }
@@ -309,18 +331,22 @@
       }
       pool = [...SKINS.filter(k => k.chest === rar).map(k => ['skin', k]), ...FX.filter(f => f.chest === rar).map(f => ['fx', f]), ...PETS.filter(pt => pt.chest === rar).map(pt => ['pet', pt]), ...DECOR.filter(d => d.chest === rar && !d.old).map(d => ['deco', d])];
     }
-    const [type, item] = pool[Math.floor(Math.random() * pool.length)];
+    let [type, item] = pool[Math.floor(Math.random() * pool.length)];
+    // 2.8: an epic or legendary that is already owned is re-rolled once inside the same rarity, among the missing ones
+    if ((rar === 'epic' || rar === 'legendary') && ownsTI([type, item])) { const miss = pool.filter(x => !ownsTI(x)); if (miss.length) [type, item] = miss[Math.floor(Math.random() * miss.length)]; }
     const list = type === 'skin' ? save.skins : type === 'pet' ? save.pets : type === 'deco' ? save.decor : save.fxOwned;
     const owned = list.includes(item.id);
     if (!owned) list.push(item.id);
     // a duplicate skin adds a star (up to 3); after that duplicates pay coins again
     let star = 0;
     if (owned && type === 'skin' && (save.stars[item.id] || 0) < 3) { star = save.stars[item.id] = (save.stars[item.id] || 0) + 1; if (save.skin === item.id) refreshSkin(); }
-    const coins = (opts.league ? 100 + opts.league * 60 : 40) + Math.floor(Math.random() * 80) + (owned && !star ? RARITY[rar].dup : 0);
+    // 2.8: a duplicate that gives nothing else pays half the coins and shards of its rarity
+    const shards = owned && !star ? DUP_SHARD[rar] : 0; if (shards) save.shards[rar] = (save.shards[rar] || 0) + shards;
+    const coins = (opts.league ? 100 + opts.league * 60 : 40) + Math.floor(Math.random() * 80) + (shards ? Math.round(RARITY[rar].dup / 2) : 0);
     coinsAdd(coins, 'chest'); save.legend.coins = (save.legend.coins || 0) + coins;
     for (const ch of checkChallenges()) toast(`Испытание «${ch.name}»: ${rewardName(ch.reward)}`);
     persist();
-    return { type, item, rar, dup: owned, star, coins };
+    return { type, item, rar, dup: owned, star, coins, shards };
   }
   const STAR_TEXT = { 1: 'вокруг капли летят искры', 2: 'по капле бежит цветной блик', 3: 'капля сияет ореолом' };
   // П8: stars also give a small bonus while the skin is worn — its kind depends on the skin's rarity (normal modes only)
@@ -346,6 +372,7 @@
   function decoSource(d) {
     if (d.old) return 'Архивный титул: больше не выдаётся, но остаётся у тех, кто его получил.';
     if (d.src) return d.src;
+    if (d.craft && CR_RETIRED.has(d.id)) return 'Был в Мастерской, серия «Хронос»: больше не создаётся, остаётся у тех, кто успел.';
     if (d.series) return 'Награда за всю серию «Хронос» в мастерской: создай все её предметы.';
     if (d.craft) return `Мастерская, серия «${(PACKS.find(pk => pk.id === packOf(d.id)) || PACKS[0]).name}»: создаётся только из осколков.`;
     if (d.prestige) return `Престиж после 50-го уровня: ${d.prestige}.`;
@@ -477,7 +504,7 @@
       const pic = r.type === 'skin' ? `<div class="${swClass(r.item)}" style="${swatch(r.item)}">${headIcon(r.item)}</div>` : r.type === 'deco' ? decoPreview(r.item) : `<img class="sw" style="border-radius:14px" alt="" src="${r.type === 'pet' ? petThumb(r.item) : fxThumb(r.item)}">`;
       const kind = r.type === 'deco' ? (r.item.kind === 'frame' ? 'Рамка для имени' : 'Титул') : r.type === 'skin' ? 'Скин' : r.type === 'pet' ? `Питомец · ${PET_BONUS[r.item.bonus].name}: ${PET_BONUS[r.item.bonus].text(r.item.lv)}` : 'Эффект · ' + FX_SLOTS.find(sl => sl[0] === r.item.slot)[1].toLowerCase();
       const el = $('reveal'); el.style.setProperty('--rc', R2.color); el.dataset.look = `${r.type}:${r.item.id}`;
-      el.innerHTML = `<span class="rar">${R2.name}${opts.league ? ' · сундук лиги' : ''}</span>${pic}<b>${r.item.name}</b><small>${kind}${r.star ? ` · повтор: звезда ${'★'.repeat(r.star)}${'☆'.repeat(3 - r.star)} — ${STAR_TEXT[r.star]}` : r.dup ? ' · уже есть, превращён в монеты' : r.type === 'pet' ? ' · теперь в «Питомцах»' : r.type === 'deco' ? ' · гардероб → «Украшения»' : ' · теперь в гардеробе'}</small><span class="coin">+${r.coins} ◆</span>`;
+      el.innerHTML = `<span class="rar">${R2.name}${opts.league ? ' · сундук лиги' : ''}</span>${pic}<b>${r.item.name}</b><small>${kind}${r.star ? ` · повтор: звезда ${'★'.repeat(r.star)}${'☆'.repeat(3 - r.star)} — ${STAR_TEXT[r.star]}` : r.dup ? ` · повтор: +${r.shards} осколков (${RARITY[r.rar].name.toLowerCase()}) и монеты` : r.type === 'pet' ? ' · теперь в «Питомцах»' : r.type === 'deco' ? ' · гардероб → «Украшения»' : ' · теперь в гардеробе'}</small><span class="coin">+${r.coins} ◆</span>`;
       { const pv = el.children[1]; if (pv) { pv.dataset.info = `${r.type}:${r.item.id}`; pv.classList.add('rv-pic'); pv.setAttribute('role', 'button'); pv.setAttribute('tabindex', '0'); pv.setAttribute('aria-label', 'Посмотреть: ' + r.item.name); pv.title = 'Нажми, чтобы посмотреть'; } }
       el.insertAdjacentHTML('beforeend', `<button class="btn ghost rv-look" type="button" data-info="${r.type}:${r.item.id}">👁 Посмотреть</button>`);
       el.hidden = false;
@@ -640,7 +667,7 @@
     const sp = wsSeries(); if (sp.got.length) { persist(); sp.got.forEach((t, i) => setTimeout(() => toast('🎁 ' + t), i * 1800)); }
     $('wsBal').innerHTML = RAR_KEYS.map(k => `<span style="--rc:${RARITY[k].color}">${shardIco(k, 34)}<b>${save.shards[k]}</b>${RARITY[k].name}</span>`).join('');
     $('wsEx').innerHTML = RAR_KEYS.slice(0, 3).map((k, i) => `<span class="ws-exp"><button class="btn ghost" type="button" data-wsex="${k}" ${save.shards[k] >= 10 ? '' : 'disabled'} aria-label="10 ${RARITY[k].name.toLowerCase().replace(/ый$/, 'ых').replace(/ий$/, 'их')} в 1 ${RARITY[RAR_KEYS[i + 1]].name.toLowerCase()}"><span class="sh-ex">10 ${shardIco(k, 18)} → 1 ${shardIco(RAR_KEYS[i + 1], 18)}</span></button>` +
-      (save.shards[k] >= 20 ? `<button class="btn ghost all" type="button" data-wsexall="${k}" title="Обменять все десятки сразу" aria-label="Обменять все: ${Math.floor(save.shards[k] / 10) * 10} в ${Math.floor(save.shards[k] / 10)}">обменять все · ×${Math.floor(save.shards[k] / 10)}</button>` : '') + `</span>`).join('');
+      (save.shards[k] >= 20 ? `<button class="btn ghost all" type="button" data-wsexall="${k}" title="Обменять все десятки сразу" aria-label="Обменять все: ${Math.floor(save.shards[k] / 10) * 10} в ${Math.floor(save.shards[k] / 10)}">все сразу · ×${Math.floor(save.shards[k] / 10)}</button>` : '') + `</span>`).join('');
     { const g = save.wsPin && !wsOwned(save.wsPin) ? wsFind(save.wsPin) : null, el = $('wsGoal'); el.hidden = !g;
       if (g) { const pr = wsProg(g.id); el.style.setProperty('--rc', RARITY[g.rar].color);
         el.innerHTML = `<span><small>Цель</small><br><b>${g.name}</b> <small>${canPay(g.id) ? 'осколков хватает — можно создать' : 'не хватает: ' + wsMiss(g.id).map(([r, n]) => `<span class="sh-pr" style="color:${RARITY[r].color}">${shardIco(r, 14)}${n}</span>`).join(' ')}</small></span><button class="ws-pin" type="button" data-wspin="${g.id}" aria-pressed="true">снять</button><span class="bar"><i style="width:${(pr * 100).toFixed(0)}%"></i></span>`; } }
@@ -706,7 +733,7 @@
         el.style.setProperty('--rc', RARITY[best.rar].color); box.style.setProperty('--rc', RARITY[best.rar].color);
         el.innerHTML = `<span class="rar">Открыто сундуков: ${n}</span><div class="rv-multi">${res.map(r => { const R2 = RARITY[r.rar];
           const pic = r.type === 'skin' ? `<div class="${swClass(r.item)}" style="${swatch(r.item)}">${headIcon(r.item)}</div>` : r.type === 'deco' ? decoPreview(r.item) : `<img class="sw" style="border-radius:12px" alt="" src="${r.type === 'pet' ? petThumb(r.item) : fxThumb(r.item)}">`;
-          return `<span class="rv-it" style="--rc:${R2.color}" data-info="${r.type}:${r.item.id}" tabindex="0" role="button" aria-label="Посмотреть: ${r.item.name}">${pic}<b>${r.item.name}</b><small>${R2.name}${r.star ? ` · ${'★'.repeat(r.star)}` : r.dup ? ' · повтор' : ' · новое'}</small></span>`; }).join('')}</div><small>Монеты за сундуки и повторы: +${coins.toLocaleString('ru-RU')} ◆ · нажми на предмет, чтобы посмотреть</small>`;
+          return `<span class="rv-it" style="--rc:${R2.color}" data-info="${r.type}:${r.item.id}" tabindex="0" role="button" aria-label="Посмотреть: ${r.item.name}">${pic}<b>${r.item.name}</b><small>${R2.name}${r.star ? ` · ${'★'.repeat(r.star)}` : r.dup ? ' · повтор' : ' · новое'}</small></span>`; }).join('')}</div><small>Монеты за сундуки и повторы: +${coins.toLocaleString(KAPLI_LOC)} ◆ · нажми на предмет, чтобы посмотреть</small>`;
       }
       persist(); box.classList.remove('shake'); box.classList.add('open'); el.hidden = false; renderChest(); renderAll(); chestBusy = false;
     }, 900);
@@ -757,15 +784,11 @@
   function errReport() {
     const list = KapliErr.read(), ver = typeof APP_LABEL !== 'undefined' ? APP_LABEL : '?', ua = navigator.userAgent.replace(/\s*\([^)]*KHTML[^)]*\)/, '').slice(0, 140);
     const head = `Капли 3D ${ver}${TEST_MODE ? ' (тест)' : ''} · ${matchMedia('(display-mode: standalone)').matches ? 'приложение' : 'браузер'} · ${innerWidth}×${innerHeight}\n${ua}`;
-    const rows = list.slice(-10).reverse().map(x => `• ${new Date(x.t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} [${x.w}]${x.n > 1 ? ` ×${x.n}` : ''} ${x.m}${x.s ? `\n   ${x.s}` : ''}`);
+    const rows = list.slice(-10).reverse().map(x => `• ${new Date(x.t).toLocaleString(KAPLI_LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} [${x.w}]${x.n > 1 ? ` ×${x.n}` : ''} ${x.m}${x.s ? `\n   ${x.s}` : ''}`);
     return `${head}\n\nОшибки (${list.length}):\n${rows.join('\n') || 'нет'}`;
   }
   function renderErrSum() { const n = KapliErr.read().length; $('errSum').textContent = n ? `Игра записала ошибок: ${n}. Отправь отчёт — так их проще найти и исправить.` : 'Ошибок не записано. Если что-то не так — напиши в поддержку.'; $('errClear').disabled = !n; }
-  $('errSend').addEventListener('click', () => {
-    const text = `Здравствуйте! У меня проблема в «Капли 3D»:\n\n(опиши, что случилось)\n\n--- отчёт ---\n${errReport()}`.slice(0, 3000);
-    window.open('https://t.me/turbodrager?text=' + encodeURIComponent(text), '_blank', 'noopener');
-  });
-  $('errCopy').addEventListener('click', async () => { const t = errReport(); try { await navigator.clipboard.writeText(t); toast('Отчёт скопирован'); } catch (e) { prompt('Скопируй отчёт:', t); } });
+  $('errCopy').addEventListener('click', () => copyTxt(errReport(), 'Отчёт скопирован'));
   $('errClear').addEventListener('click', () => { KapliErr.clear(); renderErrSum(); toast('Журнал ошибок очищен'); });
   $('setBtn').addEventListener('click', () => { renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
   $('setBack').addEventListener('click', () => { showCard('menuCard'); $('setBtn').focus(); });
@@ -776,6 +799,6 @@
     const base = SEASON_BASE, k = Math.max(0, Math.floor((Date.now() - base) / SEASON_LEN));
     const kc = Math.max(0, Math.floor((Date.now() - CHAOS_BASE) / CHAOS_LEN));   // Chaos League: season 1 = the chaos week running now
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings: save.settings, seasonEpoch: base + k * SEASON_LEN, chaosEpoch: CHAOS_BASE + kc * CHAOS_LEN, resetOffer170: true, newsSeen: NEWS[0].id })); } catch (e) {}
-    location.reload();
+    kapliReload();
   }
 

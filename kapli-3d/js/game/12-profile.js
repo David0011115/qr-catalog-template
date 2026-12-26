@@ -3,33 +3,33 @@
   // backgrounds are drawn in code (canvas), animated; the rarest ones come from the top tiers of both leagues
   const PBG = [
     { id: 'bg_base',     name: 'Ночная сетка',        rar: 'common',    src: 'есть у всех',                                   test: () => true },
-    { id: 'bg_nebula',   name: 'Туманность',          rar: 'rare',      src: '10-й уровень',                                  test: () => playerLevel() >= 10 },
-    { id: 'bg_synth',    name: 'Синтвейв',            rar: 'rare',      src: '25-й уровень',                                  test: () => playerLevel() >= 25 },
+    { id: 'bg_nebula',   name: 'Далёкая туманность',          rar: 'rare',      src: '10-й уровень',                                  test: () => playerLevel() >= 10 },
+    { id: 'bg_synth',    name: 'Ретро-закат',            rar: 'rare',      src: '25-й уровень',                                  test: () => playerLevel() >= 25 },
     { id: 'bg_crystal',  name: 'Кристальный грот',    rar: 'epic',      src: '50-й уровень',                                  test: () => playerLevel() >= 50 },
-    { id: 'bg_hunter',   name: 'Охотничий радар',     rar: 'epic',      src: 'линейка «Охотник», III ступень',                test: () => save.ach.includes('ln_hunter') },
-    { id: 'bg_storm',    name: 'Электрошторм',        rar: 'epic',      src: 'линейка «Комбо», III ступень',                  test: () => save.ach.includes('ln_combo') },
+    { id: 'bg_hunter',   name: 'Охотничий радар',     rar: 'epic',      src: 'линейка «Охотник», III ступень',                old: true, test: () => false },   // 2.8: retired — owners keep it
+    { id: 'bg_storm',    name: 'Электрошторм',        rar: 'epic',      src: 'линейка «Комбо», III ступень',                  old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_abyss',    name: 'Бездна гиганта',      rar: 'epic',      src: 'линейка «Исполин», III ступень',                test: () => save.ach.includes('ln_giant') },
-    { id: 'bg_starfall', name: 'Звездопад',           rar: 'legendary', src: 'легендарное «Гроза звёзд I»',                   test: () => save.legendDone.includes('stars1') },
+    { id: 'bg_starfall', name: 'Звездопад',           rar: 'legendary', src: 'легендарное «Гроза звёзд I»',                   old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_sakura',   name: 'Неоновая сакура',     rar: 'epic',      src: 'коллекция «Первое полугодие»',                  test: () => save.colDone.includes('col_q1') },
     { id: 'bg_city',     name: 'Неоновый город',      rar: 'epic',      src: 'коллекция «Второе полугодие»',                  test: () => save.colDone.includes('col_q2') },
     { id: 'bg_blueprint', name: 'Чертёж',             rar: 'epic',      src: 'коллекция «Арсенал»',                           test: () => save.colDone.includes('col_arsenal') },
-    { id: 'bg_aurora',   name: 'Северное сияние',     rar: 'epic',      src: 'праздничная коллекция «Новый год»',             test: () => save.colDone.includes('col_hol_newyear') },
+    { id: 'bg_aurora',   name: 'Северное сияние',     rar: 'epic',      src: 'праздничная коллекция «Новый год»',             old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_wisteria', name: 'Глициния',            rar: 'epic',      src: 'праздничная коллекция «День влюблённых»',       test: () => save.colDone.includes('col_hol_valentine') },
-    { id: 'bg_maple',    name: 'Неоновый клён',       rar: 'epic',      src: 'праздничная коллекция «Хэллоуин»',              test: () => save.colDone.includes('col_hol_halloween') },
+    { id: 'bg_maple',    name: 'Неоновый клён',       rar: 'epic',      src: 'праздничная коллекция «Хэллоуин»',              old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_lotus',    name: 'Ночной лотос',        rar: 'epic',      src: 'линейка «Выживший», III ступень',               test: () => save.ach.includes('ln_surv') },
     { id: 'bg_fireflies', name: 'Светлячковый лес',   rar: 'epic',      src: 'линейка «Сезоны», III ступень (26 значков)',     test: () => save.ach.includes('ln_season') },
     { id: 'bg_bamboo',   name: 'Бамбуковая роща',     rar: 'legendary', src: 'мастерство «Легенда» во всех режимах',          test: () => SOLO_MODE_IDS.every(id => masteryLv((save.mastery || {})[id] || 0) >= MASTERY_LV.length) },
     { id: 'bg_colossus', name: 'Логово колосса',      rar: 'epic',      src: 'победа над боссом рейда',                       test: () => (save.raidWins || 0) >= 1 },
     { id: 'bg_neon',     name: 'Неоновый трон',       rar: 'legendary', top: 'league', src: 'лига: дойди до «Неона»',          test: () => (save.totals.maxLeague || 0) >= 5 },
     { id: 'bg_champion', name: 'Зал чемпионов',       rar: 'legendary', top: 'league', src: 'особый значок «Чемпион Неона» (6 сезонов в «Неоне»)', test: () => !!(save.badges || {}).neonchamp },
-    { id: 'bg_sing',     name: 'Сингулярность',       rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: дойди до «Сингулярности»', test: () => (save.totals.chaosMax || 0) >= 5 },
+    { id: 'bg_sing',     name: 'Воронка сингулярности',       rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: дойди до «Сингулярности»', test: () => (save.totals.chaosMax || 0) >= 5 },
     { id: 'bg_rift',     name: 'Разлом времени',      rar: 'legendary', top: 'chaos',  src: 'Хаос-лига: 10 сезонов в «Сингулярности»', test: () => (save.chaosTop || 0) >= 10 },
     { id: 'bg_creator',  name: 'Мастерская создателя', rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_cr_plan',  name: 'Чертёж мира',         rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_beta',     name: 'Голограмма',          rar: 'legendary', promo: true, src: 'промокод «Бета-тестер»',           test: () => !!(save.badges || {}).beta },
-    { id: 'bg_ps_const', name: 'Созвездие',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
+    { id: 'bg_ps_const', name: 'Карта созвездий',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
     { id: 'bg_ps_nova',  name: 'Вспышка сверхновой',  rar: 'legendary', src: 'престиж ✦20',  test: () => psReached(prestigeOf(save.xp), 2, 20) },
-    { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  test: () => psReached(prestigeOf(save.xp), 2, 25) },
+    { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  old: true, test: () => false },   // 2.8: retired — owners keep it
     { id: 'bg_vet',      name: 'Пульс жизни',         rar: 'legendary', promo: true, src: 'промокод «Ветврач»',               test: () => !!(save.badges || {}).vet },
     { id: 'bg_goat27',   name: 'Год Огненной Козы',   rar: 'legendary', promo: true, src: 'праздничная коробка «Новый год 2027»', test: () => (save.gifts || []).includes('ny2027') },
     // 2.5 modes for two: 30 games in a mode
@@ -40,7 +40,7 @@
     { id: 'bg_raid_throne', name: 'Трон колоссов', rar: 'legendary', src: '«Босс-рейд»: все 5 ступеней за неделю (живой фон: формы за 1 / 3 / 6 таких недель)', test: () => (save.raidFull || 0) >= 1 },
     { id: 'bg_hc_singularity', name: 'Трон затмения', rar: 'legendary', src: 'победа в «Хардкоре»: обе половины по 125 000 массы', test: () => !!save.hc100k },
     { id: 'bg_duo_back', name: 'Двойная спираль', rar: 'epic',      src: '30 забегов в «Спине к спине»', test: () => (((save.duo || {}).duoback || {}).games || 0) >= 30 },
-    { id: 'bg_horse26',  name: 'Год Огненной Лошади', rar: 'legendary', promo: true, src: 'особый праздничный подарок', test: () => false },   // drawn and kept for a later gift
+    { id: 'bg_horse26',  name: 'Год Огненной Лошади', rar: 'legendary', promo: true, src: 'особый праздничный подарок', old: true, test: () => false },   // 2.8: retired — owners keep it
     // 2.3 workshop «Хронос» (craft only: never unlocked by a test)
     { id: 'bg_cr_gears',  name: 'Латунные шестерни', rar: 'common',    craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },
     { id: 'bg_cr_sand',   name: 'Песочные часы',     rar: 'rare',      craft: true, src: 'Мастерская, серия «Хронос»', test: () => false },
@@ -226,6 +226,60 @@
     const U = Math.min(w, h);
     x.save(); x.globalCompositeOperation = 'source-over';
     switch (id) {
+      case 'pr_bg_sakura': {   // premium (2.8): a night shrine — moon, a neon-lit torii over still water, swaying lanterns, falling blossom
+        x.fillStyle = lin([[0, '#070218'], [.5, '#2a0838'], [.66, '#5a1050'], [.67, '#12041c'], [1, '#05010c']]); x.fillRect(0, 0, w, h); stars(36, 41, .8);
+        const hz = h * .66, mx = w * .28, my = h * .26, mr = U * .17;
+        glow(mx, my, mr * 3.2, 'rgba(255,150,200,.25)'); x.fillStyle = '#ffe6f0'; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill(); x.fillStyle = 'rgba(255,180,210,.35)'; x.beginPath(); x.arc(mx + mr * .25, my - mr * .1, mr * .28, 0, 7); x.arc(mx - mr * .35, my + mr * .3, mr * .18, 0, 7); x.fill();
+        x.fillStyle = '#1a0628'; x.beginPath(); x.moveTo(0, hz); for (let i = 0; i <= 12; i++) { const px = i / 12 * w; x.lineTo(px, hz - (Math.sin(i * 1.7) * .5 + .7) * U * .12 * (i % 2 ? 1 : .6)); } x.lineTo(w, hz); x.fill();
+        const tx = w * .64, tw = U * .62, th = U * .5, tb = hz;   // the torii: two posts, two beams, neon edges
+        const torii = (sgn, a) => { const y0 = tb, yT = tb - sgn * th; x.globalAlpha = a;
+          x.fillStyle = '#0d0310'; x.fillRect(tx - tw * .36, Math.min(y0, yT), tw * .07, th); x.fillRect(tx + tw * .29, Math.min(y0, yT), tw * .07, th);
+          const bY = tb - sgn * th * .98, b2 = tb - sgn * th * .78; x.beginPath(); x.moveTo(tx - tw * .55, bY - sgn * U * .03); x.quadraticCurveTo(tx, bY + sgn * U * .03, tx + tw * .55, bY - sgn * U * .03); x.lineTo(tx + tw * .5, bY + sgn * U * .03); x.quadraticCurveTo(tx, bY + sgn * U * .07, tx - tw * .5, bY + sgn * U * .03); x.fill();
+          x.fillRect(tx - tw * .45, b2 - U * .015, tw * .9, U * .035);
+          x.shadowColor = '#ff2d75'; x.shadowBlur = 12; x.strokeStyle = '#ff4f9a'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(tx - tw * .55, bY - sgn * U * .03); x.quadraticCurveTo(tx, bY + sgn * U * .03, tx + tw * .55, bY - sgn * U * .03); x.stroke();
+          x.beginPath(); x.moveTo(tx - tw * .36, tb); x.lineTo(tx - tw * .36, bY); x.moveTo(tx + tw * .36, tb); x.lineTo(tx + tw * .36, bY); x.moveTo(tx - tw * .45, b2 - U * .015); x.lineTo(tx + tw * .45, b2 - U * .015); x.stroke(); x.shadowBlur = 0; x.globalAlpha = 1; };
+        torii(1, 1);
+        x.save(); x.beginPath(); x.rect(0, hz, w, h - hz); x.clip(); torii(-1, .35);   // its reflection, broken by ripples
+        x.strokeStyle = 'rgba(255,120,190,.25)'; x.lineWidth = 1; for (let i = 0; i < 10; i++) { const yy = hz + (i + .5) / 10 * (h - hz), ph = t * .8 + i; x.beginPath(); x.moveTo(w * (.1 + .3 * ((Math.sin(ph) + 1) / 2)), yy); x.lineTo(w * (.5 + .4 * ((Math.cos(ph * .7) + 1) / 2)), yy); x.stroke(); } x.restore();
+        glow(mx, hz + (hz - my) * .3, mr * 1.4, 'rgba(255,200,230,.18)');
+        x.strokeStyle = '#140410'; x.lineWidth = U * .025; x.lineCap = 'round';   // a blossoming branch from the top-left corner
+        const br = [[0, h * .05, w * .2, h * .1, w * .42, h * .04], [w * .14, h * .085, w * .2, h * .2, w * .3, h * .24], [w * .3, h * .07, w * .38, h * .14, w * .5, h * .13]];
+        br.forEach(([a, b, c, d, e, f2], i) => { x.lineWidth = U * (.028 - i * .006); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(c, d, e, f2); x.stroke(); });
+        for (const p of pbgPts('sk_bl', 46, 47)) { const k = p.q, bi = Math.floor(p.p) % 3, [a, b, c, d, e, f2] = br[bi], u = 1 - k; const px = u * u * a + 2 * u * k * c + k * k * e, py = u * u * b + 2 * u * k * d + k * k * f2;
+          x.fillStyle = p.s < .5 ? '#ff9ccc' : '#ffd0e6'; x.globalAlpha = .9; x.beginPath(); x.arc(px + (p.x - .5) * U * .06, py + (p.y - .5) * U * .05, U * (.012 + p.s * .012), 0, 7); x.fill(); }
+        x.globalAlpha = 1; glow(w * .22, h * .1, U * .3, 'rgba(255,120,190,.18)');
+        for (let i = 0; i < 3; i++) { const lx = w * (.5 + i * .19), ly = h * (.13 + (i % 2) * .05), sw = Math.sin(t * 1.4 + i * 2) * .12;   // paper lanterns on cords
+          x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1; x.beginPath(); x.moveTo(lx, 0); x.lineTo(lx + Math.sin(sw) * U * .12, ly); x.stroke();
+          const cx = lx + Math.sin(sw) * U * .12, cy = ly + U * .045; glow(cx, cy, U * .16, i === 1 ? 'rgba(61,220,255,.45)' : 'rgba(255,79,150,.5)');
+          x.fillStyle = i === 1 ? '#7feaff' : '#ff6aa8'; x.beginPath(); x.ellipse(cx, cy, U * .03, U * .045, sw, 0, 7); x.fill(); x.fillStyle = '#2a0618'; x.fillRect(cx - U * .018, cy - U * .05, U * .036, U * .012); x.fillRect(cx - U * .018, cy + U * .04, U * .036, U * .012); }
+        for (const p of pbgPts('sk_pt', 26, 53)) { const k = (p.p / 7 + t * (.05 + p.q * .05)) % 1, px = (p.x * w + k * w * .35 + Math.sin(t + p.p) * U * .05) % w, py = k * h, r = U * (.008 + p.s * .008);   // falling petals
+          x.save(); x.translate(px, py); x.rotate(t * (1 + p.q) + p.p); x.scale(1, Math.abs(Math.sin(t * 2 + p.p)) * .7 + .3); x.fillStyle = '#ffb3d6'; x.globalAlpha = .85; x.beginPath(); x.ellipse(0, 0, r * 1.6, r, 0, 0, 7); x.fill(); x.restore(); }
+        x.globalAlpha = 1; break; }
+      case 'pr_bg_citadel': {   // premium (2.8): an aurora over ice peaks, a crystal citadel with lit windows, an ice dragon flying past, snow
+        x.fillStyle = lin([[0, '#010614'], [.6, '#062038'], [1, '#0a3050']]); x.fillRect(0, 0, w, h); stars(50, 61, .7);
+        x.globalCompositeOperation = 'lighter';   // aurora curtains: soft vertical rays along drifting bands
+        [['80,255,170', .0, .32], ['60,200,255', 1.9, .22], ['190,110,255', 3.7, .17]].forEach(([c, ph, yb]) => { for (let i = 0; i <= 70; i++) { const u = i / 70, px = u * w, base = h * (yb + .07 * Math.sin(u * 5 + t * .4 + ph) + .03 * Math.sin(u * 13 - t * .7)), ln = h * (.14 + .08 * Math.sin(u * 7 + t * .9 + ph)), a = .16 * (.5 + .5 * Math.sin(u * 9 + t * 1.3 + ph));
+          const g = x.createLinearGradient(0, base - ln, 0, base + ln * .2); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(.8, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(px, base - ln, w / 70 + 1, ln * 1.2); } });
+        x.globalCompositeOperation = 'source-over';
+        const dt2 = (t * .09) % 1.3 - .15, dx = w * dt2, dy = h * (.42 - .1 * Math.sin(dt2 * 3)), ds = U * .1, fl = Math.sin(t * 5);   // the dragon: a dark silhouette with flapping wings, behind the peaks
+        if (dt2 > -.1 && dt2 < 1.1) { x.save(); x.translate(dx, dy); x.fillStyle = 'rgba(2,10,24,.92)'; x.strokeStyle = 'rgba(127,232,255,.5)'; x.lineWidth = 1;
+          x.beginPath(); x.moveTo(ds * 1.1, -ds * .05); x.quadraticCurveTo(ds * .4, -ds * .15, 0, 0); x.quadraticCurveTo(-ds * .8, ds * .12, -ds * 1.6, -ds * .1 + Math.sin(t * 3) * ds * .1); x.quadraticCurveTo(-ds * .8, ds * .22, 0, ds * .1); x.quadraticCurveTo(ds * .5, ds * .05, ds * 1.1, -ds * .05); x.fill(); x.stroke();
+          [[1, -1], [.7, 1]].forEach(([sc, sg]) => { x.beginPath(); x.moveTo(ds * .3, 0); x.lineTo(-ds * .1 * sc, -ds * fl * .9 * sc * sg); x.lineTo(-ds * .45 * sc, -ds * fl * .7 * sc * sg); x.lineTo(-ds * .35, -ds * fl * .2 * sg); x.lineTo(-ds * .2, 0); x.fill(); x.stroke(); });
+          x.fillStyle = '#9fe8ff'; x.beginPath(); x.arc(ds * .95, -ds * .07, ds * .03, 0, 7); x.fill(); x.restore(); }
+        const peaks = (seed, yb, hh, cBack, cLit, n) => { const P = pbgPts('ci' + seed, n, seed).map((p, i) => [(i + .5) / n * w + (p.x - .5) * w / n * .6, yb - hh * (.4 + p.y * .6)]);
+          x.fillStyle = cBack; x.beginPath(); x.moveTo(0, h); x.lineTo(0, yb); P.forEach(([px, py], i) => { x.lineTo(px - w / n * .45, yb - (i ? hh * .15 : 0)); x.lineTo(px, py); }); x.lineTo(w, yb); x.lineTo(w, h); x.fill();
+          x.fillStyle = cLit; P.forEach(([px, py]) => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + w / n * .4, yb - hh * .12); x.lineTo(px + w / n * .12, yb - hh * .1); x.fill(); x.fillStyle = cLit; }); };
+        peaks(71, h * .68, h * .3, '#0b2a48', 'rgba(150,220,255,.28)', 7);
+        const cx = w * .55, cb = h * .66;   // the citadel: crystal spires on the middle ridge, glowing windows
+        glow(cx, cb - U * .25, U * .5, 'rgba(127,232,255,.22)');
+        [[-.18, .22, .045], [-.09, .36, .055], [0, .5, .07], [.1, .4, .055], [.19, .26, .045]].forEach(([o, hh, ww]) => { const sx = cx + o * U * 1.2, top = cb - hh * U, bw = ww * U;
+          x.fillStyle = lin([[0, '#dff8ff'], [1, '#3a7cb0']], 0, top, 0, cb); x.beginPath(); x.moveTo(sx - bw, cb); x.lineTo(sx - bw, top + bw * 1.6); x.lineTo(sx, top); x.lineTo(sx + bw, top + bw * 1.6); x.lineTo(sx + bw, cb); x.fill();
+          x.fillStyle = 'rgba(10,40,70,.45)'; x.beginPath(); x.moveTo(sx, top); x.lineTo(sx + bw, top + bw * 1.6); x.lineTo(sx + bw, cb); x.lineTo(sx, cb); x.fill();
+          for (let k = 0; k < 3; k++) { const wy = top + bw * 2.2 + k * (cb - top - bw * 2.2) / 3.2; if (wy > cb - bw * .4) break; const on = .55 + .45 * Math.sin(t * 2 + o * 30 + k * 2); x.fillStyle = `rgba(255,220,140,${on})`; x.fillRect(sx - bw * .3, wy, bw * .3, bw * .5); glow(sx - bw * .15, wy + bw * .25, bw * .9, `rgba(255,210,120,${.25 * on})`); } });
+        peaks(83, h * .86, h * .26, '#123a5e', 'rgba(200,240,255,.35)', 5);
+        x.fillStyle = lin([[0, 'rgba(200,240,255,.0)'], [1, 'rgba(200,240,255,.18)']], 0, h * .8, 0, h); x.fillRect(0, h * .8, w, h * .2);
+        for (const p of pbgPts('ci_sn', 60, 89)) { const k = (p.p / 7 + t * (.04 + p.q * .05)) % 1; x.globalAlpha = .4 + p.s * .5; x.fillStyle = '#ffffff'; x.beginPath(); x.arc((p.x * w + Math.sin(t * .8 + p.p) * U * .04 - k * w * .1 + w) % w, k * h, .6 + p.s * 1.4, 0, 7); x.fill(); }
+        x.globalAlpha = 1; break; }
       case 'bg_synth': {
         x.fillStyle = lin([[0, '#0b0224'], [.55, '#3a0a5e'], [.56, '#12001f'], [1, '#07000f']]); x.fillRect(0, 0, w, h);
         stars(40, 12); const hz = h * .56, sr = U * .42, sx = w * .62;
@@ -300,20 +354,25 @@
         for (let b = 0; b < 4; b++) { for (let xx = 0; xx <= w; xx += 3) { const yy = h * (.25 + b * .08) + Math.sin(xx / (60 + b * 20) + t * (.4 + b * .1) + b) * h * .08 + Math.sin(xx / 23 + t * .9) * 4, len = h * (.25 + .1 * Math.sin(xx / 50 + t + b));
           const g = x.createLinearGradient(0, yy, 0, yy + len); g.addColorStop(0, b % 2 ? 'rgba(178,107,255,.0)' : 'rgba(61,255,162,0)'); g.addColorStop(.2, b % 2 ? 'rgba(178,107,255,.13)' : 'rgba(61,255,162,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx, yy, 3, len); } }
         x.globalCompositeOperation = 'source-over'; x.fillStyle = '#020a10'; x.beginPath(); x.moveTo(0, h); for (let xx = 0; xx <= w; xx += 20) x.lineTo(xx, h - 12 - Math.abs(Math.sin(xx * .05)) * 22); x.lineTo(w, h); x.fill(); break; }
-      case 'bg_rb_levi': {   // 2.7.13: the exclusive of «Призрачный левиафан» — a ghost whale swims through the deep under rays of light, its trail of souls rising
-        x.fillStyle = lin([[0, '#0a2a3a'], [.5, '#06141f'], [1, '#020509']]); x.fillRect(0, 0, w, h);
+      case 'bg_rb_levi': {   // 2.8: «Призрачный левиафан» redrawn — a long spectral leviathan with glowing ribs swims through the deep, souls rise around it
+        x.fillStyle = lin([[0, '#0b2e40'], [.5, '#061722'], [1, '#02060a']]); x.fillRect(0, 0, w, h);
         x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 4; i++) { const bx = w * (.15 + i * .25) + Math.sin(t * .3 + i) * w * .03, g = x.createLinearGradient(bx, 0, bx + w * .08, h); g.addColorStop(0, 'rgba(160,230,255,.18)'); g.addColorStop(1, 'rgba(160,230,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(bx - w * .02, 0); x.lineTo(bx + w * .04, 0); x.lineTo(bx + w * .14, h); x.lineTo(bx + w * .02, h); x.closePath(); x.fill(); }
-        const px = w * .5 + Math.sin(t * .18) * w * .18, py = h * .5 + Math.sin(t * .6) * h * .06, L = Math.min(w * .46, U * 1.1), tail = Math.sin(t * 1.6) * .35;
-        x.save(); x.translate(px, py); x.globalAlpha = .55 + .15 * Math.sin(t * 2);
-        const bg = x.createLinearGradient(-L * .5, 0, L * .5, 0); bg.addColorStop(0, 'rgba(122,255,208,.05)'); bg.addColorStop(.6, 'rgba(184,200,255,.55)'); bg.addColorStop(1, 'rgba(230,240,255,.8)'); x.fillStyle = bg;
-        x.beginPath(); x.moveTo(L * .5, 0); x.quadraticCurveTo(L * .4, -L * .17, 0, -L * .15); x.quadraticCurveTo(-L * .35, -L * .12, -L * .5, -L * .02); x.quadraticCurveTo(-L * .35, L * .1, 0, L * .12); x.quadraticCurveTo(L * .4, L * .14, L * .5, 0); x.fill();
-        x.save(); x.translate(-L * .5, -L * .02); x.rotate(tail); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-L * .1, -L * .02, -L * .18, -L * .12); x.quadraticCurveTo(-L * .12, 0, -L * .18, L * .1); x.quadraticCurveTo(-L * .1, L * .02, 0, 0); x.fill(); x.restore();
-        x.save(); x.translate(L * .12, L * .08); x.rotate(.5 + Math.sin(t * 1.6) * .25); x.beginPath(); x.ellipse(0, L * .05, L * .025, L * .08, 0, 0, 6.29); x.fill(); x.restore();
-        x.strokeStyle = 'rgba(230,240,255,.35)'; x.lineWidth = 1; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(L * .38, L * (.03 + k * .025)); x.lineTo(L * .05, L * (.06 + k * .02)); x.stroke(); }
-        x.globalAlpha = .9; glow(L * .33, -L * .05, L * .06, 'rgba(122,255,208,.9)'); x.fillStyle = '#e8fff8'; x.beginPath(); x.arc(L * .33, -L * .05, Math.max(1.5, L * .012), 0, 6.29); x.fill(); x.restore();
-        x.fillStyle = '#7affd0'; for (const p of pbgPts('lv', 34, 91)) { const yy = h - ((t * (10 + p.q * 18) + p.p * h) % h), xx = p.x * w + Math.sin(t + p.p) * 8; x.globalAlpha = .55 * (yy / h) * (.5 + .5 * Math.sin(t * 3 + p.p)); x.beginPath(); x.arc(xx, yy, 1 + p.s * 2, 0, 6.29); x.fill(); }
-        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
+        for (let i = 0; i < 5; i++) { const bx = w * (.08 + i * .22) + Math.sin(t * .3 + i) * w * .03, g = x.createLinearGradient(bx, 0, bx + w * .1, h); g.addColorStop(0, 'rgba(160,230,255,.16)'); g.addColorStop(1, 'rgba(160,230,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(bx - w * .02, 0); x.lineTo(bx + w * .04, 0); x.lineTo(bx + w * .16, h); x.lineTo(bx + w * .02, h); x.closePath(); x.fill(); }
+        const L = Math.min(w * .78, U * 1.75), hx = w * .5 + L * .36 + Math.sin(t * .15) * w * .06, hy = h * .46 + Math.sin(t * .5) * h * .05, NS = 34, S = [];
+        for (let i = 0; i < NS; i++) { const u = i / (NS - 1); S.push([hx - u * L, hy + Math.sin(u * 4.2 - t * 1.4) * U * .09 * u, u]); }
+        const rad = u => U * .21 * (u < .2 ? .72 + u / .2 * .28 : Math.max(.06, 1 - (u - .2) / .8) ** 1.25);
+        for (let i = NS - 1; i >= 0; i--) { const [sx, sy, u] = S[i], r = rad(u), g = x.createRadialGradient(sx, sy - r * .3, 0, sx, sy, r); g.addColorStop(0, `rgba(190,215,255,${.11 + .07 * (1 - u)})`); g.addColorStop(.75, 'rgba(122,255,208,.09)'); g.addColorStop(1, 'rgba(122,255,208,0)'); x.fillStyle = g; x.beginPath(); x.arc(sx, sy, r, 0, 6.29); x.fill(); }
+        { const [tx, ty] = S[NS - 1], [ux, uy] = S[NS - 3], a = Math.atan2(ty - uy, tx - ux), fl = Math.sin(t * 1.4) * .4; x.save(); x.translate(tx, ty); x.rotate(a + fl); x.fillStyle = 'rgba(184,210,255,.35)';
+          [-1, 1].forEach(sd => { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(U * .1, sd * U * .05, U * .2, sd * U * .2); x.quadraticCurveTo(U * .12, sd * U * .04, 0, 0); x.fill(); }); x.restore(); }
+        x.strokeStyle = 'rgba(200,240,255,.55)'; x.lineWidth = 1.4; x.beginPath(); S.forEach(([sx, sy], i) => i ? x.lineTo(sx, sy) : x.moveTo(sx, sy)); x.stroke();
+        for (let i = 5; i < 24; i += 2) { const [sx, sy, u] = S[i], [px, py] = S[i - 1], a = Math.atan2(sy - py, sx - px) + Math.PI / 2, r = rad(u) * .78, q = .45 + .3 * Math.sin(t * 3 - i * .4);
+          x.strokeStyle = `rgba(122,255,208,${q})`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); x.quadraticCurveTo(sx + U * .02, sy, sx - Math.cos(a) * r, sy - Math.sin(a) * r); x.stroke(); }
+        { const [fx, fy] = S[8], fa = .6 + Math.sin(t * 1.5) * .3; x.save(); x.translate(fx, fy + rad(.25) * .5); x.rotate(fa); x.fillStyle = 'rgba(184,210,255,.3)'; x.beginPath(); x.ellipse(-U * .07, U * .06, U * .04, U * .15, .5, 0, 6.29); x.fill(); x.restore(); }
+        { const [h0x, h0y] = S[0], jr = rad(0); x.strokeStyle = 'rgba(230,245,255,.6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(h0x + jr * .9, h0y + jr * .15); x.quadraticCurveTo(h0x - jr * .4, h0y + jr * .55, h0x - jr * 1.3, h0y + jr * .2); x.stroke();
+          for (let k = 0; k < 6; k++) { const tx = h0x + jr * (.7 - k * .3), ty = h0y + jr * (.22 + Math.sin(k) * .04); x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - 2, ty + 4); x.stroke(); }
+          const ex = h0x - jr * .1, ey = h0y - jr * .3, bl = (t % 5) < .15 ? .2 : 1; glow(ex, ey, U * .07, 'rgba(122,255,208,.9)'); x.fillStyle = '#e8fff8'; x.beginPath(); x.ellipse(ex, ey, U * .012, U * .012 * bl, 0, 0, 6.29); x.fill(); }
+        x.fillStyle = '#7affd0'; for (const p of pbgPts('lv', 40, 91)) { const yy = h - ((t * (10 + p.q * 18) + p.p * h) % h), xx = p.x * w + Math.sin(t + p.p * 6) * 10; x.globalAlpha = .6 * (yy / h) * (.5 + .5 * Math.sin(t * 3 + p.p)); x.beginPath(); x.arc(xx, yy, 1 + p.s * 2.4, 0, 6.29); x.fill(); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#01060a'; x.beginPath(); x.moveTo(0, h); for (let xx = 0; xx <= w; xx += 16) x.lineTo(xx, h - 8 - Math.abs(Math.sin(xx * .04 + 1)) * 16); x.lineTo(w, h); x.fill(); break; }
       case 'bg_raid_throne': {   // 2.7.12 «Трон колоссов»: a ladder of 5 steps up to an empty throne between the twin colossi; forms I–III: 1 / 3 / 6 weeks with all five steps
         const gold = f >= 3, cx = w * .5, base = h * .97, pul = .5 + .5 * Math.sin(t * 1.8), AC = gold ? '255,210,63' : '255,45,117';
         x.fillStyle = lin(f === 1 ? [[0, '#16000c'], [1, '#040003']] : f === 2 ? [[0, '#3a0016'], [.6, '#12000a'], [1, '#050003']] : [[0, '#2e1400'], [.55, '#1a0010'], [1, '#050003']]); x.fillRect(0, 0, w, h);
@@ -388,16 +447,30 @@
         for (const p of pbgPts('sp', 24, 79)) { const ph = ((t * (.15 + p.s * .15) + p.q) % 1), a = p.p + ph * 9, d = R * (4 - ph * 2.9); x.globalAlpha = ph; x.fillStyle = '#22e6ff'; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .45, 1.8, 1.8); } x.globalAlpha = 1; break; }
       // ---- 2.3 workshop «Хронос» ----
       case 'bg_cr_gears': case 'bg_cr_sand': case 'bg_cr_behind': case 'bg_cr_void': case 'bg_cr_astro': { crBg(x, w, h, id, t, U, lin, glow, stars); break; }
-      case 'bg_rift': {
-        x.fillStyle = lin([[0, '#0a0020'], [1, '#1a0030']]); x.fillRect(0, 0, w, h);
-        const k = Math.floor(t * 9); let s = k * 31 + 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        const crack = (dx, col) => { x.strokeStyle = col; x.beginPath(); let yy = -5; x.moveTo(w * .55 + dx, yy); for (const p of pbgPts('rk', 12, 83)) { yy += h / 11; x.lineTo(w * (.45 + p.x * .25) + dx, yy); } x.stroke(); };
-        const pul = .6 + .4 * Math.sin(t * 3); x.lineWidth = 3; x.globalCompositeOperation = 'lighter';
-        crack(-3, `rgba(255,0,80,${.6 * pul})`); crack(3, `rgba(0,220,255,${.6 * pul})`); x.lineWidth = 1.4; crack(0, '#ffffff');
-        glow(w * .55, h * .5, U * .7 * pul, 'rgba(178,107,255,.35)');
+      case 'bg_rift': {   // 2.8: a real tear in space — another era shows through it, mirror shards fall out of it
+        x.fillStyle = lin([[0, '#0a0020'], [1, '#14002a']]); x.fillRect(0, 0, w, h); stars(60, 83, .8, '#d8c8ff');
+        const N = 14, op = .85 + .12 * Math.sin(t * 1.7), C = [], Lp = [], Rp = [];
+        for (let i = 0; i <= N; i++) { const u = i / N, p = pbgPts('rk2', N + 1, 87)[i], cx = w * (.62 - u * .2) + (p.x - .5) * U * .16, cy = -8 + u * (h + 16), hw = U * .085 * Math.sin(Math.PI * (.08 + u * .84)) * op * (.7 + .5 * p.q); C.push([cx, cy]); Lp.push([cx - hw, cy + (p.s - .5) * 6]); Rp.push([cx + hw * (.8 + p.p * .4), cy - (p.s - .5) * 6]); }
+        const tear = () => { x.beginPath(); Lp.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); for (let i = Rp.length - 1; i >= 0; i--) x.lineTo(Rp[i][0], Rp[i][1]); x.closePath(); };
+        x.globalCompositeOperation = 'lighter'; glow(w * .52, h * .5, U * .95, 'rgba(178,107,255,.32)'); x.globalCompositeOperation = 'source-over';
+        x.save(); tear(); x.clip();   // the other side: a drifting dawn of another epoch with a clock spinning too fast
+        x.fillStyle = lin([[0, `hsl(${(t * 20) % 360},70%,38%)`], [.5, '#c9a8ff'], [1, `hsl(${(t * 20 + 160) % 360},70%,34%)`]]); x.fillRect(0, 0, w, h);
+        const kx = w * .52, ky = h * .5, KR = U * .32; x.strokeStyle = 'rgba(255,246,216,.85)'; x.lineWidth = 2; x.beginPath(); x.arc(kx, ky, KR, 0, 6.29); x.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; x.beginPath(); x.moveTo(kx + Math.cos(a) * KR * .86, ky + Math.sin(a) * KR * .86); x.lineTo(kx + Math.cos(a) * KR, ky + Math.sin(a) * KR); x.stroke(); }
+        [[t * 3.1, .8, 2.5], [t * .4, .55, 4]].forEach(([a, l, lw]) => { x.lineWidth = lw; x.beginPath(); x.moveTo(kx, ky); x.lineTo(kx + Math.cos(a) * KR * l, ky + Math.sin(a) * KR * l); x.stroke(); });
+        for (const p of pbgPts('rs', 26, 93)) { const yy = (p.y * h + t * 90 * (.5 + p.q)) % h; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(p.x * w, yy, 1.4, 10 + p.s * 18); }
+        x.restore();
+        const pul = .65 + .35 * Math.sin(t * 3); x.globalCompositeOperation = 'lighter'; x.lineJoin = 'round';
+        [[-2, `rgba(255,0,110,${.75 * pul})`, 5], [2, `rgba(0,220,255,${.75 * pul})`, 5], [0, '#ffffff', 1.6]].forEach(([dx, col, lw]) => { x.save(); x.translate(dx, 0); x.strokeStyle = col; x.lineWidth = lw; tear(); x.stroke(); x.restore(); });
+        for (let i = 2; i < N - 1; i += 3) { const [a, b] = Lp[i], [c, d] = Rp[i]; x.strokeStyle = `rgba(216,180,255,${.5 * pul})`; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.lineTo(a - U * .09, b + U * .03); x.moveTo(c, d); x.lineTo(c + U * .1, d - U * .04); x.stroke(); }
         x.globalCompositeOperation = 'source-over';
-        if (r() < .55) for (let i = 0; i < 4; i++) { const yy = r() * h, hh = 3 + r() * 10, off = (r() - .5) * 30; x.drawImage(x.canvas, 0, yy * (x.canvas.height / h), x.canvas.width, hh * (x.canvas.height / h), off, yy, w, hh); }
-        for (const p of pbgPts('rf', 18, 89)) { const a = (t * .5 + p.p) % 6.283, d = (p.q * .5 + .2) * U; x.fillStyle = p.s > .5 ? 'rgba(255,79,216,.7)' : 'rgba(34,230,255,.7)'; x.save(); x.translate(w * .55 + Math.cos(a) * d * 1.6, h * .5 + Math.sin(a) * d * .5); x.rotate(a); x.fillRect(-3, -3, 6, 6); x.restore(); } break; }
+        for (const p of pbgPts('rf2', 22, 89)) { const ph = (t * (.12 + p.q * .12) + p.p) % 1, i = Math.floor(p.y * N), [ox, oy] = C[i], dir = p.s > .5 ? 1 : -1, xx = ox + dir * ph * U * (.4 + p.x * .5), yy = oy + ph * ph * U * .55, sz = 3 + p.s * 7;
+          x.save(); x.translate(xx, yy); x.rotate(ph * 8 * dir + p.p * 6); x.globalAlpha = Math.min(1, (1 - ph) * 1.6);
+          x.fillStyle = lin([[0, '#f4f0ff'], [1, p.q > .5 ? '#ff8ae6' : '#7cf3ff']], -sz, -sz, sz, sz); x.beginPath(); x.moveTo(0, -sz); x.lineTo(sz * .8, sz * .5); x.lineTo(-sz * .6, sz * .7); x.closePath(); x.fill(); x.restore(); }
+        x.globalAlpha = 1;
+        const k = Math.floor(t * 7); let sd = k * 31 + 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        if (r() < .3) for (let i = 0; i < 3; i++) { const yy = r() * h, hh = 3 + r() * 8, off = (r() - .5) * 24; x.drawImage(x.canvas, 0, yy * (x.canvas.height / h), x.canvas.width, hh * (x.canvas.height / h), off, yy, w, hh); }
+        break; }
       case 'bg_creator': {
         x.fillStyle = lin([[0, '#120800'], [1, '#2a1400']]); x.fillRect(0, 0, w, h);
         x.font = '10px monospace'; const cols = Math.ceil(w / 11);
@@ -453,21 +526,31 @@
         x.font = `${Math.round(U * .7)}px "Russo One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = `rgba(34,230,255,${.18 * fl})`; x.fillText('β', w * .78 + 2, h * .52); x.fillStyle = `rgba(255,79,216,${.14 * fl})`; x.fillText('β', w * .78 - 2, h * .52);
         for (let yy = (t * 30) % 4; yy < h; yy += 4) { x.fillStyle = 'rgba(124,243,255,.05)'; x.fillRect(0, yy, w, 1); }
         const sy = (t * 60) % (h + 40) - 20; x.fillStyle = lin([[0, 'rgba(124,243,255,0)'], [.5, 'rgba(124,243,255,.25)'], [1, 'rgba(124,243,255,0)']], 0, sy - 20, 0, sy + 20); x.fillRect(0, sy - 20, w, 40); break; }
-      case 'bg_ps_const': {   // prestige ★18: a night sky, two constellations fade in and out
-        x.fillStyle = lin([[0, '#0a0f33'], [1, '#05061a']]); x.fillRect(0, 0, w, h);
-        glow(w * .3, h * .2, U * .9, 'rgba(40,60,160,.35)'); glow(w * .82, h * .9, U * .8, 'rgba(90,30,150,.35)'); stars(90, 61, .8);
-        const C = [[[.08, .7], [.2, .45], [.33, .55], [.45, .28], [.57, .4]], [[.64, .78], [.76, .6], [.88, .68], [.82, .3], [.94, .2]]];
-        C.forEach((pts, k) => { const a = .25 + .55 * Math.max(0, Math.sin(t * .45 + k * 2.1)); x.globalAlpha = a; x.strokeStyle = '#a8c4ff'; x.lineWidth = 1.2; x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px * w, py * h) : x.moveTo(px * w, py * h)); x.stroke();
-          x.globalAlpha = 1; pts.forEach(([px, py]) => glow(px * w, py * h, 7, `rgba(220,235,255,${.5 + a * .5})`)); });
-        x.globalAlpha = 1; break; }
-      case 'bg_ps_nova': {   // prestige ✦20: a star pulses in the centre, rings of light spread and fade
-        x.fillStyle = '#05030f'; x.fillRect(0, 0, w, h); const cx = w * .5, cy = h * .5, pu = .85 + .15 * Math.sin(t * 2.2);
-        glow(cx, cy, U * 1.1, 'rgba(120,40,200,.45)'); stars(70, 67, .9);
-        x.save(); x.translate(cx, cy); x.rotate(t * .05); x.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); const g = x.createLinearGradient(0, 0, U * 1.2, 0); g.addColorStop(0, 'rgba(255,200,245,.32)'); g.addColorStop(1, 'rgba(255,200,245,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(U * 1.2, -U * .025); x.lineTo(U * 1.2, U * .025); x.closePath(); x.fill(); }
-        x.restore();
-        for (let k = 0; k < 3; k++) { const ph = (t * .22 + k / 3) % 1, r = U * (.1 + ph * 1.1); x.globalAlpha = (1 - ph) * .9; x.strokeStyle = k % 2 ? '#9ff0ff' : '#ff8ae6'; x.lineWidth = 2; x.shadowColor = '#ff4fd8'; x.shadowBlur = 10; x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.stroke(); }
-        x.shadowBlur = 0; x.globalAlpha = 1; glow(cx, cy, U * .32 * pu, 'rgba(255,138,230,.9)'); glow(cx, cy, U * .12 * pu, '#ffffff'); break; }
+      case 'bg_ps_const': {   // prestige ★18 (2.8): a milky band, four constellations draw themselves line by line, a meteor now and then
+        x.fillStyle = lin([[0, '#0a0f33'], [1, '#04051a']]); x.fillRect(0, 0, w, h);
+        x.save(); x.translate(w * .5, h * .5); x.rotate(-.42); x.scale(1, .22); x.globalCompositeOperation = 'lighter'; glow(0, 0, w * .62, 'rgba(90,110,220,.28)'); glow(0, 0, w * .3, 'rgba(200,170,255,.18)'); x.restore();
+        stars(130, 61, .8); stars(40, 62, 1.4, '#ffe6b0');
+        const C = [[[.06, .72], [.15, .52], [.27, .6], [.36, .38], [.46, .47], [.36, .38], [.3, .2]], [[.58, .82], [.66, .64], [.78, .7], [.86, .52], [.78, .7], [.9, .86]], [[.62, .18], [.72, .3], [.84, .22], [.95, .12]], [[.1, .14], [.2, .26], [.12, .36], [.22, .42]]];
+        x.globalCompositeOperation = 'lighter';
+        C.forEach((pts, k) => { const ph = (t * .09 + k * .25) % 1, drawn = Math.min(1, ph * 2.6) * (pts.length - 1), fade = ph > .8 ? 1 - (ph - .8) / .2 : 1;
+          x.globalAlpha = .85 * fade; x.strokeStyle = '#a8c4ff'; x.lineWidth = 1.3; x.shadowColor = '#7ea0ff'; x.shadowBlur = 6; x.beginPath(); x.moveTo(pts[0][0] * w, pts[0][1] * h);
+          for (let i = 1; i <= Math.ceil(drawn); i++) { const f = Math.min(1, drawn - (i - 1)), [ax, ay] = pts[i - 1], [bx, by] = pts[i]; x.lineTo((ax + (bx - ax) * f) * w, (ay + (by - ay) * f) * h); } x.stroke(); x.shadowBlur = 0;
+          pts.forEach(([px, py], i) => { const on = i <= drawn + .01; x.globalAlpha = 1; glow(px * w, py * h, on ? 9 + 3 * Math.sin(t * 4 + i) : 5, `rgba(220,235,255,${on ? .55 + .45 * fade : .35})`); }); });
+        const mp = (t * .23) % 1; if (mp < .25) { const u = mp / .25, sx = w * (.9 - u * .55), sy = h * (.05 + u * .3); x.globalAlpha = Math.sin(u * Math.PI); x.strokeStyle = lin([[0, 'rgba(255,255,255,0)'], [1, '#ffffff']], sx + w * .09, sy - h * .05, sx, sy, 0); x.lineWidth = 2; x.beginPath(); x.moveTo(sx + w * .09, sy - h * .05); x.lineTo(sx, sy); x.stroke(); glow(sx, sy, 6, '#ffffff'); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
+      case 'bg_ps_nova': {   // prestige ✦20 (2.8): a star swells, collapses and blows up — a shell of filaments, a shock ring, a glowing remnant (an 8 s cycle)
+        x.fillStyle = '#04020c'; x.fillRect(0, 0, w, h); stars(90, 67, .9); const cx = w * .55, cy = h * .5, ph = (t / 8) % 1;
+        x.globalCompositeOperation = 'lighter';
+        const rem = ph < .3 ? .35 : Math.min(1, .35 + (ph - .3) * 2); glow(cx - U * .2, cy - U * .1, U * .9 * rem, 'rgba(255,79,216,.22)'); glow(cx + U * .25, cy + U * .1, U * .8 * rem, 'rgba(34,200,255,.2)');
+        if (ph < .3) { const k = ph / .3, R = U * (.16 - k * .1), q = .7 + .3 * Math.sin(t * (6 + k * 30)); glow(cx, cy, R * 4 * q, 'rgba(255,170,90,.45)'); glow(cx, cy, R * 1.6, '#fff1c0'); glow(cx, cy, R * .7, '#ffffff'); }
+        else { const k = (ph - .3) / .7, e = 1 - (1 - k) ** 3, R = U * (.08 + e * 1.05);
+          if (k < .08) { x.globalAlpha = 1 - k / .08; x.fillStyle = '#fff8ec'; x.fillRect(0, 0, w, h); x.globalAlpha = 1; }
+          for (const p of pbgPts('nf', 70, 101)) { const a = p.p * 6.283, len = R * (.55 + p.q * .55), wob = Math.sin(t * 2 + p.s * 9) * .04; x.strokeStyle = `hsla(${p.s > .55 ? 320 + p.x * 40 : 185 + p.x * 30},100%,${62 + p.y * 18}%,${.55 * (1 - k * .6)})`; x.lineWidth = 1 + p.s * 2;
+            x.beginPath(); x.moveTo(cx + Math.cos(a) * len * .25, cy + Math.sin(a) * len * .25); x.quadraticCurveTo(cx + Math.cos(a + wob) * len * .7, cy + Math.sin(a + wob) * len * .7, cx + Math.cos(a + wob * 2) * len, cy + Math.sin(a + wob * 2) * len); x.stroke(); }
+          x.globalAlpha = 1 - k; x.strokeStyle = '#e8f6ff'; x.lineWidth = 3; x.shadowColor = '#7cf3ff'; x.shadowBlur = 14; x.beginPath(); x.ellipse(cx, cy, R * 1.12, R * 1.0, .3, 0, 6.29); x.stroke(); x.shadowBlur = 0;
+          for (const p of pbgPts('ne', 40, 103)) { const a = p.p * 6.283, d = R * (.9 + p.q * .4); x.globalAlpha = (1 - k) * .9; x.fillStyle = p.s > .5 ? '#ffd23f' : '#ff8ae6'; x.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); }
+          x.globalAlpha = 1; glow(cx, cy, U * (.22 - k * .12), 'rgba(255,255,255,.9)'); glow(cx, cy, U * .05, '#9ff0ff'); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; break; }
       case 'bg_ps_gal': {   // prestige ✦25: a galaxy band slowly turns among the stars
         x.fillStyle = lin([[0, '#0b0420'], [1, '#03020a']]); x.fillRect(0, 0, w, h); stars(110, 71, .7);
         x.save(); x.translate(w * .55, h * .5); x.rotate(-.35 + Math.sin(t * .08) * .05); x.scale(1, .32); x.globalCompositeOperation = 'lighter';
@@ -887,6 +970,93 @@
       const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); pbgDraw(x, w, h, cv.dataset.pbg, (save.settings.quality === 'low' && cv.dataset.pbg !== 'bg_hc_singularity' ? 3.3 : now / 1000));
     }
   }
+  // 2.8 premium skins: the product card's own backdrop (shop card + item window only, not a profile background).
+  // Calm and dark in the middle where the skin stands, the setting's details at the edges; light animation.
+  function premCardBg(x, w, h, id, t) {
+    const U = Math.min(w, h), cx = w / 2;
+    const lin = (stops, y0 = 0, y1 = h) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+    const glow = (gx, gy, r, col, a = 1) => { const g = x.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2); x.globalAlpha = 1; };
+    const stars = (n, seed, col = '#ffffff') => { for (const p of pbgPts('pc' + seed, n, seed)) { x.globalAlpha = .2 + .7 * Math.abs(Math.sin(t * (.5 + p.q) + p.p)); x.fillStyle = col; const r = U * (p.s < .9 ? .005 : .01); x.fillRect(p.x * w, p.y * h * .7, r, r); } x.globalAlpha = 1; };
+    const petals = (n, seed, cols) => { for (const p of pbgPts('pp' + seed, n, seed)) { const k = (p.p / 6.28 + t * (.05 + p.q * .05)) % 1, px = ((p.x + k * .35) % 1) * w + Math.sin(t + p.p) * U * .04, py = k * h, r = U * (.011 + p.s * .01);
+      x.save(); x.translate(px, py); x.rotate(t * (1 + p.q) + p.p); x.scale(1, Math.abs(Math.sin(t * 2 + p.p)) * .7 + .3); x.globalAlpha = .9; petal(0, 0, r * 1.7, 0, cols[(p.s * cols.length) | 0]); x.restore(); } x.globalAlpha = 1; };
+    // a sakura petal: rounded, with a notch at the tip, darker toward the base
+    function petal(px, py, r, rot, col) { x.save(); x.translate(px, py); x.rotate(rot); const g = x.createLinearGradient(0, 0, r, 0); g.addColorStop(0, '#d9507e'); g.addColorStop(.35, col); g.addColorStop(1, '#fff4f8'); x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(r * .3, -r * .5, r * .95, -r * .55, r, -r * .12); x.lineTo(r * .86, 0); x.lineTo(r, r * .12); x.bezierCurveTo(r * .95, r * .55, r * .3, r * .5, 0, 0); x.fill(); x.restore(); }
+    // a blossom: five petals around a dark-pink heart with stamens
+    function blossom(px, py, r, rot, col, a) { x.globalAlpha = a; for (let i = 0; i < 5; i++) petal(px, py, r, rot + i * 1.2566, col); x.fillStyle = '#b8285a'; x.beginPath(); x.arc(px, py, r * .22, 0, 7); x.fill();
+      x.strokeStyle = '#ffe08a'; x.lineWidth = Math.max(1, r * .05); for (let i = 0; i < 6; i++) { const a2 = rot + i * 1.05; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a2) * r * .42, py + Math.sin(a2) * r * .42); x.stroke(); } x.globalAlpha = 1; }
+    // a branch: a tapering, slightly crooked limb with twigs; blossoms in clusters along it (far = small, pale, soft)
+    function branch(x0, y0, x1, y1, bend, wd, seed, far) { const pts = []; for (let i = 0; i <= 12; i++) { const k = i / 12, j = Math.sin(k * 9 + seed) * wd * .4; pts.push([x0 + (x1 - x0) * k + bend[0] * Math.sin(k * Math.PI) + j, y0 + (y1 - y0) * k + bend[1] * Math.sin(k * Math.PI) + j * .5, wd * (1 - k * .8)]); }
+      x.strokeStyle = far ? '#3a1828' : '#1c0a10'; x.lineCap = 'round'; for (let i = 0; i < 12; i++) { x.lineWidth = pts[i][2]; x.beginPath(); x.moveTo(pts[i][0], pts[i][1]); x.lineTo(pts[i + 1][0], pts[i + 1][1]); x.stroke(); }
+      const tw = []; for (const p of pbgPts('pctw' + seed, 6, seed)) { const a = pts[2 + ((p.x * 9) | 0)], l = U * (.06 + p.s * .08), an = (p.q - .5) * 2.4 + Math.atan2(y1 - y0, x1 - x0); x.lineWidth = a[2] * .45; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(a[0] + Math.cos(an) * l, a[1] + Math.sin(an) * l); x.stroke(); tw.push([a[0] + Math.cos(an) * l, a[1] + Math.sin(an) * l]); }
+      [...pts.slice(3).filter((_, i) => i % 2 === 0), ...tw].forEach(([bx, by], ci) => { for (const p of pbgPts('pcfl' + seed + '_' + ci, 5, seed + ci * 7)) { const r = U * (far ? .016 : .028) * (.7 + p.s * .5); blossom(bx + (p.x - .5) * U * .08, by + (p.y - .5) * U * .07, r, p.p, p.q > .5 ? '#ffc2da' : '#ff9cc4', far ? .5 : .95); } }); }
+    const torii = (tx, base, tw, th, fill, edge) => { x.fillStyle = fill; x.fillRect(tx - tw * .38, base - th, tw * .08, th); x.fillRect(tx + tw * .3, base - th, tw * .08, th);
+      x.beginPath(); x.moveTo(tx - tw * .58, base - th - U * .02); x.quadraticCurveTo(tx, base - th + U * .03, tx + tw * .58, base - th - U * .02); x.lineTo(tx + tw * .52, base - th + U * .035); x.quadraticCurveTo(tx, base - th + U * .07, tx - tw * .52, base - th + U * .035); x.fill();
+      x.fillRect(tx - tw * .46, base - th * .78, tw * .92, U * .03); if (edge) { x.shadowColor = edge; x.shadowBlur = U * .05; x.strokeStyle = edge; x.lineWidth = U * .008; x.beginPath(); x.moveTo(tx - tw * .58, base - th - U * .02); x.quadraticCurveTo(tx, base - th + U * .03, tx + tw * .58, base - th - U * .02); x.stroke(); x.shadowBlur = 0; } };
+    const pagoda = (px, base, s, fill) => { x.fillStyle = fill; for (let i = 0; i < 4; i++) { const yy = base - i * s * .34, ww = s * (.62 - i * .1); x.fillRect(px - ww * .32, yy - s * .26, ww * .64, s * .26); x.beginPath(); x.moveTo(px - ww * .62, yy - s * .22); x.quadraticCurveTo(px, yy - s * .38, px + ww * .62, yy - s * .22); x.lineTo(px + ww * .5, yy - s * .3); x.lineTo(px - ww * .5, yy - s * .3); x.fill(); }
+      x.fillRect(px - s * .015, base - s * 1.62, s * .03, s * .3); };
+    x.save();
+    switch (id) {
+      case 'pr_dragon': {   // northern lights over snowy peaks, snow falling
+        x.fillStyle = lin([[0, '#020818'], [.6, '#0a1c3a'], [1, '#122a4a']]); x.fillRect(0, 0, w, h); stars(40, 3);
+        for (let b = 0; b < 3; b++) { x.save(); x.globalCompositeOperation = 'lighter'; const col = ['rgba(61,255,180,', 'rgba(77,155,255,', 'rgba(180,120,255,'][b];
+          for (let i = 0; i < 40; i++) { const u = i / 39, xx = u * w, yy = h * (.18 + b * .07) + Math.sin(u * 5 + t * .6 + b * 2) * h * .06, hh = h * (.16 + .08 * Math.sin(u * 9 + t + b));
+            const g = x.createLinearGradient(0, yy - hh, 0, yy + hh * .2); g.addColorStop(0, col + '0)'); g.addColorStop(.7, col + (.16 + .1 * Math.sin(t * 1.3 + u * 7)) + ')'); g.addColorStop(1, col + '0)'); x.fillStyle = g; x.fillRect(xx, yy - hh, w / 39 + 1, hh * 1.2); } x.restore(); }
+        x.fillStyle = '#1a3358'; x.beginPath(); x.moveTo(0, h); [[0, .72], [.14, .56], [.26, .7], [.4, .6], [.52, .74], [.68, .52], [.82, .66], [1, .58]].forEach(([a, b]) => x.lineTo(a * w, b * h)); x.lineTo(w, h); x.fill();
+        x.fillStyle = '#d8ecff'; [[.14, .56], [.4, .6], [.68, .52], [1, .58]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a * w, b * h); x.lineTo(a * w - U * .06, b * h + U * .06); x.lineTo(a * w + U * .06, b * h + U * .06); x.fill(); });
+        x.fillStyle = '#0c1c34'; x.beginPath(); x.moveTo(0, h); [[0, .82], [.2, .76], [.38, .84], [.6, .78], [.8, .86], [1, .8]].forEach(([a, b]) => x.lineTo(a * w, b * h)); x.lineTo(w, h); x.fill();
+        for (const p of pbgPts('pcsn', 40, 9)) { const yy = ((p.y + t * (.04 + p.q * .05)) % 1) * h, xx = (p.x * w + Math.sin(t + p.p) * U * .03); x.globalAlpha = .5 + p.s * .5; x.fillStyle = '#ffffff'; x.beginPath(); x.arc(xx, yy, U * (.004 + p.s * .006), 0, 7); x.fill(); } x.globalAlpha = 1;
+        break; }
+      case 'pr_samurai': {   // a red moon (off-centre: the red mask must not sit on it), a pagoda silhouette, neon rain
+        x.fillStyle = lin([[0, '#0a0208'], [.7, '#240610'], [1, '#0a0206']]); x.fillRect(0, 0, w, h);
+        const mx = w * .25, my = h * .25, mr = U * .2; glow(mx, my, mr * 1.7, 'rgba(255,40,70,.35)'); x.fillStyle = lin([[0, '#ff5a5a'], [1, '#a80c24']], my - mr, my + mr); x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill();
+        x.fillStyle = 'rgba(80,0,10,.35)'; [[-.3, -.2, .16], [.25, .15, .1], [.05, -.35, .07]].forEach(([a, b, r]) => { x.beginPath(); x.arc(mx + a * mr, my + b * mr, r * mr, 0, 7); x.fill(); });
+        x.fillStyle = 'rgba(10,2,8,.85)'; x.fillRect(0, h * .55, w, U * .02);
+        pagoda(w * .86, h * .88, U * .46, '#08020a');
+        x.fillStyle = '#060106'; x.fillRect(0, h * .86, w, h);
+        x.strokeStyle = 'rgba(255,45,85,.55)'; x.lineWidth = U * .004; for (const p of pbgPts('pcrn', 34, 13)) { const yy = ((p.y + t * (.6 + p.q * .4)) % 1) * h, xx = p.x * w; x.globalAlpha = .3 + p.s * .5; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx - U * .02, yy + U * (.06 + p.s * .05)); x.stroke(); } x.globalAlpha = 1;
+        glow(cx, h * .55, U * .36, 'rgba(10,2,8,.75)');
+        break; }
+      case 'pr_akaoni': {   // a crimson blaze and smoke, flames licking up from below, sparks flying
+        x.fillStyle = lin([[0, '#120202'], [.55, '#3a0806'], [1, '#7a1a06']]); x.fillRect(0, 0, w, h);
+        for (const p of pbgPts('pcsm', 9, 17)) { const sx = ((p.x + t * .015 * (p.q + .5)) % 1.2 - .1) * w, sy = h * (.1 + p.y * .45); glow(sx, sy, U * (.18 + p.s * .14), 'rgba(40,8,8,.8)'); }
+        x.save(); x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 16; i++) { const fx = (i + .5) / 16 * w, fh = h * (.22 + .12 * Math.sin(t * 3 + i * 1.7) + .06 * Math.sin(t * 7 + i)), fw = w / 16 * 1.6;
+          const g = x.createLinearGradient(0, h, 0, h - fh); g.addColorStop(0, 'rgba(255,200,60,.75)'); g.addColorStop(.4, 'rgba(255,90,20,.5)'); g.addColorStop(1, 'rgba(255,40,10,0)'); x.fillStyle = g;
+          x.beginPath(); x.moveTo(fx - fw / 2, h); x.quadraticCurveTo(fx - fw * .3 + Math.sin(t * 4 + i) * fw * .3, h - fh * .6, fx + Math.sin(t * 5 + i) * fw * .25, h - fh); x.quadraticCurveTo(fx + fw * .3, h - fh * .5, fx + fw / 2, h); x.fill(); }
+        for (const p of pbgPts('pcsp', 30, 19)) { const k = (p.p / 6.28 + t * (.12 + p.q * .15)) % 1, xx = p.x * w + Math.sin(t * 2 + p.p) * U * .05, yy = h * (1 - k); x.globalAlpha = (1 - k) * .9; x.fillStyle = p.s > .5 ? '#ffd23f' : '#ff7a2a'; x.fillRect(xx, yy, U * .008, U * .008); } x.globalAlpha = 1; x.restore();
+        glow(cx, h * .5, U * .34, 'rgba(18,2,2,.55)');
+        break; }
+      case 'pr_aooni': {   // blue mist over a night graveyard with stone lanterns; onibi wisps drift
+        x.fillStyle = lin([[0, '#02040e'], [.6, '#071a36'], [1, '#03081a']]); x.fillRect(0, 0, w, h); stars(30, 23, '#bfe0ff');
+        glow(w * .78, h * .16, U * .12, 'rgba(200,230,255,.5)'); x.fillStyle = '#dfefff'; x.beginPath(); x.arc(w * .78, h * .16, U * .06, 0, 7); x.fill();
+        const lant = (lx, base, s, lit) => { x.fillStyle = '#0a1426'; x.fillRect(lx - s * .08, base - s * .5, s * .16, s * .5); x.fillRect(lx - s * .2, base - s * .05, s * .4, s * .05); x.fillRect(lx - s * .16, base - s * .72, s * .32, s * .22);
+          x.beginPath(); x.moveTo(lx - s * .28, base - s * .72); x.lineTo(lx, base - s * .92); x.lineTo(lx + s * .28, base - s * .72); x.fill(); if (lit) { glow(lx, base - s * .61, s * .45, 'rgba(95,232,255,.55)', .6 + .4 * Math.sin(t * 6 + lx)); x.fillStyle = '#9ff4ff'; x.fillRect(lx - s * .08, base - s * .67, s * .16, s * .11); } };
+        x.fillStyle = '#060e1e'; x.beginPath(); x.moveTo(0, h * .78); x.quadraticCurveTo(w * .5, h * .72, w, h * .8); x.lineTo(w, h); x.lineTo(0, h); x.fill();
+        for (let i = 0; i < 5; i++) { const gx = w * (.06 + i * .22), gy = h * (.78 + (i % 2) * .03); x.fillStyle = '#0c182e'; x.fillRect(gx - U * .025, gy - U * .1, U * .05, U * .1); x.beginPath(); x.arc(gx, gy - U * .1, U * .025, Math.PI, 0); x.fill(); }   // grave stones
+        lant(w * .12, h * .86, U * .32, true); lant(w * .88, h * .88, U * .28, true);
+        for (let i = 0; i < 4; i++) { const yy = h * (.62 + i * .08), off = (t * (.03 + i * .01) + i * .3) % 1; for (let k = -1; k < 2; k++) glow((off + k) * w * 1.1, yy, U * .3, 'rgba(90,150,255,.12)'); }   // drifting mist
+        for (let i = 0; i < 4; i++) { const a = t * .4 + i * 1.57, px = w * (.5 + Math.cos(a) * .4), py = h * (.35 + Math.sin(a * 1.3) * .2) - Math.abs(Math.sin(t * 2 + i)) * U * .03; glow(px, py, U * .1, 'rgba(61,139,255,.8)'); glow(px, py, U * .035, 'rgba(220,250,255,.95)'); }
+        glow(cx, h * .5, U * .3, 'rgba(2,6,16,.5)');
+        break; }
+      case 'pr_hannya': {   // a night shrine: torii gate, stone path, sakura branches, falling petals
+        x.fillStyle = lin([[0, '#06020c'], [.6, '#1e0820'], [1, '#0c0410']]); x.fillRect(0, 0, w, h); stars(26, 29, '#ffe0f0');
+        glow(cx, h * .3, U * .45, 'rgba(255,90,140,.16)');
+        torii(cx, h * .84, U * .9, U * .62, '#c8182e', '#ff6a8a');
+        x.fillStyle = '#0a0408'; x.beginPath(); x.moveTo(0, h * .84); x.lineTo(w, h * .84); x.lineTo(w, h); x.lineTo(0, h); x.fill();
+        x.fillStyle = '#1a0c14'; x.beginPath(); x.moveTo(cx - U * .1, h * .84); x.lineTo(cx + U * .1, h * .84); x.lineTo(cx + U * .3, h); x.lineTo(cx - U * .3, h); x.fill();   // the stone path
+        const PC = premCardBg.cache || (premCardBg.cache = {}), key = 'sakura' + w + 'x' + h;   // the branches don't move: drawn once per size, then copied
+        if (!PC[key]) { const oc = document.createElement('canvas'); oc.width = w; oc.height = h; const keep = x; x = oc.getContext('2d');
+          branch(w * .55, -U * .02, w * .95, h * .2, [0, U * .05], U * .02, 41, 1); branch(w * .1, -U * .03, w * .42, h * .14, [0, U * .06], U * .018, 43, 1);   // far branches, pale and small
+          branch(-U * .05, h * .1, w * .42, h * .2, [U * .02, -U * .08], U * .05, 31, 0); branch(w + U * .05, h * .06, w * .62, h * .3, [-U * .02, -U * .06], U * .045, 33, 0);   // near branches in full bloom
+          x = keep; PC[key] = oc; }
+        x.drawImage(PC[key], 0, 0);
+        petals(26, 37, ['#ffb3d6', '#ffd0e6', '#ff8ab8']);
+        glow(cx, h * .52, U * .3, 'rgba(10,3,10,.55)');
+        break; }
+    }
+    x.restore();
+  }
   function pbgMount(root) { root.querySelectorAll('canvas[data-pbg]').forEach(cv => pbgLive.add(cv)); if (!pbgRaf) pbgRaf = requestAnimationFrame(pbgLoop); }
   // ---- what a player shows to others ----
   const PB_BADGES = () => [{ id: 'legend', name: 'Легенда Капель', got: !!save.legendBadge }, { id: 'millionaire', name: 'Миллионер', got: !!(save.badges || {}).millionaire },
@@ -917,12 +1087,12 @@
   }
   // a full card: animated background + avatar, nickname, title, league, level and three numbers
   // ===== 1.7.0: avatar frames — every frame has its own ornament (SVG, drawn around the avatar; 50 units = the avatar's radius) =====
-  const FRAME_STYLE = { fr_cyan: 'line', fr_glow: 'dots', fr_lv20: 'tech', fr_calendar: 'segments', fr_fire: 'flame', fr_lg3: 'shield', fr_sh1: 'petal', fr_sh2: 'petal',
-    fr_cq1: 'shards', fr_cq2: 'shards', fr_cq3: 'shards', fr_cq4: 'shards', fr_q1: 'stars', fr_q2: 'stars', fr_arsenal: 'gear', fr_finish: 'checker', fr_dark: 'thorns',
+  const FRAME_STYLE = { fr_cyan: 'line', fr_glow: 'glowrun', fr_shoulder: 'halves', fr_tempered: 'forge', fr_lv20: 'tech', fr_calendar: 'segments', fr_fire: 'flame', fr_lg3: 'shield', fr_sh1: 'petal', fr_sh2: 'petal',
+    fr_cq1: 'glitch', fr_cq2: 'shards', fr_cq3: 'shards', fr_cq4: 'shards', fr_q1: 'stars', fr_q2: 'stars', fr_arsenal: 'gear', fr_finish: 'checker', fr_dark: 'thorns',
     fr_ps_orbit: 'psorbit', fr_rainbow: 'prism', fr_lg4: 'crystal', fr_lg5: 'crown', fr_cvet: 'void', fr_sing: 'orbit', fr_lv40: 'star', fr_legend: 'laurel', fr_star: 'starburst',
     fr_platinum: 'ornate', fr_modes: 'medal', fr_master: 'wings', fr_xarsenal: 'horizon', fr_beta: 'holo', fr_creator: 'creatorA', fr_vet: 'pulse', fr_bday2026: 'bday',
     fr_cr_dial: 'crdial', fr_cr_roman: 'crroman', fr_cr_pend: 'crpend', fr_cr_gyro: 'crgyro', fr_cr_tourb: 'crtourb' };
-  const FRAME_GLYPH = { flame: '♨', shield: '◆', petal: '✿', shards: '◈', stars: '✦', gear: '⚙', checker: '⚑', thorns: '✶', prism: '✧', crystal: '◆', crown: '♛', void: '◉', orbit: '◌',
+  const FRAME_GLYPH = { glitch: '◈', halves: '⚭', forge: '♨', flame: '♨', shield: '◆', petal: '✿', shards: '◈', stars: '✦', gear: '⚙', checker: '⚑', thorns: '✶', prism: '✧', crystal: '◆', crown: '♛', void: '◉', orbit: '◌',
     star: '✦', laurel: '❦', starburst: '✺', ornate: '❖', medal: '✪', wings: '❮❯', horizon: '◎', holo: 'β', creator: '♛', creatorA: '♛', pulse: '✚', bday: '✦', crdial: '◷', crroman: 'Ⅻ', crpend: '⧖', crgyro: '⊛', crtourb: '⚙' };
   let foUid = 0;
   function frameOrnSVG(d) {
@@ -939,6 +1109,21 @@
     const n = (k, f) => Array.from({ length: k }, (_, i) => f(i, i * 360 / k)).join('');
     let o = '';
     switch (st) {
+      // 2.8 (the cosmetics review)
+      case 'glowrun': o = ring(52, 2.4) + n(24, (i, g) => { const [x, y] = P(57, g); return `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 2}" fill="${i % 2 ? a : b}">${blink(2.4, (i * .1).toFixed(1))}</circle>`; })
+        + spin(2.6, arc(52, 0, 46, 8, '#fff', .28) + arc(52, 12, 46, 3.4, '#fff', .95) + at(46, 52, star4(4, '#fff'), false)); break;   // a highlight runs round the ring
+      case 'glitch': { const jit = (vals, dur, inner) => `<g>${inner}<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}s" calcMode="discrete" repeatCount="indefinite"/></g>`;
+        o = ring(51, 1.2, a, .6) + jit('0,0;0,0;0,0;3,-2;0,0;0,0;-2.5,1.5;0,0', 1.9, spin(16, n(7, (i, g) => arc(56 + (i % 2) * 2.5, g, g + 28 + (i % 3) * 7, 3, i % 2 ? a : b))))
+          + jit('0,0;0,0;-3,0;0,0;0,0;2,2;0,0', 2.3, spin(11, n(5, (i, g) => arc(61, g + 20, g + 34, 1.6, b, .7)), true))
+          + `<g opacity="0">${ring(56, 2.6, '#ff2d55', .8)}<animate attributeName="opacity" values="0;0;.9;0;0;0;.7;0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0,0;0,0;-4,1;0,0;0,0;0,0;4,-1;0,0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/></g>`
+          + `<g opacity="0">${ring(56, 2.6, '#22e6ff', .8)}<animate attributeName="opacity" values="0;0;.9;0;0;0;.7;0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0,0;0,0;4,-1;0,0;0,0;0,0;-4,1;0,0" dur="1.9s" calcMode="discrete" repeatCount="indefinite"/></g>`; break; }   // pieces jerk and split into red / cyan
+      case 'halves': { const sw = (dir, inner) => `<g>${inner}<animateTransform attributeName="transform" type="rotate" values="${-6 * dir};${6 * dir};${-6 * dir}" dur="3.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g>`;
+        const half = (c, d0, r) => arc(r, d0, d0 + 200, 5.4, c) + at(d0, r, `<circle r="4" fill="${c}" stroke="#fff" stroke-width="1"/>`, false) + at(d0 + 200, r, `<circle r="4" fill="${c}" stroke="#fff" stroke-width="1"/>`, false);
+        o = sw(1, half(a, -100, 52.5)) + sw(-1, half(b, 80, 56.5)) + sw(1, arc(52.5, -30, 20, 5.4, a)) + ring(49, .8, '#fff', .4); break; }   // two linked halves in the two colours, rocking against each other
+      case 'forge': o = `<linearGradient id="${id}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d00"><animate attributeName="stop-color" values="#ff3d00;#ffb020;#ff3d00" dur="2.2s" repeatCount="indefinite"/></stop><stop offset=".5" stop-color="#fff2b0"><animate attributeName="stop-color" values="#fff2b0;#ff8a1a;#fff2b0" dur="2.2s" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#ff5a00"/></linearGradient>`
+        + `<circle r="54" fill="none" stroke="#ff6a00" stroke-width="12" opacity=".22">${blink(1.6, 0, '.12;.34;.12')}</circle>` + ring(54, 6, `url(#${id}t)`)
+        + n(13, (i, g) => arc(54 + ((i * 7) % 3 - 1) * 1.6, g + (i * 11) % 17, g + (i * 11) % 17 + 5 + (i % 3) * 3, 1.6, '#3a1206', .65))
+        + n(9, (i, g) => { const [x0, y0] = P(57, g + 13), [x1, y1] = P(72, g + 13 + (i % 2 ? 9 : -9)); return `<circle r="${i % 3 ? 1.1 : 1.6}" fill="${i % 2 ? '#ffd23f' : '#fff3c0'}" opacity="0"><animate attributeName="cx" values="${x0};${x1}" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="cy" values="${y0};${y1}" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.3s" begin="${(i * .37).toFixed(2)}s" repeatCount="indefinite"/></circle>`; }); break;   // red-hot metal: scale on the ring, sparks fly off
       case 'line': o = ring(52, 2.6) + ring(57, 1, a, .35) + n(4, (i, g) => at(g, 55, `<path d="M0,-3 L0,3" stroke="${b}" stroke-width="1.6" stroke-linecap="round"/>`)); break;
       case 'dots': o = ring(52, 2.4) + n(24, (i, g) => { const [x, y] = P(57, g); return `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.3 : 2}" fill="${i % 2 ? a : b}">${blink(2.4, (i * .1).toFixed(1))}</circle>`; }); break;
       case 'tech': o = ring(51, 1.2, a, .7) + spin(24, n(6, (i, g) => arc(56, g + 4, g + 46, 3.2))) + n(36, (i, g) => at(g, 52.5, `<path d="M0,0 L0,${i % 3 ? -1.6 : -3.4}" stroke="${b}" stroke-width=".9"/>`)); break;
@@ -1013,14 +1198,23 @@
     if (!list.length) return '';
     return `<div class="pc-shelf">${list.map(([a, t]) => `<span class="pc-tr" style="--ac:${achArtOf(a)[0]}">${achEmblem(a, Math.min(t, a.steps.length), 34)}<span style="min-width:0"><b>${a.name}</b><small>${a.steps.length <= 3 ? `${ROM3[Math.min(t, 3)]} · ${METAL_NAME[achMetal(a, t)]}` : `${t} из ${a.steps.length}`}</small></span></span>`).join('')}</div>`;
   }
+  function paintProfileRole(nick, role) {
+    const el = [...document.querySelectorAll('.pc-role-badge[data-role-nick]')].find(x => x.dataset.roleNick === nick);
+    if (!el) return;
+    el.textContent = role === 'admin' ? '👑 Администратор' : role === 'moderator' ? '🛡️ Модератор' : '';
+    el.hidden = !role;
+    el.style.cssText = role ? 'display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 7px;border:1px solid rgba(255,210,63,.45);border-radius:20px;font-size:11px;line-height:1.4;color:#ffe59a;width:max-content' : 'display:none';
+  }
   function pcardHTML(d, nick, opt = {}) {
     const lv = Math.max(1, Math.min(50, d.lvl || 1)), li = Math.max(0, Math.min(5, d.league || 0)), ci = Math.max(0, Math.min(5, d.chaos || 0)), bg = pbgById(d.bg), bgk = d.bgf && PBG_EVO[bg.id] ? `${bg.id}_f${d.bgf}` : String(d.bg || '').replace(/_f[123]$/, '') === bg.id ? d.bg : bg.id;
     const lvInfo = opt.me ? levelInfo(save.xp) : null, pct = lvInfo ? (lvInfo.max ? 100 : lvInfo.into / lvInfo.need * 100) : 100;
-    return `<div class="pcard r-${bg.rar}${bg.top ? ' top' : ''}" data-bgid="${bg.id}"><canvas class="pc-bg" data-pbg="${bgk}"></canvas><div class="pc-edge"></div>` +
-      `<div class="pc-main">${pcAvatar(d, opt.mini ? 64 : 88)}<div class="pc-info"><b class="pc-nick">${escHtml(nick || 'Ты')}</b>${d.title && decorById(d.title) ? `<span class="pc-title">${titleTag(d.title)}</span>` : ''}` +
-      `<small class="pc-lg">${rankEmblem(li, 22)}<span style="color:${LG_COLS[li]}">${LG_NAMES[li]}</span>${ci ? ` · ${chaosEmblem(ci, 22)}${ctTag(ci)}` : ''}</small></div>` +
+    const html = `<div class="pcard r-${bg.rar}${bg.top ? ' top' : ''}" data-bgid="${bg.id}"><canvas class="pc-bg" data-pbg="${bgk}"></canvas><div class="pc-edge"></div>` +
+      `<div class="pc-main">${pcAvatar(d, opt.mini ? 64 : 88)}<div class="pc-info"><b class="pc-nick">${escHtml(keepN(nick) || 'Ты')}</b><span class="pc-role-badge" data-role-nick="${escHtml(keepN(nick) || '')}"></span>${d.title && decorById(d.title) ? `<span class="pc-title">${titleTag(d.title)}</span>` : ''}` +
+      (ONLINE_SOON ? '</div>' : `<small class="pc-lg">${rankEmblem(li, 22)}<span style="color:${LG_COLS[li]}">${LG_NAMES[li]}</span>${ci ? ` · ${chaosEmblem(ci, 22)}${ctTag(ci)}` : ''}</small></div>`) +
       `<div class="pc-lvl"><svg viewBox="0 0 60 66" aria-hidden="true"><path d="M30 2 L57 17 V49 L30 64 L3 49 V17 Z" fill="rgba(20,10,50,.75)" stroke="url(#pcLvG${++pcUid})" stroke-width="${d.ps ? 3.2 : 2.5}"/><defs><linearGradient id="pcLvG${pcUid}" x1="0" y1="0" x2="1" y2="1">${(st => st.map((c, i) => `<stop offset="${(i / (st.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join(''))(psStops(d.ps))}</linearGradient></defs></svg><small>Уровень</small><b>${lv}</b>${d.ps ? `<span class="ps-mark${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</span>` : ''}${lvInfo ? `<i style="--p:${pct.toFixed(0)}%"></i>` : ''}</div></div>` +
-      `<div class="pc-stats"><span><b>${(d.wins || 0).toLocaleString('ru-RU')}</b><small>побед</small></span><span><b>${(d.best || 0).toLocaleString('ru-RU')}</b><small>рекорд «Классики»</small></span><span><b>${d.ach || 0}</b><small>достижений</small></span></div>` + shelfHTML(d.shelf) + '</div>';
+      `<div class="pc-stats"><span><b>${(d.wins || 0).toLocaleString(KAPLI_LOC)}</b><small>побед</small></span><span><b>${(d.best || 0).toLocaleString(KAPLI_LOC)}</b><small>рекорд «Классики»</small></span><span><b>${d.ach || 0}</b><small>достижений</small></span></div>` + shelfHTML(d.shelf) + '</div>';
+    if (nick && Net.getRole) Net.getRole(nick).then(role => paintProfileRole(nick, role));
+    return html;
   }
   // unlocks: backgrounds and the Singularity avatar frame are checked against progress; new ones are announced once
   // prestige rewards: granted the moment a step is reached (and at once for players who already have the experience)
@@ -1044,7 +1238,7 @@
     if (save.hc100k) { save.badges = save.badges || {}; if (!save.badges.hc100k) { save.badges.hc100k = save.hc100kAt || Date.now(); badgeAdded = true; } }
     for (const b of PBG) if (!save.pbg.includes(b.id) && b.test()) { save.pbg.push(b.id); got.push(b); }
     if ((save.totals.chaosMax || 0) >= 5 && !save.decor.includes('fr_sing')) { save.decor.push('fr_sing'); if (!quiet) toast('Новая рамка: «Горизонт сингулярности»'); }
-    if (!quiet) got.forEach(b => toast(`Новый фон профиля: «${b.name}»`));
+    if (!quiet) setTimeout(() => got.forEach(b => toast(`Новый фон профиля: «${b.name}»`)), $('toast').classList.contains('big') && $('toast').classList.contains('show') ? 4700 : 0);   // after the big line of the battle, not over it
     if (badgeAdded) persist();
     return got;
   }
@@ -1091,7 +1285,7 @@
   // 2.6: the card on top is the live preview of what is picked; the list below stays still (no animated frames, titles
   // and badges all at once — that made scrolling stutter), and picking an item updates only the card, not the whole list
   function renderDecorTop() {
-    $('pdPreview').innerHTML = pcardHTML(pdDraft, Net.nick || 'Ты', { me: true }); pbgMount($('pdPreview'));
+    $('pdPreview').innerHTML = pcardHTML(pdDraft, Net.nick || '', { me: true }); pbgMount($('pdPreview'));
     const locked = ['bg', 'frame', 'title', 'badge'].filter(k => !pdOwned(k, pdDraft[k]));
     $('pdNote').innerHTML = locked.length ? locked.map(k => `🔒 ${PD_TABS.find(t => t[0] === k)[1]} «${escHtml(pdName(k, pdDraft[k]))}» — ${escHtml(pdSrc(k, pdDraft[k]))}`).join('<br>') : 'Всё выбранное у тебя есть — можно применить.';
     $('pdApply').disabled = !!locked.length;
@@ -1119,7 +1313,7 @@
     m.dataset.k = k; m.dataset.id = id;
     const E = k === 'bg' && PBG_EVO[id], n = E ? pbgOpen(id) : 0, f = E ? (+m.dataset.f && m.dataset.fid === id ? +m.dataset.f : pdBgForm(id)) : 0; m.dataset.f = f; m.dataset.fid = id;
     $('pdEyeT').textContent = pdName(k, id) + (E ? ` · ${['', 'I', 'II', 'III'][f]} «${E.names[f - 1]}»` : '');
-    $('pdEyeBody').innerHTML = pcardHTML({ ...pdDraft, [k]: id, ...(E ? { bgf: f } : {}) }, Net.nick || 'Ты', { me: true }) +
+    $('pdEyeBody').innerHTML = pcardHTML({ ...pdDraft, [k]: id, ...(E ? { bgf: f } : {}) }, Net.nick || '', { me: true }) +
       (E ? `<p class="pd-eye-src">Эволюция фона: форма растёт вместе со скином</p><span class="evo-forms pd-evo-forms">${[1, 2, 3].map(q => `<button type="button" class="evo-f${q === f ? ' on' : ''}${q > n ? ' lock' : ''}" data-pbf="${q}">${q > n ? '🔒 ' : ''}${['', 'I', 'II', 'III'][q]}<small>${q > n ? `${E.need[q - 1]}` : E.names[q - 1]}</small></button>`).join('')}</span>${f > n ? `<p class="pd-eye-src">🔒 форма ${['', 'I', 'II', 'III'][f]}: ${E.need[f - 1]} ${E.unit}</p>` : ''}` : '') +
       (pdOwned(k, id) ? '' : `<p class="pd-eye-src">🔒 ${escHtml(pdSrc(k, id))}</p>`);
     pbgMount($('pdEyeBody')); m.hidden = false; $('pdEyePick').disabled = !!(E && f > n && pdOwned(k, id)); if (!m.dataset.keep) $('pdEyePick').focus(); delete m.dataset.keep;
@@ -1129,30 +1323,30 @@
     renderDecorTop();
     // 2.7: tabs with logos and «есть / всего»; a filter «Все / Есть / Нет»
     const pdCount = k => { if (k === 'shelf') return [(pdDraft.shelf || []).length, 3];
-      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || !b.promo).map(b => b.id)
-        : DECOR.filter(d => d.kind === k && ((!d.promo && !d.old) || save.decor.includes(d.id))).map(d => d.id);
+      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id) && !waitsOnline('bg', b)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || (!b.promo && !waitsOnline('badge', b))).map(b => b.id)
+        : DECOR.filter(d => d.kind === k && ((!d.promo && !d.old && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => d.id);
       return [all.filter(id => pdOwned(k, id)).length, all.length]; };
     $('pdTabs').innerHTML = PD_TABS.map(([k, n]) => { const [h, a] = pdCount(k); return `<button class="tab gtab" role="tab" data-pd="${k}" aria-selected="${pdTab === k}" style="--hc:${HUB_ICON['p_' + k][0]}">${hubLogoSVG('p_' + k, 26).replace('class="hub-logo"', 'class="tab-ico"')}<span><b>${n}</b><small>${h}/${a}</small></span></button>`; }).join('');
-    $('pdFlt').innerHTML = pdTab === 'shelf' ? '' : [['all', 'Все'], ['own', 'Есть'], ['lock', 'Нет']].map(([k, n]) => `<button type="button" data-pdf="${k}" aria-pressed="${pdFlt === k}">${n}</button>`).join('') + '<span>сначала свои, потом по редкости</span>';
+    $('pdFlt').innerHTML = pdTab === 'shelf' ? '' : [['all', 'Все'], ['own', 'Есть'], ['lock', 'Нет']].map(([k, n]) => `<button type="button" data-pdf="${k}" aria-pressed="${pdFlt === k}">${n}</button>`).join('');
     const cur = myShowcase(), tag = (k, id) => (cur[k] || '') === (id || '') ? '<span class="pd-cur">сейчас</span>' : '';
     const cells = [];
     const item = (k, id, body, name, rar) => { const own = pdOwned(k, id); cells.push([k, id || '']);
       return `<div class="pd-cell"><button class="pd-it${own ? '' : ' lock'}" data-pk="${k}" data-pid="${id || ''}" aria-pressed="${(pdDraft[k] || '') === (id || '')}">${body}<b>${escHtml(name)}</b>${rar ? `<span class="rr" style="color:${RARITY[rar].color}">${RARITY[rar].name}</span>` : ''}${own ? tag(k, id) : `<small>${escHtml(pdSrc(k, id))}</small>`}</button>${id ? `<button type="button" class="pd-eye" data-peye="${k}" data-pid="${id}" aria-label="Посмотреть: ${escHtml(name)}" title="Посмотреть">👁</button>` : ''}</div>`; };
     const order = arr => arr.filter(x => pdFlt === 'all' || (pdFlt === 'own') === pdOwned(pdTab, x.id)).sort((a, b) => (pdOwned(pdTab, b.id) - pdOwned(pdTab, a.id)) || (RAR_ORDER[a.rar] - RAR_ORDER[b.rar]));
-    let html = '';
-    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
+    let html = '', cats = '';
+    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id) && !waitsOnline('bg', b)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
     else if (pdTab === 'frame') html = item('frame', '', pcAvatar({ ...pdDraft, frame: '', badge: '' }, 58), 'Без рамки') +
-      order(DECOR.filter(d => d.kind === 'frame' && ((!d.promo && !CR_RETIRED.has(d.id)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('frame', d.id, pcAvatar({ ...pdDraft, frame: d.id, badge: '' }, 46), d.name, d.rar)).join('');
+      order(DECOR.filter(d => d.kind === 'frame' && ((!d.promo && !CR_RETIRED.has(d.id) && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('frame', d.id, pcAvatar({ ...pdDraft, frame: d.id, badge: '' }, 46), d.name, d.rar)).join('');
     else if (pdTab === 'title') html = item('title', '', '<span class="pd-tt">—</span>', 'Без титула') +
-      order(DECOR.filter(d => d.kind === 'title' && ((!d.promo && !d.old) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('title', d.id, `<span class="pd-tt">${titleTag(d.id)}</span>`, d.name, d.rar)).join('');
+      order(DECOR.filter(d => d.kind === 'title' && ((!d.promo && !d.old && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('title', d.id, `<span class="pd-tt">${titleTag(d.id)}</span>`, d.name, d.rar)).join('');
     else if (pdTab === 'shelf') {
       const on = (pdDraft.shelf || []).map(x => x[0]);
-      html = `<p class="pd-shelf-note">Выбери до трёх достижений — они встанут на карточку. Показывается ступень, до которой ты дошёл. Выбрано: ${on.length} из 3.</p>` +
-        ACH.filter(a => a.steps && (!a.hol || achTier(a))).map(a => ({ a, t: achTier(a) })).sort((x, y) => (y.t > 0) - (x.t > 0) || achMetal(y.a, y.t) - achMetal(x.a, x.t)).map(({ a, t }) =>
+      cats = `<p class="pd-shelf-note">Выбери до трёх достижений для карточки. Выбрано: ${on.length} из 3.</p>`;
+      html = ACH.filter(a => a.steps && ((!a.hol && !waitsOnline('ach', a)) || achTier(a))).map(a => ({ a, t: achTier(a) })).sort((x, y) => (y.t > 0) - (x.t > 0) || achMetal(y.a, y.t) - achMetal(x.a, x.t)).map(({ a, t }) =>
           `<button class="pd-it pd-sh${t ? '' : ' lock'}" data-shelf="${a.id}" aria-pressed="${on.includes(a.id)}" ${t ? '' : 'disabled'}>${achEmblem(a, t, 52)}<b>${a.name}</b>${t ? `<span class="rr">${a.steps.length <= 3 ? `${ROM3[t]} · ${METAL_NAME[achMetal(a, t)]}` : `${t} из ${a.steps.length}`}</span>` : '<small>ещё не начато</small>'}${on.includes(a.id) ? `<span class="pd-cur">${on.indexOf(a.id) + 1}</span>` : ''}</button>`).join('');
     }
     else html = item('badge', '', '<span class="badge-mini pd-none">—</span>', 'Без значка') +
-      PB_BADGES().filter(b => (b.got || !b.promo) && (pdFlt === 'all' || (pdFlt === 'own') === !!b.got)).sort((a, b) => b.got - a.got).map(b => item('badge', b.id, `<span class="badge-mini">${pbBadgeSVG(b.id)}</span>`, b.name)).join('');
+      PB_BADGES().filter(b => (b.got || (!b.promo && !waitsOnline('badge', b))) && (pdFlt === 'all' || (pdFlt === 'own') === !!b.got)).sort((a, b) => b.got - a.got).map(b => item('badge', b.id, `<span class="badge-mini">${pbBadgeSVG(b.id)}</span>`, b.name)).join('');
     // 2.7: backgrounds, frames, titles and badges are grouped by where they come from (drawers with icons); the showcase stays a list
     if (pdTab !== 'shelf') {
       const tmp = document.createElement('div'); tmp.innerHTML = html; const nodes = [...tmp.children];
@@ -1162,16 +1356,18 @@
       // 2.7: one row of group chips, only the chosen group below (starts on the group of what is picked now)
       if (!order.includes(catSel[key])) catSel[key] = order.find(c => groups.get(c).some(x => x[2])) || order[0];
       const cur = catSel[key];
-      html = (order.length ? catChips(key, order.map(c => { const L = groups.get(c); return [c, L.filter(x => x[1]).length, L.length]; }), cur) : '') +
-        `<div class="pd-grid-in">${top.join('')}${cur ? groups.get(cur).map(x => x[0]).join('') : ''}</div>`;
+      cats = (order.length ? catChips(key, order.map(c => { const L = groups.get(c); return [c, L.filter(x => x[1]).length, L.length]; }), cur) : '');
+      html = `<div class="pd-grid-in">${top.join('')}${cur ? groups.get(cur).map(x => x[0]).join('') : ''}</div>`;
     }
+    $('pdCats').innerHTML = cats; decorateDrawers($('pdCats'));
+    { const c = $('pdCats').querySelector('[aria-selected="true"]'); if (c) { const r = c.parentElement; r.scrollLeft = Math.max(0, c.offsetLeft - r.offsetLeft - 40); } }   // the picked group is always in sight
     $('pdGrid').innerHTML = html; decorStill($('pdGrid')); decorateDrawers($('pdGrid'));
     $('pdGrid').classList.toggle('grouped', pdTab !== 'shelf');
     $('pdGrid').dataset.tab = pdTab;   // titles need wider tiles than backgrounds and frames
   }
   $('pdCardBtn').addEventListener('click', () => { const on = $('pdTop').classList.toggle('full'); $('pdCardBtn').setAttribute('aria-expanded', on); $('pdCardBtn').textContent = on ? '✕ Свернуть' : '👁 Карточка'; });
-  $('pdGrid').addEventListener('click', e => { const b = e.target.closest('[data-gcat]'); if (!b) return; e.stopPropagation(); const [p, name] = b.dataset.gcat.split('|'); catSel[p] = name; renderDecorEditor();
-    const again = document.querySelector(`#pdGrid [data-gcat="${CSS.escape(b.dataset.gcat)}"]`); if (again) { again.focus(); const row = again.parentElement; row.scrollLeft = Math.max(0, again.offsetLeft - row.offsetLeft - 24); } });
+  $('pdCats').addEventListener('click', e => { const b = e.target.closest('[data-gcat]'); if (!b) return; e.stopPropagation(); const [p, name] = b.dataset.gcat.split('|'); catSel[p] = name; renderDecorEditor();
+    const again = document.querySelector(`#pdCats [data-gcat="${CSS.escape(b.dataset.gcat)}"]`); if (again) again.focus({ preventScroll: true }); $('pdGrid').scrollTop = 0; });
   $('pdFlt').addEventListener('click', e => { const b = e.target.closest('[data-pdf]'); if (!b) return; pdFlt = b.dataset.pdf; renderDecorEditor(); const f = $('pdFlt').querySelector(`[data-pdf="${pdFlt}"]`); if (f) f.focus(); });
   $('pdReset').addEventListener('click', () => { pdDraft = myShowcase(); renderDecorEditor(); toast('Вернул то, что сейчас на профиле'); });
   function applyDecor() {
@@ -1189,41 +1385,44 @@
     let d = me ? myShowcase() : null;
     if (!me) { const m = await Net.getShowcases([nick]); d = m.get(nick); }
     if ($('pcModal').hidden) return;
+    const role = Net.getRole ? await Net.getRole(nick) : null;
     $('pcBody').innerHTML = pcardHTML(d || { bg: 'bg_base', skin: 'coral', lvl: 1 }, nick, { me }) + (d ? '' : '<p class="info-note">Игрок ещё не оформил профиль.</p>') + (d && !me ? (actOtherHTML(d.act) || '<p class="info-note pc-act-none">🔥 Календарь активности этого игрока появится, когда он зайдёт в игру обновлённой версии.</p>') + rcOtherHTML(d.rc) : '') + (me ? '' : '<div class="pc-social" id="pcSocial"></div>');
     pbgMount($('pcBody'));
+    paintProfileRole(nick, role);
     if (!me) Net.pcSocial(nick, $('pcSocial'));
   }
   pbgCheck(true);   // what the player already has gets unlocked silently
   const closePlayerCard = () => { $('pcModal').hidden = true; if (pcReturn && pcReturn.isConnected) pcReturn.focus(); };
-  let psOpen = false;   // the full prestige reward list stays folded unless opened
   function renderProfile() {
     const T = save.totals, li = leagueOf(save.season.pts), L = lgView(li, seasonStarted ? holidayOf(save.season.id) : null), lvl = levelInfo(save.xp);
     const mr = T.modeRounds || {}, fav = Object.keys(mr).sort((a, b) => mr[b] - mr[a])[0];
     const hours = Math.floor(T.time / 3600), mins = Math.floor(T.time % 3600 / 60);
     { const k = skin();
       pbgCheck(); void k;
-      $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || 'Ты', { me: true }) +
-        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · войди в аккаунт, чтобы получить ник и ID и показывать профиль другим'}</span>` +
-        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
+      $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || '', { me: true }) +
+        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость'}</span>` +
+        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`}</span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
-      $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт и сохранения' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }
-    { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p;
+      $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn' + (Net.uid ? ' ghost' : ''); }
+    { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p; if (!p) box.innerHTML = '';
       if (p) {
         const rwName = ([t, n, kind, id]) => kind === 'deco' ? `${decorById(id).kind === 'frame' ? 'рамка' : 'титул'} «${decorById(id).name}»` : kind === 'fx' ? `${FX.find(f => f.id === id).slot === 'trail' ? 'след' : 'эффект'} «${FX.find(f => f.id === id).name}»` : kind === 'pbg' ? `фон «${pbgById(id).name}»` : id;
 ;
         const step = r => { const got = psReached(p, r[0], r[1]), nm = rwName(r); return `<li class="${got ? 'got' : ''}" title="${escHtml(nm)}"><b>${r[0] === 1 ? '★' : '✦'}${r[1]}</b><span>${nm}</span></li>`; };
         const nextRw = PS_REWARDS.find(r => !psReached(p, r[0], r[1])), gotN = PS_REWARDS.filter(r => psReached(p, r[0], r[1])).length;
         const tier = t => PS_REWARDS.filter(r => r[0] === t);
-        box.innerHTML = `<div class="ps-head"><span class="ps-big${p.tier === 2 ? ' nova' : ''}">${p.label}</span><div><b>Престиж</b><small>Опыт после 50-го уровня: ★ за каждые 10&nbsp;000, после ★25 — ✦ за каждые 20&nbsp;000. Награды — только внешний вид.</small></div></div>` +
-          `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div><small class="ps-note">${p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString('ru-RU')} / ${p.need.toLocaleString('ru-RU')} опыта до ${p.next}`}</small>` +
+        const bar = `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div>`, big = `<span class="ps-big${p.tier === 2 ? ' nova' : ''}">${p.label}</span>`;
+        const left = p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString(KAPLI_LOC)} / ${p.need.toLocaleString(KAPLI_LOC)} опыта до ${p.next}`;
+        // the profile itself fits without scrolling: here only the line, the rewards open as a section
+        box.innerHTML = `${big}<span class="ps-mid"><b>Престиж</b><small>${p.top ? 'Вершина престижа' : left}</small>${bar}</span><span class="ps-cnt"><b>${gotN} / ${PS_REWARDS.length}</b><small>наград</small></span>`;
+        $('profPsAll').innerHTML = `<div class="ps-head">${big}<div><small>Опыт после 50-го уровня: ★ за каждые 10&nbsp;000, после ★25 — ✦ за каждые 20&nbsp;000. Награды — только внешний вид.</small></div></div>` +
+          `${bar}<small class="ps-note">${left}</small>` +
           (nextRw ? `<div class="ps-next"><span>Следующая награда</span><b>${nextRw[0] === 1 ? '★' : '✦'}${nextRw[1]}</b><em>${rwName(nextRw)}</em></div>` : '') +
-          `<details class="ps-all"${psOpen ? ' open' : ''}><summary>Все награды престижа <small>${gotN} из ${PS_REWARDS.length}</small></summary>` +
-          `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div></details>`;
-        box.querySelector('.ps-all').addEventListener('toggle', e => { psOpen = e.target.open; });
+          `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div>`;
       } }
     $('profHead').innerHTML = [
-      ['Скины', `${save.skins.length} / ${SKINS.filter(k => !k.old || save.skins.includes(k.id)).length}`], ['Эффекты', `${save.fxOwned.length} / ${FX.length}`], ['Питомцы', `${save.pets.length} / ${PETS.length}`],
-      ['Способности', `${save.abil.owned.length} / ${ABILITIES.length}`], ['Коллекции', `${save.colDone.length} / ${COLLECTIONS.length}`], ['Достижения', `${save.ach.length + save.chDone.length} / ${ACH.length + CHALLENGES.length}`],
+      ['Скины', `${save.skins.length} / ${nowN('skin', SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)), save.skins)}`], ['Эффекты', `${save.fxOwned.length} / ${nowN('fx', FX, save.fxOwned)}`], ['Питомцы', `${save.pets.length} / ${nowN('pet', PETS, save.pets)}`],
+      ['Способности', `${save.abil.owned.length} / ${nowN('abil', ABILITIES, save.abil.owned)}`], ['Коллекции', `${save.colDone.length} / ${colsNow().length}`], ['Достижения', `${save.ach.length + save.chDone.length} / ${achNowN() + chNow().length}`],
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
     $('profStats').innerHTML = [
       ['В игре', `${hours} ч ${mins} мин`], ['Раундов', T.rounds], ['Любимый режим', fav ? MODES[fav].name : '–'],
@@ -1234,45 +1433,50 @@
     renderProfChests();
     $('psStats').textContent = `· раундов: ${T.rounds}`;
     $('psChests').textContent = `· открыто ${save.chestStats.total}`;
-    $('psMastery').textContent = `· с уровнем ${SOLO_MODE_IDS.filter(id => masteryLv(save.mastery[id] || 0)).length} из ${SOLO_MODE_IDS.length}`;
-    $('psSpecial').textContent = `· ${(save.legendBadge ? 1 : 0) + (save.badges && save.badges.millionaire ? 1 : 0) + SPECIAL.filter(b => save.badges && save.badges[b.id]).length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length} из ${2 + SPECIAL.length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length}`;
-    $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted ? 1 : 0)}`;
-    $('profMastery').innerHTML = '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆; «Легенда» во всех режимах — рамка «Мастер режимов».</p>' +
-      SOLO_MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => {
+    $('psMastery').textContent = `· с уровнем ${soloNow().filter(id => masteryLv(save.mastery[id] || 0)).length} из ${soloNow().length}`;
+    const spNow = SPECIAL.filter(b => (save.badges || {})[b.id] || !waitsOnline('badge', b));
+    $('psSpecial').textContent = `· ${(save.legendBadge ? 1 : 0) + (save.badges && save.badges.millionaire ? 1 : 0) + SPECIAL.filter(b => save.badges && save.badges[b.id]).length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length} из ${2 + spNow.length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length}`;
+    $('psSeasonsT').textContent = ONLINE_SOON ? 'Прошлые сезоны' : 'Сезоны'; $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted && !ONLINE_SOON ? 1 : 0)}`;
+    $('profMastery').innerHTML = (ONLINE_SOON ? '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆.</p>' : '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆; «Легенда» во всех режимах — рамка «Мастер режимов».</p>') +
+      soloNow().map(id => [id, MODES[id]]).map(([id, m]) => {
         const pts = save.mastery[id] || 0, lv = masteryLv(pts), prev = lv ? MASTERY_LV[lv - 1].pts : 0, nx = MASTERY_LV[lv];
         const pct = nx ? (pts - prev) / (nx.pts - prev) * 100 : 100;
         return `<div class="m-row"><div class="m-top"><b>${m.name}</b><span class="m-lv l${lv}">${lv ? MASTERY_LV[lv - 1].name : 'нет'}</span></div>` +
           `<div class="track"><div class="fill" style="width:${pct.toFixed(0)}%"></div></div><small>${nx ? `${pts} / ${nx.pts} до «${nx.name}» · ${nx.coins ? `+${nx.coins} ◆` : nx.frame ? 'рамка' : 'титул'}` : `${pts} очков · максимум`}</small></div>`;
       }).join('');
-    $('profBests').innerHTML = SOLO_MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => `<dt>${m.name}</dt><dd>${fmtBest(id, save.bests[id] || 0)}</dd>`).join('');
+    $('profBests').innerHTML = soloNow().map(id => [id, MODES[id]]).map(([id, m]) => `<dt>${m.name}</dt><dd>${fmtBest(id, save.bests[id] || 0)}</dd>`).join('');
     { // one wall: legendary-achievement badges (a mark of the achievement) + status badges; locked ones only say where they come from
-      const tile = (svg, name, got, src) => `<div class="badge-tile ${got ? '' : 'off'}" title="${name}">${svg}<b>${name}</b><small>${got ? 'получен ' + new Date(got).toLocaleDateString('ru-RU') : src}</small></div>`;
+      const tile = (svg, name, got, src) => `<div class="badge-tile ${got ? '' : 'off'}" title="${name}">${svg}<b>${name}</b><small>${got ? 'получен ' + new Date(got).toLocaleDateString(KAPLI_LOC) : src}</small></div>`;
       const B = save.badges || {};
       $('profSpecial').innerHTML = tile(legendBadgeSVG(!!save.legendBadge), 'Легенда Капель', save.legendBadge, 'за все легендарные достижения') +
         tile(millionBadgeSVG(!!B.millionaire), 'Миллионер', B.millionaire, 'награда «Золотого магната II»') +
         PROMO_BADGES.filter(b => B[b.id]).map(b => tile(specialBadgeSVG(b, true), b.name, B[b.id], b.src)).join('') +
-        SPECIAL.map(b => tile(specialBadgeSVG(b, !!B[b.id]), b.name, B[b.id], b.src)).join(''); }
+        spNow.map(b => tile(specialBadgeSVG(b, !!B[b.id]), b.name, B[b.id], b.src)).join(''); }
     $('badgeTitle').textContent = `Значки сезонов · ${save.seasonLog.length} из ${SEASON_YEAR}`;
-    { const live = chaosStarted ? [{ id: save.chaos.id, tier: chaosOf(save.chaos.pts), live: true }] : [], all = [...live, ...save.chaosLog.slice().reverse()];
+    { const live = chaosStarted && !ONLINE_SOON ? [{ id: save.chaos.id, tier: chaosOf(save.chaos.pts), live: true }] : [], all = [...live, ...save.chaosLog.slice().reverse()];
       $('chaosBadgeTitle').textContent = `Значки Хаос-лиги · ${save.chaosLog.length}`;
       $('profChaosBadges').innerHTML = all.length ? all.map(x => `<div class="badge-tile ${x.live ? 'live' : ''}" style="--bc:${CHAOS_TIERS[x.tier].color}" title="Хаос-сезон ${x.id}: ${CHAOS_TIERS[x.tier].name}">${chaosBadgeSVG(x)}<b>Хаос-сезон ${x.id}</b><small>${x.live ? 'идёт' : CHAOS_TIERS[x.tier].name}</small></div>`).join('')
         : '<p class="empty-note" style="grid-column:1/-1">Значок выдаётся в конце каждого Хаос-сезона, в котором ты набрал хотя бы одно очко. Форма, цвет и знак — по ступени: Искра, Помеха, Сбой, Шторм, Разлом, Сингулярность.</p>'; }
     const liveSd = seasonData(save.season.id);
-    const live = seasonStarted ? { id: save.season.id, league: leagueOf(save.season.pts), pts: save.season.pts, name: liveSd.name, holiday: liveSd.holiday, live: true } : null;
+    const live = seasonStarted && !ONLINE_SOON ? { id: save.season.id, league: leagueOf(save.season.pts), pts: save.season.pts, name: liveSd.name, holiday: liveSd.holiday, live: true } : null;
     const all = [...save.seasonLog.slice().reverse(), ...(live ? [live] : [])].sort((p, q) => q.id - p.id);
     badgeList = all;
     $('profBadges').innerHTML = all.length ? all.map((x, i) => { const L = lgView(x.league, x.holiday);
       return `<button class="badge-tile ${x.live ? 'live' : ''}" data-b="${i}" aria-pressed="false" style="--bc:${L.color}">${badgeSVG(x)}<b>${x.name || 'Сезон ' + x.id}</b><small>${x.live ? 'идёт' : L.name}</small></button>`; }).join('')
       : '<p class="empty-note" style="grid-column:1/-1">Значок выдаётся в конце каждого сезона, в котором ты набрал хотя бы одно очко. Форма значка зависит от лиги: медаль, щит, шестиугольник, восьмиугольник, ромб или звезда.</p>';
     $('badgeInfo').hidden = true;
-    $('profSeasons').innerHTML = [`<li><span>Сезон ${save.season.id} (идёт)</span><span class="rw" style="color:${L.color}">${L.name} · ${save.season.pts}</span></li>`,
+    $('profSeasons').innerHTML = [ONLINE_SOON ? '' : `<li><span>Сезон ${save.season.id} (идёт)</span><span class="rw" style="color:${L.color}">${L.name} · ${save.season.pts}</span></li>`,
       ...save.seasonLog.slice().reverse().map(x => `<li><span>Сезон ${x.id}${x.name ? ` «${x.name}»` : ''}</span><span class="rw" style="color:${lgView(x.league, x.holiday).color}">${lgView(x.league, x.holiday).name} · ${x.pts}</span></li>`)].join('');
     requestAnimationFrame(drawProfChart);
     $('ptStats').textContent = `${hours} ч в игре · раундов ${T.rounds}`;
     $('ptMastery').textContent = $('psMastery').textContent.replace(/^· /, '');
-    $('ptBadges').textContent = `особых ${$('psSpecial').textContent.replace(/^· /, '')} · сезонов ${save.seasonLog.length + save.chaosLog.length}`;
+    $('ptBadges').textContent = `${$('psSpecial').textContent.replace(/^· /, '')} · сезонов ${save.seasonLog.length + save.chaosLog.length}`;
     $('ptSeasons').textContent = `лига: ${save.seasonLog.length} · Хаос: ${save.chaosLog.length}`;
     { const st = actStreak(), md = actMonthDays(); $('ptActivity').textContent = st ? `серия ${st} ${plural(st, 'день', 'дня', 'дней')} подряд` : `за месяц: ${md} ${plural(md, 'день', 'дня', 'дней')}`; }
+    // the leagues are closed: what was earned stays, empty places about them are not shown
+    if (ONLINE_SOON) { $('ptBadges').textContent = $('psSpecial').textContent.replace(/^· /, ''); const none = !save.seasonLog.length && !save.recaps.length;
+      for (const [el, off] of [[document.querySelector('[data-grp="pSeasons"]'), none], [$('badgeTitle').closest('details'), !save.seasonLog.length], [$('chaosBadgeTitle').closest('details'), !save.chaosLog.length], [$('psSeasons').closest('details'), !save.seasonLog.length]]) el.classList.toggle('lg-off', off);
+      if (save.seasonLog.length) $('badgeTitle').textContent = `Значки сезонов · ${save.seasonLog.length}`; }
     renderActivity(); renderRecaps();
   }
   function renderProfChests() {
@@ -1283,10 +1487,10 @@
     const hrs = a => a[0] < 3600 ? `${Math.round(a[0] / 60)} мин` : `${fmtD(a[0] / 3600)} ч`;
     $('profChests').innerHTML = [
       ['Открыто всего', S.total], ['Не открыто', chestTotal()],
-      ['В час · обычные бои', perH(n)], ['В час · рейтинг', perH(r)],
+      ['В час · обычные бои', perH(n)], ...(ONLINE_SOON ? [] : [['В час · рейтинг', perH(r)]]),
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') +
-      `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: обычные бои — ${n[2]} за ${hrs(n)} (раундов: ${n[1]}), рейтинг — ${r[2]} за ${hrs(r)} (боёв: ${r[1]}). Ожидается около 2 в час в обычных боях и около 3 в рейтинге.</p>`;
-    $('chestDrawerCnt').textContent = `· с ${new Date(S.since).toLocaleDateString('ru-RU')}`;
+      (ONLINE_SOON ? `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: ${n[2]} за ${hrs(n)} (раундов: ${n[1]}). Ожидается около 2 в час.</p>` : `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: обычные бои — ${n[2]} за ${hrs(n)} (раундов: ${n[1]}), рейтинг — ${r[2]} за ${hrs(r)} (боёв: ${r[1]}). Ожидается около 2 в час в обычных боях и около 3 в рейтинге.</p>`);
+    $('chestDrawerCnt').textContent = `· с ${new Date(S.since).toLocaleDateString(KAPLI_LOC)}`;
     const rarCell = (o, k) => `<span style="color:${RARITY[k].color}">${o[k] || 0}</span>`;
     const tot = {}; Object.values(S.src).forEach(o => Object.entries(o).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v));
     $('chestDrawerBody').innerHTML = !S.total ? '<p class="empty-note">Пока не открыто ни одного сундука. Счёт идёт с обновления 33.</p>' :

@@ -17,6 +17,9 @@
     const lid = save.abil.lookOn[id]; return lid && save.abil.looks.includes(lid) ? lookById(lid) : null;
   }
   function abFlash(id, x, z, color, snd) {
+    if (id === 'dash' && skin().id === 'pr_samurai' && player.cells.length) {   // 2.8 premium «Неоновый самурай»: a blade cut along the dash
+      const c = mainOf(player), r = cellR(c), d = trailIcon(x + (c.hx || 0) * r, r * .6, z + (c.hz || 0) * r, 'slash', '#ff2d55', 2.4 + r * .8, 0);
+      if (d && d.sp) { d.sp.material.rotation = -Math.atan2(c.hz || 0, c.hx || 1) + .3; d.vx = d.vz = 0; d.vy = 0; d.life = d.max = .4; } emit(x, r * .6, z, '#ffffff', 10, 9, .25); }
     const lk = lookFor(id);
     if (!lk) { if (color) emit(x, 2, z, color, 24, 6, .5); Sound.play(snd); return; }
     if (lk.burst === 'ring') emit(x, 2, z, lk.c, 40, 11, .6);
@@ -449,7 +452,7 @@
     if (id === 'eject') { const can = running && player.cells.some(c => c.mass >= EJECT_MIN); return { ready: can ? 1 : 0, sub: can ? null : `нужно ${EJECT_MIN}`, off: !can }; }
     if (id === 'split') {
       const maxParts = playerMaxParts(), n = player.cells.length, cd = player.splitCd, heavy = player.cells.some(c => c.mass >= 20), can = n > 0 && n < maxParts && heavy && cd <= 0;
-      return { ready: cd > 0 ? 1 - cd / playerSplitCd() : can ? 1 : 0, off: !can, sub: cd > 0 ? `${cd.toFixed(1)} с` : n >= maxParts ? `${n}/${maxParts} макс.` : !heavy ? 'нужно 20' : n > 1 ? `${n}/${maxParts}` : null };
+      return { ready: cd > 0 ? 1 - cd / playerSplitCd() : can ? 1 : 0, off: !can, sub: cd > 0 ? `${cd.toFixed(1)} с` : n >= maxParts ? `${n}/${maxParts} макс.` : !heavy ? 'с массы 20' : n > 1 ? `${n}/${maxParts}` : null };
     }
     if (id === 'blink' && player.blinkMark) return { ready: 1, off: false, sub: `к метке · ${Math.ceil(player.blinkMark.t)} с` };
     if (id === 'x_phase' && player.phase2 > 0) return { ready: 1, off: false, sub: `ещё раз ${player.phase2.toFixed(1)} с` };
@@ -475,7 +478,7 @@
   // 2.8.1: a round is counted once, and a failure while it is counted brings the player back to the menu with the coins
   function endRound() {
     if (stats.tutorial) { tutExit(false); return; }
-    if (stats.ended) return; stats.ended = true;
+    if (stats.ended) return; stats.ended = true; if (!stats.broken) RoundKeep.stop();
     const c0 = save.coins;
     try { countRound(); }
     catch (e) {
@@ -488,10 +491,12 @@
     }
   }
   function countRound() {
-    ModeX.end();
+    const hcCoins = stats.broken ? stats.broken.hc : ModeX.hcK('coins'), dayCoins = stats.broken ? stats.broken.day : ModeX.dayK();   // broken: a cut-off battle counted at the next launch (06b-keep.js)
+    if (!stats.broken) ModeX.end();
     // «Три в одном»: a won round (not ranked) with 3 different abilities in the build, each used at least once
     if (stats.win && !stats.ranked && runBuild.filter(Boolean).length === 3 && runBuild.every(id => stats.abUsed[id])) stats.threeInOne = true;
     running = false;
+    const rwd = stats.rwd = stats.rwd || Net.rewardDue(mode);   // «a reward is due»: if the round breaks below, the server keeps the proof (sql/053)
     const lvBefore = playerLevel();
     const placeBonus = stats.modeBonus || 0;
     const surviveBonus = mode === 'survival' ? stats.time / 6 : 0;
@@ -501,28 +506,28 @@
     const cBase = cParts.reduce((t, [, v]) => t + v, 0), cMul = [];
     if (U.greed) cMul.push([`«Жадность» +${2 * U.greed}%`, 1 + .02 * U.greed]);
     if (mode === 'hardcore') cMul.push(['«Хардкор»', 1.6]);
-    if (ModeX.hcK('coins') > 1) cMul.push([`«Добытчик» +${Math.round((ModeX.hcK('coins') - 1) * 100)}%`, ModeX.hcK('coins')]);
+    if (hcCoins > 1) cMul.push([`«Добытчик» +${Math.round((hcCoins - 1) * 100)}%`, hcCoins]);
     if (arenaIs('olympus')) cMul.push(['Арена «Олимп»', 1.05]);
     // П8: every star of the skin you wear gives +1% coins (normal modes only)
     if (starBonus('coins')) cMul.push([`Звёзды скина ${'★'.repeat(starsOf(skin()))}`, 1 + starBonus('coins') / 100]);
     if (stats.ranked) cMul.push(['Рейтинговый бой', 1.5]);
     if (mode === 'raid' && raidPerk().coins) cMul.push(['«Аура рейдера»', 1.03]);
-    if (ModeX.dayK() > 1) cMul.push(['🔥 Режим дня', ModeX.dayK()]);
+    if (dayCoins > 1) cMul.push(['🔥 Режим дня', dayCoins]);
     if (petLv('coins')) cMul.push([`Питомец +${5 * petLv('coins')}%`, 1 + .05 * petLv('coins')]);
     // 2.0.9: all coin multipliers together give at most ×2
     { const m = cMul.reduce((t, [, x]) => t * x, 1); if (m > COIN_MULT_CAP) cMul.push([`Потолок множителей ×${COIN_MULT_CAP}`, COIN_MULT_CAP / m]); }
-    { const raw = cMul.reduce((t, [, m]) => t * m, cBase); if (raw > ROUND_COIN_CAP) cMul.push([`Потолок за раунд: ${ROUND_COIN_CAP.toLocaleString('ru-RU')} ◆`, ROUND_COIN_CAP / raw]); }   // 2.7 (beta tester): a 37-min round paid 5 million
+    { const raw = cMul.reduce((t, [, m]) => t * m, cBase); if (raw > ROUND_COIN_CAP) cMul.push([`Потолок за раунд: ${ROUND_COIN_CAP.toLocaleString(KAPLI_LOC)} ◆`, ROUND_COIN_CAP / raw]); }   // 2.7 (beta tester): a 37-min round paid 5 million
     let coins = Math.round(cMul.reduce((t, [, m]) => t * m, cBase));
     const cExtra = [];
     let raidLine = '';
     if (mode === 'raid') {
       // 2.7: a ladder — a step's reward once a week; coins for damage only while the step is not cleared yet (no farming of a cleared step)
-      const rs = raidState(), dmg = stats.raidDmg || 0, ti = (stats.raidTier || 1) - 1, T = RAID_TIERS[ti], first = !rs.cleared.includes(ti + 1), won = dmg >= T.hp;
+      const rs = raidState(), dmg = stats.raidDmg || 0, ti = (stats.raidTier || 1) - 1, T = RAID_TIERS[ti], first = !rs.cleared.includes(ti + 1), won = dmg >= T.hp && !stats.broken;
       if (first && dmg) { coins += Math.round(dmg / 25); cExtra.push(['Урон в рейде', Math.round(dmg / 25)]); }
       const got = [];   // 2.7.12: what the step gave — its own window after the round, like the «Хардкор» rewards
       if (won && first) {
-        rs.cleared.push(ti + 1); rs.newDay = today; coins += T.coins; cExtra.push([`Ступень ${RAID_ROMAN[ti]}`, T.coins]); got.push(`+${T.coins.toLocaleString('ru-RU')} ◆ за ступень`);
-        raidLine = `<li class="done"><span>Ступень ${RAID_ROMAN[ti]} пройдена!</span><span class="rw">+${T.coins.toLocaleString('ru-RU')} ◆</span></li>`;
+        rs.cleared.push(ti + 1); rs.newDay = today; coins += T.coins; cExtra.push([`Ступень ${RAID_ROMAN[ti]}`, T.coins]); got.push(`+${T.coins.toLocaleString(KAPLI_LOC)} ◆ за ступень`);
+        raidLine = `<li class="done"><span>Ступень ${RAID_ROMAN[ti]} пройдена!</span><span class="rw">+${T.coins.toLocaleString(KAPLI_LOC)} ◆</span></li>`;
         if (ti === 3) { save.special.push({ kind: 'challenge', rar: 'epic', title: 'Рейд IV' }); got.push('эпический сундук'); raidLine += '<li class="done"><span>Ступень IV</span><span class="rw">эпический сундук</span></li>'; }
         if (ti === 4) { save.special.push({ kind: 'challenge', rar: 'legendary', title: 'Рейд V' }); const tt = !save.decor.includes('tt_raidlord'); if (tt) save.decor.push('tt_raidlord'); got.push('легендарный сундук'); if (tt) got.push('титул «Гроза колоссов»'); raidLine += `<li class="done"><span>Высшая ступень рейда</span><span class="rw">легендарный сундук${tt ? ' · титул «Гроза колоссов»' : ''}</span></li>`; }
       }
@@ -551,14 +556,14 @@
     const questRows = save.quests.map(id => QUESTS.find(q => q.id === id)).map(q => {
       const done = doneQuests.has(q.id);
       if (done) { coins += qCoins(q); xp += qXp(q); cExtra.push([`Задание: ${q.text}`, qCoins(q)]); }
-      return `<li class="${done ? 'done' : ''}"><span>${done ? '✓ ' : ''}${q.text}</span><span class="rw">+${qCoins(q)} ◆ · +${qXp(q)} оп.</span></li>`;
+      return `<li class="${done ? 'done' : ''}"><span>${done ? '✓ ' : ''}${q.text}</span><span class="rw">+${qCoins(q)} ◆ · +${qXpGot(q)} оп.</span></li>`;
     }).join('');
     xp = Math.round(xp * XP_RATE);   // 2.7.8 (owner): half the experience of a round (quests included)
-    coinsAdd(coins, 'round'); save.xp += xp;
+    coinsAdd(coins, 'round'); save.xp += xp; Net.rewardPaid(rwd, coins, false);
     if (TEST_MODE) TLog.end({ dur: Math.round(stats.time), peak: Math.round(stats.maxMass), final: Math.round(total(player)),
       place: stats.finalRank || (stats.bestRank < 99 ? stats.bestRank : null), kills: stats.kills, bosses: stats.bosses || 0, minions: stats.minions,
       coins, xp, win: !!stats.win, end: stats.endTitle || '', abUsed: stats.abUsed, splits: stats.splits, duoWave: stats.duoWave ?? null, bites: stats.bites || [] });   // 2.7 test journal; bites: [time, who, its mass, the part it ate]
-    if (seasonStarted && save.ss) { const S = save.ss; S.r++; S.t += stats.time; S.m = Math.max(S.m, Math.round(stats.maxMass)); S.w += stats.win ? 1 : 0; S.c += coins; S.x += xp; S.md[mode] = (S.md[mode] || 0) + 1; }
+    if (seasonStarted && !ONLINE_SOON && save.ss) { const S = save.ss; S.r++; S.t += stats.time; S.m = Math.max(S.m, Math.round(stats.maxMass)); S.w += stats.win ? 1 : 0; S.c += coins; S.x += xp; S.md[mode] = (S.md[mode] || 0) + 1; }
     const t = save.totals;
     t.splits += stats.splits; if (mode === 'timed' && stats.win) t.timedWins++;
     t.time += stats.time; t.bestKills = Math.max(t.bestKills, stats.kills); t.bestWave = Math.max(t.bestWave, stats.wave || 0);
@@ -579,7 +584,7 @@
     if (mode === 'raid') score = Math.round(stats.raidDmg || 0);
     if (LOWER_BETTER[mode]) score = stats.win ? Math.max(1, Math.floor(stats.time)) : 0;
     if (mode === 'team') score = prev + (stats.win ? 1 : 0);
-    const record = isDuoMode(mode) ? false : mode === 'team' ? stats.win : LOWER_BETTER[mode] ? score > 0 && (!prev || score < prev) : score > prev;
+    const record = isDuoMode(mode) || stats.broken ? false : mode === 'team' ? stats.win : LOWER_BETTER[mode] ? score > 0 && (!prev || score < prev) : score > prev;
     if (record) { save.bests[mode] = score; (save.bestChar = save.bestChar || {})[mode] = stats.charUsed || null; Net.submitRecord(mode, score, recReport(score, coins)); }   // 2.7: which character set the record (for the rating, after the server migration)
     stats.crownT = player.crownT;
     // weekly tasks
@@ -593,7 +598,7 @@
           weekLine += `<li class="done"><span>📅 Задание недели: ${t.text(t.n)}</span><span class="rw">${W.done.length} / 3</span></li>`; }
       }
       if (W.done.length === 3 && !W.bonus) { W.bonus = true; save.shardChests += 2; coins += WEEK_BONUS; save.special.push({ kind: 'challenge', rar: WEEK_CHEST, title: 'Неделя' }); weekLine += `<li class="done"><span>📅 Все задания недели</span><span class="rw">сундук «${RARITY[WEEK_CHEST].name}» и 2 сундука осколков</span></li>`; cExtra.push(['Все задания недели', WEEK_BONUS]); coinsAdd(WEEK_BONUS, 'week'); const tk = archTokAdd(ARCH_TOK_WEEK); if (tk) weekLine += `<li class="done"><span>🎟 Жетон архива за задания недели</span><span class="rw">+${tk}</span></li>`; weekLine += `<li class="done"><span>📅 Все задания недели выполнены!</span><span class="rw">+${WEEK_BONUS} ◆</span></li>`; } }
-    const skillLine = checkSkill(stats).map(k => k.all ? '<li class="done skill"><span>🎯 Все мастерские достижения! Рамка «Мастер» и скин «Виртуоз»</span><span class="rw">в гардеробе</span></li>'
+    const skillLine = checkSkill(stats).map(k => k.all ? '<li class="done skill"><span>🎯 Все мастерские достижения! Рамка «Мастер» и скин «Призма виртуоза»</span><span class="rw">в гардеробе</span></li>'
       : k.ms ? `<li class="done skill"><span>🎯 ${decorById(k.ms).skillN} мастерских достижений</span><span class="rw">титул «${decorById(k.ms).name}»</span></li>`
       : `<li class="done skill"><span>🎯 Мастерское достижение «${k.name}»</span><span class="rw">+${fmtN(k.coins)} ◆</span></li>`).join('');
     // legendary achievements
@@ -643,7 +648,7 @@
     save.totals.maxLeague = Math.max(save.totals.maxLeague || 0, lgAfter);
     for (let k = lgBefore + 1; k <= lgAfter; k++) save.special.push({ kind: 'league', league: k, title: lgView(k, holidayOf(save.season.id)).name });
     { const hi = holidayInfo(save.season.id); if (seasonStarted && hi && pts > 0) { const ky = hi.k + '_' + hi.y; save.totals.holLeagueY = save.totals.holLeagueY || {}; save.totals.holLeagueY[ky] = Math.max(save.totals.holLeagueY[ky] ?? 0, lgAfter); } }
-    { const hk = holidayOf(save.season.id); if (seasonStarted && hk) { save.totals.holLeague = save.totals.holLeague || {}; save.totals.holLeague[hk] = Math.max(save.totals.holLeague[hk] || 0, lgAfter); } }
+    { const hk = holidayOf(save.season.id); if (seasonStarted && hk && !ONLINE_SOON) { save.totals.holLeague = save.totals.holLeague || {}; save.totals.holLeague[hk] = Math.max(save.totals.holLeague[hk] || 0, lgAfter); } }
     { const wr = running; running = false; achAll.push(...checkAch()); running = wr; }
     save.totals.modeRounds[mode] = (save.totals.modeRounds[mode] || 0) + 1;
     save.history.push({ m: Math.round(stats.maxMass), mode }); if (save.history.length > 30) save.history.shift();
@@ -654,7 +659,7 @@
       if (qd.n >= 3 && !qd.sh) { qd.sh = true; save.shardChests++; shardGoalLine = '<li class="done"><span>🎯 Три цели за день</span><span class="rw">сундук осколков</span></li>'; } }
     save.quests = save.quests.filter(id => !doneQuests.has(id));
     fillQuests();
-    persist();
+    persist(); Net.rewardPaid(rwd, coins, true);
     const lvAfter = playerLevel();
 
     const head = stats.endTitle ? stats.endTitle + (record && mode !== 'team' ? ' · рекорд!' : '') : ['race', 'team', 'raid'].includes(mode) ? 'Поражение' : record ? 'Новый рекорд!' : 'Раунд окончен';
@@ -707,7 +712,7 @@
       weekLine + shardGoalLine + skillLine + legendLine + raidLine + masteryLine + (gotChest ? '<li class="done"><span>Выпал сундук</span><span class="rw">открой в меню «Сундуки»</span></li>' : '') +
       (lgAfter > lgBefore ? `<li class="done"><span>Новая лига: ${lgView(lgAfter, holidayOf(save.season.id)).name} + сундук лиги</span><span class="rw">сезон ${save.season.id}</span></li>` : '');
     // 2.7.4: signed-in players see before the coins are sent how much of them today's limit (WAL_DAY ◆ a day) will still take
-    if (save.wal && save.wal.uid && coins > 0) { const used = walDayUsed(), f = v => v.toLocaleString('ru-RU'), take = Math.max(0, Math.min(coins, coins - (used - WAL_DAY)));
+    if (save.wal && save.wal.uid && coins > 0) { const used = walDayUsed(), f = v => v.toLocaleString(KAPLI_LOC), take = Math.max(0, Math.min(coins, coins - (used - WAL_DAY)));
       if (take < coins) $('resQuests').innerHTML += `<li class="wal-lim"><span>⚠ ${take ? `Дневной лимит ${f(WAL_DAY)} ◆: из ${f(coins)} ◆ за раунд засчитается ${f(take)}` : `Дневной лимит ${f(WAL_DAY)} ◆ исчерпан — монеты за раунд не засчитаются`}</span><span class="rw">обновится в ${walResetAt()}</span></li>`;
       else if (used >= WAL_DAY * .8) $('resQuests').innerHTML += `<li class="wal-lim soft"><span>Сегодня заработано ${f(Math.min(used, WAL_DAY))} из ${f(WAL_DAY)} ◆</span><span class="rw">лимит обновится в ${walResetAt()}</span></li>`; }
     if (lvAfter > lvBefore) {
@@ -722,6 +727,7 @@
     { const n = $('resQuests').querySelectorAll('li.done').length;
       $('resDrawerTitle').innerHTML = `Подробности боя <small class="cnt">статистика, график${n ? `, наград: ${n}` : ''}</small>`; }
     $('resDrawer').open = false;
+    if (stats.broken) return;   // no result screen: RoundKeep shows its own small window
     renderAll();
     Sound.play(stats.win ? 'win' : 'lose'); if (lvAfter > lvBefore) setTimeout(() => Sound.play('level'), 600);
     if (record && mode !== 'team' && !stats.tutorial) setTimeout(() => Sound.play('record'), 1100);

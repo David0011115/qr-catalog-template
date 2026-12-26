@@ -23,6 +23,8 @@
   const keys = {};
   const pointer = new THREE.Vector2(); let pointerActive = false, pointerTouch = false;
   const overlayOpen = () => !$('overlay').hidden;
+  let escWin = false;   // Esc that closes a window over the battle is used up by it (some windows are already gone when the key gets here)
+  addEventListener('keydown', e => { if (e.code === 'Escape') escWin = [...document.querySelectorAll('.modal, #nwOv')].some(m => !m.hidden && m.getClientRects().length > 0); }, true);
   addEventListener('keydown', e => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // typing (chat, account, promo) never triggers game keys
     keys[e.code] = true;
@@ -35,6 +37,7 @@
     if (e.code === 'KeyE' && running) useSlot(1);
     if (e.code === 'KeyQ' && running) useSlot(2);
     if (e.code === 'KeyP' && running && !dying) setPause(!paused);
+    if (e.code === 'Escape' && running && !paused && !dying && !e.repeat && !overlayOpen() && !escWin) setPause(true);   // only opens the pause: a second press never throws the player back into the battle by accident
     if (e.code === 'Enter' && !running && overlayOpen() && !onButton) keyStart();
     if (e.code === 'Escape' && !$('shopCard').hidden) closeShop();
   });
@@ -261,7 +264,7 @@
   function resCountUp() {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), D = 900;
     const els = [...document.querySelectorAll('#resultCard [data-to]')];
-    const fmt = (el, v) => { el.textContent = (el.classList.contains('rw-c') ? '+' : '') + Math.round(v).toLocaleString('ru-RU') + (el.classList.contains('rw-c') ? ' ◆' : ''); };
+    const fmt = (el, v) => { el.textContent = (el.classList.contains('rw-c') ? '+' : '') + Math.round(v).toLocaleString(KAPLI_LOC) + (el.classList.contains('rw-c') ? ' ◆' : ''); };
     if (still) { els.forEach(el => fmt(el, +el.dataset.to)); return; }
     const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); els.forEach(el => fmt(el, +el.dataset.to * e)); if (k < 1 && !$('resultCard').hidden) requestAnimationFrame(step); };
     requestAnimationFrame(step);
@@ -541,7 +544,7 @@
         if (victim.isPlayer && a.owner.hcPack) stats.packBiteUntil = stats.time + 2.5;
         if (victim.isPlayer) { buzz(60); Sound.play('eaten'); stats.partsLost = (stats.partsLost || 0) + 1; (stats.bites = stats.bites || []).push([Math.round(stats.time), a.owner.kind === 'boss' ? 'boss:' + a.owner.bossType : a.owner.hcPack ? 'pack' : a.owner.kind || '?', Math.round(a.mass), Math.round(lastMass)]); if (stats.bites.length > 12) stats.bites.shift(); } else if (a.owner.isPlayer) { Sound.play('eat'); stats.eatenCells = (stats.eatenCells || 0) + 1; }
         { const rb = cellR(b); emit(b.x, rb, b.z, cellColor(b), Math.min(70, 16 + Math.round(b.mass / 12)), 10 + rb * 2.5, .8); a.vis.jig = Math.max(a.vis.jig, .6); if (a.owner.isPlayer) { if (skin().id === 'cr_sandup') { const tn = performance.now() / 1000; if (tn - (liveState.sandFlip ?? -99) > 1.4) liveState.sandFlip = tn; }   // 2.7 «Время вспять»: the hourglass turns over
-          if (evoOn()) evoEat(b.x, b.z, rb); else eatFx(b.x, b.z, rb, cellColor(b)); } else if (a.owner.fx && a.owner.fx.eat && nearView(b.x, b.z)) eatFx(b.x, b.z, rb, cellColor(a), a.owner.fx.eat); }
+          if (evoOn()) evoEat(b.x, b.z, rb); else eatFx(b.x, b.z, rb, cellColor(b), skin().peat || save.fx.eat); } else if (a.owner.fx && a.owner.fx.eat && nearView(b.x, b.z)) eatFx(b.x, b.z, rb, cellColor(a), a.owner.fx.eat); }
         removeCell(b);
         if (a.owner.isPlayer) {
           if (victim.kind === 'boss') {
@@ -620,14 +623,21 @@
   function toast(text, big) {
     const t = $('toast'), hud = running && $('overlay').hidden; t.textContent = text;
     t.className = 'toast' + (big ? ' big' : '') + (hud ? ' hud-on' : '') + (String(text).length > 46 ? ' long' : '') + (text ? ' show' : '');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
   }
   const toastBig = text => toast(text, true);
   let hudT = 0, leadersLast = '';
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+  // which hints to show: the first guess is by the main pointer of the device, then by what the player really uses (a laptop with a touch screen, a tablet with a mouse or a keyboard)
+  let finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  { const GAME_KEYS = /^(Key[WASDEQP]|Arrow(Up|Down|Left|Right)|Space)$/; let mx = null, my = 0;
+    addEventListener('pointerdown', e => { if (e.pointerType) finePointer = e.pointerType === 'mouse'; mx = null; }, true);
+    addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || finePointer) return; if (mx === null) { mx = e.clientX; my = e.clientY; } else if (hyp(e.clientX - mx, e.clientY - my) > 40) finePointer = true; }, true);   // a real move, not a shake of the table
+    addEventListener('keydown', e => { if (running && GAME_KEYS.test(e.code) && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) finePointer = true; }, true); }
+  // the page shows the translated words (js/i18n.js): compare with them, or a translated HUD line is rewritten every frame
+  const trV = s => (window.T ? window.T(s) : s);
+  const setText = (id, t) => { const el = $(id); if (el.textContent !== trV(t)) el.textContent = t; };
   let boardOpen = false;   // in-battle leaderboard: top 3 + you, «ещё N» shows the top 6
-  const meName = () => DuoM.on && Net.nick ? escHtml(Net.nick) : 'Ты';   // matches for two: your nickname, like the other player sees it
+  const meName = () => DuoM.on && Net.nick ? escHtml(keepN(Net.nick)) : 'Ты';   // matches for two: your nickname, like the other player sees it
   function updateHud(now) {
     setText('mass', fmtN(total(player)));   // 2.7 FPS: the HUD is written only when it changes (it was rewritten every frame)
     if (player.cells.length) {
@@ -645,7 +655,7 @@
       const slowTxt = player.freezeT > 0 ? `💫 оглушение ${player.freezeT.toFixed(1)} с` : player.slowT > 0 ? `❄ замедление −${Math.round((1 - ABIL_CFG.slowFactor) * 100)}% · ${Math.ceil(player.slowT)} с` : player.iceT > 0 ? `❄ лёд · ${Math.ceil(player.iceT)} с` : '';
       setText('buff', slowTxt || (player.dashT > 0 ? 'рывок' : mult > 1.005 ? `бафы +${Math.round((mult - 1) * 100)}%` : mult < .995 ? `бафы −${Math.round((1 - mult) * 100)}%` : ''));
       $('buff').classList.toggle('debuff', !!slowTxt);
-      { const t = parts.join(', ') || 'Без бафов'; if (sp.title !== t) sp.title = t; }
+      { const t = parts.join(', ') || 'Без бафов'; if (sp.title !== trV(t)) sp.title = t; }
     } else setText('speed', '–');
     if (player.abCd) runBuild.forEach((id, i) => {
       if (!id) return;
@@ -747,7 +757,7 @@
     if (mode === 'territory' && DuoM.on) DuoM.rules.territory.mini(mctx, size, s);
     if (mode === 'crown' && running) ModeX.crownMini(mctx, P);
     if (mode === 'royale' && running) ModeX.zoneMini(mctx, P, s);
-    mctx.fillStyle = VIRUS_COLOR; for (const v of viruses) { const x = size / 2 + v.x * s, y = size / 2 + v.z * s; mctx.beginPath(); mctx.arc(x, y, 2.2, 0, Math.PI * 2); mctx.fill(); }
+    mctx.fillStyle = VIRUS_COLOR; for (const v of viruses) { const x = size / 2 + v.x * s, y = size / 2 + v.z * s; mctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? 1.4 : 3.6; mctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } mctx.fill(); }   // a small star: a round green dot is a drop you can eat
     if (ev.active === 'starfall' || ev.warn === 'starfall') { const [x, y] = P(ev.x, ev.z); mctx.strokeStyle = '#ffd23f'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, 40 * s, 0, Math.PI * 2); mctx.stroke(); }
     if (ev.active === 'rift') { const [x, y] = P(ev.x, ev.z); mctx.strokeStyle = '#b26bff'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(x, y, RIFT_R * s, 0, Math.PI * 2); mctx.stroke(); mctx.fillStyle = '#000'; mctx.beginPath(); mctx.arc(x, y, 3, 0, Math.PI * 2); mctx.fill(); }
     if (ev.active === 'quake') { mctx.strokeStyle = '#ff6a00'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(size / 2, size / 2, R * QUAKE_K * s, 0, Math.PI * 2); mctx.stroke(); }

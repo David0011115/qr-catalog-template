@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<script src="js/place.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05040f">
 <meta name="description" content="Неоновая 3D-арена: капли, деление, боссы, режимы и испытания.">
@@ -135,7 +136,7 @@
     </div>
     </div>
     <div class="menu-icons">
-      <button class="icon-btn" id="chatBtn" aria-label="Чат"><i class="ic" data-ic="chat" style="--ic:#22e6ff"></i><small>Чат</small></button>
+      <button class="icon-btn" id="chatBtn" aria-label="Чат"><i class="ic" data-ic="chat" style="--ic:#22e6ff"></i><small>Чат</small><i class="fr-badge" id="chatBadge" hidden></i></button>
       <button class="icon-btn" id="frBtn" aria-label="Друзья"><i class="ic" data-ic="friends" style="--ic:#3dffa2"></i><small>Друзья</small><i class="fr-badge" id="frBadge" hidden></i></button>
       <button class="icon-btn" id="clanBtn" aria-label="Кланы — скоро" title="Кланы — скоро"><i class="ic" data-ic="clan" style="--ic:#ffd23f"></i><small>Кланы</small><i class="soon-dot" aria-hidden="true"></i></button>
       <button class="icon-btn" id="rankBtn" aria-label="Рейтинг"><i class="ic" data-ic="rating" style="--ic:#ffb020"></i><small>Рейтинг</small></button>
@@ -146,14 +147,18 @@
     </div>
   </div>
 
+  <div class="modal" id="supModal" hidden><div class="modal-card recv-card" role="dialog" aria-modal="true" aria-label="Поддержка"><button class="modal-x" id="supX" type="button" aria-label="Закрыть">×</button><div id="supBody" class="recv-body"></div></div></div>
+  <div class="modal" id="recvModal" hidden><div class="modal-card recv-card" role="dialog" aria-modal="true" aria-label="Забыл пароль"><button class="modal-x" id="recvX" type="button" aria-label="Закрыть">×</button><div id="recvBody" class="recv-body"></div></div></div>
+
   <div class="card" id="accountCard" hidden>
     <h1>Аккаунт</h1>
     <div id="acctGuest" class="pane">
       <div class="seg" role="radiogroup" aria-label="Вход или регистрация"><button type="button" data-av="login" role="radio">Вход</button><button type="button" data-av="reg" role="radio">Регистрация</button></div>
       <form class="acct-form" id="acctForm" novalidate>
         <label id="fNickWrap" hidden>Ник<input id="fNick" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false"><small id="fNickHint">3–16 символов: латиница или кириллица (не вместе), цифры и «_». Изменить ник потом нельзя.</small></label>
-        <label>Email<input id="fEmail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
-        <label id="fPassWrap">Пароль<input id="fPass" type="password" autocomplete="current-password"><small id="fPassHint" hidden>Не короче 6 символов</small></label>
+        <label>Email<input id="fEmail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false"><small id="fEmailHint" hidden>Почта нужна для входа, писем не шлём. Забыл пароль: отправь заявку.</small></label>
+        <label id="fPassWrap">Пароль<span class="pw"><input id="fPass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><small id="fPassHint" hidden>Не короче 6 символов</small></label>
+        <div class="age-q" id="ageWrap" role="radiogroup" aria-labelledby="ageQ" hidden><b id="ageQ">Тебе уже есть 14 лет?</b><span class="age-b"><button type="button" role="radio" aria-checked="false" data-age="1">Да</button><button type="button" role="radio" aria-checked="false" data-age="0">Ещё нет</button></span><small>Младше 14 лет закрыты общий чат, личные сообщения и заявки в друзья. Всё остальное открыто.</small></div>
         <div class="privacy-consent" id="privacyConsentWrap" hidden>
           <label><input type="checkbox" id="privacyConsent" required><span>Я ознакомился(ась) и согласен(на) с <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a>.</span></label>
         </div>
@@ -161,11 +166,18 @@
         <button class="btn" id="acctSubmit" type="submit">Войти</button>
         <button class="link-btn" id="acctForgot" type="button">Забыли пароль?</button>
       </form>
-      <p class="hint guest-warn">⚠ Режим гостя: прогресс хранится только на этом телефоне. Если удалить игру, очистить данные браузера или потерять телефон, восстановить его мы не сможем. Войди в аккаунт — и прогресс, монеты и покупки сохранятся на сервере.</p>
+      <div id="acctPlace"></div>
     </div>
     <div id="acctUser" class="pane" hidden>
       <div class="acct-id"><b id="auNick"></b><small>ID игрока: <code id="auId"></code> <button class="link-btn" id="auCopy" type="button">копировать</button></small><small id="auEmail"></small></div>
       <div class="acct-sync"><span id="auSync"></span><button class="btn ghost" id="auSyncNow" type="button">Синхронизировать сейчас</button></div>
+      <div class="acct-two"><button class="btn ghost" id="auPass" type="button">Сменить пароль</button><button class="btn ghost" id="auWord" type="button">Секретное слово</button></div>
+      <form class="acct-form acct-word" id="wordForm" hidden novalidate>
+        <p class="hint" id="wordHint">Поможет вернуть аккаунт, если забудешь пароль. Увидеть его не сможет никто, даже администрация.</p>
+        <label>Секретное слово<input id="wordIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"><small>От 4 до 40 символов. Не пиши сюда пароль и ник.</small></label>
+        <p class="acct-msg" id="wordMsg" aria-live="polite"></p>
+        <button class="btn" id="wordSave" type="submit">Сохранить слово</button>
+      </form>
       <button class="btn ghost" id="auLogout" type="button">Выйти из аккаунта</button>
       <details class="res-drawer"><summary>Удалить аккаунт</summary><div class="drawer-body">
         <p class="hint">Удалятся аккаунт, облачное сохранение, сообщения в чате и рекорды в рейтинге, ник сразу освободится. Прогресс на этом устройстве останется гостевым.</p>
@@ -174,7 +186,8 @@
     </div>
     <div id="acctPrivacy" class="pane" hidden>
       <h2>Обновление политики конфиденциальности</h2>
-      <p class="hint">Чтобы продолжить облачное сохранение прогресса, отправку рекордов и публикацию профиля, ознакомься с актуальной <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности (версия 1.0)</a> и подтверди согласие.</p>
+      <p class="hint">Чтобы продолжить облачное сохранение прогресса, отправку рекордов и публикацию профиля, ознакомься с актуальной <a href="privacy.html" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности (версия 1.1)</a> и подтверди согласие.</p>
+      <p class="hint">Что изменилось: описано, как проверяются сообщения и что видят сотрудники, как метка устройства и секретное слово помогают вернуть аккаунт, что хранится в заявках «Забыл пароль», обращениях в поддержку, записях о наградах и отчётах о сбоях. Общение теперь открыто с 14 лет.</p>
       <div class="privacy-consent"><label><input type="checkbox" id="privacyExistingConsent"><span>Я ознакомился(ась) и согласен(на) с Политикой конфиденциальности.</span></label></div>
       <p class="acct-msg" id="privacyExistingMsg" aria-live="polite"></p>
       <button class="btn" id="privacyExistingAccept" type="button">Принять и продолжить</button>
@@ -182,17 +195,19 @@
     </div>
     <div id="acctRecover" class="pane" hidden>
       <form class="acct-form" id="recForm" novalidate>
-        <p class="hint">Придумай новый пароль для аккаунта.</p>
-        <label>Новый пароль<input id="recPass" type="password" autocomplete="new-password"><small>Не короче 6 символов</small></label>
+        <p class="hint">Придумай новый пароль. На других телефонах нужно будет войти заново.</p>
+        <label id="recOldRow">Нынешний пароль<span class="pw"><input id="recOld" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span></label>
+        <label>Новый пароль<span class="pw"><input id="recPass" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button class="pw-eye" type="button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false"><ui-i n="eye"></ui-i></button></span><small>Не короче 6 символов</small></label>
         <p class="acct-msg" id="recMsg" aria-live="polite"></p>
         <button class="btn" id="recSubmit" type="submit">Сохранить пароль</button>
+        <button class="link-btn" id="recForgot" type="button">Не помню нынешний пароль</button>
       </form>
     </div>
     <button class="btn ghost" id="acctBack" type="button">Назад</button>
   </div>
 
   <div class="card chat-card" id="chatCard" hidden>
-    <div class="chat-topline"><h1>Чат</h1><div class="tabs chat-tabs" id="chatTabs" role="tablist" aria-label="Чаты"><button class="tab" role="tab" data-ct="all" aria-selected="true"><ui-i n="chat"></ui-i> Общий</button><button class="tab" role="tab" data-ct="clan" aria-selected="false"><ui-i n="shield"></ui-i> Клановый <i class="soon-tag">скоро</i></button></div><button class="theme-gear" id="chatThemeGear" type="button" aria-label="Оформление чата" title="Оформление"><ui-i n="settings"></ui-i></button></div>
+    <div class="chat-topline"><h1>Чат</h1><div class="tabs chat-tabs" id="chatTabs" role="tablist" aria-label="Чаты"><button class="tab" role="tab" data-ct="all" aria-selected="true"><ui-i n="chat"></ui-i> Общий</button><button class="tab" role="tab" data-ct="dm" aria-selected="false"><ui-i n="friends"></ui-i> Личные <i class="ct-n" hidden></i></button><button class="tab" role="tab" data-ct="sys" aria-selected="false"><ui-i n="info"></ui-i> Системные <i class="ct-n" hidden></i></button><button class="tab" role="tab" data-ct="clan" aria-selected="false"><ui-i n="shield"></ui-i> Клановый <i class="soon-tag">скоро</i></button></div><button class="theme-gear" id="chatThemeGear" type="button" aria-label="Оформление чата" title="Оформление"><ui-i n="settings"></ui-i></button></div>
     <section class="theme-panel" id="chatThemePanel" aria-label="Оформление общего чата" hidden>
       <div class="theme-panel-head"><b>Выбери оформление</b><span class="theme-panel-actions"><button class="btn ghost" id="chatThemeReset" type="button">Сбросить</button><button class="btn theme-apply" id="chatThemeApply" type="button">Применить</button></span><button class="btn ghost" id="chatThemeClose" type="button" aria-label="Закрыть">✕</button></div>
       <div class="theme-preview-grid">
@@ -208,6 +223,9 @@
       </div>
     </section>
     <div class="chat-clan" id="chatClan" hidden><b><ui-i n="shield"></ui-i> Клановый чат появится вместе с кланами</b><p>Здесь будут общаться только участники твоего клана, а глава сможет закреплять объявления.</p><button class="btn ghost" type="button" id="chatClanMore">Что будет в кланах</button></div>
+    <ul class="fr-list ct-rows" id="chatRows" aria-live="polite" hidden></ul>
+    <p class="hint" id="chatRowsNote" hidden></p>
+    <div class="chat-clan" id="chatAge" hidden></div>
     <ul class="chat-list" id="chatList" aria-live="polite"></ul>
     <div class="chat-emoji-picker" id="chatEmojiPicker" aria-label="Смайлики" hidden>
     </div><form class="chat-form" id="chatForm" novalidate><button class="btn ghost chat-emoji-btn" id="chatEmojiBtn" type="button" aria-label="Открыть смайлики" title="Смайлики" disabled><ui-i n="smile"></ui-i></button><input id="chatIn" maxlength="200" placeholder="Сообщение…" autocomplete="off" aria-label="Сообщение"><button class="btn" id="chatSend" type="submit" aria-label="Отправить">➤</button></form>
@@ -215,6 +233,18 @@
     <button class="btn ghost" id="chatBack" type="button">Назад</button>
   </div>
 
+  <div class="card online-card" id="onlineCard" hidden>
+    <h1>Онлайн <span class="soon-badge">скоро</span></h1>
+    <p class="clan-lead">Готовим бои с живыми соперниками. Скоро, вместе с онлайном, откроются:</p>
+    <div class="online-list">
+      <section class="clan-sec"><i class="ic" data-ic="trophy" style="--ic:#ffd23f"></i><div><h2>Лиги</h2><p>Рейтинговые бои, шесть ступеней и награды сезона</p></div></section>
+      <section class="clan-sec"><i class="ic" data-ic="friends" style="--ic:#3dffa2"></i><div><h2>Вдвоём</h2><p>«Захват территории» и «Спина к спине»</p></div></section>
+      <section class="clan-sec"><i class="ic" id="onlineRoyale" style="--ic:#ff4fd8"></i><div><h2>Королевская битва</h2><p>Арена сужается, остаётся последний</p></div></section>
+      <button class="clan-sec" id="onlineClans" type="button"><i class="ic" data-ic="clan" style="--ic:#22e6ff"></i><span><b class="h2">Кланы</b><small>Своя команда, общие задания и клановый рейд</small></span><b class="go" aria-hidden="true">›</b></button>
+    </div>
+    <p class="hint">Награды лиг и рекорды «Вдвоём» сохранены.</p>
+    <button class="btn ghost" id="onlineBack" type="button">Назад</button>
+  </div>
   <div class="card clan-card" id="clanCard" hidden>
     <h1><ui-i n="shield"></ui-i> Кланы <span class="soon-badge">скоро</span></h1>
     <p class="clan-lead">Мы готовим кланы — объединяйся с друзьями, развивай свой клан и соревнуйся с другими. Вот что планируется:</p>
@@ -309,7 +339,7 @@
     <div class="shop-head"><h1>Мастерская</h1></div>
     <p class="hint" style="margin:0">Здесь создаются предметы, которых нет ни в магазине, ни в сундуках. Осколки — в сундуках осколков: каждый 2-й сундук за раунды, 3 цели за день и все задания недели.</p>
     <div class="ws-top"><div><h2 class="section-title">Твои осколки</h2><div class="ws-bal" id="wsBal"></div></div>
-    <div><h2 class="section-title">Обмен: 10 осколков → 1 следующей редкости</h2><div class="ws-ex" id="wsEx"></div></div></div>
+    <div><h2 class="section-title">Обмен осколков: 10 → 1 редкостью выше</h2><div class="ws-ex" id="wsEx"></div></div></div>
     <p class="hint ws-luck"><ui-i n="sparkle"></ui-i> Удачная ковка: с шансом 10% вернётся четверть потраченных осколков</p>
     <div class="ws-goal" id="wsGoal" hidden></div>
     <div id="wsList"></div>
@@ -460,7 +490,7 @@
     <button class="tab-info-btn" data-infotpl="tplProfile" data-infotitle="Профиль"><ui-i n="info"></ui-i> Информация</button>
     <template id="tplProfile"><ul class="ti-list">
       <li>Вверху — твоё имя с рамкой и титулом, уровень, лига и ступень Хаос-лиги; ниже — сколько собрано скинов, эффектов, питомцев, способностей, коллекций и достижений и ступень Хаос-лиги.</li>
-      <li>Ниже четыре раздела: Статистика, Мастерство и рекорды, Значки, Сезоны. Нажми, чтобы открыть; «← Профиль» возвращает назад.</li>
+      <li>Ниже разделы: Оформление, Статистика, Рекорды и мастерство, Значки, Сезоны, Активность и Престиж. Нажми, чтобы открыть; стрелка назад возвращает в профиль.</li>
       <li><b>Статистика</b> — всё за всю игру. <b>Сундуки</b> — сколько открыто, каких и сколько выпадает в час за 7 дней.</li>
       <li><b>Мастерство режимов</b> — очки за раунды в каждом режиме: монеты, рамка и титул. <b>Рекорды</b> и <b>график</b> — лучшие результаты и пик массы последних раундов.</li>
       <li><b>Особые значки</b> — редкие значки за большие цели. <b>Значки Хаос-лиги</b> и <b>значки сезонов</b> — по одному за каждый сезон с очками; форма и цвет зависят от ступени.</li>
@@ -468,25 +498,27 @@
       <li>Карточку видят другие игроки: в рейтинге и общем чате нажми на ник, чтобы открыть профиль игрока.</li></ul></template>
     <div class="prof-cols g-hide"><div class="prof-l">
     <div class="prof-card g-hide" id="profId"></div>
-    <div class="ps-panel g-hide" id="profPs" hidden></div>
+    <button class="ps-mini g-hide" id="profPs" type="button" data-grp="pPrest" hidden></button>
     </div><div class="prof-r">
     <div class="prof-head g-hide" id="profHead"></div>
-    <button class="btn ghost g-hide prof-share-btn" id="profShare" type="button"><ui-i n="share"></ui-i> Поделиться карточкой</button>
-    <button class="btn ghost g-hide prof-acct-btn" id="profAcct" type="button"><ui-i n="cloud"></ui-i> Аккаунт</button>
+    <div class="prof-top g-hide"><button class="btn ghost" id="profShare" type="button"><ui-i n="share"></ui-i> Поделиться</button><button class="btn ghost" id="profAcct" type="button"><ui-i n="cloud"></ui-i> Аккаунт</button></div>
     <div class="g-tiles">
-      <button class="btn ghost hub-btn pd-open" data-grp="pDecor"><ui-i n="palette"></ui-i> Оформление профиля<small>фон, рамка, титул, значок</small></button>
+      <button class="btn ghost hub-btn pd-open" data-grp="pDecor"><ui-i n="palette"></ui-i> Оформление<small>фон, рамка, титул</small></button>
       <button class="btn ghost hub-btn" data-grp="pStats"><ui-i n="bars"></ui-i> Статистика<small id="ptStats"></small></button>
-      <button class="btn ghost hub-btn" data-grp="pMastery"><ui-i n="medal"></ui-i> Мастерство и рекорды<small id="ptMastery"></small></button>
+      <button class="btn ghost hub-btn" data-grp="pMastery"><ui-i n="medal"></ui-i> Рекорды<small id="ptMastery"></small></button>
       <button class="btn ghost hub-btn" data-grp="pBadges"><ui-i n="hex"></ui-i> Значки<small id="ptBadges"></small></button>
       <button class="btn ghost hub-btn" data-grp="pSeasons"><ui-i n="calendar"></ui-i> Сезоны<small id="ptSeasons"></small></button>
       <button class="btn ghost hub-btn" data-grp="pActivity"><ui-i n="flame"></ui-i> Активность<small id="ptActivity"></small></button>
     </div>
     </div></div>
-    <div class="g-group prof-secs" data-grpid="pDecor" hidden><h2 class="g-title"><ui-i n="palette"></ui-i> Оформление профиля</h2>
+    <div class="g-group prof-secs" data-grpid="pPrest" hidden><h2 class="g-title"><ui-i n="star"></ui-i> Престиж</h2><div class="ps-panel" id="profPsAll"></div>
+    <button class="btn ghost" data-grpback>← Профиль</button></div>
+    <div class="g-group prof-secs" data-grpid="pDecor" hidden><h2 class="g-title"><ui-i n="palette"></ui-i> Оформление</h2>
     <div class="pd-split pd-b">
-      <div class="pd-top" id="pdTop"><div id="pdPreview"></div><div class="pd-tools"><button class="pd-cardbtn" id="pdCardBtn" type="button" aria-expanded="false"><ui-i n="eye"></ui-i> Карточка</button><div class="pd-acts"><button class="btn" id="pdApply">Применить</button><button class="btn ghost" id="pdReset" type="button">Сбросить</button></div></div></div>
+      <div class="pd-l"><div class="pd-top" id="pdTop"><div id="pdPreview"></div><div class="pd-tools"><button class="pd-cardbtn" id="pdCardBtn" type="button" aria-expanded="false"><ui-i n="eye"></ui-i> Карточка</button><div class="pd-acts"><button class="btn" id="pdApply">Применить</button><button class="btn ghost" id="pdReset" type="button">Сбросить</button></div></div></div>
       <p class="pd-note" id="pdNote" aria-live="polite"></p>
-      <div class="pd-right"><div class="tabs pd-tabs" id="pdTabs" role="tablist"></div><div class="pd-flt" id="pdFlt" role="group" aria-label="Показать"></div><div class="pd-grid" id="pdGrid"></div></div>
+      <div class="pd-flt" id="pdFlt" role="group" aria-label="Показать"></div></div>
+      <div class="pd-right"><div class="tabs pd-tabs" id="pdTabs" role="tablist"></div><div class="pd-cats" id="pdCats"></div><div class="pd-grid" id="pdGrid"></div></div>
     </div>
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <div class="g-group prof-secs" data-grpid="pStats" hidden><h2 class="g-title"><ui-i n="bars"></ui-i> Статистика</h2>
@@ -500,7 +532,8 @@
     <details open class="res-drawer"><summary>Рекорды режимов</summary><dl class="keys" id="profBests"></dl></details>
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <div class="g-group prof-secs" data-grpid="pBadges" hidden><h2 class="g-title"><ui-i n="hex"></ui-i> Значки</h2>
-    <details open class="res-drawer"><summary>Особые значки <small class="cnt" id="psSpecial"></small></summary><p class="info-note" style="margin:0">Витрина статусов. Значки не нужно собирать отдельно — они приходят сами за лиги, Хаос-лигу, мастерство и коллекции, а «Легенда Капель» и «Миллионер» — награды легендарных достижений.</p><div class="badges badge-wall" id="profSpecial"></div></details>
+    <details open class="res-drawer"><summary>Особые значки <small class="cnt" id="psSpecial"></small></summary><p data-on class="info-note" style="margin:0">Витрина статусов. Значки не нужно собирать отдельно — они приходят сами за лиги, Хаос-лигу, мастерство и коллекции, а «Легенда Капель» и «Миллионер» — награды легендарных достижений.</p>
+    <details open class="res-drawer"><summary>Особые значки <small class="cnt" id="psSpecial"></small></summary><p data-off class="info-note" style="margin:0">Витрина статусов. Значки не нужно собирать отдельно — они приходят сами, а «Легенда Капель» и «Миллионер» — награды легендарных достижений.</p><div class="badges badge-wall" id="profSpecial"></div></details>
     <details open class="res-drawer"><summary><span id="chaosBadgeTitle">Значки Хаос-лиги</span></summary><div class="badges" id="profChaosBadges"></div></details>
     <details open class="res-drawer"><summary><span id="badgeTitle">Значки сезонов</span></summary><div class="badge-info" id="badgeInfo" hidden></div><div class="badges" id="profBadges"></div></details>
     <button class="btn ghost" data-grpback>← Профиль</button></div>
@@ -509,7 +542,7 @@
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <div class="g-group prof-secs" data-grpid="pSeasons" hidden><h2 class="g-title"><ui-i n="calendar"></ui-i> Сезоны</h2>
     <div id="profRecaps"></div>
-    <details open class="res-drawer"><summary>Сезоны <small class="cnt" id="psSeasons"></small></summary><ul class="quests" id="profSeasons"></ul></details>
+    <details open class="res-drawer"><summary><span id="psSeasonsT">Сезоны</span> <small class="cnt" id="psSeasons"></small></summary><ul class="quests" id="profSeasons"></ul></details>
     <button class="btn ghost" data-grpback>← Профиль</button></div>
     <button class="btn" id="profBack">Готово</button>
   </div>
@@ -532,9 +565,11 @@
     <div class="g-tiles">
       <button class="btn ghost hub-btn" data-grp="iPlay"><ui-i n="pad"></ui-i> Как играть<small>управление, кольца, арена</small></button>
       <button class="btn ghost hub-btn" data-grp="iModes"><ui-i n="swords"></ui-i> Режимы и боссы<small>режимы, боссы, боты, рейд</small></button>
-      <button class="btn ghost hub-btn" data-grp="iLeague"><ui-i n="trophy"></ui-i> Лиги<small>лига, Хаос-лига, архив</small></button>
+      <button class="btn ghost hub-btn" data-grp="iLeague" data-on><ui-i n="trophy"></ui-i> Лиги<small>лига, Хаос-лига, архив</small></button>
       <button class="btn ghost hub-btn" data-grp="iProg"><ui-i n="star"></ui-i> Прогресс и награды<small>монеты, способности, сундуки, мастерская, достижения</small></button>
       <button class="btn ghost hub-btn" data-grp="iLook"><ui-i n="palette"></ui-i> Внешний вид<small>скины, эффекты, питомцы</small></button>
+      <a class="btn ghost hub-btn" href="rules.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="scroll"></ui-i> Правила игры и сообщества<small>что можно и чего нельзя</small></a>
+      <a class="btn ghost hub-btn" href="privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="lock"></ui-i> Политика конфиденциальности<small>какие данные хранит игра</small></a>
     </div>
     <div class="g-group" data-grpid="iPlay" hidden><h2 class="g-title"><ui-i n="pad"></ui-i> Как играть</h2>
     <details><summary>Как играть</summary>
@@ -557,14 +592,14 @@
         <dt>Рывок</dt><dd><kbd>Пробел</kbd></dd>
         <dt>Деление</dt><dd><kbd>E</kbd></dd>
         <dt>Выброс массы</dt><dd><kbd>Q</kbd></dd>
-        <dt>Пауза</dt><dd><kbd>P</kbd> или кнопка ❚❚ в правом нижнем углу</dd>
+        <dt>Пауза</dt><dd><kbd>P</kbd>, <kbd>Esc</kbd> или кнопка ❚❚ в правом нижнем углу</dd>
         <dt>Начать раунд</dt><dd><kbd>Enter</kbd></dd>
         <dt>Закрыть магазин</dt><dd><kbd>Esc</kbd></dd>
       </dl>
       <h3 class="info-h">Телефон</h3>
       <dl class="keys">
         <dt>Движение</dt><dd>коснись экрана и веди пальцем: появится джойстик</dd>
-        <dt>Рывок, деление, выброс</dt><dd>круглые кнопки над мини-картой</dd>
+        <dt>Рывок, деление, выброс</dt><dd>круглые кнопки справа внизу, рядом с паузой</dd>
         <dt>Пауза</dt><dd>кнопка ❚❚ в правом нижнем углу. Игра сама встаёт на паузу, если свернуть приложение</dd>
         <dt>Джойстик и мини-карта</dt><dd>размер и прозрачность меняются в «Настройках»</dd>
         <dt>Тормозит?</dt><dd>в «Настройках» включи «Авто-качество» или выбери «Низкое»; «Показывать FPS» покажет скорость игры</dd>
@@ -603,7 +638,7 @@
     <details><summary>Режимы</summary>
       <dl class="keys" id="infoModes"></dl>
     </details>
-    <details><summary>Игра вдвоём онлайн</summary>
+    <details data-on><summary>Игра вдвоём онлайн</summary>
       <ul class="info-list">
         <li><b>Как начать:</b> оба выбирают один режим и жмут «Играть». Первый создаёт комнату и говорит код, второй входит по коду, оба жмут «✓ Готов».</li>
         <li><b>Матч считает сервер игры</b> — у обоих одинаковая картина, а рейтинг честный: результат засчитывает сервер, когда матч закончен. Нужен аккаунт у обоих.</li>
@@ -613,7 +648,7 @@
         <li>У каждого из двоих свои три случайные способности — они никогда не совпадают.</li>
       </ul>
     </details>
-    <details><summary>Сложности «Спины к спине»</summary>
+    <details data-on><summary>Сложности «Спины к спине»</summary>
       <ul class="info-list">
         <li><b>Обычный</b> — боссы чуть больше вас и быстро тают; перерыв 15 с, возвращение через 15 с.</li>
         <li><b>Сложный</b> — боссы в 1,3 раза больше и быстрее, тают медленнее, на волну на одного больше; еды на 15% меньше; после 20 000 массы пара понемногу тает. Монеты ×1,4.</li>
@@ -624,7 +659,8 @@
     </details>
     <details><summary>Боссы</summary>
       <dl class="keys" id="infoBosses"></dl>
-      <p class="info-note">Боссы носят корону. Награда — за последнюю съеденную часть босса. Боссов нет в «Королевской битве», рейде и «Захвате территории». В «Спине к спине» — свои боссы, только для этого режима.</p>
+      <p data-on class="info-note">Боссы носят корону. Награда — за последнюю съеденную часть босса. Боссов нет в «Королевской битве», рейде и «Захвате территории». В «Спине к спине» — свои боссы, только для этого режима.</p>
+      <p data-off class="info-note">Боссы носят корону. Награда — за последнюю съеденную часть босса. В рейде — свой босс недели.</p>
     </details>
     <details><summary>Боты</summary>
       <dl class="keys" id="infoBots"></dl>
@@ -689,7 +725,8 @@
         <li>За каждый уровень — 50 × уровень монет, за каждый 10-й — сундук, за 25-й и 50-й — рамка и титул уровня. Задания в меню с уровнем становятся сложнее и щедрее.</li>
         <li><b>Задания</b> в меню — три небольшие цели на раунды, за них монеты и опыт.</li>
         <li><b>Достижения</b> — 11 линеек по 3 ступени: монеты, опыт, за III ступень некоторых — титул. <b>Испытания</b> (15) дают скин, эффект, рамку или титул плюс сундук.</li>
-        <li><b>Улучшения</b> покупаются в магазине навсегда, но не действуют в рейтинговом бою лиги. Каждое даёт небольшой прирост за уровень: монеты («Жадность» до +20%), масса («Пищеварение» до +12% с еды и крошек, «Крупный старт» до +10 к старту), защита («Защита», «Второй шанс», «Шипостойкость» — шип рвёт на меньшее число частей), скорость, бонусы и сбор крошек. Все множители монет вместе дают не больше ×2.</li>
+        <li data-on><b>Улучшения</b> покупаются в магазине навсегда, но не действуют в рейтинговом бою лиги. Каждое даёт небольшой прирост за уровень: монеты («Жадность» до +20%), масса («Пищеварение» до +12% с еды и крошек, «Крупный старт» до +10 к старту), защита («Защита», «Второй шанс», «Шипостойкость» — шип рвёт на меньшее число частей), скорость, бонусы и сбор крошек. Все множители монет вместе дают не больше ×2.</li>
+        <li data-off><b>Улучшения</b> покупаются в магазине навсегда. Каждое даёт небольшой прирост за уровень: монеты («Жадность» до +20%), масса («Пищеварение» до +12% с еды и крошек, «Крупный старт» до +10 к старту), защита («Защита», «Второй шанс», «Шипостойкость» — шип рвёт на меньшее число частей), скорость, бонусы и сбор крошек. Все множители монет вместе дают не больше ×2.</li>
         <li><b>Мастерство режимов:</b> за каждый раунд в режиме — очки мастерства (больше за победу и рекорд). 3 уровня: Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆. «Легенда» во всех режимах — рамка «Мастер режимов». Прогресс — в «Профиле».</li>
       </ul>
     </details>
@@ -697,23 +734,25 @@
       <ul class="info-list">
         <li>Внизу экрана три слота способностей — на месте кнопок рывка, деления и выброса. На компьютере: Пробел, E и Q.</li>
         <li>Рывок и деление есть у всех. Ещё 10 продаются в «Магазине» → «Способности», у каждой своя роль: <b>выброс массы</b> (стать легче, покормить шип или часть); <b>щит</b> (6 с тебя нельзя съесть, укусивший отлетает и теряет 5%); <b>насыщение</b> (5 с: крошки вдвое сытнее, боты +30%, капля не тает); <b>метка</b> (ставишь метку и переносишься к ней); <b>импульс</b> (волна вдвое замедляет соперников рядом); <b>засада</b> (4 с невидимости, первая атака съедает при перевесе ×1,1 и даёт +20%); <b>отражение</b> (мощно отбрасывает соперников); <b>сжатие</b> (меньше и быстрее, шипы не режут); <b>клон</b> (схвативший его замедляется); <b>ловушка</b> (мина-шип рвёт крупную чужую каплю).</li>
-        <li>Эксклюзивы Хаос-лиги: чёрная дыра (только еда), ледяной след, перегрузка (сброс перезарядок + ускорение), шипастая броня, метеорный дождь, зеркальный двойник, фантом с ударной волной, гравитационный колодец, охота (+10% за пойманную), кровопийца (вытягивает массу), тайфун, фазовый скачок.</li>
+        <li data-on>Эксклюзивы Хаос-лиги: чёрная дыра (только еда), ледяной след, перегрузка (сброс перезарядок + ускорение), шипастая броня, метеорный дождь, зеркальный двойник, фантом с ударной волной, гравитационный колодец, охота (+10% за пойманную), кровопийца (вытягивает массу), тайфун, фазовый скачок.</li>
         <li>Каждую купленную способность можно улучшить до 5 уровней: за уровень перезарядка −4% и эффект +6,5%. У рывка и деления свои улучшения: «Реактивный рывок», «Лёгкий рывок», «Больше частей», «Быстрое слияние».</li>
         <li>Билд — что стоит в слотах — меняется только в меню. Слот может быть пустым, одну способность нельзя поставить дважды.</li>
-        <li>В рейтинге основной лиги и «Королевской битве» у всех одинаково — и у игрока, и у ботов: рывок, деление и выброс.</li>
+        <li data-on>В рейтинге основной лиги и «Королевской битве» у всех одинаково — и у игрока, и у ботов: рывок, деление и выброс.</li>
         <li>Все 12 способностей — коллекция «Арсенал».</li>
       </ul>
       <h3 class="info-h">Характер капли</h3>
-      <p class="info-note">Выбирается перед каждым одиночным раундом в окне «Характер на этот раунд» (можно и без характера). У каждого характера есть плюс и минус. Действует в одиночных режимах; в лиге, Хаос-лиге, обучении и режимах для двоих — нет.</p>
+      <p data-on class="info-note">Выбирается перед каждым одиночным раундом в окне «Характер на этот раунд» (можно и без характера). У каждого характера есть плюс и минус. Действует в одиночных режимах; в лиге, Хаос-лиге, обучении и режимах для двоих — нет.</p>
+      <p data-off class="info-note">Выбирается перед каждым одиночным раундом в окне «Характер на этот раунд» (можно и без характера). У каждого характера есть плюс и минус. Действует в одиночных режимах, в обучении — нет.</p>
       <dl class="keys" id="infoChars"></dl>
     </details>
     <details><summary>Сундуки</summary>
       <ul class="info-list">
         <li><b>Ежедневный</b> — раз в сутки бесплатно.</li>
-        <li><b>За раунды</b> — случайно после игры: 2% за минуту раунда, не больше 25% (в лиге 3% и 35%). Гарантированно — на 15-м раунде без сундука (в лиге — на 10-м), раунды короче минуты не считаются.</li>
+        <li data-on><b>За раунды</b> — случайно после игры: 2% за минуту раунда, не больше 25% (в лиге 3% и 35%). Гарантированно — на 15-м раунде без сундука (в лиге — на 10-м), раунды короче минуты не считаются.</li>
+        <li data-off><b>За раунды</b> — случайно после игры: 2% за минуту раунда, не больше 25%. Гарантированно — на 15-м раунде без сундука, раунды короче минуты не считаются.</li>
         <li><b>За уровни</b> — каждые 10 уровней. <b>За неделю</b> — один сундук за все три задания недели.</li>
         <li>Шансы редкости: обычный 62%, редкий 27%, эпический 9%, легендарный 2%. Повтор превращается в монеты: 150 / 400 / 900 / 2 500 ◆.</li>
-        <li><b>Сундук лиги</b> — за переход в новую лигу, внутри эксклюзивные предметы лиги.</li>
+        <li data-on><b>Сундук лиги</b> — за переход в новую лигу, внутри эксклюзивные предметы лиги.</li>
         <li><b>Сундук испытания</b> — за выполненное испытание, редкость зависит от сложности. Эпический сундук дают и за победу в рейде.</li>
         <li>Внутри: скины, эффекты, питомцы, рамки и титулы.</li>
         <li><b>Повтор скина</b> даёт звезду (до трёх): ★ искры вокруг капли, ★★ цветной блик, ★★★ сияющий ореол. Остальные повторы превращаются в монеты.</li>
@@ -723,14 +762,15 @@
     <details><summary>Задания недели</summary>
       <ul class="info-list">
         <li>Каждый понедельник — 3 новых задания: лёгкое, среднее и сложное. Прогресс копится по всем раундам недели.</li>
-        <li>Награда — за все три задания сразу: эпический сундук, +1 000 ◆, 2 сундука осколков и жетон архива 🎟.</li>
-        <li>Смотри «Испытания» → «Неделя». Счётчик выполненных — в меню под заданиями.</li>
+        <li data-on>Награда — за все три задания сразу: эпический сундук, +1 000 ◆, 2 сундука осколков и жетон архива 🎟.</li>
+        <li data-off>Награда — за все три задания сразу: эпический сундук, +1 000 ◆ и 2 сундука осколков.</li>
+        <li>Смотри «Цели» → «На неделю». Сколько выполнено, видно на плитке «Цели» в меню.</li>
       </ul>
     </details>
     <details><summary>Мастерские достижения</summary>
       <ul class="info-list">
         <li>13 испытаний на умение, а не на время: всё нужно сделать за один раунд. Например, набрать массу 1000 быстрее чем за 60 секунд или дожить до 10-й волны без деления.</li>
-        <li>Каждое даёт свой титул и 1 000–2 000 монет. За все — рамка «Мастер» и скин «Виртуоз».</li>
+        <li>Каждое даёт 1 000–2 000 монет. За 9 — титул «Виртуоз», за все 13 — титул «Гроссмейстер», рамка «Мастер» и скин «Призма виртуоза».</li>
         <li>У каждого есть подсказка и твоя лучшая попытка. Смотри «Достижения» → «Мастерские».</li>
       </ul>
     </details>
@@ -741,7 +781,7 @@
         <li>Награды эксклюзивные — их нет в магазине и сундуках: скины, эффекты, рамки, титулы, питомцы и две арены.</li>
         <li>Значок «Легенда Капель» — за все девять основных достижений (у ступенчатых хватит первой ступени).</li>
         <li>Эксклюзивный значок «Миллионер» — за 1 000 000 заработанных монет («Золотой магнат II»).</li>
-        <li>Другие особые значки: «Великий коллекционер» — все коллекции, кроме праздничных; «Мастер режимов» — мастерство «Легенда» во всех режимах; «Первый Неон», «Чемпион Неона» и «Легенда лиги» — 1, 10 и 25 сезонов в высшей лиге; «Покоритель лиг» — высшая ступень в обеих лигах; «Сердце хаоса» — 50 сезонов в «Сингулярности»; «Ветеран сезонов» — 26 значков сезонов. Все особые значки — в профиле.</li>
+        <li data-on>Другие особые значки: «Великий коллекционер» — все коллекции, кроме праздничных; «Мастер режимов» — мастерство «Легенда» во всех режимах; «Первый Неон», «Чемпион Неона» и «Легенда лиги» — 1, 10 и 25 сезонов в высшей лиге; «Покоритель лиг» — высшая ступень в обеих лигах; «Сердце хаоса» — 50 сезонов в «Сингулярности»; «Ветеран сезонов» — 26 значков сезонов. Все особые значки — в профиле.</li>
       </ul>
     </details>
     <details><summary>Мастерская и осколки</summary>
@@ -752,7 +792,8 @@
         <li>Цена предмета — осколки его редкости плюс добавка младшими осколками, поэтому в дело идут все виды.</li>
         <li><b>Удачная ковка</b>: предмет создаётся всегда, а с шансом 10% мастерская ещё и возвращает четверть потраченных осколков каждого вида.</li>
         <li><b>Обмен</b>: 10 осколков → 1 осколок следующей редкости. Это дороже, чем выбить из сундука, — обмен нужен для излишков.</li>
-        <li>Способности из мастерской не улучшаются и работают только в обычных режимах — в рейтинге и Хаос-лиге их нет. Ставятся в билд: «Коллекция» → «Способности».</li>
+        <li data-on>Способности из мастерской не улучшаются и работают только в обычных режимах — в рейтинге и Хаос-лиге их нет. Ставятся в билд: «Коллекция» → «Способности».</li>
+        <li data-off>Способности из мастерской не улучшаются. Ставятся в билд: «Коллекция» → «Способности».</li>
         <li>Сундуки за раунды и сундуки осколков можно открывать по 5 штук за раз — кнопка «×5».</li>
       </ul>
     </details>
@@ -760,19 +801,25 @@
     <div class="g-group" data-grpid="iLook" hidden><h2 class="g-title"><ui-i n="palette"></ui-i> Внешний вид</h2>
     <details><summary>Внешний вид</summary>
       <ul class="info-list">
-        <li><b>Скины</b> — в магазине, сундуках, за испытания, сезоны, праздники и рейд. У эпических и легендарных есть блик и предмет над головой.</li>
+        <li data-on><b>Скины</b> — в магазине, сундуках, за испытания, сезоны, праздники и рейд. У эпических и легендарных есть блик и предмет над головой.</li>
+        <li data-off><b>Скины</b> — в магазине, сундуках, за испытания и рейд. У эпических и легендарных есть блик и предмет над головой.</li>
         <li><b>Эффекты</b>: след, аура и эффект поедания — можно надеть по одному каждого вида.</li>
-        <li><b>Украшения</b>: предметы над головой (за коллекции скинов, рейд и лигу), рамки и титулы (сундуки, лига, коллекции, мастерство) — видны в таблице лидеров.</li>
-        <li><b>Арены</b> (11): у каждой свои декорации вокруг поля, пол и особенность. Четыре покупаются в магазине (30 000–60 000 ◆), «Млечный путь» и «Олимп» — за легендарные достижения, «Сад сакуры» и «Ретро-волна» — за коллекции полугодий сезонов, «Пекло» — за 10 сезонов Хаос-лиги в «Разломе», «Часовой механизм» — создаётся в Мастерской (все перезарядки на 10% короче). Включаются в гардеробе.</li>
-        <li><b>Особенности арен</b> (только в обычных режимах, в лигах правила у всех одинаковые): Лава — +3 шипа, Лёд — скользко, Подводный мир — бонусы чаще, Киберград — все быстрее, Сад сакуры — бонусы дольше, Пекло — шипов вдвое больше, Ретро-волна — монеты за комбо ×2, Млечный путь — +10% опыта, Олимп — +5% монет.</li>
-        <li><b>Звёзды скина</b>: повтор скина из сундука даёт звезду (до трёх). Звёзды видны на плитке скина и рядом с именем, а пока скин надет, они дают небольшой бонус по редкости скина: обычный — +1% монет за звезду, редкий — +2% опыта, эпический — крошки собираются дальше, легендарный — бонусы действуют на 5% дольше (не в лигах).</li>
+        <li data-on><b>Украшения</b>: предметы над головой (за коллекции скинов, рейд и лигу), рамки и титулы (сундуки, лига, коллекции, мастерство) — видны в таблице лидеров.</li>
+        <li data-off><b>Украшения</b>: предметы над головой (за коллекции скинов и рейд), рамки и титулы (сундуки, уровни, достижения) — видны в таблице лидеров.</li>
+        <li data-on><b>Арены</b> (11): у каждой свои декорации вокруг поля, пол и особенность. Четыре покупаются в магазине (30 000–60 000 ◆), «Млечный путь» и «Олимп» — за легендарные достижения, «Сад сакуры» и «Ретро-волна» — за коллекции полугодий сезонов, «Пекло» — за 10 сезонов Хаос-лиги в «Разломе», «Часовой механизм» — создаётся в Мастерской (все перезарядки на 10% короче). Включаются в гардеробе.</li>
+        <li data-off><b>Арены</b>: у каждой свои декорации вокруг поля, пол и особенность. Четыре покупаются в магазине (30 000–60 000 ◆), «Млечный путь» — за легендарное достижение, «Часовой механизм» — создаётся в Мастерской (все перезарядки на 10% короче). Включаются в гардеробе.</li>
+        <li data-on><b>Особенности арен</b> (только в обычных режимах, в лигах правила у всех одинаковые): Лава — +3 шипа, Лёд — скользко, Подводный мир — бонусы чаще, Киберград — все быстрее, Сад сакуры — бонусы дольше, Пекло — шипов вдвое больше, Ретро-волна — монеты за комбо ×2, Млечный путь — +10% опыта, Олимп — +5% монет.</li>
+        <li data-off><b>Особенности арен</b>: Лава — +3 шипа, Лёд — скользко, Подводный мир — бонусы чаще, Киберград — все быстрее, Млечный путь — +10% опыта.</li>
+        <li data-on><b>Звёзды скина</b>: повтор скина из сундука даёт звезду (до трёх). Звёзды видны на плитке скина и рядом с именем, а пока скин надет, они дают небольшой бонус по редкости скина: обычный — +1% монет за звезду, редкий — +2% опыта, эпический — крошки собираются дальше, легендарный — бонусы действуют на 5% дольше (не в лигах).</li>
+        <li data-off><b>Звёзды скина</b>: повтор скина из сундука даёт звезду (до трёх). Звёзды видны на плитке скина и рядом с именем, а пока скин надет, они дают небольшой бонус по редкости скина: обычный — +1% монет за звезду, редкий — +2% опыта, эпический — крошки собираются дальше, легендарный — бонусы действуют на 5% дольше.</li>
         <li><b>Коллекции</b>: собери набор скинов или эффектов и получи предмет над головой или титул.</li>
       </ul>
     </details>
     <details><summary>Скины-эволюции 🧬</summary>
       <ul class="info-list">
         <li>У скинов со значком 🧬 три формы (I · II · III). Каждая следующая — заметно эффектнее: новые детали, свечение, анимация.</li>
-        <li><b>Как открыть форму:</b> легендарные — за большие итоги игры (съеденные капли, заработанные монеты, звёзды, победы), «Виртуоз» — за мастерство, скины Хаос-лиги — за сезоны в «Разломе» и «Сингулярности», «Берсерк» — за 60 000 / 100 000 / 150 000 массы в «Хардкоре», скины «Спины к спине» — за 30-ю / 40-ю / 50-ю волну на своей сложности, «Скелетон» из Мастерской — за 15 предметов серии «Хронос» и за всю серию, «Архитектор» — эксклюзив значка «Создатель» (все три формы сразу).</li>
+        <li data-on><b>Как открыть форму:</b> легендарные — за большие итоги игры (съеденные капли, заработанные монеты, звёзды, победы), «Призма виртуоза» — за мастерство, скины Хаос-лиги — за сезоны в «Разломе» и «Сингулярности», «Берсерк» — за 60 000 / 100 000 / 150 000 массы в «Хардкоре», скины «Спины к спине» — за 30-ю / 40-ю / 50-ю волну на своей сложности, «Скелетон» из Мастерской — за 15 предметов серии «Хронос» и за всю серию, «Архитектор» — эксклюзив значка «Создатель» (все три формы сразу).</li>
+        <li data-off><b>Как открыть форму:</b> легендарные — за большие итоги игры (съеденные капли, заработанные монеты, звёзды, победы), «Берсерк» — за 60 000 / 100 000 / 150 000 массы в «Хардкоре», «Скелетон» из Мастерской — за 15 предметов серии «Хронос» и за всю серию, «Архитектор» — эксклюзив значка «Создатель» (все три формы сразу).</li>
         <li>Новая форма открывается прямо в раунде — капля меняется на арене, а после боя появляется окно с новой формой.</li>
         <li><b>Выбор формы:</b> открой скин в гардеробе и выбери «Форма: I · II · III» — так тебя видят в бою и в профиле.</li>
         <li>Фоны профиля, связанные со скинами-эволюциями, тоже меняют вид вместе с формой скина.</li>
@@ -781,7 +828,8 @@
     <details><summary>Оформление профиля</summary>
       <ul class="info-list">
         <li>В профиле: <b>фон</b>, <b>рамка</b>, <b>титул</b>, <b>значки</b> и <b>витрина</b> из трёх лучших трофеев. Всё это видят другие игроки в твоей карточке.</li>
-        <li>Фоны — за сезоны, праздники, режимы, Мастерскую и достижения. Значки — за особые события, промокоды, «Хардкор» и «Спину к спине».</li>
+        <li data-on>Фоны — за сезоны, праздники, режимы, Мастерскую и достижения. Значки — за особые события, промокоды, «Хардкор» и «Спину к спине».</li>
+        <li data-off>Фоны — за режимы, Мастерскую и достижения. Значки — за особые события, промокоды и «Хардкор».</li>
         <li><b>Фоны за режимы:</b> «Хардкор» — «Арена Берсерка» (120 000 массы за раунд) и «Трон затмения» (победа: обе половины по 125 000); «Босс-рейд» — «Логово колосса» (первая победа); «Выживание» — «Ночной лотос» (линейка «Выживший», III ступень); мастерство «Легенда» во всех режимах — «Бамбуковая роща»; «Захват территории» — «Карта захвата» (30 матчей); «Спина к спине» — «Двойная спираль» (30 забегов) и «Пятидесятая волна» (все 50 волн).</li>
         <li><b>Живые фоны с эволюцией</b> растут в формах I–III вместе со своим скином: «Арена Берсерка» — за 120 000 / 170 000 / 220 000 массы в «Хардкоре», «Двойная спираль» — как «Близнецы», «Пятидесятая волна» — 50 волн на «Обычном», «Сложном» и «Безумии». Открытую форму выбираешь в окне фона.</li>
         <li>Всё, что ты носишь, собрано в <b>Гардеробе</b>: скины, эффекты, украшения и арены.</li>
@@ -790,7 +838,8 @@
     <details><summary>Питомцы</summary>
       <ul class="info-list">
         <li>Питомец летает рядом и даёт бонус. Взять можно одного.</li>
-        <li>Даются за лиги «Платина» и «Неон» в конце сезона, в праздники — праздничные, выпадают из сундуков, создаются в Мастерской, а за 5 побед над боссом рейда — «Рейдер».</li>
+        <li data-on>Даются за лиги «Платина» и «Неон» в конце сезона, в праздники — праздничные, выпадают из сундуков, создаются в Мастерской, а за 5 побед над боссом рейда — «Рейдер».</li>
+        <li data-off>Выпадают из сундуков, создаются в Мастерской, а за 5 побед над боссом рейда — «Рейдер».</li>
       </ul>
       <dl class="keys" id="infoPets"></dl>
     </details>
@@ -843,8 +892,7 @@
         <div class="promo-row"><input type="text" id="promoIn" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="КОД"><button class="btn" id="promoBtn">Активировать</button></div>
         <small class="reset-note" id="promoMsg" aria-live="polite">Каждый промокод активируется один раз.</small></div>
     </div></details>
-    <a class="privacy-settings-link" href="privacy.html" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a>
-    <a class="btn ghost" href="https://t.me/turbodrager?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A3%20%D0%BC%D0%B5%D0%BD%D1%8F%20%D0%B2%D0%BE%D0%BF%D1%80%D0%BE%D1%81%20%D0%BF%D0%BE%20%D0%B8%D0%B3%D1%80%D0%B5%20%E2%80%9C%D0%9A%D0%B0%D0%BF%D0%BB%D0%B8%203D%E2%80%9D." target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px"><ui-i n="send"></ui-i> Написать в поддержку</a>
+    <button class="btn ghost" id="setSup" type="button" style="margin:0 0 12px"><ui-i n="send"></ui-i> Написать в поддержку</button>
     <button class="btn" id="setBack">Готово</button>
   </div>
 </div>

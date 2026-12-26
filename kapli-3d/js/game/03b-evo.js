@@ -42,6 +42,83 @@
   const EVO_RIM2 = { lg_worlds: ['#ffb070', 1.5, 2.2] };
   const EVO_RIM = { cr_skeleton: '#ffd27a', lg_worlds: '#ff6a3d', lg_eternal: '#9fd8ff', cs_q4: '#ff4fd8', hc_berserk: '#ff1a1a', duo_twin: '#7affd0', duo_shield: '#5affc8', duo_const: '#8aa8ff', cr_architect: '#ffd23f' };
 
+  // ---- 2.8: shader bodies for ordinary skins (s.body). The drop's own sphere is hidden under it, as with the evolution skins;
+  // the skin keeps its canvas pattern for the shop swatch only. One shared material per body, so bots wearing it cost one shader.
+  const evoShaderT = (frag) => new THREE.ShaderMaterial({ uniforms: { t: EVO_T }, transparent: true, depthWrite: false, vertexShader: EVO_VS, fragmentShader: EVO_NOISE + 'uniform float t; varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){' + frag + '}' });
+  const FRES = (p) => `float f=pow(1.-abs(dot(vN,vV)),${p});`;
+  const STARS = (sc, th, k) => `{ vec3 sp=q*${sc}; vec3 si=floor(sp), sf=fract(sp)-.5; vec3 so=vec3(h3(si),h3(si+7.),h3(si+13.))-.5; float sd=length(sf-so*.6); float on=step(${th},h3(si+29.)); c+=on*smoothstep(.16,0.,sd)*(.55+.45*sin(t*3.+h3(si)*40.))*${k}; }`;
+  const VORTEX = (hole) => `vec3 q=normalize(vP); float r=acos(clamp(q.y,-1.,1.)); float a=atan(q.z,q.x);
+      float sw=a*3.+log(r+.04)*7.-t*${hole ? '2.2' : '3.4'}; float arm=pow(.5+.5*sin(sw+fbm(q*3.)*2.),3.); float fade=1.-smoothstep(.2,2.6,r);
+      vec3 c=mix(${hole ? 'vec3(.03,.0,.08),vec3(.55,.2,1.)' : 'vec3(.12,.02,.25),vec3(1.,.25,.55)'},arm*fade); c+=arm*fade*fade*${hole ? 'vec3(.1,.7,1.)*.6' : 'vec3(1.,.6,.9)*.5'};
+      ${hole ? 'float ring=exp(-pow((r-.34)*14.,2.)); c=mix(c,vec3(0.),smoothstep(.33,.26,r)); c+=ring*vec3(.75,.5,1.)*1.6;' : 'c+=exp(-r*3.2)*vec3(1.,.85,1.)*1.6+exp(-r*9.)*vec3(1.);'}
+      ${STARS('18.', '.86', '.8')} ${FRES('2.3')} c+=f*${hole ? 'vec3(.6,.35,1.)' : 'vec3(1.,.4,.7)'}*.8; gl_FragColor=vec4(c,1.);`;
+  const SKIN_BODY = {
+    // «Хром»: liquid mercury — a reflected studio, ripples running over it, a drop sliding down the front
+    mercury: () => evoShader(`vec3 q=normalize(vP); vec3 w=vec3(fbm(q*3.5+vec3(0.,t*.45,t*.3)),fbm(q*3.5+vec3(5.,t*.4,0.)),fbm(q*3.5+vec3(0.,9.,t*.5)))-.5;
+      vec3 n=normalize(vN+w*.55); vec3 r=reflect(-vV,n); float sky=smoothstep(-.15,.55,r.y);
+      vec3 c=mix(vec3(.10,.11,.15),vec3(.93,.96,1.),sky); c=mix(c,vec3(.42,.46,.56),smoothstep(.05,-.45,r.y)*.7);
+      float strip=(1.-smoothstep(.0,.05,abs(fract(atan(r.z,r.x)*.955+.12)-.5)-.07))*smoothstep(.15,.35,r.y); c+=strip*vec3(.75,.9,1.)*.7;
+      float rip=.5+.5*sin(length(q.xz)*26.-t*3.); c+=pow(rip,8.)*.12;
+      float dy=fract(t*.22); vec2 dp=vec2(atan(q.x,q.z)*1.6, q.y-(.85-dy*1.9)); float drip=smoothstep(.16,.02,length(vec2(dp.x,dp.y*.75)))*(1.-smoothstep(.85,1.,dy));
+      c=mix(c,vec3(1.),drip*.75); ${FRES('2.')} c+=f*vec3(.55,.65,.85)*.45; gl_FragColor=vec4(c,1.);`),
+    // «Звездорождённый»: deep space inside — nebula, twinkling stars, a rainbow edge
+    starborn: () => evoShader(`vec3 q=normalize(vP); float nb=fbm(q*2.2+vec3(t*.05)); vec3 c=mix(vec3(.02,.01,.07),vec3(.5,.08,.62),pow(nb,1.5)); c+=pow(fbm(q*3.4-vec3(t*.04)),2.5)*vec3(.1,.55,1.)*.9;
+      ${STARS('22.', '.72', '1.3')} ${STARS('9.', '.8', '1.6')} ${FRES('2.')} vec3 rb=.5+.5*cos(6.283*(f*.9+t*.12+vec3(0.,.33,.67))); c+=f*rb*1.5; gl_FragColor=vec4(c,1.);`),
+    // «Абсолют»: mother-of-pearl, the colours slide with the angle of view
+    pearl: () => evoShader(`vec3 q=normalize(vP); ${FRES('1.5')} float n=fbm(q*3.+vec3(t*.06));
+      vec3 ir=.5+.5*cos(6.283*(f*1.3+n*.9+t*.05+vec3(0.,.33,.67))); vec3 c=mix(vec3(.98,.95,1.),ir,.3+.45*f);
+      float l=.55+.45*max(dot(vN,normalize(vec3(.4,.6,.7))),0.); c*=l; float sp=pow(max(dot(reflect(-vV,vN),normalize(vec3(.3,.8,.5))),0.),36.);
+      c+=sp*1.3+f*vec3(1.,.82,.35)*.55; gl_FragColor=vec4(c,1.);`),
+    // «Червоточина»: the body winds into a funnel, a black point in the middle
+    wormhole: () => evoShader(VORTEX(true)),
+    // «Плазменный вихрь»: a spiral of plasma wound to a burning core
+    plasma: () => evoShader(VORTEX(false)),
+    // «Полярное сияние»: vertical curtains of light, green below, violet above
+    aurora: () => evoShader(`vec3 q=normalize(vP); float a=atan(q.z,q.x); float h=q.y*.5+.5; vec3 c=mix(vec3(.0,.03,.06),vec3(.02,.1,.16),h);
+      float cur=0.; for(int k=0;k<3;k++){ float fk=float(k); float band=pow(.5+.5*sin(a*(2.+fk*1.5)+fbm(vec3(a*1.5,t*.15+fk*3.,fk))*3.5+t*(.25+fk*.08)),5.); cur+=band*(.55+.45*sin(a*55.+fk*2.+t*.6)); }
+      float vert=smoothstep(.2,.55,h)*(1.-smoothstep(.85,1.,h)); vec3 col=mix(vec3(.2,1.,.55),vec3(.72,.3,1.),smoothstep(.45,.82,h));
+      c+=col*cur*vert*1.25; float ov=exp(-pow((h-.86)/.035,2.))*(.55+.45*sin(a*9.+t*.7+fbm(vec3(a*2.,t*.2,1.))*3.)); c+=vec3(.25,1.,.6)*ov*1.6+vec3(.6,.3,1.)*exp(-pow((h-.93)/.03,2.))*.5; ${STARS('20.', '.8', '.7')} ${FRES('2.4')} c+=f*vec3(.3,1.,.7)*.5; gl_FragColor=vec4(c,1.);`),
+    // «Мыльный пузырь»: really see-through, a rainbow film flows over it, a window glints
+    // 2.8 premium «Галактический кит»: a see-through deep ocean, caustic light and stars; the whale swims inside (head 'innerwhale')
+    // 2.8 premium «Неоновый самурай»: black-red lacquer with a reflected window; neon cracks run across it and pulse in waves
+    neonlacquer: () => evoShader(`vec3 q=normalize(vP); vec3 r=reflect(-vV,vN); float sky=smoothstep(.2,.7,r.y); vec3 c=mix(vec3(.04,.005,.015),vec3(.16,.02,.05),fbm(q*2.)); c+=sky*vec3(.35,.18,.24)*.6;
+      float v=fbm(q*3.4+vec3(0.,0.,t*.05)); float vein=1.-smoothstep(0.,.03,abs(v-.5)); float run=pow(.5+.5*sin(q.y*6.-t*2.4+fbm(q*2.)*3.),6.); c+=vein*vec3(1.,.12,.25)*(.35+run*1.8);
+      ${FRES('3.')} c+=f*vec3(1.,.15,.3)*.7; gl_FragColor=vec4(c,1.);`),
+    // 2.8 premium «Северный дракон»: blue-white ice; frost ferns grow over it and melt away, glowing cracks underneath
+    frostice: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*2.5); vec3 c=mix(vec3(.55,.8,.98),vec3(.86,.96,1.),d); float cr=1.-smoothstep(0.,.025,abs(fbm(q*4.+3.)-.5)); c+=cr*vec3(.3,.75,1.)*(.6+.4*sin(t*1.5));
+      float th=.42+.18*sin(t*.5); float fr=smoothstep(th,th+.06,fbm(q*7.+vec3(0.,t*.03,0.))); c=mix(c,vec3(1.),fr*.75); ${LIT} gl_FragColor=vec4(c*l+f*vec3(.6,.9,1.)*.9+fr*.15,1.);`),
+    // 2.8 premium «они» line: living oni skin — pores and muscle shading that breathes, veins of heat; ink-black silk with gold waves for the hannya
+    oniRed: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*5.+vec3(0.,t*.05,0.)); vec3 c=mix(vec3(.62,.07,.05),vec3(.95,.24,.14),d); float pore=smoothstep(.62,.7,n3(q*38.)); c*=1.-pore*.25;
+      float vein=1.-smoothstep(0.,.02,abs(fbm(q*3.+5.)-.5)); c+=vein*vec3(1.,.45,.1)*(.25+.25*sin(t*3.)); ${LIT} gl_FragColor=vec4(c*l+f*vec3(1.,.5,.2)*.6,1.);`),
+    oniBlue: () => evoShader(`vec3 q=normalize(vP); float d=fbm(q*5.+vec3(0.,t*.05,0.)); vec3 c=mix(vec3(.05,.15,.5),vec3(.2,.48,.95),d); float pore=smoothstep(.62,.7,n3(q*38.)); c*=1.-pore*.25;
+      float vein=1.-smoothstep(0.,.02,abs(fbm(q*3.+9.)-.5)); c+=vein*vec3(.3,.9,1.)*(.25+.25*sin(t*2.4)); ${LIT} gl_FragColor=vec4(c*l+f*vec3(.4,.9,1.)*.8,1.);`),
+    hannyaInk: () => evoShader(`vec3 q=normalize(vP); vec3 c=mix(vec3(.03,.02,.05),vec3(.12,.04,.1),fbm(q*2.)); vec2 uv=vec2(atan(q.z,q.x)*3.,q.y*4.5); uv.x+=t*.05;
+      vec2 cell=vec2(uv.x,uv.y+mod(floor(uv.x),2.)*.5); vec2 fr=fract(cell)-vec2(.5,0.); float r=length(fr); float wave=1.-smoothstep(0.,.05,abs(fract(r*3.)-.5)-.4); c+=wave*vec3(.95,.72,.25)*.16*step(r,.9);
+      ${LIT} gl_FragColor=vec4(c*l+f*vec3(1.,.4,.6)*.5,1.);`),
+    galocean: () => evoShaderT(`vec3 q=normalize(vP); ${FRES('1.6')} float cs=fbm(q*4.+vec3(t*.12,t*.08,0.)); float ca=pow(abs(sin(cs*9.+t*.6)),8.);
+      vec3 c=mix(vec3(.01,.06,.16),vec3(.03,.22,.42),q.y*.5+.5)+ca*vec3(.25,.75,1.)*.35; ${STARS('14.', '.78', '1.2')} c+=f*vec3(.5,.9,1.)*1.1; gl_FragColor=vec4(c,.3+f*.55);`),
+    soap: () => evoShaderT(`vec3 q=normalize(vP); ${FRES('1.3')} float th=fbm(q*2.+vec3(0.,t*.25,t*.1))*1.6+q.y*.7;
+      vec3 ir=.5+.5*cos(6.283*(th+f*.7+vec3(0.,.33,.67))); vec3 r=reflect(-vV,vN); vec2 w=(r.xy-vec2(-.4,.55))*6.;
+      float win=step(abs(w.x),1.)*step(abs(w.y),1.2)*step(.1,abs(w.x))*step(.1,abs(w.y)); float sp=pow(max(dot(r,normalize(vec3(.5,.7,.4))),0.),60.);
+      vec3 c=ir*(.25+1.1*f)+win*.9+sp; gl_FragColor=vec4(c,clamp(.07+.6*f+win*.7+sp,0.,1.));`),
+    // «Лава-лампа»: a glass flask lit from below, big blobs of wax rise slowly
+    lavalamp: () => evoShader(`vec3 q=normalize(vP); float fl=0.; for(int i=0;i<9;i++){ float fi=float(i); float y=fract(t*.06+fi*.131)*2.4-1.2; float a=fi*.9+sin(t*.2+fi)*.3; vec3 b=normalize(vec3(sin(a)*.9,y,cos(a)*.9)); vec3 d=q-b; fl+=(.05+.022*sin(fi*3.))/dot(d,d); }
+      float wax=smoothstep(.8,1.05,fl); float h=vP.y*.5+.5; vec3 glass=mix(vec3(1.,.42,.12),vec3(.16,.03,.32),smoothstep(0.,.8,h));
+      vec3 wc=mix(vec3(1.,.78,.25),vec3(1.,.28,.5),h); vec3 c=mix(glass,wc,wax); c+=wax*(1.-wax)*4.*vec3(1.,.6,.3)*.3;
+      ${FRES('2.2')} float sp=pow(max(dot(reflect(-vV,vN),normalize(vec3(-.4,.7,.6))),0.),50.); c+=f*vec3(.9,.5,1.)*.6+sp; gl_FragColor=vec4(c,1.);`),
+    // «Обсидиан»: black glass split by bright cracks, the melt pulses through them
+    obsidian: () => evoShader(`vec3 p=normalize(vP)*3.2; vec3 i=floor(p), fp=fract(p); float d1=8., d2=8.; vec3 cid=i;
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 g=vec3(float(x),float(y),float(z)); vec3 o=vec3(h3(i+g),h3(i+g+11.),h3(i+g+23.)); float d=length(g+o-fp); if(d<d1){d2=d1;d1=d;cid=i+g;} else if(d<d2) d2=d; }
+      float e=1.-smoothstep(0.,.07,d2-d1); float pul=.5+.5*sin(t*2.4-h3(cid)*6.283);
+      vec3 c=mix(vec3(.02,.015,.03),vec3(.07,.05,.09),fbm(p*2.)); c+=e*mix(vec3(1.,.3,.02),vec3(1.,.85,.4),e*e)*(.7+1.3*pul);
+      float sp=pow(max(dot(reflect(-vV,vN),normalize(vec3(.4,.75,.5))),0.),70.); ${FRES('3.')} c+=sp*.9+f*vec3(1.,.4,.1)*.35; gl_FragColor=vec4(c,1.);`),
+    // «Бездна»: a body with depth — distant lights far inside, slow currents of dark water
+    abyss: () => evoShader(`vec3 q=normalize(vP); vec3 pq=q-vV*.35; float v=fbm(pq*2.2+vec3(0.,t*.05,0.)); vec3 c=mix(vec3(0.,.0,.015),vec3(.01,.07,.17),pow(v,1.4));
+      ${STARS('11.', '.83', '.9')} c*=vec3(.4,.9,1.); c+=pow(fbm(pq*4.-vec3(t*.08)),4.)*vec3(.1,.6,.9)*.7;
+      ${FRES('2.6')} c+=f*vec3(.13,.9,1.)*.9; gl_FragColor=vec4(c,1.);`),
+  };
+  const skinBodyMat = s => evoMat('body_' + s.body, SKIN_BODY[s.body]);
+
   // ---- the extras of each form: (g, F, full) adds meshes to g and returns a tick (t, dt) ----
   const ring = (r, w, c, op) => new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 96), evoGlow(c, op));
   const orbitOf = (list, r, sp, y = 0, wob = 0) => (t) => list.forEach((m, i) => { const a = t * sp + i / list.length * 6.283; m.position.set(Math.cos(a) * r, y + Math.sin(a * 2 + t) * wob, Math.sin(a) * r); });
@@ -277,7 +354,7 @@
   function evoApply(vis, s, mine) {
     if (vis.evo) { vis.mesh.remove(vis.evo); vis.evo = null; vis.evoTick = null; }
     vis.headOff = false;
-    vis.mesh.material.visible = true;
+    vis.mesh.material.visible = !vis.bodyOn;   // 2.8: a shader body (s.body) hides the plain sphere too
     if (!isEvo(s)) return;
     const F = vis.evoF || (mine ? Math.max(1, evoForm(s.id)) : 1), full = mine && QUALITY !== 'low';
     const g = new THREE.Group(); g.userData.F = F;

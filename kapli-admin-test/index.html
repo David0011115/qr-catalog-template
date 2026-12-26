@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/admin.css">
 <link rel="stylesheet" href="css/light.css">
 <script>/* the look before the first paint; the choice is shared with «Капли Админ», without one the panel is dark */
-function panelTheme(t) { const calm = t === 'calm'; document.documentElement.classList.toggle('calm', calm); document.querySelector('meta[name=theme-color]').content = calm ? '#efe5d5' : '#2c2836'; }
+function panelTheme(t) { const calm = t === 'calm'; document.documentElement.classList.toggle('calm', calm); document.querySelector('meta[name=theme-color]').content = calm ? '#f6f2ea' : '#2c2836'; }
 function savedTheme() { try { return localStorage.getItem('kapliadmin:theme'); } catch (e) { return null; } }
 panelTheme(savedTheme()); addEventListener('storage', e => { if (e.key === 'kapliadmin:theme') { panelTheme(e.newValue); dispatchEvent(new Event('look')); } });</script>
 </head>

@@ -185,3 +185,7 @@ details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; backgr
 .audn { width: calc(100% - 24px); margin: 10px 12px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; } .audn .g { min-width: 0; } .audn b, .audn small { display: block; } .audn + .audn { margin-top: 0; } .block .audn, section .audn { width: 100%; margin-inline: 0; }
 /* a step of another thing that is already picked */
 .ties { display: grid; gap: 4px; min-width: 0; } .ties .tied { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; } .pill.sel { background: var(--stepb); color: #fff; }
+/* steps in groups: a head with a count, the done ones folded */
+.stp2 li.gh { gap: 10px; padding: 10px 0 0; color: var(--text); } .stp2 li.gh:first-child { padding-top: 0; } .stp2.picks li.gh, .stp2.picks li.gd { margin-inline: 14px 8px; } .stp2:not(:has(.hasq)) li.gh, .stp2:not(:has(.hasq)) li.gd { margin-inline: 0; }
+.gh .g b, .gd summary .g b { display: block; font-size: 15px; } .gh .g small, .gd summary .g small { display: block; }
+.stp2 li.gd { display: block; padding-top: 10px; } .gd summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; color: var(--text); } .gd ol { padding-top: 8px; }

@@ -3,7 +3,7 @@
   const { $, el, I, btn, tile, block, sheet, ask, toast, choose } = KIT, X = window.STATE, P = window.PLANS;
   // the versions are read from the games' own files, so the tiles are never out of date
   const read = (url, re) => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => (t.match(re) || [])[1] || '').catch(() => '');
-  const vers = [], WAIT = { n: 0, rows: [] };
+  const vers = [];
   // ---------- «Шторки»: many applications are put away by drawers, one is open; few of them stand large and need no drawers ----------
   // a tile that the role has no right to is taken out before this (hidden), so the look follows the number of what is left
   const BOX = 'kapliadmin:drawer', dws = [...document.querySelectorAll('.dw')], live = d => [...d.querySelectorAll('.dg > .app')].filter(a => !a.hidden);
@@ -19,9 +19,9 @@
   // the word at the right of a drawer: what is inside waits for something
   const note = (id, t, c) => { const e = $('n-' + id); e.className = c ? 'pill ' + c : 'nt'; e.textContent = t; };
   const notes = () => {
-    note('game', vers.filter(Boolean).join(' · ')); const w = WAIT.n; note('job', w ? `Ждёт тебя: ${w}` : 'Всё сделано', w ? 'warn' : 'good');
-    const a = X.get(X.K.r).a, t = window.TEAM.wait(a).length, n = window.RULES.wait(a).length; note('team', t ? 'Прочитать' : 'Скоро', t ? 'warn' : ''); note('hand', n ? 'Решить: ' + n : ready() ? 'Пост готов' : '', n || ready() ? 'warn' : '');
-    $('vWork').replaceChildren(WORK.now() ? KIT.pill('Идёт: ' + WORK.now(), '') : 'Лимиты, базы'); $('vDuty').replaceChildren(t ? KIT.pill('Прочитать', 'warn') : KIT.pill('Приняты', 'good')); for (const k of ['vExam', 'vJoin', 'vCrew']) $(k).textContent = 'Скоро';
+    note('game', vers.filter(Boolean).join(' · ')); const dot = (id, on, t) => $(id).replaceChildren(t, on ? ' ' : '', on ? NEWS.dot() : ''), u = window.UPDATES.items.some(x => X.fresh('u:', x)), p = X.all.some(x => X.fresh('p:', x)); note('job', ''); if (u || p) $('n-job').append(NEWS.dot()); note('team', ''); note('hand', '');
+    dot('vUpd', u, 'Выпуски'); dot('vPlans', p, 'Дела, идеи'); $('vWork').textContent = 'Ход и базы'; $('vDuty').textContent = 'Роли, правила'; $('vRules').textContent = 'Как работаем';
+    for (const k of ['vExam', 'vJoin', 'vCrew']) $(k).textContent = 'Скоро';
   };
   const versions = () => {
     read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; vers[0] = v.split(' ')[0]; notes(); });
@@ -29,54 +29,19 @@
   };
   $('top').append(ask('home'));
 
-  // ---------- «Ждёт тебя»: what waits for the owner, from every page ----------
-  function today() {
-    const u = X.updates(), a = X.after(), S = P.mine(), sent = S.sent || {}, q = X.unsent(), n = X.size(q), rows = [], sec = k => X.n3(k, 'раздел', 'раздела', 'разделов'), names = l => l.slice(0, 2).map(x => x.t).join(', ') + (l.length > 2 ? ` и ещё ${l.length - 2}` : '');
-    // the first thing is a row, the rest are cells with a number: short enough to see the tiles without scrolling
-    const add = (i, c, t, to, n, name, why) => rows.push({ i, c, t, to, n, name, why }); // why: a line over the name, when the number may be taken for the next release
-    if (a && !a.done) add('flag', 'r', a.bad ? 'Проблема после выхода' : `Проверить ${a.r.ver}: ${a.ok.length} из ${a.list.length}`, 'updates.html#after', '!', 'Выход', 'Уже вышла, проверка в основной игре');
-    const due = window.UPDATES.dues(); if (due && due.out) add('db', 'r', `За ПК: запустить в основной базе, осталось ${due.left.length}`, 'updates.html#sql', due.left.length, 'SQL за ПК');
-    if (red) add('flag', 'r', `Не прошли проверки: ${red}`, 'updates.html#sum', red, 'Ошибки');
-    if (soft) add('flag', 'r', 'Поправить записи, запуску не мешает', 'updates.html#sum', soft, 'Записи');
-    if (u.pair) add('link', 'r', `Решить: «${u.pair[0].t}»`, 'updates.html#solve', '!', 'Связка');
-    if (u.check.length) add('pick', 't', `Проверить в тестовой игре: ${sec(u.check.length)}`, 'updates.html#check', u.check.length, 'Проверить');
-    if (u.sent.length) add('tool', 'b', `Проверить исправленное: ${names(u.sent)}`, 'updates.html#fixed', u.sent.length, 'Исправлено');
-    if (u.wait.length) add('chat', 'v', `Claude исправляет: ${names(u.wait)}`, `updates.html#s-${u.wait[0].id}`, u.wait.length, 'У Claude');
-    const you = P.todo(S).filter(t => t.now && t.who === 'you'); if (you.length) add('star', 'g', `${KIT.brief(you[0].q[0])}: «${you[0].x.t}»`, 'plans.html', you.length, 'Тебе');
-    const nu = window.UPDATES.items.filter(x => X.fresh('u:', x)), np = X.all.filter(x => X.fresh('p:', x)), all = NEWS.count();
-    // what the tiles below already show is not repeated here: the main thing and only what has no tile
-    WAIT.rows = rows.filter(r => !['v', 'k'].includes(r.c)); WAIT.n = WAIT.rows.length + WORK.you();
-    const [f, ...rest] = rows, more = rest.filter(r => !['Проверить', 'Тебе'].includes(r.name)), quiet = !f || f.c === 'v' || f.c === 'k';
-    const act = f && el('a', 'b main s', { 'Проверить': 'Начать', 'Связка': 'Решить' }[f.name] || 'Открыть'); if (act) { act.href = f.to; act.setAttribute('aria-label', f.t); }
-    first = [f ? el('div', 'todo' + (f.c === 'r' && f.n !== '!' ? ' red' : quiet ? ' quiet' : ''), f.why ? el('small', 'why', f.why) : '', el('span', 'g', el('small', '', 'Начни с этого'), el('b', '', f.t)), act) : el('div', 'todo done', el('span', 'g', el('b', '', 'Всё сделано'), el('small', '', 'Новых дел нет')), I('yes')),
-      ];
-    chips = more.map(r => { const o = el('a', 'chip' + (r.c === 'r' ? ' bad' : r.c === 'v' ? '' : ' warn'), r.name, r.n === '!' ? '' : el('b', '', String(r.n))); o.href = r.to; o.setAttribute('aria-label', r.t); return o; });
-    if (all) { const b = btn('chip new', () => NEWS.open({}, draw), 'Новое', el('b', '', String(all))); b.id = 'news1'; b.setAttribute('aria-label', `Новое: ${all}. Показать, что и где`); chips.push(b); }
-    if (n) { const b = btn('chip warn', async () => { if (await X.send()) draw(); }, 'Отправить Claude', el('b', '', String(n))); b.id = 'all'; b.setAttribute('aria-label', `Отправить Claude: ${X.what(q)}`); chips.push(b); }
-    const fill = (id, l, none) => $(id).replaceChildren(...(l.length ? l : [none])), fresh = k => { const b = el('i', 'new cnt', String(k)); b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Новое: ' + k); return b; };
-    fill('vUpd', [u.check.length ? KIT.pill('Проверить: ' + u.check.length, 'warn') : '', nu.length ? fresh(nu.length) : ''].filter(Boolean), KIT.pill('Проверено', 'good'));
-    fill('vPlans', [np.length ? fresh(np.length) : '', you.length ? KIT.pill('Тебе: ' + you.length, 'warn') : ''].filter(Boolean), 'В планах: ' + P.left());
-  }
-
-  // the automatic checks are shown here only when something is wrong
-  let red = 0, soft = 0; window.CHECKS.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) draw(); });
-
-  // ---------- the next update: the drop fills with what was checked, its face tells how things are ----------
-  let was = null, first = [], chips = [];
+  // ---------- the first thing to do and one line for the rest; the list itself is in wait.js and opens on plans.html#me ----------
+  let was = null;
   function next() {
-    const r = X.release(), u = r.u, all = r.a === r.b && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length, mood = all ? 'joy' : u.fresh.length || u.sent.length || u.wait.length ? 'worry' : r.a ? 'smile' : 'calm', G = window.GUIDE, look = G.night() && mood !== 'joy' && mood !== 'worry' ? 'sleep' : mood;
-    const say = u.pair && mood !== 'worry' ? `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.` : { joy: 'Всё проверено. Можно открывать итог!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и Claude займётся.' : u.sent.length ? 'Исправленное ждёт твоей проверки.' : 'Жду исправлений от Claude.', smile: `Проверено уже ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. А пока спроси, где что лежит.' }[mood];
-    let drop = G.figure(look, r.pct, b => { G.hop(b); setTimeout(() => G.open({ mood, pct: r.pct, say }), 180); }); drop.setAttribute('aria-label', `Капля, открыть гид. Проверено ${r.pct}%`);
-    const fig = drop, pin = G.pinned(); if (pin) { drop = el('span', 'withpin', fig, G.sticker(pin, 'pin')); }
-    const gift = G.gifts(); if (gift.length) { const b = btn('chip new', () => G.open({ mood, pct: r.pct, say }, 'my'), 'Капле подарок'); b.setAttribute('aria-label', 'Капле подарок: ' + gift.join(', ')); chips.push(b); }
+    const r = X.release(), u = r.u, l = window.WAITS.rows(), [f, ...rest] = l, all = !!r.b && r.a === r.b && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length, mood = !l.length || all ? 'joy' : u.fresh.length || u.sent.length || u.wait.length ? 'worry' : r.a ? 'smile' : 'calm', G = window.GUIDE, look = G.night() && mood !== 'joy' && mood !== 'worry' ? 'sleep' : mood;
+    const say = u.pair && mood !== 'worry' ? `Сначала реши: «${u.pair[0].t}». Потом проверим остальное.` : { joy: all ? 'Всё проверено. Можно открывать итог!' : 'Всё сделано, отдыхай!', worry: u.fresh.length ? 'Есть проблемы. Отправь их, и Claude займётся.' : u.sent.length ? 'Исправленное ждёт твоей проверки.' : 'Жду исправлений от Claude.', smile: `Ближайший выпуск проверен на ${r.pct}%. Продолжим?`, calm: 'Жду первую проверку. А пока спроси, где что лежит.' }[mood];
+    const gift = G.gifts(); let drop = G.figure(look, r.pct, b => { G.hop(b); setTimeout(() => G.open({ mood, pct: r.pct, say }, gift.length ? 'my' : undefined), 180); }); drop.setAttribute('aria-label', `Капля, открыть гид. Ближайший выпуск проверен на ${r.pct}%${gift.length ? '. Есть подарок' : ''}`);
+    const fig = drop, pin = G.pinned(); if (pin || gift.length) drop = el('span', 'withpin', fig, pin ? G.sticker(pin, 'pin') : '', gift.length ? NEWS.dot() : '');
     // it notices what was done since the last look: a check, or a release that came out
     const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
-    { const U = window.UPDATES, s = X.get('kapliadmin:updates'), rl = U.rels(s)[0], l = rl ? window.AUDITS.near(U.items.filter(x => U.has(s, x)).map(x => x.id), rl.id, s.aud) : [], n = l.length; if (n) { const a = el('a', 'chip' + (l.some(p => p.soon) ? ' warn' : ''), 'Из аудита', el('b', '', String(n))); a.href = 'updates.html#near'; a.setAttribute('aria-label', `Из аудита желательно сделать до выпуска: ${n}`); chips.push(a); } }
-    { const t = stuck(); if (t) { const b = btn('chip warn', sync, t[0]); b.id = 'one1'; b.setAttribute('aria-label', 'Общие отметки: ' + t[1]); chips.push(b); } else if (awake && awake.late && Y.state().k !== 'off') chips.push(btn('chip warn', sync, 'Расписание встало')); }
-    if (X.copied().due) chips.push(btn('chip warn', copies, 'Обновить копию'));
-    const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
-    const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
-    $('next').className = 'hero top1'; $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', el('b', 'big', 'Ближайший выпуск'), row('Проверено', r.a, r.b), row('Готовит Claude', r.c, r.d)), all ? go : ''), ...first, chips.length ? el('div', 'chipbar', ...chips) : '');
+    let act = ''; if (f) { const t = f.k === 'send' ? 'Отправить' : f.k === 'chat' && f.f ? 'Открыть чат' : 'Открыть'; act = f.f ? btn('b main wide', async () => { await f.f(); draw(); }, t) : el('a', 'b main wide', t); if (!f.f) act.href = f.to; act.id = 'first'; act.setAttribute('aria-label', `${t}: ${f.t}`); }
+    const more = rest.length ? el('a', 'more1', el('b', 'g', 'Ждёт тебя ещё'), KIT.pill(String(rest.length), rest.some(q => q.c === 'r') ? 'bad' : 'warn'), I('next')) : ''; if (more) { more.href = 'plans.html#me'; more.id = 'more1'; }
+    const t = stuck() || (awake && awake.late && Y.state().k !== 'off' ? ['', 'Расписание проверок встало'] : null), one = t ? btn('more1 red', sync, I('cloud'), el('b', 'g', t[1]), I('next')) : ''; if (one) { one.id = 'one1'; one.setAttribute('aria-label', 'Общие отметки: ' + t[1]); }
+    $('next').className = 'hero top1' + (f && f.c === 'r' ? ' red' : ''); $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', f ? el('small', '', 'Начни с этого') : '', el('b', 'big', f ? f.t : 'Всё сделано'), el('small', 'why', f ? f.d : 'Новых дел нет'))), act ? el('div', 'act1', act) : '', more, one);
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
@@ -159,7 +124,7 @@
   addEventListener('shared', () => { shared?.(); if (!KIT.busy()) draw(); }); wake();
   // settings: what is touched once a month lives here, not on the main screen
   const pane = $('look'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
-  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; const door = btn('open', () => later(enter), tile('shield'), el('span', 'g', el('b', '', 'Вход'), el('small', '', 'Тест и основная')), I('next')); door.id = 'door'; s.body.append(el('div', 'group', el('div', 'rw c-t', door), el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
+  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; const door = btn('open', () => later(enter), tile('shield'), el('span', 'g', el('b', '', 'Вход'), el('small', '', 'Тест и основная')), I('next')); door.id = 'door'; const news = btn('open', () => later(() => NEWS.open({}, draw)), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', 'Что Claude добавил и изменил')), NEWS.count() ? NEWS.dot() : '', I('next')); news.id = 'news1'; s.body.append(el('div', 'group', el('div', 'rw c-t', door), el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next'))), el('div', 'rw c-g', news)), block('Оформление и логотип', pane)); });
   X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';
@@ -173,11 +138,11 @@
   const SRV = [['База данных', 'db', [['Файлы SQL', 'Что делает каждый и где стоит', 'sql.html', 'in', 'doc'], ['Тестовая база', 'Здесь ты запускаешь SQL сначала', 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf'], ['Основная база', 'Настоящие игроки', 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje', 'bad', 'shield']]], ['Сервер игры', 'cloud', [['Cloudflare', 'Сервер режимов вдвоём', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages']]], ['Код и заливки', 'doc', [['Заливки и проверки', 'Прошла ли последняя заливка', 'https://github.com/David0011115/qr-catalog-template/actions', '', 'pick'], ['Файлы проекта', 'Весь код на GitHub', 'https://github.com/David0011115/qr-catalog-template', '', 'code']]]];
   $('srv').onclick = () => sheet('Сервисы', s => { s.body.append(...SRV.map(([h, i, l]) => block(h, el('div', 'group', ...l.map(([t, d, to, c, ic]) => { const a = el('a', 'open', tile(ic || i), el('span', 'g', el('b', '', t), el('small', '', d)), c === 'bad' ? KIT.pill('Осторожно', c) : '', I('next')); a.href = to; if (c !== 'in') { a.target = '_blank'; a.rel = 'noopener'; } return el('div', 'rw c-' + (c === 'bad' ? 'r' : c ? 't' : 'b'), a); })))), el('p', 'note', I('shield'), el('span', '', 'Войти нужно на самих сайтах, пароли и ключи тут не хранятся.'))); });
   // ---------- «Задачи» and what the team will get later ----------
-  WORK.rows = () => WAIT.rows.map(r => { const [t, ...d] = r.t.split(': '); return { t: r.name === 'SQL за ПК' ? r.name : t, d: r.name === 'SQL за ПК' ? 'Основная база, осталось ' + r.n : d.join(': ').replace(/^./, c => c.toUpperCase()), to: r.to, n: r.name === 'Тебе' ? 'в планах' : r.name }; }); $('work').onclick = () => WORK.open(() => KIT.chat()); WORK.load().then(() => { if (!KIT.busy()) draw(); });
+  WORK.rows = () => window.WAITS.rows().filter(r => r.k !== 'chat'); window.WAITS.load(() => { if (!KIT.busy()) draw(); }); $('work').onclick = () => WORK.open(() => KIT.chat()); 
   const SOON = { exam: ['Экзамен', 'study', 'Перед каждой ролью, кроме тестера', ['Вопросы по обязанностям этой роли', 'Три попытки, следующая через день', 'Сдал: дальше решают люди']], join: ['Заявки в команду', 'mail', 'Кто хочет помогать', ['Telegram обязателен, Discord по желанию', 'Нужны два согласия: старшего и твоё', 'Принял человека сам: хватит твоего']], crew: ['Состав', 'user', 'Кто в команде и на какой должности', ['Кто назначен, когда и кем', 'Кто ещё не принял обязанности', 'Снять с роли можно только с подтверждением']] };
   for (const [k, [t, i, d, l]] of Object.entries(SOON)) $(k).onclick = () => sheet(t, s => { s.body.append(el('div', 'who c-v', tile(i, 1), el('div', 'g', el('b', '', t), el('small', '', d)), KIT.pill('Скоро', '')), block('Как будет', el('ul', 'rq', ...l.map(x => el('li', '', x)))), el('p', 'note', I('clock'), el('span', '', 'Появится вместе с порталом сотрудников. Начну по твоему слову.'))); s.foot.append(KIT.link('Открыть в «Планах»', 'plans.html#p-staff', 'main wide')); });
   window.GUIDE.drawn = () => draw();
-  const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } notes(); window.GUIDE.snow(); };
+  const draw = () => { next(); $('vTg').textContent = ready() ? 'Пост готов' : POST ? 'Пост вышел' : 'Telegram'; $('vSrv').textContent = 'Базы и код'; notes(); window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
   if (location.hash === '#sync') { history.replaceState(null, '', location.pathname); setTimeout(sync); }

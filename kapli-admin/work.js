@@ -20,7 +20,7 @@ window.WORK = (() => {
   function open(chat) {
     const s = sheet('Задачи', s => {
       const now = of('now'), done = of('done'), you = [...rows(), ...of('you').map(x => ({ t: x.t, d: x.d, to: x.to }))], L = W && W.lim, p = way(), late = L && W && Math.abs(Date.parse(L.at) - Date.parse(W.at)) > 6e5;
-      const to = x => x.to ? go('Открыть', x.to) : go('В чат', chat), all = (t, list) => () => over(t, o => { o.body.classList.add('wks'); o.body.append(el('section', 'card wk', ...list)); });   // a long list opens in its own window
+      const to = x => x.f ? go(x.k === 'send' ? 'Отправить' : 'В чат', async () => { await x.f(); s.draw(); }) : x.to ? go('Открыть', x.to) : go('В чат', chat), all = (t, list) => () => over(t, o => { o.body.classList.add('wks'); o.body.append(el('section', 'card wk', ...list)); });   // a long list opens in its own window
       // no scrolling: when the screen is low, fewer rows are shown, then the button of what is done goes
       const put = (most, tight) => { const left = you.slice(most); s.body.className = 'in wks' + (tight ? ' tight' : ''); s.body.replaceChildren(
         el('p', 'wat', W ? pill('Список от ' + at(W.at).replace(/^в /, ''), '') : pill(C ? 'Списка пока нет' : 'Загружаю…', '')),

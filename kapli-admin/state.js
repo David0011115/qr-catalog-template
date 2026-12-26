@@ -26,6 +26,8 @@ window.STATE = (() => {
 
   // ---------- «Планы» ----------
   const all = P.groups.flatMap(g => g[3].map(x => ({ ...x, g }))), KNOWN = new Set([...all.map(x => x.id), ...P.done.map(d => d[5])]), PR = { 1: 'потом', 2: 'обычная', 3: 'важное', 4: 'будем делать сейчас' };
+  // two things became one: what he wrote at the old one stays with the new one (x.was)
+  { const S = get(K.p); let moved = 0; for (const x of all) for (const o of x.was || []) for (const f of ['my', 'did', 'out', 'p', 'sent']) { const m = S[f]; if (!m || m[o] === undefined) continue; if (f === 'my') m[x.id] = [m[x.id], m[o]].filter(Boolean).join('\n'); else if (f === 'did') m[x.id] = { ...m[o], ...m[x.id] }; delete m[o]; moved = 1; } if (moved) put(K.p, S); }
   const ideas = S => (Array.isArray(S.ideas) ? S.ideas : []).filter(q => q && !KNOWN.has(q.id)), note = (S, x) => String(obj(S.my)[x.id] || '').trim();
   // what Claude does not know yet
   function unsent(S = get(K.p)) {
@@ -63,10 +65,17 @@ window.STATE = (() => {
   }
 
   // ---------- «Новое»: upd [дата, что изменилось] in the lists, until the owner opens it ----------
-  const key = x => x.upd.join('|'), fresh = (w, x) => !!x.upd && get(K.seen)[w + x.id] !== key(x), saw = (w, x) => { if (fresh(w, x)) { const s = get(K.seen); s[w + x.id] = key(x); put(K.seen, s); } };
+  // the mark goes out by itself three days after this device has first shown it
+  const SHOWN = 'kapliadmin:fresh', LIVE = 3 * 864e5, young = (k, v) => { const m = get(SHOWN), q = m[k]; if (q && q.v === v) return Date.now() - q.at < LIVE; m[k] = { v, at: Date.now() }; put(SHOWN, m); return true; };
+  const key = x => x.upd.join('|'), fresh = (w, x) => !!x.upd && get(K.seen)[w + x.id] !== key(x) && young(w + x.id, key(x)), saw = (w, x) => { if (fresh(w, x)) { const s = get(K.seen); s[w + x.id] = key(x); put(K.seen, s); } };
 
   // ---------- the check after a release: archive[0].chk ----------
-  function after() { const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, list = [...(r.after || U.after), ...(r.look || [])], now = r.after ? 0 : U.now, ok = Array.isArray(own.ok) ? own.ok.filter(i => i < list.length) : []; return { r, list, now, ok, done: !!own.done && ok.length === list.length, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, ok, done: own.done, bad: own.bad, ...v }) }; }
+  // after a small repair (k 'patch') only what has changed and the entrance, after anything bigger the whole list. r.w: he said in the chat that all is well
+  function after() {
+    const r = U.archive[0]; if (!r || !r.chk) return null; const s = get(K.after), own = s.ver === r.ver ? s : { ver: r.ver }, small = r.k === 'patch' && !r.after && (r.look || []).length, look = r.look || [], list = small ? [...look, U.after[U.door]] : [...(r.after || U.after), ...look], now = small || r.after ? 0 : U.now, all = list.map((_, i) => i);
+    let ok = Array.isArray(own.ok) ? own.ok : []; if (small && ok.length && own.n === undefined) ok = [...ok.filter(i => i >= U.after.length).map(i => i - U.after.length), ...(ok.includes(U.door) ? [look.length] : [])]; // marks from the time of the long list
+    if (r.w && !own.bad) ok = all; ok = ok.filter(i => i < list.length); return { r, list, now, small: !!small, said: r.w || '', ok, done: (!!own.done || !!r.w) && !own.bad && ok.length === list.length, bad: own.bad || '', save: v => put(K.after, { ver: r.ver, n: list.length, ok, done: own.done, bad: own.bad, ...v }) };
+  }
 
   // ---------- a copy of the marks ----------
   const KEEP = [K.u, K.p, K.seen, K.after, K.drop, K.r, 'kapliadmin:audit', 'kapliadmin:theme', 'kapliadmin:logo'], raw = () => Object.fromEntries(KEEP.map(k => { try { return [k, localStorage.getItem(k)]; } catch (e) { return [k, null]; } }).filter(e => e[1] !== null));

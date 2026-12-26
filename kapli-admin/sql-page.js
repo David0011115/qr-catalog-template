@@ -1,6 +1,6 @@
 'use strict';
 // «Файлы SQL»: what every file is, where it is and may it be run again. The words come from the files themselves (sql-data.js is gathered by sql-cards.mjs),
-// the marks of the bases from the branch kapli-checks (sql.json). What to run now lives only in «Обновления» → «Сервер», here is just a link.
+// the marks of the bases from the branch kapli-checks (sql.json). What to run now lives only in «Обновления» → «SQL за ПК», here is just a link.
 {
   const { $, el, I, btn, pill, tile, block, sheet, ask } = KIT, S0 = window.SQLS, U = window.UPDATES, X = window.STATE, REPO = 'https://github.com/David0011115/qr-catalog-template/blob/main/', HOW = { base: 'по базе', rec: 'по записи', none: 'не проверить' }, NAME = { t: 'Тестовая', m: 'Основная' };
   let list = S0.list, at = 0, asked = false, ok = { t: false, m: false }, pick = '', open = new Set();
@@ -18,7 +18,7 @@
         x.k === 'не запускать' || x.again === 0 ? el('p', 'note bad', I('flag'), el('span', '', el('b', '', x.k === 'не запускать' ? 'Не запускать. ' : 'Повторно не запускать. '), cap(why(x)) + '.')) : '',
         block('Что делает', el('p', '', x.d)), block('Где используется', el('p', '', x.u)), block('В базах', el('ul', 'rows bases', base('t'), base('m'))),
         block('Перед запуском', el('ul', 'rows bases', el('li', '', el('span', 'g', el('b', '', 'Повторный запуск')), x.again ? pill('Безопасен', 'good') : pill(x.again === 0 ? 'Нельзя' : 'Неизвестно', 'bad')), el('li', '', el('span', 'g', el('b', '', 'Обратим'), x.left ? el('small', '', cap(x.left)) : ''), pill(cap(x.rev || 'неизвестно'), x.rev === 'да' ? 'good' : x.rev === 'нет' ? 'bad' : 'warn')))), x.x ? el('p', 'note', I('info'), el('span', '', x.x)) : '');
-      const w = wait.get(x.p); if (w) { const a = el('a', 'b wide main', 'Открыть «Сервер»'); a.href = 'updates.html#sql'; s.body.append(el('p', 'note', I('clock'), el('span', '', `Нужен разделу «${w.t}». Что и когда запускать, написано во вкладке «Сервер».`))); s.foot.append(a); }
+      const w = wait.get(x.p); if (w) { const a = el('a', 'b wide main', 'Открыть «SQL за ПК»'); a.href = 'updates.html#sql'; s.body.append(el('p', 'note', I('clock'), el('span', '', `Нужен разделу «${w.t}». Что и когда запускать, написано во вкладке «Сервер».`))); s.foot.append(a); }
       s.foot.append(KIT.link('Открыть файл на GitHub', REPO + x.p, 'wide'));
     });
   }

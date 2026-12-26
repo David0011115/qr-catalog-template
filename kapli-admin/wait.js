@@ -1,0 +1,32 @@
+'use strict';
+// «Ждёт тебя»: the one list of what waits for the owner. The main screen shows its first line, «Задачи» the top of it, plans.html#me the whole. Nothing else counts his things.
+// rows() → [{k, t, d, to, c: 'r' when something is broken, pc: at the computer, step: the step of «Планы» with its own answers, f: what to do at once}]
+window.WAITS = (() => {
+  const X = window.STATE, U = window.UPDATES, P = window.PLANS, sec = n => X.n3(n, 'раздел', 'раздела', 'разделов'), fine = () => matchMedia('(pointer: fine)').matches;
+  let red = 0, soft = 0, chat = [];
+  // the automatic checks are here only when something is wrong; what Claude asks for in the chat comes from the list of «Задачи»
+  const load = then => { const C = window.CHECKS; C.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) then(); }).catch(() => {}); C.load('work').then(w => { chat = w && w.list ? w.list.filter(q => q.s === 'you') : []; if (chat.length) then(); }).catch(() => {}); };
+  // a file that the reminder about the main base already names is not said twice
+  const inDue = (D, q) => !!D && D.out && q[6] === 'runm' && D.l.some(s => s.f && String(q[3]).startsWith('sql:' + s.f.slice(0, 3)));
+  // the steps that can be done now, one line for a thing: the next step comes when this one is done
+  function steps(now) {
+    const D = U.dues(), by = new Map(); P.todo(P.mine()).filter(t => t.who !== 'claude' && !!t.now === now && !inDue(D, t.q)).forEach(t => by.has(t.x.id) ? by.get(t.x.id).more++ : by.set(t.x.id, { ...t, x: X.all.find(y => y.id === t.x.id), more: 0 })); return [...by.values()];
+  }
+  function rows() {
+    const u = X.updates(), a = X.after(), D = U.dues(), v = X.unsent(), n = X.size(v), A = X.get(X.K.r).a, l = [], add = (k, t, d, to, o) => l.push({ k, t, d, to, ...o });
+    if (a && !a.done) add('after', a.bad ? `Проблема в ${a.r.ver}` : `Проверить ${a.r.ver} в основной игре`, a.bad || `С телефона, ${a.ok.length ? `готово ${a.ok.length} из ${a.list.length}` : X.n3(a.list.length, 'пункт', 'пункта', 'пунктов')}`, 'updates.html#after', a.bad ? { c: 'r' } : {});
+    if (red) add('red', `Не прошли проверки: ${red}`, 'Claude исправит, посмотри что', 'updates.html#sum', { c: 'r' });
+    if (u.pair) add('pair', `Решить: «${u.pair[0].t}»`, 'Эти разделы выходят только вместе', 'updates.html#solve');
+    { const r = X.release(), last = X.get(X.K.u).last; if (r.b && r.a === r.b && r.c === r.d && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length && !(last && Date.now() - last.at < 1728e5)) add('go', 'Выпуск готов', 'Открой итог и запусти его', 'updates.html#sum'); }
+    if (u.sent.length) add('fixed', 'Проверить исправленное', u.sent.map(x => x.t).slice(0, 2).join(', '), 'updates.html#fixed');
+    if (D && D.out) add('due', 'SQL за ПК', `Основная база, по одному, осталось ${D.left.length}`, 'updates.html#sql', { pc: 1 });
+    if (n) add('send', 'Отправить Claude', X.what(v).replace(/^./, c => c.toUpperCase()), './#send', { f: () => X.send() });
+    if (u.check.length) add('check', 'Проверить в тестовой игре', `${sec(u.check.length)} ближайшего выпуска`, 'updates.html#check');
+    { const t = window.TEAM ? window.TEAM.wait(A).length : 0, r = window.RULES.wait(A).length; if (t) add('team', 'Правила команды', `Отметить, осталось ${t}`, 'team.html'); if (r) add('rules', 'Правила проекта', `Нужен твой ответ: ${r}`, 'rules.html'); }
+    chat.forEach(q => add('chat', q.t, q.d || 'Ответить в чате', q.to || '', q.to ? {} : { f: () => KIT.chat() }));
+    steps(true).forEach(s => add('step', KIT.brief(s.q[0]), `«${s.x.t}»${s.more ? `, и ещё ${s.more}` : ''}`, `plans.html#do-${s.x.id}-${s.i + 1}`, { step: s, pc: s.who === 'pc' ? 1 : 0 }));
+    if (soft) add('soft', 'Записи разошлись', 'Claude поправит, запуску не мешает', 'updates.html#sum');
+    const at = r => r.c === 'r' ? 0 : fine() ? r.pc ? 1 : 2 : r.k === 'step' && r.pc ? 2 : 1; return l.map((r, i) => [r, i]).sort((p, q) => at(p[0]) - at(q[0]) || p[1] - q[1]).map(p => p[0]);
+  }
+  return { rows, load, later: () => steps(false) };
+})();

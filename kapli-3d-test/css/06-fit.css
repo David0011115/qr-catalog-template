@@ -258,3 +258,27 @@
   #pdPreview .pc-stats { gap: 4px; } #pdPreview .pc-stats span { padding: 2px 7px; } #pdPreview .pc-tr { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; padding: 3px 4px; } #pdPreview .pc-tr .ach-em { width: 24px; height: 24px; } #pdPreview .pc-tr b { font-size: .6rem; } #pdPreview .pc-tr small { font-size: .52rem; } .pd-b .pd-grid-in { margin: 0; }
 }
 @media (orientation: landscape) and (min-width: 700px) and (max-width: 820px) { .pd-b .pd-tabs .gtab b { font-size: .62rem; } .pd-b .pd-tabs .gtab .tab-ico { display: none; } #pdPreview .pc-tr b { font-size: .52rem; } #pdPreview .pc-tr small { display: none; } #pdPreview .pc-stats { padding-inline: 8px; } #pdPreview .pc-stats span { padding: 2px 5px; } #pdPreview .pc-stats small { font-size: .52rem; } #pdPreview .pc-stats b { font-size: .8rem; } #pdPreview .pc-shelf { padding-inline: 8px; } }
+
+/* a computer: the information windows use the width, so there is nothing to scroll (the owner, build 539); the phone's own rules are in 04-features.css */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  #tabInfoModal .modal-card { box-sizing: border-box; max-width: min(880px, 92vw); max-height: calc(100dvh - 48px); overflow: hidden; padding: 20px 26px; }
+  #tabInfoModal .modal-card:has(.ti-list > li:nth-child(13)) { max-width: min(1160px, 94vw); }
+  #tabInfoModal #tiName, #tabInfoModal .im-actions { flex: none; }
+  #tabInfoModal .ti-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: block; line-height: 1.5; }
+  #tabInfoModal .ti-body .ti-list, #tabInfoModal .ti-body .keys { display: block; columns: 2; column-gap: 34px; }
+  #tabInfoModal .ti-body .ti-list li { break-inside: avoid; margin: 0 0 8px; }
+  #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) { columns: 3; column-gap: 28px; font-size: .84rem; line-height: 1.4; }
+  #tabInfoModal .ti-body .keys dt { display: flex; font-weight: 700; color: var(--food); margin: 0; break-after: avoid; break-inside: avoid; }
+  #tabInfoModal .ti-body .keys dd { margin: 1px 0 10px; break-before: avoid; break-inside: avoid; }
+  #tutModal:not(.nw-wide) .modal-card { max-width: 600px; padding: 22px 26px; }
+  .modal > :is(.share-card, .recap-card, .pc-modal-card) { max-width: 560px; }
+}
+/* a low computer screen: the long lists take a third column, the abilities a fourth */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) and (max-height: 860px) {
+  #tabInfoModal .modal-card:has(.keys > dt:nth-of-type(6), .lg-odds) { max-width: min(1160px, 94vw); }
+  #tabInfoModal .ti-body .keys:has(> dt:nth-of-type(6)), #tabInfoModal .ti-body:has(.lg-odds) .keys { columns: 3; column-gap: 28px; font-size: .84rem; line-height: 1.4; }
+  #tabInfoModal .modal-card:has(.ti-list > li:nth-child(13)) { max-width: min(1320px, 96vw); padding-block: 14px; }
+  #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) { columns: 4; column-gap: 22px; font-size: .76rem; line-height: 1.35; }
+  #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) li { margin-bottom: 6px; }
+}
+@media (orientation: landscape) and (min-width: 1240px) and (min-height: 561px) and (max-height: 700px) { #tabInfoModal .ti-body .ti-list:has(> li:nth-child(13)) { columns: 5; column-gap: 18px; font-size: .74rem; line-height: 1.3; } }

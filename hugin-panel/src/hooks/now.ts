@@ -72,18 +72,33 @@ export const titleIn = (t: Task) => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
+/** Чат сжимается прямо сейчас. Старше четверти часа: след остался от перезапуска */
+export const isPacking = (run: Run, now: number) => run.pack > 0 && now - run.pack < 9e5
+/** Сколько идёт работа: время сжатия ею не считается */
+export const worked = (run: Run, start: number, now: number) => span(start, now - run.packs.reduce((sum, [at, ms]) => sum + (at >= start ? ms : 0), 0))
+
+/** Время работы одними словами в панели и над полем ввода: сколько идёт весь ответ и сколько из него задача с номером */
+export function times(run: Run, list: readonly Task[], now: number) {
+  const t = list.filter(x => stateOf(x) === 'work').sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0]
+  const all = run.from ? worked(run, run.from, now) : ''
+  const one = t && /^\d+$/.test(t.id) ? `№ ${t.id}` : ''
+  const own = one && run.from ? worked(run, Math.max(run.from, t?.at ?? 0), now) : ''
+
+  return { t, all, task: own && own !== all ? `${one}: ${own}` : one }
+}
+
 /** Что происходит сейчас: состояние даёт приложение, название задача чата, вопрос последний ответ */
 export function nowRow(run: Run, list: readonly Task[], q: string, now: number): Row {
   const row = (name: string, note: string, word: string, k: Kind): Row => ({ key: 'now', name, note, word, k })
   const ready = run.end ? `Ответ готов ${back(run.end, now)}` : ''
+  if (isPacking(run, now)) return row('Чат сжимается', `идёт ${span(run.pack, now)}, работа на паузе`, 'Сжатие', 'dim')
   if (run.st === 'waiting') return row(q || 'Ответь в окне, которое открыто в чате', 'Claude остановился и ждёт', 'Ждёт тебя', 'you')
   if (run.st === 'busy') {
     // Ответ уже дан, а приложение ещё занято: работает помощник в фоне.
     if (!run.from && run.end) return row('Фоновая работа', ready, 'В работе', 'work')
-    const t = list.filter(x => stateOf(x) === 'work').sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0]
-    const time = span(Math.max(run.from, run.from ? t?.at ?? 0 : 0), now)
+    const { t, all, task } = times(run, list, now)
 
-    return row(t ? titleIn(t) : 'Claude отвечает', [t && /^\d+$/.test(t.id) ? `Задача № ${t.id}` : '', time ? `идёт ${time}` : 'когда начал, не видно'].filter(Boolean).join(', '), 'В работе', 'work')
+    return row(t ? titleIn(t) : 'Claude отвечает', [task && `Задача ${task}`, all ? `всего ${all}` : 'когда начал, не видно'].filter(Boolean).join(', '), 'В работе', 'work')
   }
   if (run.how === 'aborted') return row('Ответ остановлен', run.end ? back(run.end, now) : '', 'Остановлен', 'warn')
   if (run.how === 'error' || run.how === 'refusal') return row('Ответ прервался', run.end ? back(run.end, now) : '', 'Ошибка', 'bad')

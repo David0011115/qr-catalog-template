@@ -1,8 +1,9 @@
 export type Task = { id: string; t: string; st: 'pending' | 'in_progress' | 'completed'; isBad?: boolean; at?: number }
 /** Файл SQL: шапка «Карточка SQL» и заметка из «Обновлений», head первые строки */
 export type Card = { num: string; path: string; name: string; does: string; warn: string; isHard: boolean; head: string[] }
-/** Состояние приложения: busy, waiting, idle или '' если не сказало; from начало ответа (0 не идёт или неизвестно), end конец прошлого, how чем он кончился */
-export type Run = { st: '' | 'busy' | 'waiting' | 'idle'; from: number; end: number; how: string }
+/** Состояние приложения: busy, waiting, idle или '' если не сказало; from начало ответа (0 не идёт или неизвестно), end конец прошлого, how чем он кончился;
+ * pack с какого времени сжимается чат (0 не сжимается), packs прошлые сжатия этого ответа: [начало, сколько шло] */
+export type Run = { st: '' | 'busy' | 'waiting' | 'idle'; from: number; end: number; how: string; pack: number; packs: [number, number][] }
 /** Автопроверки после заливки: at когда записан итог, live идёт новый запуск, end чем кончился последний */
 export type Checks = { at: number; all: number; ok: number; bad: number; live: boolean; runAt: number; end: string }
 export type Limit = { kind: string; pct: number; at: number }

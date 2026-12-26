@@ -26,7 +26,7 @@ header { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-
 .pt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 7px 10px; border: 1px solid #ffffff24; border-radius: 12px; background: #ffffff0d; text-align: left; line-height: 1.28; } .pt i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 2px solid #ffffff66; border-radius: 7px; } .pt i svg { width: 16px; opacity: 0; } .pt[aria-checked=true] i { background: #2f8a5c; border-color: #2f8a5c; } .pt[aria-checked=true] svg { opacity: 1; } .pt[aria-checked=true] { color: #c6bde6; }
 footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px; border-top: 1px solid #ffffff24; } .b { min-height: 46px; padding: 6px 10px; border-radius: 12px; border: 1px solid #ffffff40; background: #ffffff14; font-weight: 650; text-decoration: none; color: inherit; display: grid; place-items: center; text-align: center; } .b.ok { background: #2a7a52; border-color: #2a7a52; } .b.go { background: #a5523a; border-color: #a5523a; } .b:disabled { opacity: .45; } .w { grid-column: 1 / -1; } .t { border: 0; background: none; min-height: 40px; color: #c6bde6; font-weight: 500; text-decoration: underline; }
 textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; border: 1px solid #ffffff59; background: #0b0720; font-size: 16px; resize: none; grid-column: 1 / -1; } label { grid-column: 1 / -1; font-size: 13.5px; color: #c6bde6; } :focus-visible { outline: 2px solid #ffd23f; outline-offset: 2px; }
-.todo { color: #ffd98a !important; } .end { text-align: center; padding: 18px 8px; } .end b { font-size: 18px; display: block; margin-bottom: 4px; } @media (prefers-reduced-motion: reduce) { .pan { animation: none; } } @media (orientation: portrait) and (hover: none) and (pointer: coarse) { .tab { display: none; } }
+.pl { display: grid; gap: 8px; } .pt small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.32; color: #b9aedd; } .todo { color: #ffd98a !important; } .end { text-align: center; padding: 18px 8px; } .end b { font-size: 18px; display: block; margin-bottom: 4px; } @media (prefers-reduced-motion: reduce) { .pan { animation: none; } } @media (orientation: portrait) and (hover: none) and (pointer: coarse) { .tab { display: none; } }
 </style>`;
   // the game listens on the page: nothing typed or pressed here may steer it
   ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mousemove', 'mouseup', 'click', 'wheel'].forEach(n => host.addEventListener(n, e => { if (n === 'keydown' && e.key === 'Escape') shut(); e.stopPropagation(); }, { passive: true }));
@@ -52,13 +52,21 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
     if (bad && !bad.sent && !U.fixed(s, x)) { const a = el('a', 'b go w', 'Отправить Claude'); a.href = '../kapli-admin/#send'; body.append(el('p', 'todo', xs.some(y => !s.bad[y.id]) ? 'Claude её ещё не видит. Отправь сейчас или проверь остальное и отправь всё вместе.' : 'Claude её ещё не видит. Больше проверять нечего, осталось отправить.'), a); }
     if (old.length) body.append(el('p', 'was', `Проверь ещё раз, изменилось: ${x.ch.at(-1).t}.`));
     if (held(x, s)) body.append(el('p', '', 'Ещё не решено, войдёт ли этот раздел. Реши это в HUGIN ID.'));
-    U.points(x).map((t, i) => [t, i]).sort((a, b) => old.includes(b[1]) - old.includes(a[1])).forEach(([t, i]) => { const b = btn('pt', () => { const s = state(), v = U.mark(s, x, i); write(localStorage, KEY, s); b.setAttribute('aria-checked', v); }, el('i', '', svg(YES)), el('span', '', t)); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
+    if (x.id === 'online') body.append(leagues());
+    U.points(x).map((t, i) => [t, i]).sort((a, b) => old.includes(b[1]) - old.includes(a[1])).forEach(([t, i]) => { const b = btn('pt', () => { const s = state(), v = U.mark(s, x, i); write(localStorage, KEY, s); b.setAttribute('aria-checked', v); }, el('i', '', svg(YES)), el('span', '', t, (x.how || [])[i] ? el('small', '', x.how[i]) : '')); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); body.append(b); });
     const hide = btn('b t', () => { shut(); host.remove(); try { localStorage[OFF] = 'off'; } catch (e) {} }, 'Убрать кнопку из игры'); body.append(el('p', '', `Осталось разделов: ${xs.length}`), back, hide);
     const next = f => { const s = state(); f(s); write(localStorage, KEY, s); const m = read(sessionStorage, HERE); if (Array.isArray(m.ids) && m.ids[m.i] === x.id) { m.i++; write(sessionStorage, HERE, m); } const y = xs[at + 1] || xs.find(y => y.id !== x.id); cur = y ? y.id : ''; draw(true); };
     foot.append(btn('b ok', () => next(s => U.accept(s, x, true)), 'Всё хорошо'), btn('b', () => {
       const t = el('textarea'), y = btn('b go', () => next(s => U.report(s, x, t.value.trim())), 'Записать'); typing = true; t.maxLength = 500; t.placeholder = 'Например: текст вылезает за кнопку'; t.value = bad ? bad.t : ''; y.disabled = !t.value.trim(); t.oninput = () => { y.disabled = !t.value.trim(); };
       foot.replaceChildren(el('label', '', 'Что не так?', t), btn('b', () => draw(true), 'Отмена'), y); t.focus();
     }, bad ? 'Изменить проблему' : 'Есть проблема')); badge(); if (focus) pan.focus({ preventScroll: true });
+  }
+  // «Закрыть лиги» right in the list: the same switch as in the test panel (14-tpanel.js); the game starts again and the list opens on the same section
+  const SOON = 'kapli3d-soon', BACK = 'kapliadmin:reopen';
+  function leagues() {
+    let off = false, busy = false; try { off = localStorage.getItem(SOON) === '1'; busy = ['pauseBtn', 'pauseCard'].some(i => { const e = document.getElementById(i); return e && e.getClientRects().length > 0; }); } catch (e) {}
+    const b = btn('b w', () => { try { if (off) localStorage.removeItem(SOON); else localStorage.setItem(SOON, '1'); sessionStorage[BACK] = 'online'; window.kapliSave(); } catch (e) {} location.reload(); }, busy ? 'Чтобы переключить лиги, выйди в меню' : off ? 'Открыть лиги снова' : 'Закрыть лиги'); b.disabled = busy; b.style.width = '100%';
+    return el('div', 'pl', el('p', '', off ? 'Сейчас лиги закрыты, как в основной игре.' : 'Сейчас лиги открыты. В основной они закрыты.'), b);
   }
   async function open() {
     if (pan) return; const p = document.getElementById('pauseBtn'); if (p && !p.hidden && p.getClientRects().length) p.click(); // a round waits while the owner reads
@@ -74,6 +82,6 @@ textarea { width: 100%; height: 76px; padding: 9px 10px; border-radius: 12px; bo
   tab.onpointermove = e => { if (!drag) return; if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; drag.on = true; tab.style.right = 'auto'; tab.style.left = e.clientX - 22 + 'px'; tab.style.top = e.clientY - 22 + 'px'; };
   tab.onpointerup = e => { if (drag && drag.on) { pos = { r: e.clientX > innerWidth / 2 ? 1 : 0, y: e.clientY / innerHeight }; write(localStorage, POS, pos); place(); tab.dataset.moved = 1; setTimeout(() => delete tab.dataset.moved, 50); } drag = null; }; tab.onpointercancel = () => { drag = null; place(); };
   tab.onclick = () => { if (!tab.dataset.moved) open(); };
-  place(); root.append(tab); document.documentElement.append(host); load().then(badge, () => {});
+  place(); root.append(tab); document.documentElement.append(host); load().then(() => { badge(); const id = sessionStorage[BACK]; if (id) { delete sessionStorage[BACK]; cur = id; open(); } }, () => {});
   addEventListener('storage', e => { if (e.key === KEY) { badge(); if (pan && U && !typing) draw(); } });
 })();

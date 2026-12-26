@@ -96,7 +96,7 @@ test('панели показывают лимиты, чат, задачи, ша
   on('tool.call', { tool: 'TaskUpdate' }, (_, e) => ({ result: { success: true, taskId: e.taskId, updatedFields: [] } }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('prompt.fill', (_, e) => (filled.push(e.text), { value: { isFilled: true }, isFilled: true }) as never)
-  on('session.compact', (_, e) => (asked.push(e.instructions ?? ''), { messages: after, tokensBefore: 25426, tokensAfter: 7167 }) as never)
+  on('session.compact', async (_, e) => (asked.push(e.instructions ?? ''), { messages: after, tokensBefore: 25426, tokensAfter: 7167 }) as never)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.tool.call({ tool: 'TaskCreate', subject: 'Перевод', description: 'x' })
@@ -156,7 +156,7 @@ test('панели показывают лимиты, чат, задачи, ша
   // Идёт ответ: видна задача и метка, потом вопрос из ответа, и ничего не «идёт».
   app = 'busy'
   await $.turn.start({ text: 'x', turnId: 't1' } as never)
-  expect(await isSeen(/^Задача № 1, идёт меньше минуты$/)).toBe(true)
+  expect(await isSeen(/^Задача № 1, всего меньше минуты$/)).toBe(true)
   expect(await isSeen(/^В работе$/)).toBe(true)
   await $.turn.complete({ answer: 'Готово. Делаем дальше?', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   app = 'idle'
@@ -171,6 +171,7 @@ test('панели показывают лимиты, чат, задачи, ша
   await $.prompt.submit({ text: 'да', origin: { kind: 'composer' } } as never)
 
   await $.session.compact({ trigger: 'auto', instructions: 'план', messages: before } as never)
+  expect(await isSeen(/^Чат сжимается$/)).toBe(false)
   expect(asked[0]).toContain('план')
   expect(asked[0]).toContain('по-русски')
 
@@ -313,20 +314,25 @@ test('после обновления Claude Code', () => {
 test('сводка: только то, что известно', () => {
   const M = 60000, now = 1000 * M
   const list = [{ id: '38', t: '2.10.0, шаг 4, Сборка: черновик → Обновления: «Итог»', st: 'in_progress', at: now - 6 * M }] as never
-  const run = { st: 'busy', from: now - 20 * M, end: 0, how: '' } as const
+  const run = { st: 'busy', from: now - 20 * M, end: 0, how: '', pack: 0, packs: [] as [number, number][] } as const
   // Время берётся от задачи, если она начата в этом ответе, иначе от начала ответа.
-  expect(nowRow(run, list, '', now)).toMatchObject({ name: 'Сборка: черновик', note: 'Задача № 38, идёт 6 мин', word: 'В работе' })
-  expect(nowRow({ ...run, from: now - 2 * M }, list, '', now).note).toContain('идёт 2 мин')
+  expect(nowRow(run, list, '', now)).toMatchObject({ name: 'Сборка: черновик', note: 'Задача № 38: 6 мин, всего 20 мин', word: 'В работе' })
+  expect(nowRow({ ...run, from: now - 2 * M }, list, '', now).note).toBe('Задача № 38, всего 2 мин')
   expect(nowRow({ ...run, from: 0 }, list, '', now).note).toContain('не видно')
   expect(nowRow(run, [], '', now).name).toBe('Claude отвечает')
   expect(nowRow({ ...run, from: 0, end: now - 9 * M }, list, '', now).name).toBe('Фоновая работа')
+  // Сжатие: своя строка, а его минуты из времени работы вычитаются.
+  expect(nowRow({ ...run, pack: now - 2 * M }, list, '', now)).toMatchObject({ name: 'Чат сжимается', note: 'идёт 2 мин, работа на паузе', word: 'Сжатие' })
+  expect(nowRow({ ...run, pack: now - 20 * M }, list, '', now).word).toBe('В работе')
+  expect(nowRow({ ...run, packs: [[now - 5 * M, 2 * M]] }, list, '', now).note).toBe('Задача № 38: 4 мин, всего 18 мин')
+  expect(nowRow({ ...run, packs: [[now - 9 * M, 2 * M]] }, list, '', now).note).toBe('Задача № 38: 6 мин, всего 18 мин')
   expect(nowRow({ ...run, st: 'waiting' }, list, '', now).word).toBe('Ждёт тебя')
-  const idle = { st: 'idle', from: 0, end: now - 4 * M, how: 'answer' } as const
+  const idle = { st: 'idle', from: 0, end: now - 4 * M, how: 'answer', pack: 0, packs: [] as [number, number][] } as const
   expect(nowRow(idle, list, 'Делать?', now)).toMatchObject({ name: 'Делать?', note: 'Ответ готов 4 мин назад', word: 'Ждёт тебя' })
   expect(nowRow(idle, list, '', now).word).toBe('Готово')
   expect(nowRow({ ...idle, how: 'aborted' }, list, '', now).word).toBe('Остановлен')
   expect(nowRow({ ...idle, how: 'error' }, list, '', now).k).toBe('bad')
-  expect(nowRow({ st: '', from: 0, end: 0, how: '' }, list, '', now).word).toBe('Нет данных')
+  expect(nowRow({ st: '', from: 0, end: 0, how: '', pack: 0, packs: [] }, list, '', now).word).toBe('Нет данных')
   const c = { at: now - 65 * M, all: 18, ok: 18, bad: 0, live: false, runAt: now - 70 * M, end: 'success' }
   expect(checksRow(c, now)).toMatchObject({ note: '1 ч 5 мин назад', word: '18 из 18', k: 'good' })
   expect(checksRow({ ...c, ok: 16, bad: 2 }, now)).toMatchObject({ word: 'Красных 2', k: 'bad' })

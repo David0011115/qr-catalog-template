@@ -8,7 +8,7 @@ import { BLOCKS, WAIT, chatFrom, failed, limitsOf, merge, report, stepsFrom, tas
 import { SKINS } from './look'
 import type { Skin, SkinId } from './look'
 import { ASK, ago, isSummary, k, shortOf, shorten, squeeze, summaryOf } from './memory'
-import { CHECKS, checksFrom, checksRow, isStep, nowRow, route, span, titleIn } from './now'
+import { CHECKS, checksFrom, checksRow, isStep, isPacking, nowRow, route, span, times, titleIn } from './now'
 import type { Kind, Row, Stage } from './now'
 import { PLANS } from './plans'
 import { CARDS, LINE, TEXT, baseOf, nameOf, numbers, placeOf, ring, room, stateOf, titleOf } from './sql'
@@ -21,7 +21,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.13.0'
+export const VERSION = '0.13.1'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -31,7 +31,7 @@ const info = atom(
 const health = atom({ plugin: 'hugin-panel', key: 'health' } as const, { cc: '', passed: '', blocks: {} }, { shape: 'health-1' })
 const past = atom({ plugin: 'hugin-panel', key: 'past' } as const, [], { shape: 'past-2' })
 const ask = atom({ plugin: 'hugin-panel', key: 'ask' } as const, '')
-const run = atom({ plugin: 'hugin-panel', key: 'run' } as const, { st: '', from: 0, end: 0, how: '' }, { shape: 'run-1' })
+const run = atom({ plugin: 'hugin-panel', key: 'run' } as const, { st: '', from: 0, end: 0, how: '', pack: 0, packs: [] }, { shape: 'run-2' })
 const checks = atom({ plugin: 'hugin-panel', key: 'checks' } as const, null, { shape: 'checks-1' })
 const copied = atom({ plugin: 'hugin-panel', key: 'copied' } as const, [])
 const base = atom({ plugin: 'hugin-panel', key: 'base' } as const, null, { shape: 'base-1' })
@@ -459,7 +459,19 @@ export const register: Register = on => {
   // Сжатие идёт своим ходом, мод только просит писать по-русски и запоминает, что было до и что осталось.
   on('session.compact', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
-    const done = await next({ ...e, instructions: [e.instructions, ASK].filter(Boolean).join('\n\n') })
+    // Заготовка сжатия идёт в фоне и работу не останавливает.
+    const isStop = e.trigger !== 'precompute'
+    const start = await $.clock.now()
+    if (isStop) {
+      await update($, run, (r): Run => ({ ...r, pack: start }))
+      await update($, info, (i): Info => ({ ...i, now: start }))
+    }
+    const done = await next({ ...e, instructions: [e.instructions, ASK].filter(Boolean).join('\n\n') }).finally(async () => {
+      if (!isStop) return
+      const at = await $.clock.now()
+      await update($, run, (r): Run => ({ ...r, pack: 0, packs: [...r.packs, [start, at - start]] }))
+      await update($, info, (i): Info => ({ ...i, now: at }))
+    })
     if (e.trigger === 'precompute' || done.messages === undefined) return done
 
     try {
@@ -497,7 +509,7 @@ export const register: Register = on => {
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       const at = await $.clock.now()
-      await update($, run, (): Run => ({ st: 'busy', from: at, end: 0, how: '' }))
+      await update($, run, (r): Run => ({ st: 'busy', from: at, end: 0, how: '', pack: r.pack, packs: [] }))
       await update($, info, (i): Info => ({ ...i, now: at }))
     }
 
@@ -588,8 +600,8 @@ export const register: Register = on => {
     const { limits, chat, now } = await read($, info)
     const r = await read($, run)
     const { blocks } = await read($, health)
-    const times = (await read($, past)).length
-    const list = await read($, tasks)
+    const packs = (await read($, past)).length
+    const work = times(r, await read($, tasks), now)
     const q = await read($, ask)
     const bars = Object.keys(NAMES).flatMap(kind => limits.filter(l => l.kind === kind).map(l => ({ name: NAMES[kind], pct: pctNow(l, now) })))
 
@@ -599,13 +611,14 @@ export const register: Register = on => {
         {bars.length === 0 && <Text weight={c.weight}>Лимит: нет данных</Text>}
         {!chat && blocks.chat && <Text weight={c.weight}>Чат: нет данных</Text>}
         {chat && (
-          <Button key="chat" label={`Чат ${pctOf(chat)}%${times ? ', сжимался' : ''}`} plain onPress={() => $.ui.open({ id: MEMORY, title: MEMORY_TITLE })}><Text weight={c.weight}>{`Чат ${pctOf(chat)}%${times ? ', сжимался' : ''}`}</Text></Button>
+          <Button key="chat" label={`Чат ${pctOf(chat)}%${packs ? ', сжимался' : ''}`} plain onPress={() => $.ui.open({ id: MEMORY, title: MEMORY_TITLE })}><Text weight={c.weight}>{`Чат ${pctOf(chat)}%${packs ? ', сжимался' : ''}`}</Text></Button>
         )}
-        {list.length > 0 && <Text weight={c.weight}>{`Задачи ${list.filter(t => t.st === 'completed').length} из ${list.length}`}</Text>}
         {q ? (
           <Text backgroundColor={c.yellow} color={c.ink} bold>{' Claude ждёт ответа '}</Text>
+        ) : isPacking(r, now) ? (
+          <Text weight={c.weight}>{`Чат сжимается: ${span(r.pack, now)}`}</Text>
         ) : r.st === 'busy' ? (
-          <Text weight={c.weight} color={c.yellow}>{`Claude работает${span(r.from, now) ? `: ${span(r.from, now)}` : ''}`}</Text>
+          <Text weight={c.weight} color={c.yellow}>{[`Claude работает${work.all ? `: ${work.all}` : ''}`, work.task].filter(Boolean).join(', ')}</Text>
         ) : r.end > 0 && r.how === 'answer' && <Text weight={c.weight} color={c.green}>Ответ готов</Text>}
         <Button key="panel" label="Открыть панель" onPress={() => show($)}><Text weight={c.weight}>Открыть панель</Text></Button>
       </Box>

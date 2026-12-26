@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Запускать после файла 12.
--- По записи: тестовая да, основная не проверить
+-- По записи: тестовая да, основная да
 
 -- Kapli 3D 2.7.5: the day limit of earned coins goes from 100 000 to 250 000 (owner's decision after the coin audit:
 -- a strong player hit 100 000 in about 75 minutes — a normal evening, not cheating). One earning is still at most 20 000.

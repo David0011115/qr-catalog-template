@@ -13,6 +13,23 @@ window.TEAM = {
     { id: 'tester', t: 'Тестер', i: 'pad', d: 'Проверяет новое до выпуска', can: ['Видеть задачи на проверку', 'Отвечать: «Работает», «Не работает», «Не смог»'], no: ['Видеть жалобы и данные игроков, если нет другой роли'] },
     { id: 'owner', t: 'Владелец', i: 'crown', d: 'Отвечает за игру и команду', can: ['Всё остальное: бан навсегда, роли, монеты, пароли, настройки'], no: [] },
   ],
+  // the look in the game belongs to the role, not to a promo code: the server gives it, changes it with the role and takes the whole of it back.
+  // bought and earned things are never touched; where a role thing was worn, the player's own previous look returns
+  kit: ['Метка', 'Рамка', 'Титул', 'Фон'],
+  steps: ['trainee', 'mod', 'senior'],   // the ladder; a tester stands apart, without steps
+  // letters in the game, on «ты» as the whole game: {role} {old} {why} {part}
+  notes: {
+    appoint: ['Ты назначен', '{role}', 'Тебе выдано оформление роли.'],                                    // the first step or a role without steps
+    up: ['Ты повышен', '{old} → {role}', 'Прежнее оформление заменено новым.'],                             // shows the lists «Было» and «Стало»
+    down: ['Роль изменена', '{old} → {role}', 'Оформление заменено на то, что положено новой роли.'],
+    off: ['Ты снят с роли', '{role}', 'Причина: пункт {part}. {why} Оформление роли убрано. Купленное и заработанное осталось у тебя.'],
+    left: ['Ты ушёл с роли', '{role}', 'Спасибо за помощь. Оформление роли убрано, всё своё осталось у тебя.'],
+    remind: ['Обязанности изменились', '{role}', 'Прими их до {date}, иначе роль будет заморожена.'],
+    freeze: ['Роль заморожена', '{role}', 'Прошло 3 дня, новые обязанности не приняты. Прими их, и роль вернётся сразу.'],
+  },
+  // frozen: the rights and the look are off, nothing is lost; the owner sees who and since when. A promotion not accepted in time only lapses: the old role stays
+  // an application: only for these roles and only while the owner has opened it; the contacts are seen by the owner alone
+  apply: { roles: ['trainee', 'tester'], need: ['Telegram', 'Discord'], ask: ['Почему хочешь помогать', 'Когда обычно бываешь в игре'] },
   // v: version of the part. Only those who have the part accept its new version, so a change for testers does not stop the moderators
   // who: roles that have the part or the clause, empty = everybody. A senior has the moderator's part too; two roles = both sets
   parts: [

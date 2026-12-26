@@ -82,5 +82,5 @@ ${part('ОТКРЫТО С ПРОШЛОГО:', op)}${part('НЕ ПРОВЕРЕН�
     const old = A.list.slice(1).map(q => el('div', 'rw', btn('open', () => show(q), el('span', 'g', el('b', '', name(q)), el('small', '', `${day(q.to)}, механик ${total(q)}, открыто ${open(q).length}`)), stand(q), I('next'))));
     box.append(...[...(last ? card(last) : [el('div', 'hero auc', el('b', 'big', 'Принятых аудитов ещё нет'), el('p', 'small', 'Карточка появится, когда прочитаешь отчёт в чате и напишешь «принят».'))]), wait && el('div', 'group', wait), go, old.length ? block('Прошлые', el('div', 'group', ...old)) : '', el('div', 'group', el('div', 'rw', btn('open', rules, tile('book'), el('span', 'g', el('b', '', 'Правила аудита'), el('small', '', `Версия ${A.rules.v}, подтверждены тобой`)), I('next'))))].filter(Boolean));
   };
-  addEventListener('storage', e => { if (e.key === KEY && !KIT.busy()) S = X.get(KEY); });
+  addEventListener('storage', e => { if (e.key === KEY) S = X.get(KEY); });
 }

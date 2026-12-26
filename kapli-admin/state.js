@@ -79,7 +79,7 @@ window.STATE = (() => {
   const vault = () => { const l = get(K.vault).l; return Array.isArray(l) ? l.filter(q => q && q.at && obj(q.data) === q.data).map(q => ({ ...q, tell: tell(count(q.data)) })) : []; };
   const shelve = l => { const n = { own: 0, auto: 0 }; l = l.filter(q => ++n[q.own ? 'own' : 'auto'] <= 3).map(({ at, own, why, data }) => ({ at, own, why, data })); while (l.length > 1 && JSON.stringify(l).length > 3e5) l.pop(); return put(K.vault, { l }); };
   // own: the owner asked; otherwise once a day and only when something changed. → 'new', 'same' or '' when the browser refused
-  function stash(own, why) { const l = vault(), d = raw(), top = l[0], same = top && JSON.stringify(top.data) === JSON.stringify(d); if (same) { if (!own || top.own) return 'same'; top.own = 1; top.at = Date.now(); delete top.why; return shelve(l) ? 'new' : ''; }
+  function stash(own, why) { const l = vault(), d = raw(), top = l[0], same = top && JSON.stringify(top.data) === JSON.stringify(d); if (same) { if (why && !own && !top.own) { top.why = why; return shelve(l) ? 'new' : ''; } if (!own || top.own) return 'same'; top.own = 1; top.at = Date.now(); delete top.why; return shelve(l) ? 'new' : ''; }
     if (!own && !why && (!sum(count(d)) || top && (print(top.data) === print(d) || new Date(top.at).toDateString() === new Date().toDateString()))) return 'same'; return shelve([{ at: Date.now(), ...(own ? { own: 1 } : {}), ...(why ? { why } : {}), data: d }, ...l]) ? 'new' : ''; }
   const unstash = at => shelve(vault().filter(q => q.at !== at));
   // → {at, tell, data} or null when it is not our copy

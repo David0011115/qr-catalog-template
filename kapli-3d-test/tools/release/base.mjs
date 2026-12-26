@@ -21,6 +21,13 @@ export async function asker(who = 'm') {
   return has;
 }
 
+// The test base only: it sleeps after a week without real questions, and names with a spare letter may not count. kapli_hub_awake (059) reads a table and shows nothing.
+export async function wake() {
+  const src = code('kapli-3d-test'), url = process.env.KAPLI_BASE || (src.match(/SB_URL = '([^']+)'/) || [])[1], key = (src.match(/SB_KEY = '([^']+)'/) || [])[1]; let n = 0;
+  for (let i = 0; i < 3; i++) { if (i) await new Promise(k => setTimeout(k, 2000)); try { const r = await fetch(url + '/rest/v1/rpc/kapli_hub_awake', { headers: { apikey: key }, signal: AbortSignal.timeout(15000) }); if (r.ok && await r.json() === true) n++; } catch (e) {} }
+  return n > 0;
+}
+
 export async function lookup() {
   const main = code('kapli-3d'), has = await asker('m');
   const a = names(main), b = names(process.env.KAPLI_ONLY_MAIN ? '' : code('kapli-3d-test')), list = [...new Set([...a.funcs, ...a.tables, ...b.funcs, ...b.tables])], out = {}; let i = 0;

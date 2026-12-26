@@ -51,7 +51,7 @@ export function twins({ PLANS: P }) {
   return bad;
 }
 export function plans({ PLANS: P, UPDATES: U, ABOUT }, { exists, mark = () => null, base = {} }) {
-  const bad = [], no = (c, t) => { if (c) bad.push(t); }, all = P.groups.flatMap(g => g[3]), by = id => U.items.find(x => x.id === id), out = id => U.archive.some(a => (a.items || []).includes(id)), ids = all.map(x => x.id), sqls = [...U.items, ...U.archive].flatMap(x => x.sqls || []); // a section that went out leaves its files in the record of the archive
+  const bad = [], no = (c, t) => { if (c) bad.push(t); }, all = P.groups.flatMap(g => g[3]), by = id => U.items.find(x => x.id === id), out = id => U.archive.some(a => (a.items || []).includes(id)), ids = all.map(x => x.id), sqls = [...U.items, ...U.archive, U].flatMap(x => x.sqls || []); // a section that went out leaves its files in the record of the archive
   const ran = (q, n) => (((base[n] || {})[q.f]) || {}).k || '', n = { all: 0, fact: 0, rec: 0, none: 0 }, code = (a, w, rec) => { const m = mark(a, w); return m === null ? { is: rec, how: 'rec' } : { is: m, how: 'fact' }; };
   // {is: true | false, how: 'fact' | 'rec'}, null: the proof itself is written wrong
   const holds = s => {

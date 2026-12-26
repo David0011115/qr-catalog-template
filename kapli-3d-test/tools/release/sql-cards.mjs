@@ -47,6 +47,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (a === '--state') {
     const { facts } = await import('./sql-facts.mjs'), q = DIRS.flatMap(d => readdirSync(path.join(ROOT, d)).filter(n => n.endsWith('.sql')).map(n => ({ f: n.slice(0, -4), p: `${d}/${n}` }))), got = {}, ok = {};
     await Promise.all(['t', 'm'].map(async k => { try { got[k] = await facts(q, k); ok[k] = true; } catch (e) { ok[k] = false; } })); if (!ok.t && !ok.m) { console.log('базы не ответили, прежний ответ остаётся'); process.exit(3); }
-    const { list, bad } = gather(got); writeFileSync(f, JSON.stringify({ at: new Date().toISOString(), ok, list: list.map(x => ({ t: x.r, ...x })) })); console.log(`карточек ${list.length}, ответили: тестовая ${ok.t ? 'да' : 'нет'}, основная ${ok.m ? 'да' : 'нет'}${bad.length ? '\n' + bad.join('\n') : ''}`);
+    // the test base is also asked for one real reading of a table, so that a free base does not fall asleep (059). Nothing is written, nobody signs in; the main base is not asked
+    let awake = false; try { const { wake } = await import('./base.mjs'); awake = await wake(); } catch (e) {}
+    const { list, bad } = gather(got); writeFileSync(f, JSON.stringify({ at: new Date().toISOString(), ok, awake, list: list.map(x => ({ t: x.r, ...x })) })); console.log(`карточек ${list.length}, ответили: тестовая ${ok.t ? 'да' : 'нет'}, основная ${ok.m ? 'да' : 'нет'}${bad.length ? '\n' + bad.join('\n') : ''}`);
   } else { const { list, bad } = gather(); writeFileSync(OUT, text(list)); console.log(`карточек ${list.length}${bad.length ? '\n' + bad.join('\n') : ''}`); }
 }

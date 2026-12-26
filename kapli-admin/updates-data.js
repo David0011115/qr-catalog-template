@@ -17,7 +17,9 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 536,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 102,
+  hub: 103,
+  // files of the application itself, tied to no section of the game
+  sqls: [{ f: '059-test-hub-marks', r: 'Общие отметки', p: 'kapli-3d-test/sql/059-test-hub-marks.sql', t: 'no' }],
   // чат, куда уходит команда. Новый чат: заменить ссылку
   chat: 'https://claude.ai/code/session_01BGg67SeUdqf9Wdx3RWbjXt',
   // очередь выпусков: первый и есть ближайший. Вышел: поставить его id в поле rel записи archive, из очереди не убирать, следующий станет ближайшим сам (и у владельца тоже)

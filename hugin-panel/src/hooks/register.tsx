@@ -21,7 +21,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.13.1'
+export const VERSION = '0.13.2'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -882,7 +882,7 @@ t === openTask && sheet(t),
 way && (
             <Box justifyContent="space-between" alignItems="center" marginTop="xs">
               <Text bold>{`Путь до ${way.ver}`}</Text>
-              {pill(`Готово ${way.done} из ${way.stages.length}`, way.done === way.stages.length ? c.green : c.gray)}
+              {pill(`Этапы: ${way.done} из ${way.stages.length}`, way.done === way.stages.length ? c.green : c.gray)}
             </Box>
           ),
 way && (

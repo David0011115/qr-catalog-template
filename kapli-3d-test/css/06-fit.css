@@ -287,3 +287,15 @@
 .online-soon #infoCard .g-tiles .hub-btn:last-child:nth-child(odd) { grid-column: auto; }
 #infoCard .g-tiles .hub-btn { margin: 0; }
 .rc-fold > summary { align-items: center; }
+/* the chat window: four tabs in one row, the lists of private chats and of the letters of the system */
+#chatCard .chat-topline .chat-tabs { display: grid !important; grid-template-columns: repeat(4, auto); max-width: 700px !important; }
+.online-soon #chatCard .chat-topline .chat-tabs { grid-template-columns: repeat(3, auto); }
+#chatCard .chat-tabs .tab { min-width: 0; width: auto; white-space: nowrap; padding-inline: 7px; font-size: .8rem; }
+.ct-n { display: inline-block; min-width: 17px; height: 17px; padding: 0 4px; margin-left: 3px; border-radius: var(--r-sm); background: #ff4f6d; color: #fff; font: 700 .64rem/17px var(--body, sans-serif); font-style: normal; text-align: center; } .ct-n[hidden] { display: none; }
+#chatCard .ct-rows { flex: 1 1 auto; min-height: 110px; max-height: none; width: 100%; } #chatCard .ct-rows[hidden], #chatRowsNote[hidden] { display: none !important; }
+#chatRowsNote { flex: 0 0 auto; margin: 0; }
+.th-row[data-sysq], .th-row[data-sysk] { cursor: pointer; }
+@media (orientation: portrait) and (max-width: 560px) {
+  #chatCard .chat-topline .chat-tabs { grid-template-columns: repeat(2, 1fr); } .online-soon #chatCard .chat-topline .chat-tabs { grid-template-columns: repeat(3, auto); }
+}
+#chatCard #chatNote[hidden], #chatCard #chatThemeGear[hidden] { display: none !important; }

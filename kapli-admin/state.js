@@ -8,7 +8,7 @@ window.STATE = (() => {
 
   // ---------- «Обновления» ----------
   function updates() {
-    const s = get(K.u), bad = obj(s.bad), has = x => U.has(s, x), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
+    const s = get(K.u), said = U.word(s), bad = obj(s.bad), has = x => U.has(s, x), mine = x => x.steps.find(q => q.u), yes = U.items.filter(has), bads = U.items.filter(x => bad[x.id]);
     const check = yes.filter(x => x.st === 'test' && mine(x) && !U.ok(s, x) && !bad[x.id]), left = check.reduce((n, x) => n + U.points(x).length - U.marks(s, x).length, 0);
     const pair = yes.flatMap(x => U.musts(x).map(p => [x, U.items.find(y => y.id === p.id), p])).find(([, y]) => y && !has(y));
     return { has, check, left, pair, fresh: bads.filter(x => !bad[x.id].sent), sent: bads.filter(x => U.fixed(s, x)), wait: bads.filter(x => bad[x.id].sent && !U.fixed(s, x)), bad };
@@ -16,7 +16,7 @@ window.STATE = (() => {
 
   // how far the next update is: what the owner has looked at and what Claude has prepared (the numbers of «Обновления»)
   function release() {
-    const s = get(K.u), u = updates(), yes = U.items.filter(u.has), r = { n: yes.length, a: 0, b: 0, c: 0, d: 0 };
+    const s = get(K.u), said = U.word(s), u = updates(), yes = U.items.filter(u.has), r = { n: yes.length, a: 0, b: 0, c: 0, d: 0 };
     for (const x of yes) {
       const m = x.steps.find(q => q.u), ok = m && U.ok(s, x), n = x.st === 'test' && m ? U.points(x).length : 0; if (n) { r.b += n; r.a += U.marks(s, x).length; } else if (m) { r.b++; r.a += ok ? 1 : 0; }
       const rest = x.steps.filter(q => !q.u && !q.me && !(n && q.ok && ['Сделано', 'Переведено на английский', 'В тестовой версии'].includes(q.t))); r.d += rest.length; r.c += rest.filter(q => q.ok).length;

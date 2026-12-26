@@ -141,7 +141,7 @@
     </div>
     </div>
     <div class="menu-icons">
-      <button class="icon-btn" id="chatBtn" aria-label="Чат"><i class="ic" data-ic="chat" style="--ic:#22e6ff"></i><small>Чат</small></button>
+      <button class="icon-btn" id="chatBtn" aria-label="Чат"><i class="ic" data-ic="chat" style="--ic:#22e6ff"></i><small>Чат</small><i class="fr-badge" id="chatBadge" hidden></i></button>
       <button class="icon-btn" id="frBtn" aria-label="Друзья"><i class="ic" data-ic="friends" style="--ic:#3dffa2"></i><small>Друзья</small><i class="fr-badge" id="frBadge" hidden></i></button>
       <button class="icon-btn" id="clanBtn" aria-label="Кланы — скоро" title="Кланы — скоро"><i class="ic" data-ic="clan" style="--ic:#ffd23f"></i><small>Кланы</small><i class="soon-dot" aria-hidden="true"></i></button>
       <button class="icon-btn" id="rankBtn" aria-label="Рейтинг"><i class="ic" data-ic="rating" style="--ic:#ffb020"></i><small>Рейтинг</small></button>
@@ -212,7 +212,7 @@
   </div>
 
   <div class="card chat-card" id="chatCard" hidden>
-    <div class="chat-topline"><h1>Чат</h1><div class="tabs chat-tabs" id="chatTabs" role="tablist" aria-label="Чаты"><button class="tab" role="tab" data-ct="all" aria-selected="true"><ui-i n="chat"></ui-i> Общий</button><button class="tab" role="tab" data-ct="clan" aria-selected="false"><ui-i n="shield"></ui-i> Клановый <i class="soon-tag">скоро</i></button></div><button class="theme-gear" id="chatThemeGear" type="button" aria-label="Оформление чата" title="Оформление"><ui-i n="settings"></ui-i></button></div>
+    <div class="chat-topline"><h1>Чат</h1><div class="tabs chat-tabs" id="chatTabs" role="tablist" aria-label="Чаты"><button class="tab" role="tab" data-ct="all" aria-selected="true"><ui-i n="chat"></ui-i> Общий</button><button class="tab" role="tab" data-ct="dm" aria-selected="false"><ui-i n="friends"></ui-i> Личные <i class="ct-n" hidden></i></button><button class="tab" role="tab" data-ct="sys" aria-selected="false"><ui-i n="info"></ui-i> Системные <i class="ct-n" hidden></i></button><button class="tab" role="tab" data-ct="clan" aria-selected="false"><ui-i n="shield"></ui-i> Клановый <i class="soon-tag">скоро</i></button></div><button class="theme-gear" id="chatThemeGear" type="button" aria-label="Оформление чата" title="Оформление"><ui-i n="settings"></ui-i></button></div>
     <section class="theme-panel" id="chatThemePanel" aria-label="Оформление общего чата" hidden>
       <div class="theme-panel-head"><b>Выбери оформление</b><span class="theme-panel-actions"><button class="btn ghost" id="chatThemeReset" type="button">Сбросить</button><button class="btn theme-apply" id="chatThemeApply" type="button">Применить</button></span><button class="btn ghost" id="chatThemeClose" type="button" aria-label="Закрыть">✕</button></div>
       <div class="theme-preview-grid">
@@ -228,6 +228,8 @@
       </div>
     </section>
     <div class="chat-clan" id="chatClan" hidden><b><ui-i n="shield"></ui-i> Клановый чат появится вместе с кланами</b><p>Здесь будут общаться только участники твоего клана, а глава сможет закреплять объявления.</p><button class="btn ghost" type="button" id="chatClanMore">Что будет в кланах</button></div>
+    <ul class="fr-list ct-rows" id="chatRows" aria-live="polite" hidden></ul>
+    <p class="hint" id="chatRowsNote" hidden></p>
     <div class="chat-clan" id="chatAge" hidden></div>
     <ul class="chat-list" id="chatList" aria-live="polite"></ul>
     <div class="chat-emoji-picker" id="chatEmojiPicker" aria-label="Смайлики" hidden>

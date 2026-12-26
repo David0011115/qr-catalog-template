@@ -3,13 +3,14 @@
   // The list comes from updates-data.js (Claude keeps it). The owner's choice, notes and ticks stay on this device.
   // A launch is a text: it is copied here and pasted into the chat by the owner, so the page holds no keys.
   const U = window.UPDATES, X = window.STATE, KD = window.KINDS, KEY = 'kapliadmin:updates', { $, el, I, btn, pill, tile, block, link, sheet, ask, memo, press, copy, toChat, toast, choose } = KIT;
-  let lost = false, S = { on: {}, at: {}, rel: {}, my: {}, p: {}, tick: {}, bad: {}, look: {}, lb: {}, tb: {}, sql: {}, news: {}, cand: {}, aud: {}, view: { v: 'on', s: 's' }, wish: '', last: null };
+  let lost = false, S = { on: {}, at: {}, rel: {}, my: {}, p: {}, tick: {}, bad: {}, look: {}, lb: {}, tb: {}, wd: {}, sql: {}, news: {}, cand: {}, aud: {}, view: { v: 'on', s: 's' }, wish: '', last: null };
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') for (const k in S) if (v[k] && typeof v[k] === typeof (S[k] ?? {})) S[k] = v[k]; } catch (e) {} };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lost = true; } };
   load();
   const ST = { plan: 'Запланировано', work: 'В работе', test: 'В тесте, идёт проверка', ready: '✓ Готово к публикации' }, PR = { 3: 'Высокая', 2: 'Обычная', 1: 'Низкая' }, SO = { ready: 0, test: 1, work: 2, plan: 3 }, QS = { no: 'не запускали', ok: 'готово', ask: 'проверь запросом' };
   const REPO = 'https://github.com/David0011115/qr-catalog-template/blob/main/', BASE = { t: 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf/sql/new', m: 'https://supabase.com/dashboard/project/kprkslsptcnxajdllwje/sql/new' };
   const items = U.items, by = id => items.find(x => x.id === id);
+  if (U.word(S) + items.filter(x => U.settle(S, x)).length) save();   // all its points were ticked before: checked
   // releases: the first one is the nearest, «chosen» everywhere below means «goes with it». pos: the place in the queue, 99 for a section without a release
   const rels = () => U.rels(S), relOf = x => U.relOf(S, x), pos = x => { const i = rels().findIndex(r => r.id === relOf(x)); return i < 0 ? 99 : i; }, on = x => pos(x) === 0, inRel = r => items.filter(x => relOf(x) === r.id), relName = i => i === 0 ? 'Ближайший выпуск' : i === 99 ? 'На потом' : rels()[i].t || (i === 1 ? 'Следующий' : `Выпуск ${i + 1}`);
   const prio = x => S.p[x.id] || x.p || 2, note = x => (S.my[x.id] || '').trim();
@@ -89,7 +90,7 @@
   const spots = l => block('Где проверять', el('div', 'whrs', ...l.map(spot)));
   const stepT = (x, q) => q.u && /на телефоне$/.test(q.t) ? 'Проверено тобой ' + U.spots(x).map(k => U.AT[k][3]).join(' и ') : q.t;
   const boxes = (h, list, done, flip, again = [], at = {}, how = []) => { const u = el('ul', 'rows chk'); list.map((t, i) => [t, i]).sort((a, b) => again.includes(b[1]) - again.includes(a[1])).forEach(([t, i]) => { let m = pill(...(done.includes(i) ? DONE : again.includes(i) ? ['Снова', 'warn'] : TODO)); const b = btn('', () => { const v = flip(i), n = pill(...(v ? DONE : TODO)); b.setAttribute('aria-checked', v); m.replaceWith(n); m = n; }, el('i', '', I('yes')), el('span', 'g', t, how[i] ? el('small', 'else', how[i]) : '', at[i] ? el('small', 'else', 'Смотреть ' + U.AT[at[i]][3]) : ''), m); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', done.includes(i)); u.append(el('li', '', b)); }); return block(h, u); };
-  const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); save(); if (seen) seen(); return v; }, U.again(S, x), x.at, x.how);
+  const looks = (x, seen) => boxes('Что посмотреть', U.points(x), U.marks(S, x), i => { const v = U.mark(S, x, i); if (U.settle(S, x, 1)) toast('Раздел проверен'); save(); if (seen) seen(); return v; }, U.again(S, x), x.at, x.how);
   // the section changed after he had looked at it: what exactly, and that the other marks are kept
   const news1 = x => { const n = U.again(S, x).length, c = (x.ch || []).at(-1); return n ? el('p', 'note rep', I('info'), el('span', '', el('b', '', 'Проверь ещё раз. '), `После твоей проверки изменилось: ${c.t}.${n < lookN(x) ? ' Остальные отметки остались.' : ''}`)) : ''; };
   const game = () => { const a = el('a', 'b wide', I('web'), 'Открыть тестовую игру'); a.href = '../kapli-3d-test/?hugin=1'; a.onclick = () => { try { localStorage.removeItem('kapliadmin:ingame'); } catch (e) {} }; return a; };

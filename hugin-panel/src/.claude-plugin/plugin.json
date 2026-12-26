@@ -1,1 +1,1 @@
-{ "name": "hugin-panel", "version": "0.13.1", "description": "Два оформления с вороном HUGIN ID, строка и панель: лимиты, задачи, что делается сейчас и путь до выпуска; память чата; живы ли обе базы; команды /svodka, /proverka, /panel, /pamyat", "types": "./types/index.d.ts" }
+{ "name": "hugin-panel", "version": "0.13.2", "description": "Два оформления с вороном HUGIN ID, строка и панель: лимиты, задачи, что делается сейчас и путь до выпуска; память чата; живы ли обе базы; команды /svodka, /proverka, /panel, /pamyat", "types": "./types/index.d.ts" }

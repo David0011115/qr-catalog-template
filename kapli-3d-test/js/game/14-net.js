@@ -62,8 +62,9 @@
       return !ageShut();
     })().finally(() => { ageAsking = null; });
     const AGE_SHUT = 'Общение открыто с 14 лет';
+    let ctTab = 'all', ctFrom = 'chat', chatOn = false, sysKeep = null;   // the tab of the chat window, where a private chat was opened from, the general chat is loaded, the request «Забыл пароль» of a guest
     function ageDraw() {   // what stands in the chat window: the messages and the input, the bar of a mute, or the note about 14
-      const clan = !$('chatClan').hidden, shut = ageShut() && !clan, box = $('chatAge');
+      const clan = ctTab !== 'all', shut = ageShut() && !clan, box = $('chatAge');
       $('chatList').hidden = $('chatNote').hidden = shut || clan; $('chatForm').hidden = shut || clan || !!(sess && modStatus && modStatus.active);
       if (shut && !box.firstChild) box.innerHTML = '<b>Общение открыто с 14 лет</b><p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p><button class="btn ghost" type="button" data-agesup>Ошибка в ответе? Напиши в поддержку</button>';
       box.hidden = !shut;
@@ -208,7 +209,7 @@
       ['modStatusChat','modStatusDm'].forEach(id => {
         const node = document.getElementById(id);
         if (!node) return;
-        const dm = id === 'modStatusDm', show = active && (dm ? $('dmCard').dataset.system !== '1' : !ageShut() && $('chatClan').hidden);
+        const dm = id === 'modStatusDm', show = active && (dm ? $('dmCard').dataset.system !== '1' : !ageShut() && ctTab === 'all');
         node.hidden = !show; if (dm) $('dmForm').hidden = show || $('dmCard').dataset.system === '1'; else ageDraw();
         if (!show) { node.dataset.k = ''; return; }
         // built once, then only the clock runs: a tap on the button is not lost and nothing is read aloud every second
@@ -1071,11 +1072,61 @@
       const { data, error } = await withTimeout(q, 9000); if (error) throw error;
       (newer ? data : data.reverse()).forEach(m => chatAdd(m));
     }
-    async function openChat() {
-      if (sess && !await ageAsk() && !ageShut()) return;   // closed without an answer
-      applySavedChatTheme('chatCard', 'kapli3d-chat-theme');
-      { const t = $('chatTabs').querySelector('[data-ct="all"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }
-      showCard('chatCard'); ageDraw(); if (ageShut()) { $('chatBack').focus(); return; } const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
+    // the four tabs: everybody, private, letters of the system (only to this player), the clan
+    const CT_LIST = ['all', 'dm', 'sys', 'clan'], sysThread = () => FR.threads.find(x => x.system), sysNew = () => (sysThread()?.unread || 0) + supList.filter(x => x.fresh).length + (sysKeep && sysKeep.fresh ? 1 : 0);
+    const dmNew = () => Math.max(0, FR.counts.unread - (sysThread()?.unread || 0));
+    async function openChat(tab) {
+      let t = CT_LIST.includes(tab) ? tab : dmNew() ? 'dm' : sysNew() ? 'sys' : 'all'; if (t === 'clan' && ONLINE_SOON) t = 'all';
+      if (t === 'all' && sess && !await ageAsk() && !ageShut()) { if (!$('chatCard').hidden) return; t = 'dm'; }   // closed without an answer: the letters of the system stay open
+      ctTab = t; applySavedChatTheme('chatCard', 'kapli3d-chat-theme'); showCard('chatCard'); ctShow();
+      if (t === 'all') return chatLoad(); $('chatBack').focus(); if (t !== 'clan') return ctLoad();
+    }
+    function ctShow() {
+      document.querySelectorAll('#chatTabs [data-ct]').forEach(x => x.setAttribute('aria-selected', x.dataset.ct === ctTab)); ctCount();
+      $('chatClan').hidden = ctTab !== 'clan'; $('chatRows').hidden = $('chatRowsNote').hidden = ctTab !== 'dm' && ctTab !== 'sys'; $('chatThemeGear').hidden = ctTab !== 'all';
+      if (ctTab !== 'all') { $('chatEmojiPicker').hidden = true; if (!$('chatThemePanel').hidden) $('chatThemeClose').click(); }
+      ageDraw(); renderModStatus();
+    }
+    function ctCount() {
+      for (const [k, n] of [['dm', dmNew()], ['sys', sysNew()]]) { const b = document.querySelector(`#chatTabs [data-ct="${k}"] .ct-n`); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
+    }
+    async function ctLoad() {
+      const t = ctTab, on = !!sess || tnOn(); $('chatRows').innerHTML = skelHTML(3);
+      $('chatRowsNote').textContent = t === 'sys' ? 'Ответы на жалобы, апелляции, заявки и обращения. Их видишь только ты.' : on ? 'Начать переписку можно в «Друзьях», кнопка «Написать» у друга.' : '';
+      if (t === 'dm' && !on) { $('chatRows').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; return; }
+      const jobs = on ? [frLoad()] : []; FR.sysErr = null;
+      if (t === 'sys') jobs.push(sysMore());
+      const res = await Promise.allSettled(jobs); if (on && res[0].status === 'rejected') FR.sysErr = res[0].reason;
+      if (!$('chatCard').hidden && ctTab === t) ctDraw(); frBadge();
+    }
+    // the requests «Забыл пароль» and «Поддержка» live in their own windows, here is the last letter of each
+    async function sysMore() {
+      await Promise.allSettled([
+        sysMore.off || !(sess || supGet()) ? null : supLoad().catch(e => { if (supOff(e)) sysMore.off = true; }),
+        (async () => { const o = recvGet(); sysKeep = null; if (!o || sess) return;   // the request belongs to the one who cannot sign in
+          const st = await recvRpc('kapli_recover_state', { p_key: o.k }), m = st && st.messages.filter(x => x.by !== 'player').at(-1); if (m) sysKeep = { m, fresh: m.id > (o.seen || 0) }; })()]);
+    }
+    function ctDraw() {
+      const row = (attr, cls, head, at, text, n, raw) => `<li class="fr-row th-row ${cls}${n ? ' un' : ''}" ${attr} tabindex="0" role="button">${head}<time class="th-tm">${thrTime(at)}</time><small class="th-pv"${raw ? ' translate="no"' : ''}>${text}</small>${n ? `<i class="th-n">${n}</i>` : ''}</li>`;
+      const sysHead = (ic, name, person) => `<b class="ct-h"><ui-i n="${ic}"></ui-i> <span>${name}</span>${person ? '' : ' <i class="recv-sys">Система</i>'}</b>`;
+      let html = '';
+      if (ctTab === 'dm') {
+        const nk = f => escHtml(keepN(f.nickname)), list = FR.threads.filter(x => !x.system);
+        html = FR.thrErr || FR.sysErr ? emptyHTML(/kapli_dm_threads|function|PGRST20|schema cache/i.test(String((FR.thrErr || FR.sysErr).message || (FR.thrErr || FR.sysErr).code || '')) ? 'Список переписок ещё не включён на сервере. Открыть переписку можно в «Друзьях».' : frErr(FR.thrErr || FR.sysErr), 'sad')
+          : list.length ? list.map(t => row(`data-dmo="${nk(t)}" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}"`, t.online ? 'on' : '', `<span class="rk-who" data-who="${nk(t)}">${whoHTML(t.nickname, null)}</span>`, t.last_at, `${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}`, t.unread, true)).join('')
+          : emptyHTML('Переписок пока нет. Напиши другу: открой «Друзья» и нажми «Написать».', 'sleep');
+      } else {
+        const t = sysThread(), out = [];
+        if (t) { const c = courtRead(t.last_body); out.push([t.last_at, row('data-dmo="__kapli_arbiter__"', 'system-thread', sysHead('court', 'Арбитр Суда'), t.last_at, c.k ? `<span>${courtNo(c)}</span>: <span>${COURT_T[c.k][0]}</span>` : escHtml(courtLines(t.last_body)), t.unread, !c.k)]); }
+        if (sysKeep) { const m = sysKeep.m; out.push([m.at, row('data-sysk', 'system-thread', sysHead('lock', m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN', m.by !== 'keeper'), m.at, m.code ? RECV_TXT[m.code] || '' : escHtml(m.text || ''), sysKeep.fresh ? 1 : 0, !m.code)]); }
+        for (const q of supList) { const m = q.messages.filter(x => x.by !== 'player').at(-1); if (m) out.push([m.at, row(`data-sysq="${q.id}"`, 'system-thread', sysHead('mail', m.by === 'helper' ? 'Помощник поддержки' : 'Поддержка HUGIN', m.by !== 'helper'), m.at, m.code ? SUP_TXT[m.code] || '' : escHtml(m.text || ''), q.fresh ? 1 : 0, !m.code)]); }
+        html = out.length ? out.sort((a, b) => new Date(b[0]) - new Date(a[0])).map(x => x[1]).join('') : FR.sysErr && netErr(FR.sysErr) ? emptyHTML(frErr(FR.sysErr), 'sad') : emptyHTML('Системных сообщений нет. Сюда приходят ответы на жалобы, заявки и обращения.', 'sleep');
+      }
+      $('chatRows').innerHTML = html; if (ctTab === 'dm') decorateWho($('chatRows')); ctCount();
+    }
+    async function chatLoad() {
+      if (ageShut()) { $('chatBack').focus(); return; } if (chatOn) { $('chatList').scrollTop = $('chatList').scrollHeight; return; }
+      chatStop(); chatOn = true; const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
       $('chatCard').classList.toggle('pl-guest', !sess);
       if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
       $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение… (не чаще раза в 3 с)' : 'Войди в аккаунт, чтобы писать';
@@ -1083,15 +1134,17 @@
         await ensureClient(); await refreshModerationStatus(); await chatFetch(false); list.querySelectorAll('.skel, .sr-only').forEach(x => x.remove());
         if (!list.children.length) list.innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep');
         list.scrollTop = list.scrollHeight;
+        if (!chatOn) return;   // left the window while it was loading
         chatCh = sb.channel('kapli-chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kapli_chat' }, p => { if (p.new && p.new.id) chatAdd(p.new); }).subscribe();
         chatPoll = setInterval(() => chatFetch(true).catch(() => {}), 7000);
       } catch (e) {
-        list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
+        chatOn = false; list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
       }
     }
-    function closeChat() { clearInterval(chatPoll); chatPoll = null; if (chatCh && sb) { sb.removeChannel(chatCh); chatCh = null; } showCard('menuCard'); $('chatBtn').focus(); }
+    function chatStop() { chatOn = false; clearInterval(chatPoll); chatPoll = null; if (chatCh && sb) { sb.removeChannel(chatCh); chatCh = null; } }
+    function closeChat() { chatStop(); showCard('menuCard'); $('chatBtn').focus(); }
     // «Повторить» under «Нет связи»
-    $('overlay').addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (!b) return; ({ chat: () => { clearInterval(chatPoll); openChat(); }, rank: () => loadRank(rankMode), friends: () => openFriends(true) })[b.dataset.retry](); });
+    $('overlay').addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (!b) return; ({ chat: () => { chatStop(); openChat('all'); }, rank: () => loadRank(rankMode), friends: () => openFriends(true) })[b.dataset.retry](); });
     let chatBusy = false;
     $('chatForm').addEventListener('submit', async e => {
       e.preventDefault(); const t = emoGuard($('chatIn').value.trim()); if (!t || !sess || chatBusy) return;
@@ -1187,7 +1240,7 @@
       const b = e.target.closest('[data-rep]'); if (!b || b.disabled) return;
       openChatReport(b);
     });
-    $('chatBtn').addEventListener('click', openChat);
+    $('chatBtn').addEventListener('click', () => openChat());
     $('chatBack').addEventListener('click', closeChat);
 
     // ---------- clans: announced, not built yet ----------
@@ -1198,11 +1251,12 @@
     $('onlineBack').addEventListener('click', () => { showCard('menuCard'); $('clanBtn').focus(); });
     $('clanBack').addEventListener('click', () => { showCard(clanFrom === 'onlineClans' ? 'onlineCard' : 'menuCard'); $(clanFrom).focus(); });
     $('chatTabs').addEventListener('click', e => {
-      const b = e.target.closest('[data-ct]'); if (!b) return; const clan = b.dataset.ct === 'clan';
-      document.querySelectorAll('#chatTabs [data-ct]').forEach(t => t.setAttribute('aria-selected', t === b));
-      $('chatClan').hidden = !clan; $('chatList').hidden = clan; $('chatForm').hidden = clan; $('chatNote').hidden = clan; ageDraw(); renderModStatus();
-      if (!clan) $('chatList').scrollTop = $('chatList').scrollHeight;
+      const b = e.target.closest('[data-ct]'); if (b && b.dataset.ct !== ctTab) openChat(b.dataset.ct);
     });
+    const ctOpen = li => { const d = li.dataset; if (d.dmo === '__kapli_arbiter__') openDm(d.dmo); else if (d.dmo) frAct('dm', d.dmo); else if (d.sysq) supOne(+d.sysq); else recvOpen();
+      if (d.sysk !== undefined && sysKeep) sysKeep.fresh = false; if (!d.dmo) { ctDraw(); frBadge(); } };
+    $('chatRows').addEventListener('click', e => { const li = e.target.closest('li[role="button"]'); if (li) ctOpen(li); });
+    $('chatRows').addEventListener('keydown', e => { const li = e.target.closest('li[role="button"]'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ctOpen(li); } });
     $('chatAge').addEventListener('click', e => { if (e.target.closest('[data-agesup]')) supOpen('other'); });
     $('chatClanMore').addEventListener('click', () => { closeChat(); openClans('clanBtn'); });
 
@@ -1220,9 +1274,9 @@
       return `был(а) ${d.toLocaleDateString(KAPLI_LOC, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })} в ${hm}`; };
     async function frRpc(fn, args) { if (tnOn()) return tnRpc(fn, args || {}); await ensureClient(); const { data, error } = await withTimeout(sb.rpc(fn, args || {}), 9000); if (error) throw error; return data; }
     function frBadge() {
-      const n = FR.counts.requests + FR.counts.unread, b = $('frBadge');
-      b.hidden = !sess || !n; b.textContent = n > 99 ? '99+' : n;
-      $('frBtn').setAttribute('aria-label', n ? `Друзья: ${FR.counts.requests ? `заявок ${FR.counts.requests}` : ''}${FR.counts.requests && FR.counts.unread ? ', ' : ''}${FR.counts.unread ? `непрочитанных ${FR.counts.unread}` : ''}` : 'Друзья');
+      const put = (b, n) => { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }, q = sess ? FR.counts.requests : 0, d = sess ? dmNew() : 0, y = sysNew();
+      put($('frBadge'), q); put($('chatBadge'), d + y); ctCount();
+      $('frBtn').setAttribute('aria-label', q ? `Друзья: заявок ${q}` : 'Друзья'); $('chatBtn').setAttribute('aria-label', d + y ? `Чат: непрочитанных ${d + y}` : 'Чат');
     }
     // every minute while the game is open: online mark + counters; waiting gifts are claimed into the save
     async function frPing() {
@@ -1250,10 +1304,10 @@
           FR.systemLastId = systemLastId;
         } catch (_) {}
         FR.counts = { ...(c || FR.counts), unread: ((c && c.unread) || 0) + systemUnread }; frBadge();
-        if (systemChanged && !$('friendsCard').hidden) frRender();
+        if (systemChanged && !$('chatCard').hidden && ctTab === 'sys') ctDraw();
         if (systemLastId > oldSystemLastId) {
           if (FR.dm === '__kapli_arbiter__' && !$('dmCard').hidden) dmFetch(true).catch(() => {});
-          else if ($('friendsCard').hidden) toast('⚖️ Новое сообщение от Арбитра Суда');
+          else if ($('chatCard').hidden || ctTab !== 'sys') toast('⚖️ Новое сообщение от Арбитра Суда');
         }
         if (c.requests > before.requests && $('friendsCard').hidden) toast('👥 Новая заявка в друзья');
         if (c.gifts) await frClaim();
@@ -1281,11 +1335,11 @@
         FR.ch = sb.channel('kapli-dm-' + sess.user.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kapli_dm', filter: `recipient=eq.${sess.user.id}` }, () => {
           if (FR.dm && !$('dmCard').hidden) { dmFetch(true).catch(() => {}); return; }
           FR.counts.unread++; frBadge(); toast('💬 Новое личное сообщение');
-          if (!$('friendsCard').hidden) frLoad();
+          if (!$('friendsCard').hidden || !$('chatCard').hidden) frLoad().catch(() => {});
         }).subscribe();
       }).catch(() => {});
     }
-    function frStop() { clearInterval(FR.timer); FR.timer = null; if (FR.ch && sb) { sb.removeChannel(FR.ch); FR.ch = null; } FR.counts = { requests: 0, unread: 0, gifts: 0 }; FR.list = []; frBadge(); }
+    function frStop() { clearInterval(FR.timer); FR.timer = null; if (FR.ch && sb) { sb.removeChannel(FR.ch); FR.ch = null; } FR.counts = { requests: 0, unread: 0, gifts: 0 }; FR.list = []; FR.threads = []; supList = []; sysKeep = null; sysMore.off = false; frBadge(); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && sess && FR.timer) frPing(); });
 
     // ---- the friends window ----
@@ -1298,14 +1352,13 @@
         FR.threads = (FR.threads || []).filter(x => !x.system);
         if (Array.isArray(sys) && sys[0] && sys[0].last_id) FR.threads.unshift({ nickname: '__kapli_arbiter__', system: true, last_id: sys[0].last_id, last_body: sys[0].last_body, last_at: sys[0].last_at, last_mine: false, unread: sys[0].unread || 0 });
         FR.counts.requests = FR.list.filter(f => f.status === 'incoming').length; FR.counts.unread = FR.list.reduce((a, f) => a + (f.unread || 0), 0) + (FR.threads.find(x => x.system)?.unread || 0); frBadge();
-        if (!$('friendsCard').hidden) frRender(); }
+        if (!$('friendsCard').hidden) frRender(); if (!$('chatCard').hidden && (ctTab === 'dm' || ctTab === 'sys')) ctDraw(); }
       catch (e) { if (!$('friendsCard').hidden) $('frList').innerHTML = emptyHTML(frErr(e), 'sad', 'friends'); throw e; }
     }
     function frRender() {
       const fr = FR.list.filter(f => f.status === 'friend'), rq = FR.list.filter(f => f.status !== 'friend');
       const inc = rq.filter(f => f.status === 'incoming').length;
-      const unr = FR.threads.reduce((a, t) => a + (t.unread || 0), 0) || FR.counts.unread;
-      $('frTabs').innerHTML = [['friends', `<ui-i n="friends"></ui-i> Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['msgs', `<ui-i n="chat"></ui-i> Сообщения${unr ? ` · ${unr}` : ''}`], ['req', `<ui-i n="mail"></ui-i> Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '<ui-i n="ban"></ui-i> Чёрный список']]
+      $('frTabs').innerHTML = [['friends', `<ui-i n="friends"></ui-i> Друзья${fr.length ? ` · ${fr.length}` : ''}`], ['req', `<ui-i n="mail"></ui-i> Заявки${inc ? ` · ${inc}` : ''}`], ['blocked', '<ui-i n="ban"></ui-i> Чёрный список']]
         .map(([k, n]) => `<button class="tab" role="tab" data-frt="${k}" aria-selected="${FR.tab === k}">${n}</button>`).join('');
       const who = f => `<span class="rk-who" data-who="${escHtml(keepN(f.nickname))}">${whoHTML(f.nickname, null)}</span>`;
       const nk = f => escHtml(keepN(f.nickname));
@@ -1315,12 +1368,6 @@
           `<span class="fr-acts"><button class="fr-b" data-fa="dm" data-nick="${nk(f)}" aria-label="Написать ${nk(f)}${f.unread ? `, непрочитанных ${f.unread}` : ''}"><ui-i n="chat"></ui-i>${f.unread ? `<i class="fr-n">${f.unread}</i>` : ''}</button>` +
           `<button class="fr-b" data-fa="gift" data-nick="${nk(f)}" ${f.gift_sent ? 'disabled title="Подарок уже отправлен сегодня"' : 'title="Подарить 100 ◆ (раз в день)"'} aria-label="Подарок для ${nk(f)}"><ui-i n="gift"></ui-i></button></span></li>`).join('')
         : emptyHTML('Друзей пока нет. Найди игрока по нику или ID — или нажми на ник в рейтинге или чате.', 'search');
-      else if (FR.tab === 'msgs') html = FR.thrErr ? `<p class="empty-note">${/kapli_dm_threads|function|PGRST20|schema cache/i.test(String(FR.thrErr.message || FR.thrErr.code || '')) ? 'Список переписок ещё не включён на сервере. Пока переписку можно открыть кнопкой 💬 у друга.' : frErr(FR.thrErr)}</p>`
-        : FR.threads.length ? FR.threads.map(t => t.system
-            ? `<li class="fr-row th-row system-thread${t.unread ? ' un' : ''}" data-dmo="__kapli_arbiter__" tabindex="0" role="button" aria-label="Официальные сообщения от Арбитра Суда${t.unread ? ', непрочитанных ' + t.unread : ''}"><b class="ct-h"><ui-i n="court"></ui-i> <span>Арбитр Суда</span> <i class="recv-sys">Система</i></b><time class="th-tm">${thrTime(t.last_at)}</time>${(c => `<small class="th-pv"${c.k ? '' : ' translate="no"'}>${c.k ? `<span>${courtNo(c)}</span>: <span>${COURT_T[c.k][0]}</span>` : escHtml(courtLines(t.last_body))}</small>`)(courtRead(t.last_body))}${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`
-            : `<li class="fr-row th-row${t.unread ? ' un' : ''}${t.online ? ' on' : ''}" data-dmo="${nk(t)}" tabindex="0" role="button" aria-label="Переписка с ${nk(t)}${t.unread ? `, непрочитанных ${t.unread}` : ''}">${who(t)}` +
-              `<time class="th-tm">${thrTime(t.last_at)}</time><small class="th-pv">${t.last_mine ? '<i>Ты:</i> ' : ''}${escHtml(keepN(t.last_body))}</small>${t.unread ? `<i class="th-n">${t.unread}</i>` : ''}</li>`).join('')
-          : emptyHTML('Переписок пока нет. Напиши другу — кнопка 💬 во вкладке «Друзья».', 'sleep');
       else if (FR.tab === 'req') html = rq.length ? rq.map(f => `<li class="fr-row" data-pc="${nk(f)}" tabindex="0" role="button" aria-label="Профиль игрока ${nk(f)}">${who(f)}` +
           (f.status === 'incoming' ? `<small class="fr-st">хочет дружить</small><span class="fr-acts"><button class="btn fr-sm" data-fa="accept" data-nick="${nk(f)}">Принять</button><button class="btn ghost fr-sm" data-fa="decline" data-nick="${nk(f)}">Нет</button></span>`
             : `<small class="fr-st">заявка отправлена</small><span class="fr-acts"><button class="btn ghost fr-sm" data-fa="cancel" data-nick="${nk(f)}">Отменить</button></span>`) + '</li>').join('')
@@ -1335,7 +1382,7 @@
       const on = !!sess || tnOn(); $('frIn').disabled = $('frAddBtn').disabled = !on;
       $('frTabs').hidden = !on;
       if (!on) { $('frTabs').innerHTML = ''; $('frList').innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.friends, 'acct')}${placeJoin()}</li>`; $('frBack').focus(); return; }
-      if (keepTab !== true) FR.tab = FR.counts.unread ? 'msgs' : FR.counts.requests ? 'req' : 'friends';
+      if (keepTab !== true) FR.tab = FR.counts.requests ? 'req' : 'friends';
       $('frList').innerHTML = skelHTML(5); $('frBack').focus();
       try { await frLoad(); frRender(); if (FR.counts.gifts) frClaim().catch(() => {}); } catch (e) {}
     }
@@ -1371,10 +1418,9 @@
     $('frList').addEventListener('click', async e => {
       const b = e.target.closest('[data-fa]');
       if (b) { b.disabled = true; await frAct(b.dataset.fa, b.dataset.nick); if (b.isConnected) b.disabled = false; return; }
-      const th = e.target.closest('[data-dmo]'); if (th) { if (th.dataset.dmo === '__kapli_arbiter__') openDm(th.dataset.dmo); else frAct('dm', th.dataset.dmo); return; }   // letters of the Arbiter are open to everyone
       const row = e.target.closest('[data-pc]'); if (row) openPlayerCard(row.dataset.pc);
     });
-    $('frList').addEventListener('keydown', e => { const r = e.target.closest('[data-pc], [data-dmo]'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (r.dataset.dmo) openDm(r.dataset.dmo); else openPlayerCard(r.dataset.pc); } });
+    $('frList').addEventListener('keydown', e => { const r = e.target.closest('[data-pc]'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayerCard(r.dataset.pc); } });
 
     // ---- actions on another player's card ----
     async function pcSocial(nick, box) {
@@ -1515,7 +1561,7 @@
         $('dmList').querySelectorAll('li[data-expires]').forEach(li => { const until = Number(li.dataset.expires); if (until && until <= now) li.remove(); });
         if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Новых сообщений нет.', 'sleep');
       }
-      if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('friendsCard').hidden) frRender(); }).catch(() => {}); }
+      if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('chatCard').hidden && ctTab === 'sys') ctDraw(); }).catch(() => {}); }
       else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
       if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
     }
@@ -1526,7 +1572,8 @@
       tiReturn = $('dmBack'); $('tabInfoModal').hidden = false; $('tiOk').focus(); return true;
     }
     async function openDm(nick) {
-      FR.dm = nick; FR.dmLast = 0; showCard('dmCard');
+      if ($('dmCard').hidden) ctFrom = $('friendsCard').hidden ? 'chat' : 'friends'; $('dmBack').textContent = ctFrom === 'chat' ? '← Чат' : '← Друзья';
+      chatStop(); FR.dm = nick; FR.dmLast = 0; showCard('dmCard');
       applySavedChatTheme('dmCard', 'kapli3d-dm-theme:' + encodeURIComponent(nick.toLowerCase()));
       const system = nick === '__kapli_arbiter__';
       // the arbiter only writes: no field, no themes, the explanation is above the messages
@@ -1547,7 +1594,7 @@
       catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
     }
-    function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; FR.dm = null; openFriends(true); }
+    function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; const sys = FR.dm === '__kapli_arbiter__'; FR.dm = null; if (ctFrom === 'friends') openFriends(true); else openChat(sys ? 'sys' : 'dm'); }
     const DM_ERR = { not_friends: 'Писать можно только друзьям', too_fast: 'Отправлять сообщения можно не чаще одного раза в 3 секунды', daily_limit: 'На сегодня лимит сообщений исчерпан', muted: '', banned: '', empty: '', age_closed: AGE_SHUT, peer_closed: 'Этому игроку сейчас нельзя написать' };
     $('dmForm').addEventListener('submit', async e => {
       e.preventDefault(); const t = emoGuard($('dmIn').value.trim()); if (!t || !FR.dm || FR.dmBusy) return;

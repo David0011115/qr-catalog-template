@@ -489,7 +489,7 @@
     <button class="tab-info-btn" data-infotpl="tplProfile" data-infotitle="Профиль"><ui-i n="info"></ui-i> Информация</button>
     <template id="tplProfile"><ul class="ti-list">
       <li>Вверху — твоё имя с рамкой и титулом, уровень, лига и ступень Хаос-лиги; ниже — сколько собрано скинов, эффектов, питомцев, способностей, коллекций и достижений и ступень Хаос-лиги.</li>
-      <li>Ниже четыре раздела: Статистика, Мастерство и рекорды, Значки, Сезоны. Нажми, чтобы открыть; «← Профиль» возвращает назад.</li>
+      <li>Ниже разделы: Оформление, Статистика, Рекорды и мастерство, Значки, Сезоны, Активность и Престиж. Нажми, чтобы открыть; стрелка назад возвращает в профиль.</li>
       <li><b>Статистика</b> — всё за всю игру. <b>Сундуки</b> — сколько открыто, каких и сколько выпадает в час за 7 дней.</li>
       <li><b>Мастерство режимов</b> — очки за раунды в каждом режиме: монеты, рамка и титул. <b>Рекорды</b> и <b>график</b> — лучшие результаты и пик массы последних раундов.</li>
       <li><b>Особые значки</b> — редкие значки за большие цели. <b>Значки Хаос-лиги</b> и <b>значки сезонов</b> — по одному за каждый сезон с очками; форма и цвет зависят от ступени.</li>
@@ -497,20 +497,21 @@
       <li>Карточку видят другие игроки: в рейтинге и общем чате нажми на ник, чтобы открыть профиль игрока.</li></ul></template>
     <div class="prof-cols g-hide"><div class="prof-l">
     <div class="prof-card g-hide" id="profId"></div>
-    <div class="ps-panel g-hide" id="profPs" hidden></div>
+    <button class="ps-mini g-hide" id="profPs" type="button" data-grp="pPrest" hidden></button>
     </div><div class="prof-r">
     <div class="prof-head g-hide" id="profHead"></div>
-    <button class="btn ghost g-hide prof-share-btn" id="profShare" type="button"><ui-i n="share"></ui-i> Поделиться карточкой</button>
-    <button class="btn ghost g-hide prof-acct-btn" id="profAcct" type="button"><ui-i n="cloud"></ui-i> Аккаунт</button>
+    <div class="prof-top g-hide"><button class="btn ghost" id="profShare" type="button"><ui-i n="share"></ui-i> Поделиться</button><button class="btn ghost" id="profAcct" type="button"><ui-i n="cloud"></ui-i> Аккаунт</button></div>
     <div class="g-tiles">
-      <button class="btn ghost hub-btn pd-open" data-grp="pDecor"><ui-i n="palette"></ui-i> Оформление профиля<small>фон, рамка, титул, значок</small></button>
+      <button class="btn ghost hub-btn pd-open" data-grp="pDecor"><ui-i n="palette"></ui-i> Оформление<small>фон, рамка, титул</small></button>
       <button class="btn ghost hub-btn" data-grp="pStats"><ui-i n="bars"></ui-i> Статистика<small id="ptStats"></small></button>
-      <button class="btn ghost hub-btn" data-grp="pMastery"><ui-i n="medal"></ui-i> Мастерство и рекорды<small id="ptMastery"></small></button>
+      <button class="btn ghost hub-btn" data-grp="pMastery"><ui-i n="medal"></ui-i> Рекорды<small id="ptMastery"></small></button>
       <button class="btn ghost hub-btn" data-grp="pBadges"><ui-i n="hex"></ui-i> Значки<small id="ptBadges"></small></button>
       <button class="btn ghost hub-btn" data-grp="pSeasons"><ui-i n="calendar"></ui-i> Сезоны<small id="ptSeasons"></small></button>
       <button class="btn ghost hub-btn" data-grp="pActivity"><ui-i n="flame"></ui-i> Активность<small id="ptActivity"></small></button>
     </div>
     </div></div>
+    <div class="g-group prof-secs" data-grpid="pPrest" hidden><h2 class="g-title"><ui-i n="star"></ui-i> Престиж</h2><div class="ps-panel" id="profPsAll"></div>
+    <button class="btn ghost" data-grpback>← Профиль</button></div>
     <div class="g-group prof-secs" data-grpid="pDecor" hidden><h2 class="g-title"><ui-i n="palette"></ui-i> Оформление профиля</h2>
     <div class="pd-split pd-b">
       <div class="pd-top" id="pdTop"><div id="pdPreview"></div><div class="pd-tools"><button class="pd-cardbtn" id="pdCardBtn" type="button" aria-expanded="false"><ui-i n="eye"></ui-i> Карточка</button><div class="pd-acts"><button class="btn" id="pdApply">Применить</button><button class="btn ghost" id="pdReset" type="button">Сбросить</button></div></div></div>

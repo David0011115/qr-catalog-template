@@ -210,3 +210,30 @@
 /* a guest reads the chat: the line stands where the message box would be */
 #chatCard.pl-guest #chatForm { display: none; } #chatCard.pl-guest #chatNote { display: block; font-size: .86rem; padding: 4px 0; }
 @media (max-height: 430px) { .pl-help { font-size: .84rem; } .pl-help li { margin-bottom: 4px; line-height: 1.32; } }
+
+/* ===== profile without scrolling: share and account in the header, prestige in one line, its rewards are a section ===== */
+.ps-mini { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin: 0 0 10px; padding: 8px 14px; border-radius: var(--r-lg); border: 1px solid rgba(255, 210, 63, .35); background: radial-gradient(circle at 10% 0%, rgba(255, 210, 63, .16), transparent 60%), var(--row); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.ps-mini:empty { display: none; } .ps-mini:focus-visible { outline: 2px solid var(--food); outline-offset: 2px; }
+.ps-mini .ps-big { font-size: 1.4rem; } .ps-mid { display: grid; gap: 3px; min-width: 0; } .ps-mid b { font-size: .84rem; } .ps-mini small { color: var(--muted); font-size: .7rem; line-height: 1.2; } .ps-mid .ps-bar { height: 5px; }
+.ps-cnt { display: grid; justify-items: center; } .ps-cnt b { font: 400 .95rem/1.1 var(--display); white-space: nowrap; }
+.prof-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; } .prof-top .btn { margin: 0; }
+@media (orientation: landscape) and (min-width: 700px) {
+  #profileCard .prof-top { position: absolute; top: 8px; right: 58px; z-index: 2; display: flex; margin: 0; }
+  #profileCard .prof-top .btn { width: auto; min-height: 34px; padding: 5px 14px; font-size: .84rem; }
+  #profileCard > .tab-info-btn { font-size: 0; gap: 0; width: 36px; height: 34px; padding: 0; display: grid; place-items: center; } #profileCard > .tab-info-btn ui-i { width: 19px; height: 19px; margin: 0; }
+  #profileCard .prof-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  #profileCard .prof-cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; } #profileCard .prof-card, #profileCard .ps-mini, #profileCard .prof-head, #profileCard .g-tiles { margin: 0; }
+  #profileCard .prof-r .prof-head { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } #profileCard .prof-head div { padding: 5px 9px; gap: 0; } #profileCard .prof-head small { font-size: .62rem; letter-spacing: .02em; text-transform: none; } #profileCard .prof-head b { font-size: .9rem; }
+  #profileCard [data-grpid="pPrest"] > [data-grpback] { display: none; }
+  #profPsAll { padding: 9px 14px; gap: 6px; } #profPsAll .ps-tiers { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } #profPsAll .t2 ul { grid-template-columns: 1fr 1fr; }
+  #profileCard .prof-r .g-tiles { gap: 6px; } #profileCard .prof-r .g-tiles .hub-btn { padding: 7px 10px; font-size: .88rem; min-height: 54px; } #profileCard .prof-r .g-tiles .hub-btn small { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 430px) {
+  #profileCard .pcard { min-height: 0; } #profileCard .pc-info { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; } #profileCard .pc-role-badge { margin-top: 0 !important; } #profileCard .pc-title .ttl { font-size: .7rem; white-space: nowrap; } #profileCard .pc-main { padding: 7px 12px 5px; } #profileCard .pc-main .pc-av { --sz: 72px !important; } #profileCard .pc-stats { padding: 3px 12px 7px; } #profileCard .pc-stats span { padding: 2px 9px; } #profileCard .pc-shelf { padding: 0 12px 8px; } #profileCard .pc-tr { padding: 3px 7px; }
+  #profileCard .prof-r .g-tiles .hub-btn { min-height: 50px; padding: 5px 10px; } #profileCard .ps-mini { padding: 5px 12px; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 390px) {
+  #profileCard { padding-bottom: 8px; margin-block: 0; } #profileCard .pc-main .pc-av { --sz: 64px !important; } #profileCard .pc-info { gap: 2px 6px; } #profileCard .pc-title { padding: 1px 4px; } #profileCard .pc-title .ttl { font-size: .62rem; } #profileCard .pc-main { gap: 9px; } #profileCard .pc-tr { grid-template-columns: 26px minmax(0, 1fr); gap: 5px; padding: 3px 5px; } #profileCard .pc-tr .ach-em { width: 26px; height: 26px; } #profileCard .pc-tr b { font-size: .64rem; } #profileCard .prof-head div { padding: 3px 9px; }
+  #profileCard [data-grpid="pPrest"] > .g-title { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); margin: 0; }
+  #profPsAll .ps-tiers li { padding: 1px 7px; font-size: .66rem; grid-template-columns: 28px minmax(0, 1fr); }
+}

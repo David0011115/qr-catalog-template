@@ -1394,7 +1394,6 @@
   }
   pbgCheck(true);   // what the player already has gets unlocked silently
   const closePlayerCard = () => { $('pcModal').hidden = true; if (pcReturn && pcReturn.isConnected) pcReturn.focus(); };
-  let psOpen = false;   // the full prestige reward list stays folded unless opened
   function renderProfile() {
     const T = save.totals, li = leagueOf(save.season.pts), L = lgView(li, seasonStarted ? holidayOf(save.season.id) : null), lvl = levelInfo(save.xp);
     const mr = T.modeRounds || {}, fav = Object.keys(mr).sort((a, b) => mr[b] - mr[a])[0];
@@ -1402,23 +1401,25 @@
     { const k = skin();
       pbgCheck(); void k;
       $('profId').innerHTML = pcardHTML({ ...myShowcase(), league: li, chaos: chaosOpen() ? chaosOf(save.chaos.pts) : 0 }, Net.nick || '', { me: true }) +
-        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость · с аккаунтом у тебя будут ник, ID и профиль, который видят другие'}</span>` +
-        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`} · сейчас лига <span style="color:${L.color}">${L.name}</span></span></div>`;
+        `<div class="prof-acct2"><span>${Net.uid ? `ID игрока: <code>${Net.shortId}</code>` : 'Гость'}</span>` +
+        `<span>Уровень ${lvl.level}${lvl.max ? ' · максимум' : ` · ${fmtN(lvl.into)} / ${fmtN(lvl.need)} опыта`}</span></div>`;
       pbgMount($('profId')); Net.pushShowcase();
-      $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт и сохранения' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn g-hide prof-acct-btn' + (Net.uid ? ' ghost' : ''); }
-    { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p;
+      $('profAcct').innerHTML = Net.uid ? '<ui-i n="cloud"></ui-i> Аккаунт' : '<ui-i n="user"></ui-i> Войти или создать аккаунт'; $('profAcct').className = 'btn' + (Net.uid ? ' ghost' : ''); }
+    { const p = prestigeOf(save.xp), box = $('profPs'); box.hidden = !p; if (!p) box.innerHTML = '';
       if (p) {
         const rwName = ([t, n, kind, id]) => kind === 'deco' ? `${decorById(id).kind === 'frame' ? 'рамка' : 'титул'} «${decorById(id).name}»` : kind === 'fx' ? `${FX.find(f => f.id === id).slot === 'trail' ? 'след' : 'эффект'} «${FX.find(f => f.id === id).name}»` : kind === 'pbg' ? `фон «${pbgById(id).name}»` : id;
 ;
         const step = r => { const got = psReached(p, r[0], r[1]), nm = rwName(r); return `<li class="${got ? 'got' : ''}" title="${escHtml(nm)}"><b>${r[0] === 1 ? '★' : '✦'}${r[1]}</b><span>${nm}</span></li>`; };
         const nextRw = PS_REWARDS.find(r => !psReached(p, r[0], r[1])), gotN = PS_REWARDS.filter(r => psReached(p, r[0], r[1])).length;
         const tier = t => PS_REWARDS.filter(r => r[0] === t);
-        box.innerHTML = `<div class="ps-head"><span class="ps-big${p.tier === 2 ? ' nova' : ''}">${p.label}</span><div><b>Престиж</b><small>Опыт после 50-го уровня: ★ за каждые 10&nbsp;000, после ★25 — ✦ за каждые 20&nbsp;000. Награды — только внешний вид.</small></div></div>` +
-          `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div><small class="ps-note">${p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString(KAPLI_LOC)} / ${p.need.toLocaleString(KAPLI_LOC)} опыта до ${p.next}`}</small>` +
+        const bar = `<div class="ps-bar${p.tier === 2 ? ' nova' : ''}"><i style="width:${(p.top ? 100 : p.into / p.need * 100).toFixed(1)}%"></i></div>`, big = `<span class="ps-big${p.tier === 2 ? ' nova' : ''}">${p.label}</span>`;
+        const left = p.top ? 'Вершина престижа — все награды получены' : `${p.into.toLocaleString(KAPLI_LOC)} / ${p.need.toLocaleString(KAPLI_LOC)} опыта до ${p.next}`;
+        // the profile itself fits without scrolling: here only the line, the rewards open as a section
+        box.innerHTML = `${big}<span class="ps-mid"><b>Престиж</b><small>${p.top ? 'Вершина престижа' : left}</small>${bar}</span><span class="ps-cnt"><b>${gotN} / ${PS_REWARDS.length}</b><small>наград</small></span>`;
+        $('profPsAll').innerHTML = `<div class="ps-head">${big}<div><small>Опыт после 50-го уровня: ★ за каждые 10&nbsp;000, после ★25 — ✦ за каждые 20&nbsp;000. Награды — только внешний вид.</small></div></div>` +
+          `${bar}<small class="ps-note">${left}</small>` +
           (nextRw ? `<div class="ps-next"><span>Следующая награда</span><b>${nextRw[0] === 1 ? '★' : '✦'}${nextRw[1]}</b><em>${rwName(nextRw)}</em></div>` : '') +
-          `<details class="ps-all"${psOpen ? ' open' : ''}><summary>Все награды престижа <small>${gotN} из ${PS_REWARDS.length}</small></summary>` +
-          `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div></details>`;
-        box.querySelector('.ps-all').addEventListener('toggle', e => { psOpen = e.target.open; });
+          `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div>`;
       } }
     $('profHead').innerHTML = [
       ['Скины', `${save.skins.length} / ${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length}`], ['Эффекты', `${save.fxOwned.length} / ${FX.length}`], ['Питомцы', `${save.pets.length} / ${PETS.length}`],
@@ -1469,7 +1470,7 @@
     requestAnimationFrame(drawProfChart);
     $('ptStats').textContent = `${hours} ч в игре · раундов ${T.rounds}`;
     $('ptMastery').textContent = $('psMastery').textContent.replace(/^· /, '');
-    $('ptBadges').textContent = `особых ${$('psSpecial').textContent.replace(/^· /, '')} · сезонов ${save.seasonLog.length + save.chaosLog.length}`;
+    $('ptBadges').textContent = `${$('psSpecial').textContent.replace(/^· /, '')} · сезонов ${save.seasonLog.length + save.chaosLog.length}`;
     $('ptSeasons').textContent = `лига: ${save.seasonLog.length} · Хаос: ${save.chaosLog.length}`;
     { const st = actStreak(), md = actMonthDays(); $('ptActivity').textContent = st ? `серия ${st} ${plural(st, 'день', 'дня', 'дней')} подряд` : `за месяц: ${md} ${plural(md, 'день', 'дня', 'дней')}`; }
     renderActivity(); renderRecaps();

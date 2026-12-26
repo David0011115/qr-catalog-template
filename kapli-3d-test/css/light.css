@@ -1261,6 +1261,7 @@ background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), 
 .pl-line { color: var(--muted); }
 .pl-q { border: 1px solid hsla(174,28%,50%,0.45); background: rgba(34, 230, 255, .1); color: var(--food); }
 .fr-list li.pl-row, .rank-list li.pl-row { border: 0; background: none; }
+.ps-mini { border: 1px solid hsla(46,100%,60%,0.35); background: radial-gradient(circle at 10% 0%, rgba(255, 210, 63, .16), transparent 60%), var(--row); color: var(--fg); } .ps-mini:focus-visible { outline: 2px solid var(--food); } .ps-mini small { color: var(--muted); }
 /* light-fix.css */
 /* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */

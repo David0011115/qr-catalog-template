@@ -19,7 +19,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.11.0'
+export const VERSION = '0.11.1'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -680,9 +680,10 @@ export const register: Register = on => {
     const loud = files.filter(q => q.isHard || /не запускай/.test(q.warn))
     const cardRows = openTask ? 3.6 + (hasFew ? 2.2 + ((files[0]?.warn.length ?? 0) > 60 ? 2 : 1) : files.length * LINE + loud.length * 1.8) : 0
     // В узкой панели подписи под лимитами и совет занимают по две строки.
-    // Приложение считает строки ниже, чем рисует: по снимку владельца помещается около 0,85 от названного числа. Само число пишется в файл, чтобы не угадывать.
+    // Замер владельца 26.12.2026: окно 37 строк по 25 точек, это вся его высота. Содержимое лежит вне потока, поэтому рамка сама под него не растёт:
+    // стоит ей оказаться короче содержимого, и появится прокрутка при пустом низе. Рамка почти во всё окно, содержимому на две строки меньше.
     const size = `${e.props.scroll.bodyRows}x${e.props.bodyColumns}`
-    const seen = e.surface === 'terminal' ? e.props.scroll.bodyRows : Math.floor(e.props.scroll.bodyRows * 0.78) - (await read($, extra))
+    const seen = e.surface === 'terminal' ? e.props.scroll.bodyRows : e.props.scroll.bodyRows - 4 - (await read($, extra))
     if (e.surface === 'desktop' && size !== lastSize) {
       lastSize = size
       void $.fs.write('/tmp/hugin-panel-size.json', JSON.stringify({ size, version: VERSION })).catch(() => undefined)
@@ -690,17 +691,22 @@ export const register: Register = on => {
     const isNarrow = e.props.bodyColumns < 75
     const full = 14.3 + bases.filter(x => x.isOpen).length * 6 + (isNarrow ? 2.6 : 0) + (q ? 1.7 : 0) + (news ? 1.6 : 0) + (list.length ? 2.9 : 0) + (isTake ? 0 : ready.length ? LINE : 0) + (isTake ? 1 : 0)
     // Открытой карточке тесно: совет о лимите и строка «Готово» на это время уступают ей место.
-    const isTight = openTask !== undefined && seen - full - cardRows < LINE * 2 + 1
+    const isTight = seen - full - cardRows < (openTask ? LINE * 2 + 1 : LINE * 3)
     // Совсем тесно, в карточке много файлов: уступают ещё подписи под лимитами и строка баз.
     const slim = isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0
-    const isCramped = isTight && seen - full + slim - cardRows < LINE + 0.8
-    const fixed = full - (isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0) - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
-    const rows = room(seen, fixed + cardRows + (isTake && shown ? 5 : 0), openTask ? 1 : 3, 12)
+    const isCramped = isTight && seen - full + slim - cardRows < (openTask ? LINE + 0.8 : LINE * 3)
+    // Низкое окно и открытая карточка: «Что взять» прячется, пока карточку не закроют.
+    const isBare = openTask !== undefined && isCramped && seen - full + slim + 2.6 + (isNarrow ? 1.5 : 0.8) - cardRows < LINE
+    const fixed = full - (isBare ? 2.4 : 0) - (isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0) - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
+    const rows = room(seen, fixed + cardRows + (isTake && shown ? 5 : 0), isTight ? 1 : 3, 12)
     const doneRows = isAllDone && !openTask ? ready.slice(-Math.max(1, Math.floor(rows / 2))) : []
     const fitRows = Math.max(1, rows - doneRows.length)
     // Открытая задача видна всегда, даже если она в конце списка.
     const near = todo.slice(0, fitRows)
     const line = openTask && !near.includes(openTask) && stateOf(openTask) !== 'done' ? [...near.slice(0, -1), openTask] : near
+    const shownRows = isTake ? Math.min(tab.length, rows) : line.length + doneRows.length
+    const used = fixed + cardRows + (isTake && shown ? 5 : 0) + shownRows * LINE + ((isTake ? tab.length > rows : todo.length > line.length) ? 1.2 : 0)
+    const frame = e.surface === 'terminal' ? Math.max(0, seen - 1) : Math.max(e.props.scroll.bodyRows - 2, Math.ceil(used))
     const isRoomy = hasFew && seen - fixed - cardRows - line.length * LINE > 3.5
     const thin = e.surface === 'terminal' ? 1 : 0.3
     const gauges = [
@@ -771,7 +777,7 @@ export const register: Register = on => {
     }
 
     return (
-      <Box position="relative" width="100%" flexDirection="column" minHeight={Math.max(0, seen - 1)}>
+      <Box position="relative" width="100%" flexDirection="column" minHeight={frame}>
         {'Svg' in table && (
           <Box position="absolute" top={0} bottom={0} left={0} right={0} justifyContent="center" alignItems="center" overflow="hidden">
             <table.Svg source={c.portrait} alt="Ворон HUGIN ID" />
@@ -841,7 +847,7 @@ export const register: Register = on => {
           </Box>
         )}
 
-        <Box flexDirection="column" gap="xs">
+        {!isBare && <Box flexDirection="column" gap="xs">
           <Box gap={1} alignItems="center" flexWrap="wrap">
             <Text bold>Что взять</Text>
             <Button key="tab-me" label={`Мне ${countOr(mine)}`} variant={isTake && tab === mine ? 'primary' : 'secondary'} onPress={() => pickTab('me')}>{isTake && tab === mine ? `Мне ${countOr(mine)}` : <Text weight={c.weight}>{`Мне ${countOr(mine)}`}</Text>}</Button>
@@ -895,7 +901,7 @@ export const register: Register = on => {
           {isTake && tab.length === 0 && blocks.steps === '' && <Text weight={c.weight} dimColor={c.isDim}>{tab === pc ? 'За ПК сейчас ничего не нужно.' : tab === mine ? 'От тебя сейчас ничего не нужно.' : 'Поручать сейчас нечего.'}</Text>}
           {isTake && blocks.steps === undefined && <Text weight={c.weight} dimColor={c.isDim} size="caption">Читаю HUGIN ID.</Text>}
           {isTake && isStale && <Text weight={c.weight} color={c.yellow} size="caption">Дела не прочитались, попробую через минуту. Они есть в HUGIN ID.</Text>}
-        </Box>
+        </Box>}
 
         {!b && !!blocks.base && !isCramped && (
           <Box gap={1} alignItems="center">

@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да, но невыданное игрокам пропадёт
 -- Важно: Сначала файл 052. Без доказательства на сервере выдать нельзя. Каждая выдача пишется в журнал панели.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D TEST. The proof comes first: at the end of a round the game writes «a reward is due», after the reward is saved «paid».
 -- A record that was never paid and came before the request is the proof; for a sanction it is the accepted appeal and the lifted sanction.

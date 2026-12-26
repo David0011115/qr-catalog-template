@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: частично, ответы игроков останутся
 -- Важно: Сначала файл 052. Кто ещё не ответил, пишет как раньше: игра спросит при первом открытии чата.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D, one file for both bases. Only «is talking open» is kept: no age and no date of birth.
 -- The first answer stays. Only the administrator changes it, from a request to the support. Nothing of the older functions is replaced: the check stands on the tables. Can be run again.

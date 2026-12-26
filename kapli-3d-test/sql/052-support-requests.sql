@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Сначала файл 051. Каждую ночь сам удаляет контакты через 30 дней после закрытия, а обращения через 90.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D TEST. Requests to the support. A signed-in player sees the requests of the account, a guest those of this browser
 -- (a random key kept there). Only the administrator reads and answers. Can be run again.

@@ -44,6 +44,8 @@ declare module 'claude-code' {
       tab: string
       costs: number[]
       taken: string[]
+      /** Что уже копировали: база:номер файла */
+      copied: string[]
       base: Shaped<Base | null>
       isBaseOpen: boolean
       isMainOpen: boolean

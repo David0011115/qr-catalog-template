@@ -19,7 +19,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.12.1'
+export const VERSION = '0.12.2'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -33,6 +33,7 @@ const open = atom({ plugin: 'hugin-panel', key: 'open' } as const, '')
 const page = atom({ plugin: 'hugin-panel', key: 'page' } as const, 0)
 const tabOf = atom({ plugin: 'hugin-panel', key: 'tab' } as const, 'me')
 const taken = atom({ plugin: 'hugin-panel', key: 'taken' } as const, [])
+const copied = atom({ plugin: 'hugin-panel', key: 'copied' } as const, [])
 const base = atom({ plugin: 'hugin-panel', key: 'base' } as const, null, { shape: 'base-1' })
 const isBaseOpen = atom({ plugin: 'hugin-panel', key: 'isBaseOpen' } as const, false)
 const isMainOpen = atom({ plugin: 'hugin-panel', key: 'isMainOpen' } as const, false)
@@ -200,8 +201,10 @@ async function copySql($: EngineInterface, one: Card, base: string, surface: 'te
   const text = await textOf($, one.path)
   if (!text) return
   const got = await $.ui.copy({ text, surface })
-  if (got.isCopied) $.ui.toast(`${one.num} скопирован${base ? `. Вставляй в ${base === 'main' ? 'ОСНОВНУЮ' : 'тестовую'} базу` : ''}`)
-  else {
+  if (got.isCopied) {
+    await update($, copied, was => [...was.filter(k => k !== `${base}:${one.num}`), `${base}:${one.num}`])
+    $.ui.toast(`${one.num} скопирован${base ? `. Вставляй в ${base === 'main' ? 'ОСНОВНУЮ' : 'тестовую'} базу` : ''}`)
+  } else {
     $.ui.toast('Приложение не дало скопировать. Выдели текст в открывшемся окне')
     await showSql($, one, text)
   }
@@ -660,6 +663,7 @@ export const register: Register = on => {
     const shown = await read($, open)
     const tabName = await read($, tabOf)
     const inChat = await read($, taken)
+    const hasCopied = await read($, copied)
     const b = await read($, base)
     // У обеих баз одна запись проверки и одно расписание, ответ у каждой свой. Старая запись без ответа основной строку не рисует.
     const bases = b && now
@@ -768,6 +772,7 @@ export const register: Register = on => {
       const to = links[place]
       const lead = files[0]
       const isMain = at === 'main'
+      const isCopied = (q: Card) => hasCopied.includes(`${at}:${q.num}`)
 
       return (
         <Box flexDirection="column" gap="xs" borderStyle="round" borderColor={c.soft} paddingX={1} paddingY="xs">
@@ -778,13 +783,15 @@ export const register: Register = on => {
           {files.length > 1 && files.map((q, i) => (
             <Box alignItems="center" gap={1}>
               <Box flexGrow={1} flexShrink={1} minWidth={0}><Text weight={c.weight} wrap="truncate-end">{`${i + 1}. ${q.num}, ${q.name.toLowerCase()}`}</Text></Box>
-              <Button key={`copy-${q.num}`} label={`Скопировать ${q.num}`} onPress={() => copySql($, q, at, e.surface)}><Text weight={c.weight}>Скопировать</Text></Button>
+              {isCopied(q) && pill('✓ Скопирован', c.green)}
+              <Button key={`copy-${q.num}`} label={isCopied(q) ? `Скопировать ${q.num} ещё раз` : `Скопировать ${q.num}`} onPress={() => copySql($, q, at, e.surface)}><Text weight={c.weight}>{isCopied(q) ? 'Ещё раз' : 'Скопировать'}</Text></Button>
             </Box>
           ))}
           {files.length > 1 && loud.map(q => <Text weight={c.weight} size="caption" color={c.yellow}>{`${q.num}: ${q.isHard ? 'необратимо. ' : ''}${q.warn}`}</Text>)}
           {files.length === 0 && <Text weight={c.weight} dimColor={c.isDim}>{blocks.sql && numbers(t.t).length ? 'Файлы SQL не прочитались. Попроси текст у Claude в чате.' : numbers(t.t).length || /\bmain-\d/.test(t.t) ? 'Файла в проекте нет: текст пришлёт Claude в чат.' : 'Эту задачу ведёт Claude в чате.'}</Text>}
           <Box gap={1} flexWrap="wrap" alignItems="center">
-            {hasFew && lead && <Button key={`copy-${lead.num}`} label="Скопировать SQL" variant="primary" onPress={() => copySql($, lead, at, e.surface)}>Скопировать SQL</Button>}
+            {hasFew && lead && <Button key={`copy-${lead.num}`} label={isCopied(lead) ? 'Скопировать ещё раз' : 'Скопировать SQL'} variant={isCopied(lead) ? 'secondary' : 'primary'} onPress={() => copySql($, lead, at, e.surface)}>{isCopied(lead) ? 'Скопировать ещё раз' : 'Скопировать SQL'}</Button>}
+            {hasFew && lead && isCopied(lead) && pill('✓ Скопирован', c.green)}
             {hasFew && lead && <Button key="sql-all" label="Показать весь" onPress={() => showSql($, lead)}><Text weight={c.weight}>Показать весь</Text></Button>}
             {to && <Link href={HUGIN + to} label="Открыть в HUGIN ID" />}
           </Box>

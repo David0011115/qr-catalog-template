@@ -15,7 +15,7 @@ pol as (
   where p.polrelid = t.c and (0 = any(p.polroles) or (select oid from pg_roles where rolname = 'anon') = any(p.polroles))
 ),
 q(n, what, fact, want) as (
-  select 1, 'Читать общий чат', has_table_privilege('anon', c, 'select') and (not (select relrowsecurity from pg_class where oid = c) or exists (select 1 from pol where polpermissive and polcmd in ('r', '*'))), true from t
+  select 1, 'Читать общий чат', has_any_column_privilege('anon', c, 'select') and (not (select relrowsecurity from pg_class where oid = c) or exists (select 1 from pol where polpermissive and polcmd in ('r', '*'))), true from t
   union all
   select 2, 'Писать в общий чат', (has_table_privilege('anon', c, 'insert') or has_any_column_privilege('anon', c, 'insert')) and (not (select relrowsecurity from pg_class where oid = c) or exists (select 1 from pol where polpermissive and polcmd in ('a', '*'))), false from t
   union all

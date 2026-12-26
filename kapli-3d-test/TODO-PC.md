@@ -45,10 +45,10 @@ union all select 'чат для 054 (006)', to_regclass('public.kapli_chat') is 
 
 Код уже в тесте. Пока SQL не запущен, покупки работают по-старому.
 
-- [ ] `sql/060-promo-tables-test.sql`: пустые таблицы промокодов, без них 12 не запускается.
-- [ ] Если кошелька нет — сначала `kapli-3d/sql/12-WALLET-MIGRATION.sql`, затем `21-WALLET-LIMIT-MIGRATION.sql`.
-- [ ] `sql/039-inventory-core.sql`
-- [ ] `sql/040-inventory-catalog.sql`
+- [x] `sql/060-promo-tables-test.sql`: пустые таблицы промокодов, без них 12 не запускается.
+- [x] Если кошелька нет — сначала `kapli-3d/sql/12-WALLET-MIGRATION.sql`, затем `21-WALLET-LIMIT-MIGRATION.sql`.
+- [x] `sql/039-inventory-core.sql`
+- [x] `sql/040-inventory-catalog.sql`
 - [ ] Войти в аккаунт в тестовой игре и проверить, что монеты и предметы на месте.
 
 ## 3. Модерация 038

@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: частично, предметы игроков будут храниться в нём
 -- Важно: Сначала нужны файлы 12 и 21.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Капли 3D · economy V2, stage 1: the inventory lives on the server, coin purchases are checked by the server.
 -- Plan: PLAN-INVENTORY.md. Needs the coin wallet (kapli-3d/sql/12-WALLET-MIGRATION.sql + 21-WALLET-LIMIT-MIGRATION.sql).

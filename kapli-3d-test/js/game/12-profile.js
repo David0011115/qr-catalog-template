@@ -1213,7 +1213,7 @@
     const lvInfo = opt.me ? levelInfo(save.xp) : null, pct = lvInfo ? (lvInfo.max ? 100 : lvInfo.into / lvInfo.need * 100) : 100;
     const html = `<div class="pcard r-${bg.rar}${bg.top ? ' top' : ''}" data-bgid="${bg.id}"><canvas class="pc-bg" data-pbg="${bgk}"></canvas><div class="pc-edge"></div>` +
       `<div class="pc-main">${pcAvatar(d, opt.mini ? 64 : 88)}<div class="pc-info"><b class="pc-nick">${escHtml(keepN(nick) || 'Ты')}</b><span class="pc-role-badge" data-role-nick="${escHtml(keepN(nick) || '')}"></span>${d.title && decorById(d.title) ? `<span class="pc-title">${titleTag(d.title)}</span>` : ''}` +
-      `<small class="pc-lg">${rankEmblem(li, 22)}<span style="color:${LG_COLS[li]}">${LG_NAMES[li]}</span>${ci ? ` · ${chaosEmblem(ci, 22)}${ctTag(ci)}` : ''}</small></div>` +
+      (ONLINE_SOON ? '</div>' : `<small class="pc-lg">${rankEmblem(li, 22)}<span style="color:${LG_COLS[li]}">${LG_NAMES[li]}</span>${ci ? ` · ${chaosEmblem(ci, 22)}${ctTag(ci)}` : ''}</small></div>`) +
       `<div class="pc-lvl"><svg viewBox="0 0 60 66" aria-hidden="true"><path d="M30 2 L57 17 V49 L30 64 L3 49 V17 Z" fill="rgba(20,10,50,.75)" stroke="url(#pcLvG${++pcUid})" stroke-width="${d.ps ? 3.2 : 2.5}"/><defs><linearGradient id="pcLvG${pcUid}" x1="0" y1="0" x2="1" y2="1">${(st => st.map((c, i) => `<stop offset="${(i / (st.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join(''))(psStops(d.ps))}</linearGradient></defs></svg><small>Уровень</small><b>${lv}</b>${d.ps ? `<span class="ps-mark${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</span>` : ''}${lvInfo ? `<i style="--p:${pct.toFixed(0)}%"></i>` : ''}</div></div>` +
       `<div class="pc-stats"><span><b>${(d.wins || 0).toLocaleString(KAPLI_LOC)}</b><small>побед</small></span><span><b>${(d.best || 0).toLocaleString(KAPLI_LOC)}</b><small>рекорд «Классики»</small></span><span><b>${d.ach || 0}</b><small>достижений</small></span></div>` + shelfHTML(d.shelf) + '</div>';
     if (nick && Net.getRole) Net.getRole(nick).then(role => paintProfileRole(nick, role));
@@ -1326,8 +1326,8 @@
     renderDecorTop();
     // 2.7: tabs with logos and «есть / всего»; a filter «Все / Есть / Нет»
     const pdCount = k => { if (k === 'shelf') return [(pdDraft.shelf || []).length, 3];
-      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || !b.promo).map(b => b.id)
-        : DECOR.filter(d => d.kind === k && ((!d.promo && !d.old) || save.decor.includes(d.id))).map(d => d.id);
+      const all = k === 'bg' ? PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id) && !waitsOnline('bg', b)) || (save.pbg || []).includes(b.id)).map(b => b.id) : k === 'badge' ? PB_BADGES().filter(b => b.got || (!b.promo && !waitsOnline('badge', b))).map(b => b.id)
+        : DECOR.filter(d => d.kind === k && ((!d.promo && !d.old && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => d.id);
       return [all.filter(id => pdOwned(k, id)).length, all.length]; };
     $('pdTabs').innerHTML = PD_TABS.map(([k, n]) => { const [h, a] = pdCount(k); return `<button class="tab gtab" role="tab" data-pd="${k}" aria-selected="${pdTab === k}" style="--hc:${HUB_ICON['p_' + k][0]}">${hubLogoSVG('p_' + k, 26).replace('class="hub-logo"', 'class="tab-ico"')}<span><b>${n}</b><small>${h}/${a}</small></span></button>`; }).join('');
     $('pdFlt').innerHTML = pdTab === 'shelf' ? '' : [['all', 'Все'], ['own', 'Есть'], ['lock', 'Нет']].map(([k, n]) => `<button type="button" data-pdf="${k}" aria-pressed="${pdFlt === k}">${n}</button>`).join('');
@@ -1337,19 +1337,19 @@
       return `<div class="pd-cell"><button class="pd-it${own ? '' : ' lock'}" data-pk="${k}" data-pid="${id || ''}" aria-pressed="${(pdDraft[k] || '') === (id || '')}">${body}<b>${escHtml(name)}</b>${rar ? `<span class="rr" style="color:${RARITY[rar].color}">${RARITY[rar].name}</span>` : ''}${own ? tag(k, id) : `<small>${escHtml(pdSrc(k, id))}</small>`}</button>${id ? `<button type="button" class="pd-eye" data-peye="${k}" data-pid="${id}" aria-label="Посмотреть: ${escHtml(name)}" title="Посмотреть">👁</button>` : ''}</div>`; };
     const order = arr => arr.filter(x => pdFlt === 'all' || (pdFlt === 'own') === pdOwned(pdTab, x.id)).sort((a, b) => (pdOwned(pdTab, b.id) - pdOwned(pdTab, a.id)) || (RAR_ORDER[a.rar] - RAR_ORDER[b.rar]));
     let html = '', cats = '';
-    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
+    if (pdTab === 'bg') html = order(PBG.filter(b => (!b.promo && !b.old && !b.premium && !CR_RETIRED.has(b.id) && !waitsOnline('bg', b)) || (save.pbg || []).includes(b.id)).map(b => ({ ...b }))).map(b => (k => item('bg', b.id, `<img data-pbgt="${k}" ${pbgThumbCache[k + 160 + 'x' + 90] ? `src="${pbgThumbCache[k + 160 + 'x' + 90]}"` : ''} alt="">${PBG_EVO[b.id] ? `<span class="pd-evo">${pdEvoMarks(b.id)}</span>` : ''}`, b.name, b.rar))(pdBgKey(b.id))).join('');
     else if (pdTab === 'frame') html = item('frame', '', pcAvatar({ ...pdDraft, frame: '', badge: '' }, 58), 'Без рамки') +
-      order(DECOR.filter(d => d.kind === 'frame' && ((!d.promo && !CR_RETIRED.has(d.id)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('frame', d.id, pcAvatar({ ...pdDraft, frame: d.id, badge: '' }, 46), d.name, d.rar)).join('');
+      order(DECOR.filter(d => d.kind === 'frame' && ((!d.promo && !CR_RETIRED.has(d.id) && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('frame', d.id, pcAvatar({ ...pdDraft, frame: d.id, badge: '' }, 46), d.name, d.rar)).join('');
     else if (pdTab === 'title') html = item('title', '', '<span class="pd-tt">—</span>', 'Без титула') +
-      order(DECOR.filter(d => d.kind === 'title' && ((!d.promo && !d.old) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('title', d.id, `<span class="pd-tt">${titleTag(d.id)}</span>`, d.name, d.rar)).join('');
+      order(DECOR.filter(d => d.kind === 'title' && ((!d.promo && !d.old && !waitsOnline('deco', d)) || save.decor.includes(d.id))).map(d => ({ ...d, rar: decoRarity(d) }))).map(d => item('title', d.id, `<span class="pd-tt">${titleTag(d.id)}</span>`, d.name, d.rar)).join('');
     else if (pdTab === 'shelf') {
       const on = (pdDraft.shelf || []).map(x => x[0]);
       cats = `<p class="pd-shelf-note">Выбери до трёх достижений для карточки. Выбрано: ${on.length} из 3.</p>`;
-      html = ACH.filter(a => a.steps && (!a.hol || achTier(a))).map(a => ({ a, t: achTier(a) })).sort((x, y) => (y.t > 0) - (x.t > 0) || achMetal(y.a, y.t) - achMetal(x.a, x.t)).map(({ a, t }) =>
+      html = ACH.filter(a => a.steps && ((!a.hol && !waitsOnline('ach', a)) || achTier(a))).map(a => ({ a, t: achTier(a) })).sort((x, y) => (y.t > 0) - (x.t > 0) || achMetal(y.a, y.t) - achMetal(x.a, x.t)).map(({ a, t }) =>
           `<button class="pd-it pd-sh${t ? '' : ' lock'}" data-shelf="${a.id}" aria-pressed="${on.includes(a.id)}" ${t ? '' : 'disabled'}>${achEmblem(a, t, 52)}<b>${a.name}</b>${t ? `<span class="rr">${a.steps.length <= 3 ? `${ROM3[t]} · ${METAL_NAME[achMetal(a, t)]}` : `${t} из ${a.steps.length}`}</span>` : '<small>ещё не начато</small>'}${on.includes(a.id) ? `<span class="pd-cur">${on.indexOf(a.id) + 1}</span>` : ''}</button>`).join('');
     }
     else html = item('badge', '', '<span class="badge-mini pd-none">—</span>', 'Без значка') +
-      PB_BADGES().filter(b => (b.got || !b.promo) && (pdFlt === 'all' || (pdFlt === 'own') === !!b.got)).sort((a, b) => b.got - a.got).map(b => item('badge', b.id, `<span class="badge-mini">${pbBadgeSVG(b.id)}</span>`, b.name)).join('');
+      PB_BADGES().filter(b => (b.got || (!b.promo && !waitsOnline('badge', b))) && (pdFlt === 'all' || (pdFlt === 'own') === !!b.got)).sort((a, b) => b.got - a.got).map(b => item('badge', b.id, `<span class="badge-mini">${pbBadgeSVG(b.id)}</span>`, b.name)).join('');
     // 2.7: backgrounds, frames, titles and badges are grouped by where they come from (drawers with icons); the showcase stays a list
     if (pdTab !== 'shelf') {
       const tmp = document.createElement('div'); tmp.innerHTML = html; const nodes = [...tmp.children];
@@ -1424,8 +1424,8 @@
           `<div class="ps-tiers"><div><small>Ступень I · ★ Звёзды</small><ul>${tier(1).map(step).join('')}</ul></div><div class="t2"><small>Ступень II · ✦ Сверхновая</small><ul>${tier(2).map(step).join('')}</ul></div></div>`;
       } }
     $('profHead').innerHTML = [
-      ['Скины', `${save.skins.length} / ${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length}`], ['Эффекты', `${save.fxOwned.length} / ${FX.length}`], ['Питомцы', `${save.pets.length} / ${PETS.length}`],
-      ['Способности', `${save.abil.owned.length} / ${ABILITIES.length}`], ['Коллекции', `${save.colDone.length} / ${COLLECTIONS.length}`], ['Достижения', `${save.ach.length + save.chDone.length} / ${ACH.length + CHALLENGES.length}`],
+      ['Скины', `${save.skins.length} / ${nowN('skin', SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)), save.skins)}`], ['Эффекты', `${save.fxOwned.length} / ${nowN('fx', FX, save.fxOwned)}`], ['Питомцы', `${save.pets.length} / ${nowN('pet', PETS, save.pets)}`],
+      ['Способности', `${save.abil.owned.length} / ${nowN('abil', ABILITIES, save.abil.owned)}`], ['Коллекции', `${save.colDone.length} / ${colsNow().length}`], ['Достижения', `${save.ach.length + save.chDone.length} / ${achNowN() + chNow().length}`],
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
     $('profStats').innerHTML = [
       ['В игре', `${hours} ч ${mins} мин`], ['Раундов', T.rounds], ['Любимый режим', fav ? MODES[fav].name : '–'],
@@ -1436,38 +1436,39 @@
     renderProfChests();
     $('psStats').textContent = `· раундов: ${T.rounds}`;
     $('psChests').textContent = `· открыто ${save.chestStats.total}`;
-    $('psMastery').textContent = `· с уровнем ${SOLO_MODE_IDS.filter(id => masteryLv(save.mastery[id] || 0)).length} из ${SOLO_MODE_IDS.length}`;
-    $('psSpecial').textContent = `· ${(save.legendBadge ? 1 : 0) + (save.badges && save.badges.millionaire ? 1 : 0) + SPECIAL.filter(b => save.badges && save.badges[b.id]).length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length} из ${2 + SPECIAL.length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length}`;
-    $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted ? 1 : 0)}`;
-    $('profMastery').innerHTML = '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆; «Легенда» во всех режимах — рамка «Мастер режимов».</p>' +
-      SOLO_MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => {
+    $('psMastery').textContent = `· с уровнем ${soloNow().filter(id => masteryLv(save.mastery[id] || 0)).length} из ${soloNow().length}`;
+    const spNow = SPECIAL.filter(b => (save.badges || {})[b.id] || !waitsOnline('badge', b));
+    $('psSpecial').textContent = `· ${(save.legendBadge ? 1 : 0) + (save.badges && save.badges.millionaire ? 1 : 0) + SPECIAL.filter(b => save.badges && save.badges[b.id]).length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length} из ${2 + spNow.length + PROMO_BADGES.filter(b => save.badges && save.badges[b.id]).length}`;
+    $('psSeasons').textContent = `· ${save.seasonLog.length + (seasonStarted && !ONLINE_SOON ? 1 : 0)}`;
+    $('profMastery').innerHTML = (ONLINE_SOON ? '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆.</p>' : '<p class="info-note" style="margin:0">Очки за каждый раунд: больше за победу и рекорд. Бронза +600 ◆, Золото +1 500 ◆, Легенда +2 500 ◆; «Легенда» во всех режимах — рамка «Мастер режимов».</p>') +
+      soloNow().map(id => [id, MODES[id]]).map(([id, m]) => {
         const pts = save.mastery[id] || 0, lv = masteryLv(pts), prev = lv ? MASTERY_LV[lv - 1].pts : 0, nx = MASTERY_LV[lv];
         const pct = nx ? (pts - prev) / (nx.pts - prev) * 100 : 100;
         return `<div class="m-row"><div class="m-top"><b>${m.name}</b><span class="m-lv l${lv}">${lv ? MASTERY_LV[lv - 1].name : 'нет'}</span></div>` +
           `<div class="track"><div class="fill" style="width:${pct.toFixed(0)}%"></div></div><small>${nx ? `${pts} / ${nx.pts} до «${nx.name}» · ${nx.coins ? `+${nx.coins} ◆` : nx.frame ? 'рамка' : 'титул'}` : `${pts} очков · максимум`}</small></div>`;
       }).join('');
-    $('profBests').innerHTML = SOLO_MODE_IDS.map(id => [id, MODES[id]]).map(([id, m]) => `<dt>${m.name}</dt><dd>${fmtBest(id, save.bests[id] || 0)}</dd>`).join('');
+    $('profBests').innerHTML = soloNow().map(id => [id, MODES[id]]).map(([id, m]) => `<dt>${m.name}</dt><dd>${fmtBest(id, save.bests[id] || 0)}</dd>`).join('');
     { // one wall: legendary-achievement badges (a mark of the achievement) + status badges; locked ones only say where they come from
       const tile = (svg, name, got, src) => `<div class="badge-tile ${got ? '' : 'off'}" title="${name}">${svg}<b>${name}</b><small>${got ? 'получен ' + new Date(got).toLocaleDateString(KAPLI_LOC) : src}</small></div>`;
       const B = save.badges || {};
       $('profSpecial').innerHTML = tile(legendBadgeSVG(!!save.legendBadge), 'Легенда Капель', save.legendBadge, 'за все легендарные достижения') +
         tile(millionBadgeSVG(!!B.millionaire), 'Миллионер', B.millionaire, 'награда «Золотого магната II»') +
         PROMO_BADGES.filter(b => B[b.id]).map(b => tile(specialBadgeSVG(b, true), b.name, B[b.id], b.src)).join('') +
-        SPECIAL.map(b => tile(specialBadgeSVG(b, !!B[b.id]), b.name, B[b.id], b.src)).join(''); }
+        spNow.map(b => tile(specialBadgeSVG(b, !!B[b.id]), b.name, B[b.id], b.src)).join(''); }
     $('badgeTitle').textContent = `Значки сезонов · ${save.seasonLog.length} из ${SEASON_YEAR}`;
-    { const live = chaosStarted ? [{ id: save.chaos.id, tier: chaosOf(save.chaos.pts), live: true }] : [], all = [...live, ...save.chaosLog.slice().reverse()];
+    { const live = chaosStarted && !ONLINE_SOON ? [{ id: save.chaos.id, tier: chaosOf(save.chaos.pts), live: true }] : [], all = [...live, ...save.chaosLog.slice().reverse()];
       $('chaosBadgeTitle').textContent = `Значки Хаос-лиги · ${save.chaosLog.length}`;
       $('profChaosBadges').innerHTML = all.length ? all.map(x => `<div class="badge-tile ${x.live ? 'live' : ''}" style="--bc:${CHAOS_TIERS[x.tier].color}" title="Хаос-сезон ${x.id}: ${CHAOS_TIERS[x.tier].name}">${chaosBadgeSVG(x)}<b>Хаос-сезон ${x.id}</b><small>${x.live ? 'идёт' : CHAOS_TIERS[x.tier].name}</small></div>`).join('')
         : '<p class="empty-note" style="grid-column:1/-1">Значок выдаётся в конце каждого Хаос-сезона, в котором ты набрал хотя бы одно очко. Форма, цвет и знак — по ступени: Искра, Помеха, Сбой, Шторм, Разлом, Сингулярность.</p>'; }
     const liveSd = seasonData(save.season.id);
-    const live = seasonStarted ? { id: save.season.id, league: leagueOf(save.season.pts), pts: save.season.pts, name: liveSd.name, holiday: liveSd.holiday, live: true } : null;
+    const live = seasonStarted && !ONLINE_SOON ? { id: save.season.id, league: leagueOf(save.season.pts), pts: save.season.pts, name: liveSd.name, holiday: liveSd.holiday, live: true } : null;
     const all = [...save.seasonLog.slice().reverse(), ...(live ? [live] : [])].sort((p, q) => q.id - p.id);
     badgeList = all;
     $('profBadges').innerHTML = all.length ? all.map((x, i) => { const L = lgView(x.league, x.holiday);
       return `<button class="badge-tile ${x.live ? 'live' : ''}" data-b="${i}" aria-pressed="false" style="--bc:${L.color}">${badgeSVG(x)}<b>${x.name || 'Сезон ' + x.id}</b><small>${x.live ? 'идёт' : L.name}</small></button>`; }).join('')
       : '<p class="empty-note" style="grid-column:1/-1">Значок выдаётся в конце каждого сезона, в котором ты набрал хотя бы одно очко. Форма значка зависит от лиги: медаль, щит, шестиугольник, восьмиугольник, ромб или звезда.</p>';
     $('badgeInfo').hidden = true;
-    $('profSeasons').innerHTML = [`<li><span>Сезон ${save.season.id} (идёт)</span><span class="rw" style="color:${L.color}">${L.name} · ${save.season.pts}</span></li>`,
+    $('profSeasons').innerHTML = [ONLINE_SOON ? '' : `<li><span>Сезон ${save.season.id} (идёт)</span><span class="rw" style="color:${L.color}">${L.name} · ${save.season.pts}</span></li>`,
       ...save.seasonLog.slice().reverse().map(x => `<li><span>Сезон ${x.id}${x.name ? ` «${x.name}»` : ''}</span><span class="rw" style="color:${lgView(x.league, x.holiday).color}">${lgView(x.league, x.holiday).name} · ${x.pts}</span></li>`)].join('');
     requestAnimationFrame(drawProfChart);
     $('ptStats').textContent = `${hours} ч в игре · раундов ${T.rounds}`;
@@ -1475,6 +1476,10 @@
     $('ptBadges').textContent = `${$('psSpecial').textContent.replace(/^· /, '')} · сезонов ${save.seasonLog.length + save.chaosLog.length}`;
     $('ptSeasons').textContent = `лига: ${save.seasonLog.length} · Хаос: ${save.chaosLog.length}`;
     { const st = actStreak(), md = actMonthDays(); $('ptActivity').textContent = st ? `серия ${st} ${plural(st, 'день', 'дня', 'дней')} подряд` : `за месяц: ${md} ${plural(md, 'день', 'дня', 'дней')}`; }
+    // the leagues are closed: what was earned stays, empty places about them are not shown
+    if (ONLINE_SOON) { $('ptBadges').textContent = $('psSpecial').textContent.replace(/^· /, ''); const none = !save.seasonLog.length && !save.recaps.length;
+      for (const [el, off] of [[document.querySelector('[data-grp="pSeasons"]'), none], [$('badgeTitle').closest('details'), !save.seasonLog.length], [$('chaosBadgeTitle').closest('details'), !save.chaosLog.length], [$('psSeasons').closest('details'), !save.seasonLog.length]]) el.classList.toggle('lg-off', off);
+      if (save.seasonLog.length) $('badgeTitle').textContent = `Значки сезонов · ${save.seasonLog.length}`; }
     renderActivity(); renderRecaps();
   }
   function renderProfChests() {
@@ -1485,9 +1490,9 @@
     const hrs = a => a[0] < 3600 ? `${Math.round(a[0] / 60)} мин` : `${fmtD(a[0] / 3600)} ч`;
     $('profChests').innerHTML = [
       ['Открыто всего', S.total], ['Не открыто', chestTotal()],
-      ['В час · обычные бои', perH(n)], ['В час · рейтинг', perH(r)],
+      ['В час · обычные бои', perH(n)], ...(ONLINE_SOON ? [] : [['В час · рейтинг', perH(r)]]),
     ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') +
-      `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: обычные бои — ${n[2]} за ${hrs(n)} (раундов: ${n[1]}), рейтинг — ${r[2]} за ${hrs(r)} (боёв: ${r[1]}). Ожидается около 2 в час в обычных боях и около 3 в рейтинге.</p>`;
+      (ONLINE_SOON ? `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: ${n[2]} за ${hrs(n)} (раундов: ${n[1]}). Ожидается около 2 в час.</p>` : `<p class="info-note" style="grid-column:1/-1;margin:0">Сундуки за раунды за последние 7 дней: обычные бои — ${n[2]} за ${hrs(n)} (раундов: ${n[1]}), рейтинг — ${r[2]} за ${hrs(r)} (боёв: ${r[1]}). Ожидается около 2 в час в обычных боях и около 3 в рейтинге.</p>`);
     $('chestDrawerCnt').textContent = `· с ${new Date(S.since).toLocaleDateString(KAPLI_LOC)}`;
     const rarCell = (o, k) => `<span style="color:${RARITY[k].color}">${o[k] || 0}</span>`;
     const tot = {}; Object.values(S.src).forEach(o => Object.entries(o).forEach(([k, v]) => tot[k] = (tot[k] || 0) + v));

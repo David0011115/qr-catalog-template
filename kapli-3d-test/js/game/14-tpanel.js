@@ -12,6 +12,7 @@
   const TEST_TABS = [['reports', '📋 Отчёты'], ['progress', 'Прогресс'], ['collect', 'Коллекции'], ['modes', 'Режимы'], ['tech', 'Графика'], ['reset', 'Сброс']];
   const TEST_TAB_OF = { 'Уровень и престиж': 'progress', 'Всё сразу': 'progress', 'Цели': 'progress', 'Монеты и сундуки': 'progress',
     'Достижения': 'collect', 'Мастерская': 'collect', 'Эволюции': 'collect', 'Старт раунда': 'modes', 'Хардкор': 'modes', 'Графика': 'tech', 'Сохранение': 'reset' };
+  TEST_TAB_OF['Лиги и онлайн'] = 'modes';
   let testTab = 'reports', testFilter = 'all';
   function testAdd(title, buttons) { TEST_GROUPS.push({ title, buttons, tab: TEST_TAB_OF[title] || 'modes' }); }
 
@@ -262,6 +263,7 @@
       save.skins = drop(save.skins); save.fxOwned = drop(save.fxOwned); save.pets = drop(save.pets); save.decor = drop(save.decor); save.pbg = drop(save.pbg || []); save.abil.owned = drop(save.abil.owned);
       if (crIds.has(save.skin)) { save.skin = 'coral'; refreshSkin(); } ['trail', 'aura', 'eat'].forEach(sl => { if (crIds.has(save.fx[sl])) save.fx[sl] = null; }); applyAura();
       if (crIds.has(save.pet)) { save.pet = null; applyPet(); } if (crIds.has(save.frame)) save.frame = null; if (save.pc && crIds.has(save.pc.bg)) save.pc.bg = 'bg_base'; save.build = save.build.map(id => crIds.has(id) ? null : id); return 'можно создавать заново'; }]]);
+  testAdd('Лиги и онлайн', [[ONLINE_SOON ? 'Открыть лиги снова' : 'Закрыть лиги, как в основной', () => { try { if (ONLINE_SOON) localStorage.removeItem('kapli3d-soon'); else localStorage.setItem('kapli3d-soon', '1'); } catch (e) {} persist(); location.reload(); }]]);
   testAdd('Старт раунда', [
     ['Старт: масса 10', () => { testStartMass = 0; }], ['Старт: масса 1 000', () => { testStartMass = 1000; }], ['Старт: масса 5 000', () => { testStartMass = 5000; }], ['Старт: масса 15 000', () => { testStartMass = 15000; }]]);
   testAdd('Эволюции', [['🧬 Окно: новая форма', () => { const id = 'hc_berserk'; if (!save.skins.includes(id)) save.skins.push(id); (save.evoQ = save.evoQ || []).push({ id, f: 2, from: 1 }); save.evoNew = { ...(save.evoNew || {}), [id]: 2 }; setTimeout(evoShowQueue, 300); return 'после закрытия панели — окно «Эволюция» Берсерка (I → II)'; }],

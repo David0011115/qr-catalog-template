@@ -828,10 +828,10 @@
   const SHOP_TAB_ICON = { up: 'up', abil: 'sabil', wshow: 'chest', skin: 'skin', fx: 'fx', arena: 'arena', archive: 'arch', prem: 'prem' };
   const tabIcon = id => SHOP_TAB_ICON[id] ? hubLogoSVG(SHOP_TAB_ICON[id], 22).replace('class="hub-logo"', 'class="tab-ico"') : '';
   function hubCardsInfo() {
-    $('wardInfo').textContent = `скинов ${save.skins.length}/${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length} · надето: «${skin().name}»`;
+    $('wardInfo').textContent = `скинов ${save.skins.length}/${nowN('skin', SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)), save.skins)} · надето: «${skin().name}»`;
     const pt = save.pet && petById(save.pet); $('petInfo').textContent = pt ? ` · рядом: «${pt.name}»` : '';
     const bd = (save.build || []).filter(Boolean).map(id => (abilById(id) || {}).sh).filter(Boolean); $('abilInfo').textContent = bd.length ? ` · в бою: ${bd.join(' · ')}` : '';
-    const lines = ACH.filter(a => a.line), m = [3, 2, 1].map(k => lines.filter(a => achMetal(a, achTier(a)) === k).length);
+    const lines = linesNow(), m = [3, 2, 1].map(k => lines.filter(a => achMetal(a, achTier(a)) === k).length);
     $('achInfo').textContent = m.some(Boolean) ? `золото ${m[0]} · серебро ${m[1]} · бронза ${m[2]}` : 'испытания, мастерские и легендарные цели';
     $('chestInfo').textContent = save.dailyChestDay !== today ? 'ежедневный сундук уже ждёт' : 'ежедневный сундук — завтра';
   }

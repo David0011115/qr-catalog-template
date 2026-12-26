@@ -152,6 +152,10 @@
         ['Откуда', a.src ? a.src : a.legend ? `легендарное достижение «${LEGEND.find(l => l.id === a.legend).name}»` : a.price ? `магазин · ${fmtN(a.price)} ◆` : 'есть с самого начала']);
       act = `<button class="btn ghost" data-apv="${id}">👁 Посмотреть арену</button>` + (on ? '<button class="btn ghost" disabled>Выбрана</button>' : `<button class="btn" data-act="arena-${id}">Выбрать</button>`);
     }
+    {   // the way to get it is closed until the online: the card says so
+      const at = { skin: [SKINS, save.skins], fx: [FX, save.fxOwned], pet: [PETS, save.pets], deco: [DECOR, save.decor], pbg: [PBG, save.pbg || []], abil: [ABILITIES, save.abil.owned], arena: [ARENAS, save.arenas], hat: [[{ id }], save.hats] }[kind];
+      if (at && !at[1].includes(id) && waitsOnline(kind === 'pbg' ? 'bg' : kind, at[0].find(x => x.id === id))) rows.splice(rows.findIndex(r => r[0] === 'Откуда') + 1, 0, ['Когда', `<span class="soon-when">${SOON_TXT}</span>`]);
+    }
     $('imName').textContent = name; $('imTag').innerHTML = tag;
     $('imInfo').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     $('imActions').innerHTML = act + '<button class="btn ghost" id="imOk">Закрыть</button>';

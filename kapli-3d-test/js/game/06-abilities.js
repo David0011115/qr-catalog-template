@@ -563,7 +563,7 @@
     if (TEST_MODE) TLog.end({ dur: Math.round(stats.time), peak: Math.round(stats.maxMass), final: Math.round(total(player)),
       place: stats.finalRank || (stats.bestRank < 99 ? stats.bestRank : null), kills: stats.kills, bosses: stats.bosses || 0, minions: stats.minions,
       coins, xp, win: !!stats.win, end: stats.endTitle || '', abUsed: stats.abUsed, splits: stats.splits, duoWave: stats.duoWave ?? null, bites: stats.bites || [] });   // 2.7 test journal; bites: [time, who, its mass, the part it ate]
-    if (seasonStarted && save.ss) { const S = save.ss; S.r++; S.t += stats.time; S.m = Math.max(S.m, Math.round(stats.maxMass)); S.w += stats.win ? 1 : 0; S.c += coins; S.x += xp; S.md[mode] = (S.md[mode] || 0) + 1; }
+    if (seasonStarted && !ONLINE_SOON && save.ss) { const S = save.ss; S.r++; S.t += stats.time; S.m = Math.max(S.m, Math.round(stats.maxMass)); S.w += stats.win ? 1 : 0; S.c += coins; S.x += xp; S.md[mode] = (S.md[mode] || 0) + 1; }
     const t = save.totals;
     t.splits += stats.splits; if (mode === 'timed' && stats.win) t.timedWins++;
     t.time += stats.time; t.bestKills = Math.max(t.bestKills, stats.kills); t.bestWave = Math.max(t.bestWave, stats.wave || 0);
@@ -648,7 +648,7 @@
     save.totals.maxLeague = Math.max(save.totals.maxLeague || 0, lgAfter);
     for (let k = lgBefore + 1; k <= lgAfter; k++) save.special.push({ kind: 'league', league: k, title: lgView(k, holidayOf(save.season.id)).name });
     { const hi = holidayInfo(save.season.id); if (seasonStarted && hi && pts > 0) { const ky = hi.k + '_' + hi.y; save.totals.holLeagueY = save.totals.holLeagueY || {}; save.totals.holLeagueY[ky] = Math.max(save.totals.holLeagueY[ky] ?? 0, lgAfter); } }
-    { const hk = holidayOf(save.season.id); if (seasonStarted && hk) { save.totals.holLeague = save.totals.holLeague || {}; save.totals.holLeague[hk] = Math.max(save.totals.holLeague[hk] || 0, lgAfter); } }
+    { const hk = holidayOf(save.season.id); if (seasonStarted && hk && !ONLINE_SOON) { save.totals.holLeague = save.totals.holLeague || {}; save.totals.holLeague[hk] = Math.max(save.totals.holLeague[hk] || 0, lgAfter); } }
     { const wr = running; running = false; achAll.push(...checkAch()); running = wr; }
     save.totals.modeRounds[mode] = (save.totals.modeRounds[mode] || 0) + 1;
     save.history.push({ m: Math.round(stats.maxMass), mode }); if (save.history.length > 30) save.history.shift();

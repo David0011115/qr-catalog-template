@@ -214,7 +214,11 @@
   const ssNew = id => ({ id, r: 0, t: 0, m: 0, w: 0, c: 0, x: 0, ch: {}, md: {} });
   let seasonNotice = '';
   if (!seasonStarted) save.season = { id: 1, pts: 0 };   // nothing counts before the first season opens
-  if (save.season.id !== seasonNow) {
+  // ONLINE_SOON: the leagues stand still. At the first start with them closed the season is paid by its points, once (save.lgOff remembers it), and the points stay as they are.
+  // The payment has the id of the usual end of this season, so another device of the account cannot get it again; when the leagues open, a paid season is not paid twice.
+  const lgOff = save.lgOff || {}, lgPay = ONLINE_SOON ? seasonStarted && lgOff.s === undefined : save.season.id !== seasonNow, chPay = ONLINE_SOON ? chaosStarted && lgOff.c === undefined : chaosStarted && !!save.chaos && save.chaos.id !== chaosNow;
+  if (lgPay && !ONLINE_SOON && lgOff.s === save.season.id) save.season = { id: seasonNow, pts: 0 };
+  else if (lgPay) {
     // a season ended while away: pay out by the league reached
     const li = leagueOf(save.season.pts), sd = seasonData(save.season.id), L = lgView(li, sd.holiday);
     if (save.season.pts > 0) {   // badge and rewards only for a season you actually played
@@ -240,7 +244,7 @@
       save.recaps.push({ id: S.id, n: sd.name, r: S.r, t: Math.round(S.t), m: S.m, w: S.w, c: S.c, x: S.x, ch: S.ch, fav: fav || null, lg: save.season.pts > 0 ? li : -1, pts: save.season.pts });
       save.recaps = save.recaps.slice(-6); save.recapShow = S.id;
     }
-    save.season = { id: seasonNow, pts: 0 };
+    if (ONLINE_SOON) save.lgOff = { ...lgOff, s: save.season.id }; else save.season = { id: seasonNow, pts: 0 };
   }
   if (!save.ss || save.ss.id !== save.season.id) save.ss = ssNew(save.season.id);
   addExtraCollections();   // after the Chaos League tables: its collections need them
@@ -256,7 +260,8 @@
   ensureChaosSkin(save.chaos.id);
   let chaosNotice = '';
   if (!chaosStarted) save.chaos = { id: 1, pts: 0 };
-  if (save.chaos.id !== chaosNow && chaosStarted) {
+  if (chPay && !ONLINE_SOON && lgOff.c === save.chaos.id) save.chaos = { id: chaosNow, pts: 0 };
+  else if (chPay) {
     const ti = chaosOf(save.chaos.pts), id = save.chaos.id;
     if (save.chaos.pts > 0) {
       coinsAdd(CHAOS_CFG.coins[ti], 'chaos', 'chaos-' + Math.round((CHAOS_EPOCH + id * CHAOS_LEN) / 36e5)); save.legend.coins = (save.legend.coins || 0) + CHAOS_CFG.coins[ti];
@@ -265,8 +270,11 @@
       const tok = save.archTok === undefined ? 0 : archTokAdd(ARCH_TOK_CHAOS); if (tok) got.push(`жетоны архива +${tok} 🎟`);
       chaosNotice = `Хаос-сезон ${id} завершён: ступень «${ctName(ti)}». Награда: ${CHAOS_CFG.coins[ti]} ◆${got.map(g => ', ' + g).join('')}.`;
     }
-    save.chaos = { id: chaosNow, pts: 0 };
+    if (ONLINE_SOON) save.lgOff = { ...(save.lgOff || {}), c: save.chaos.id }; else save.chaos = { id: chaosNow, pts: 0 };
   }
+  if (!ONLINE_SOON) delete save.lgOff;
+  // the frame for «Разлом» was not given because of a mistake in the code: those who ended a season there get it now
+  if ((save.chaosLog || []).some(x => x.tier >= 4) && !save.decor.includes('fr_cq1')) { save.decor.push('fr_cq1'); chaosNotice = chaosNotice || 'Рамка «Эпоха хаоса I» за «Разлом» в Хаос-лиге теперь у тебя: раньше она не выдавалась из-за ошибки.'; }
   if (save.archTok === undefined) {   // 1.7.0: tokens for the seasons already played
     save.archTok = 0; archTokAdd(save.seasonLog.reduce((a, x) => a + ARCH_TOK_LEAGUE[x.league], 0) + save.chaosLog.length * ARCH_TOK_CHAOS + 1);
   }

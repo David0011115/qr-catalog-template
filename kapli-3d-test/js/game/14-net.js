@@ -951,7 +951,7 @@
       const ps = d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : '';
       const tt = d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : '';
       // line 1: emblem, name, role; line 2: prestige and title
-      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(keepN(nick))}</span>${roleBadge(role)}</span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
+      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined && !ONLINE_SOON ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(keepN(nick))}</span>${roleBadge(role)}</span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
     };
     async function decorateWho(root) {
       const els = [...root.querySelectorAll('[data-who]')]; if (!els.length) return;
@@ -1545,8 +1545,8 @@
     const mvTxt = h => h ? ` (${h.replace(/<[^>]+>/g, '').replace('нов', 'новое')}${/за сегодня/.test(h) ? ' за сегодня' : ''})` : '';
     let rankMode = 'classic';
     let rankDiff = 0;
-    $('rankModes').innerHTML = RANK_MODES.map(m => `<button type="button" data-rm="${m}" aria-pressed="false">${MODES[m].name}</button>`).join('') +
-      ['territory', 'duoback'].map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false"><ui-i n="friends"></ui-i> ${MODES[m].name}</button>`).join('') +
+    $('rankModes').innerHTML = RANK_MODES.filter(m => !ONLINE_SOON || m !== 'royale').map(m => `<button type="button" data-rm="${m}" aria-pressed="false">${MODES[m].name}</button>`).join('') +
+      (ONLINE_SOON ? [] : ['territory', 'duoback']).map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false"><ui-i n="friends"></ui-i> ${MODES[m].name}</button>`).join('') +
       `<button type="button" data-rm="coins" class="rm-coins" aria-pressed="false">◆ Монеты</button>`;
     // 2.6: coins earned in the game since 2.6, counted by the server wallet (COINS-RATING-MIGRATION.sql)
     async function loadCoinsRank() {
@@ -1752,7 +1752,7 @@
       if (!$('rejList').hidden) rejLoad();
       m.hidden = false; m.querySelector('[data-rvx]').focus();
     }
-    $('rankBtn').addEventListener('click', () => { reviewCheck(); showCard('rankCard'); loadRank(RANK_MODES.includes(save.mode) || isDuoMode(save.mode) ? save.mode : 'classic'); $('rankBack').focus(); });
+    $('rankBtn').addEventListener('click', () => { reviewCheck(); showCard('rankCard'); loadRank(document.querySelector(`#rankModes [data-rm="${save.mode}"]`) ? save.mode : 'classic'); $('rankBack').focus(); });
     $('rankBack').addEventListener('click', () => { showCard('menuCard'); $('rankBtn').focus(); });
 
     // ---------- 2.6: the coin wallet on the server (WALLET-MIGRATION.sql, economy V1) ----------
@@ -2091,7 +2091,7 @@
     const box = $('profRecaps'); if (!box) return;
     box.innerHTML = save.recaps.length ? `<details open class="res-drawer"><summary>Итоги сезонов <small class="cnt">${save.recaps.length}</small></summary><div class="rc-list">` +
       save.recaps.slice().reverse().map((rc, i) => `<details class="rc-fold"${i ? '' : ' open'}><summary>Сезон ${rcNum(rc.id)} <small>${rcNum(rc.r)} ${plural(rcNum(rc.r), 'раунд', 'раунда', 'раундов')}${rc.lg >= 0 ? ` · ${LG_NAMES[rc.lg]}` : ''}</small></summary>${rcHTML(rc, rcPrev(rc))}</details>`).join('') + '</div></details>'
-      : '<p class="info-note" style="margin:0 0 8px">Итоги появятся после первого сыгранного сезона лиги: что сыграно, лучшая масса, лига, сундуки, любимый режим.</p>';
+      : ONLINE_SOON ? '' : '<p class="info-note" style="margin:0 0 8px">Итоги появятся после первого сыгранного сезона лиги: что сыграно, лучшая масса, лига, сундуки, любимый режим.</p>';
   }
   // what other players see under the card: the last summary, folded
   function rcOtherHTML(rc) {
@@ -2134,8 +2134,8 @@
     x.fillStyle = '#fff'; x.font = `64px ${FD}`; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 16; x.fillText(fitText(x, nick, TW), TX, 128); x.shadowBlur = 0;
     let ty = 150; const td = d.title && decorById(d.title);
     if (td) { x.font = `600 30px ${FB}`; const tw = x.measureText(td.name).width + 44; rr(x, TX, ty, tw, 52, 26); x.fillStyle = 'rgba(10,6,30,.75)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 2; x.stroke(); x.fillStyle = td.color || '#ffd23f'; x.fillText(td.name, TX + 22, ty + 36); ty += 70; }
-    const li = Math.max(0, Math.min(5, d.league || 0)), le = await svgImg(rankEmblem(li, 44, { still: true }), 44, 44);
-    if (le) x.drawImage(le, TX, ty); x.font = `600 30px ${FB}`; x.fillStyle = LG_COLS[li]; x.fillText(LG_NAMES[li], TX + 54, ty + 33);
+    if (!ONLINE_SOON) { const li = Math.max(0, Math.min(5, d.league || 0)), le = await svgImg(rankEmblem(li, 44, { still: true }), 44, 44);
+    if (le) x.drawImage(le, TX, ty); x.font = `600 30px ${FB}`; x.fillStyle = LG_COLS[li]; x.fillText(LG_NAMES[li], TX + 54, ty + 33); }
     // level hexagon with the prestige outline
     const HX = 900, HY = 70, HW = 120, HH = 132, hex = new Path2D(`M${HX + 60} ${HY} L${HX + 114} ${HY + 32} V${HY + 100} L${HX + 60} ${HY + 132} L${HX + 6} ${HY + 100} V${HY + 32} Z`);
     const hg = x.createLinearGradient(HX, HY, HX + HW, HY + HH), st = psStops(d.ps); st.forEach((c, i) => hg.addColorStop(i / Math.max(1, st.length - 1), c));

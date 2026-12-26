@@ -137,7 +137,7 @@
     checkSpecialBadges(); renderChaosBtn(); mbRefresh(); try { $('wardBtn').classList.toggle('evo-new', Object.keys(save.evoNew || {}).length > 0); setTimeout(evoShowQueue, 400); } catch (e) {} try { prestigeCheck(); } catch (e) {}
     // menu chip = a mini profile: your avatar with its frame and the emblem of your league
     { const av = $('acctChip').querySelector('.ac-ava'), sc = myShowcase(), li = leagueOf(save.season.pts), k = JSON.stringify([sc.skin, sc.frame, li]);
-      if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = rankEmblem(li, 18, { still: true }); } }
+      if (av.dataset.k !== k) { av.dataset.k = k; av.innerHTML = pcAvatar({ ...sc, badge: '' }, 36); av.classList.add('has-av'); $('acctRank').innerHTML = ONLINE_SOON ? '' : rankEmblem(li, 18, { still: true }); } }
     const li = levelInfo(save.xp);
     const pst = li.max ? prestigeOf(save.xp) : null;
     $('lvlName').innerHTML = `Уровень ${li.level}${li.max ? '' : ` из ${MAX_LEVEL}`}` + (pst && (pst.s || pst.n) ? `<span class="ps-badge${pst.tier === 2 ? ' nova' : ''}">${pst.label}</span>` : '');
@@ -187,15 +187,15 @@
           `<span class="tx">${chips || soon ? `<span class="mchips">${soon ? '<span class="mchip soon">⏳ скоро</span>' : ''}${chips}</span>` : ''}<b>${m.name}</b><small>${MODE_SHORT[id] || m.desc}</small><span class="tg">${a.tags.map(t => `<i>${t}</i>`).join('')}</span>${raid}</span>` +
           (m.duo ? `<span class="ft">${duoLine(id, 'rec')}</span>` : `<span class="ft"><span class="rec">Рекорд <b>${fmtBest(id, save.bests[id] || 0)}</b></span><span class="ms">Мастерство${ms.name ? ` · ${ms.name}` : ''}<i><s style="width:${(ms.pct * 100).toFixed(0)}%"></s></i></span></span>`) +
           (lock ? `<span class="lk">${lock}</span>` : '') + `</button>`; }).join(''); }
-    $('abilCount').textContent = `${save.abil.owned.length}/${ABILITIES.length}`;
-    $('achCount').textContent = `${save.ach.length + save.chDone.length}/${ACH.length + CHALLENGES.length}`;
+    $('abilCount').textContent = `${save.abil.owned.length}/${nowN('abil', ABILITIES, save.abil.owned)}`;
+    $('achCount').textContent = `${save.ach.length + save.chDone.length}/${achNowN() + chNow().length}`;
     { const lg = lgView(leagueOf(save.season.pts), seasonStarted ? holidayOf(save.season.id) : null), ct = CHAOS_TIERS[chaosOf(save.chaos.pts)];
       $('hubLeagueSub').innerHTML = ''; void ct;   // 2.2: the tile shows the two season clocks instead of the rank line
       seasonTimerTick();
       const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
-      $('hubColSub').textContent = ready ? `можно забрать: ${ready}` : `коллекций ${save.colDone.length}/${COLLECTIONS.length}`;
+      $('hubColSub').textContent = ready ? `можно забрать: ${ready}` : `коллекций ${save.colDone.length}/${colsNow().length}`;
       const ch = chestTotal() + (save.dailyChestDay !== today ? 1 : 0);
-      $('hubRewSub').textContent = ch ? `сундуков: ${ch}` : `достижений ${save.ach.length}/${ACH.length}`;
+      $('hubRewSub').textContent = ch ? `сундуков: ${ch}` : `достижений ${save.ach.length}/${achNowN()}`;
       { const sh = RAR_KEYS.reduce((a, k) => a + (save.shards[k] || 0), 0), can = Object.keys(CR_PRICE).filter(id => canPay(id) && !wsOwned(id)).length;
         const goal = save.wsPin && CR_PRICE[save.wsPin] && !wsOwned(save.wsPin) ? save.wsPin : null;
         $('wsSub').textContent = can ? `можно создать: ${can}` : goal ? `цель: ${Math.round(wsProg(goal) * 100)}%` : `осколков: ${sh}`; $('wsX').textContent = can ? '●' : ''; }
@@ -203,15 +203,15 @@
       const li = leagueOf(save.season.pts), nx = LEAGUES[li + 1];
       if ($('hubLeagueX').dataset.li !== String(li)) { $('hubLeagueX').dataset.li = li; $('hubLeagueX').innerHTML = rankEmblem(li, 34); }
       $('hubLeagueBar').style.width = (nx ? Math.max(3, (save.season.pts - LEAGUES[li].pts) / (nx.pts - LEAGUES[li].pts) * 100) : 100).toFixed(0) + '%';
-      $('hubColBar').style.width = Math.max(3, save.colDone.length / COLLECTIONS.length * 100).toFixed(0) + '%';
+      $('hubColBar').style.width = Math.max(3, save.colDone.length / Math.max(1, colsNow().length) * 100).toFixed(0) + '%';
       $('hubColBtn').classList.toggle('pulse', ready > 0); $('hubColX').innerHTML = ready ? `<b class="hb-cnt">${ready}</b>` : '';
       $('hubRewBtn').classList.toggle('pulse', ch > 0); $('hubRewX').innerHTML = ch ? `<b class="hb-cnt">${ch}</b>` : '';
       const nw = shopNewCount(); $('hubShopX').innerHTML = nw ? `<b class="hb-new">новое · ${nw}</b>` : ''; }
     $('chestCountBtn').textContent = chestTotal() + (save.dailyChestDay !== today ? ' +1' : '');
-    $('petCount').textContent = `${save.pets.length}/${PETS.length}`;
+    $('petCount').textContent = `${save.pets.length}/${nowN('pet', PETS, save.pets)}`;
     try { hubCardsInfo(); } catch (e) {}
     { const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
-      $('colCount').textContent = `${save.colDone.length}/${COLLECTIONS.length}` + (ready ? ` · забрать ${ready}` : ''); }
+      $('colCount').textContent = `${save.colDone.length}/${colsNow().length}` + (ready ? ` · забрать ${ready}` : ''); }
     { const L = lgView(leagueOf(save.season.pts), seasonStarted ? holidayOf(save.season.id) : null);
       $('leagueBtn').innerHTML = `<span class="lg-logo">${leagueLogoSVG(56)}</span><span class="lg-tx"><b class="lg-ttl">Лига</b>` +
         `<small class="lg-me"><b class="rk-name" style="color:${L.color}">${rankEmblem(leagueOf(save.season.pts), 22)}${L.name}</b> · ${save.season.pts} очков${curHoliday ? ` · ${HOLIDAYS[curHoliday].name}` : ''}</small>` +
@@ -256,6 +256,7 @@
     pets:     { title: 'Питомцы', tabs: [['wpet', 'Мои питомцы'], ['pcat', 'Где получить']] },
     goals:    { title: 'Достижения', tabs: [['ach', 'Достижения'], ['ch', 'Испытания'], ['skill', 'Мастерские'], ['legend', 'Легендарные']] },
   };
+  if (ONLINE_SOON) { SHOP_VIEWS.shop.groups = SHOP_VIEWS.shop.groups.filter(g => g[1][0] !== 'archive'); SHOP_VIEWS.shop.tabs = SHOP_VIEWS.shop.tabs.filter(t => t[0] !== 'archive'); }
   let shopView = 'shop';
   const FX_ICON = { trail: '〰', aura: '◎', eat: '✦' };
   // ---- previews: 3D thumbnails for pets and auras, drawn previews for trails and eat effects ----
@@ -480,11 +481,12 @@
   }
   // ---- 2.7: «Достижения» — counts on the tabs, «почти готово» first, the done ones folded, 👁 on rewards ----
   function goalCount(id) {
-    if (id === 'ach') { const L = ACH.filter(a => a.line); return [L.reduce((t, a) => t + achTier(a), 0), L.reduce((t, a) => t + a.steps.length, 0)]; }
-    if (id === 'ch') return [save.chDone.length, CHALLENGES.length];
-    if (id === 'skill') return [save.skillDone.length, SKILL.length];
-    return [LEGEND.filter(L => save.legendDone.includes(L.id)).length, LEGEND.length];
+    if (id === 'ach') { const L = linesNow(); return [L.reduce((t, a) => t + achTier(a), 0), L.reduce((t, a) => t + a.steps.length, 0)]; }
+    if (id === 'ch') return [save.chDone.length, chNow().length];
+    if (id === 'skill') return [save.skillDone.length, skNow().length];
+    return [LEGEND.filter(L => save.legendDone.includes(L.id)).length, legNow().length];
   }
+  const achNowN = () => goalsOf('ach', ACH, a => save.ach.includes(a.id)).length;
   // items: [{ pct 0..1, done, html }]; «near» = at least 60% of the way
   function goalGroups(items, near = 'Почти готово', rest = 'В процессе', doneName = 'Выполнено') {
     const open = items.filter(x => !x.done).sort((a, b) => b.pct - a.pct), done = items.filter(x => x.done);

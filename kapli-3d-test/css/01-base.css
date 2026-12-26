@@ -297,10 +297,11 @@ button.test-badge { border: 0; cursor: pointer; } button.test-badge:focus-visibl
 .online-list h2, .online-list .h2 { display: block; margin: 0 0 3px; font: 400 1rem/1.2 var(--display); color: var(--fg); }
 .online-list > .clan-sec p, .online-list > .clan-sec small { display: block; margin: 0; font-size: .84rem; line-height: 1.35; color: var(--muted); text-align: left; }
 .online-list button.clan-sec { cursor: pointer; border-color: var(--food); } .online-list .go { font-size: 1.5rem; line-height: 1; color: var(--food); }
+.soon-note { grid-column: 1 / -1; } .soon-note .soon-badge { margin: 0 6px 0 0; } .soon-when { color: var(--gold, #ffd23f); font-weight: 600; }
 .online-soon #panePlay .mc-hubs #wsBtn { grid-column: auto; }
 @media (orientation: landscape) and (min-width: 700px) { .online-soon #panePlay .mc-hubs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 761px) { .online-soon #modes { grid-template-columns: repeat(8, minmax(0, 1fr)); } .online-soon #modes .mcard { grid-column: span 2; } .online-soon #modes .mcard:nth-child(5) { grid-column: 2 / span 2; } }   /* seven modes: 4 and 3 in the middle */
-.online-soon #hubLeagueBtn, .online-soon #modesTabs, .online-soon #chatTabs { display: none !important; }
+.online-soon #profileCard .lg-off, .online-soon [data-on], html:not(.online-soon) [data-off], .online-soon #hubLeagueBtn, .online-soon #modesTabs, .online-soon #chatTabs { display: none !important; }
 @media (orientation: landscape) { .online-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .clan-lead { margin: 0; }
 .clan-cols { display: grid; gap: 10px; }

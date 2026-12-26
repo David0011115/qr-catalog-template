@@ -5,7 +5,7 @@
   const last = A.list[0], N = (last ? last.n : 0) + 1, name = q => 'А-' + q.n, day = d => X.day(d + 'T12:00'), n3 = X.n3, ago = q => { const n = A.ago(q); return n ? n3(n, 'день', 'дня', 'дней') + ' назад' : 'сегодня'; };
   let S = X.get(KEY); const begun = () => S.n === N && S.at;
   // the state of a taken point is the state of its own step «№ N. …» in the plan
-  const find = id => X.all.find(x => x.id === id), done = id => P.done.some(d => d[5] === id), step = t => ((find(t[1]) || {}).parts || []).find(q => q[0].startsWith(`№ ${t[0]}. `));
+  const find = id => X.all.find(x => x.id === id), done = id => P.done.some(d => d[5] === id), step = t => ((find(t[1]) || {}).parts || []).find(q => A.has(q[0], t[0]));
   const state = t => { const x = find(t[1]), q = step(t); return t[2] === 'off' ? ['Не делаем', ''] : done(t[1]) || (q && q[1]) ? ['Готово', 'good'] : !x || !q ? ['Нет в планах', 'bad'] : t[2] === 'now' ? ['Сейчас', ''] : ['Отложено', '']; }, open = q => q.took.filter(t => !['Не делаем', 'Готово'].includes(state(t)[0]));
   // what the fix will touch: yellow where players or their data are concerned
   const TOUCH = { main: ['Основная игра', 'warn'], base: ['База', 'warn'], test: ['Тест', ''], mod: ['Панель', ''], hub: ['HUGIN ID', ''] };
@@ -14,7 +14,7 @@
   const labs = t => t[4] ? el('small', 'aux', ...t[4].split(' ').map(k => pill(...LAB[k]))) : '';
   const KEYS = [['Где', 'Обе игры, основная, тест. «Расходятся»: в основной и в тесте по-разному.'], ['Статус', 'Частично, не работает или не проверено. Что работает, сюда не попадает.'], ['Срочность', 'Срочно или скоро. Нет метки: можно позже.'], ['Необходимость', 'До публикации, желательно или по желанию.'], ['Проверка', '«Запуск»: увидел в игре. «По коду»: прочитал код.'], ['Задевает', 'Что изменит исправление. Жёлтое касается игроков.']];
   const touch = t => t[3] ? el('small', 'aux', 'Задевает: ', ...t[3].split(' ').map(k => pill(...TOUCH[k]))) : '';
-  const title = id => (find(id) || {}).t || (P.done.find(d => d[5] === id) || [])[2] || id, name1 = t => t[5] || (step(t) || ['', ''])[0].replace(/^№ \d+\. /, '') || title(t[1]);
+  const title = id => (find(id) || {}).t || (P.done.find(d => d[5] === id) || [])[2] || id, name1 = t => t[5] || (step(t) || ['', ''])[0].replace(/^№ [\d, ]+\. /, '') || title(t[1]);
   const stand = q => q.st === 'closed' ? pill('Закрыт', 'good') : pill('Принят тобой', 'good');
   const KINDS = [['ok', 'Работает', 'k1'], ['part', 'Частично', 'k2'], ['bad', 'Не работает', 'k3'], ['un', 'Не проверено', 'k4']], total = q => KINDS.reduce((n, [k]) => n + q.sum[k], 0);
 

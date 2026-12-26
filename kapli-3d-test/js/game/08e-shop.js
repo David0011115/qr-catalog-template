@@ -62,32 +62,32 @@
       $('shop').innerHTML = html || '<p class="empty-note">Все эффекты магазина уже твои.</p>';
     } else if (shopTab === 'wskin') {
       const own = sortOwned(SKINS.filter(k => save.skins.includes(k.id)), save.skins, 'wskin');
-      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)).length}.`, 'wskin') +
+      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${nowN('skin', SKINS.filter(k => !(k.old || k.premium) || save.skins.includes(k.id)), save.skins)}.`, 'wskin') +
         groupDrawers('ws_', own, sourceOf, ['Премиум', 'Магазин', ...SOURCE_ORDER], part => `<div class="skins">${part.map(k => skinTile(k, 'own')).join('')}</div>`);
     } else if (shopTab === 'wfx') {
       const ownAll = sortOwned(FX.filter(f => save.fxOwned.includes(f.id)), save.fxOwned, 'wfx');
-      $('shop').innerHTML = shopTools(`Собрано ${ownAll.length} из ${FX.length}.`, 'wfx') +
+      $('shop').innerHTML = shopTools(`Собрано ${ownAll.length} из ${nowN('fx', FX, save.fxOwned)}.`, 'wfx') +
         (ownAll.length ? FX_SLOTS.map(([slot, title]) => {
           const list = ownAll.filter(f => f.slot === slot);
           return list.length ? drawer('wf_' + slot, `${title} <small class="cnt">${list.length}${save.fx[slot] ? ' · надет: ' + (FX.find(f => f.id === save.fx[slot]) || {}).name : ''}</small>`, list.map(f => fxRow(f, 'own')).join('')) : '';
         }).join('') : '<p class="empty-note">Пока пусто: купи эффект в магазине или открой сундук.</p>');
     } else if (shopTab === 'wpet') {
       const own = sortOwned(save.pets.map(petById).filter(Boolean), save.pets, 'wpet');
-      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${PETS.length}.`, 'wpet') +
+      $('shop').innerHTML = shopTools(`Собрано ${own.length} из ${nowN('pet', PETS, save.pets)}.`, 'wpet') +
         (own.length ? groupDrawers('wp_', own, PET_SRC, PET_ORDER, part => part.map(pt => { const sel = save.pet === pt.id;
           return `<div class="fxrow ex" data-info="pet:${pt.id}" tabindex="0" role="button" aria-label="Подробнее: ${pt.name}"><span class="ico thumb">${thumbImg('pet', pt.id)}</span><span class="name">${pt.name} <span class="badge-ex">${pt.tier}</span>${save.archived && save.archived.includes(pt.id) ? ' <span class="badge-ex" style="color:#9fd8ff">из архива</span>' : ''}</span>` +
             `<span class="desc">${PET_SPECIES[pt.species]} · ${PET_BONUS[pt.bonus].name}: ${PET_BONUS[pt.bonus].text(pt.lv)}</span>` +
             `<button class="buy ${sel ? 'sel' : ''}" id="pet-${pt.id}" data-pet="${pt.id}">${sel ? 'Убрать' : 'Взять'}</button></div>`; }).join(''))
-          : '<p class="empty-note">Пока пусто: дойди до лиги «Платина» в любом сезоне.</p>');
+          : `<p class="empty-note">${ONLINE_SOON ? 'Пока пусто: питомцы бывают в сундуках, в Мастерской и за босс-рейд.' : 'Пока пусто: дойди до лиги «Платина» в любом сезоне.'}</p>`);
     } else if (shopTab === 'pcat') {
       // 2.7: one card per source in a grid (seasons ahead, chests, the workshop, holidays, legends, the raid), pets as small tiles
       const pwPet = (pt, note) => { const own = save.pets.includes(pt.id);
         return `<div class="pw-pet${own ? ' own' : ''}" data-info="pet:${pt.id}" tabindex="0" role="button" aria-label="Подробнее: ${pt.name}"><span class="ico thumb">${thumbImg('pet', pt.id)}</span>` +
           `<b>${pt.name}</b><small>${own ? '✓ есть' : note}</small></div>`; };
       const sec = (title, pets, note, extra = '') => !pets.length ? '' : `<section class="pw-sec"><h3>${title} <small>${pets.filter(pt => save.pets.includes(pt.id)).length}/${pets.length}</small></h3>${extra}<div class="pw-list">${pets.map(pt => pwPet(pt, typeof note === 'function' ? note(pt) : note)).join('')}</div></section>`;
-      const seasons = [0, 1, 2, 3, 4, 5].map(k => save.season.id + k).map(id => { const sd = seasonData(id), hk = sd.holiday;
+      const seasons = ONLINE_SOON ? '' : [0, 1, 2, 3, 4, 5].map(k => save.season.id + k).map(id => { const sd = seasonData(id), hk = sd.holiday;
         return sec(`📅 Сезон ${id} · ${sd.name}${id === save.season.id ? ' · идёт' : ''}`, sd.pets, pt => `лига «${lgView(sd.pets.indexOf(pt) ? 5 : 3, hk).name}»`); }).join('');
-      const by = f => PETS.filter(f);
+      const by = f => PETS.filter(pt => f(pt) && (!waitsOnline('pet', pt) || save.pets.includes(pt.id)));
       $('shop').innerHTML = '<div class="pw-grid">' + seasons +
         sec('🎁 Из сундуков', by(pt => pt.chest || pt.lchest), pt => pt.lchest ? 'сундук лиги' : `сундук · ${RARITY[pt.chest].name.toLowerCase()}`) +
         sec('🛠 Мастерская', by(pt => pt.craft), 'создаётся из осколков') +
@@ -95,7 +95,7 @@
         sec('👑 Легендарные', by(pt => pt.legend), 'легендарное достижение') +
         sec('⚔ Босс-рейд', by(pt => pt.raid), '5 побед над боссом недели') + '</div>';
     } else if (shopTab === 'arena' || shopTab === 'warena') {
-      const shop = shopTab === 'arena', list = ARENAS.filter(a => shop ? a.id !== 'default' && !save.arenas.includes(a.id) : a.id === 'default' || save.arenas.includes(a.id)).sort((x, y) => (x.price || 1e9) - (y.price || 1e9));
+      const shop = shopTab === 'arena', list = ARENAS.filter(a => shop ? a.id !== 'default' && !save.arenas.includes(a.id) && !waitsOnline('arena', a) : a.id === 'default' || save.arenas.includes(a.id)).sort((x, y) => (x.price || 1e9) - (y.price || 1e9));
       $('shop').innerHTML = (list.length ? list.map(a => {
           const sel = save.arena === a.id, lvOk = playerLevel() >= (a.lvl || 1), can = save.coins >= a.price && lvOk;
           const btn = shop && !a.price ? '<button class="buy" disabled>🔒</button>' : shop ? `<button class="buy" id="arena-${a.id}" data-arena="${a.id}" ${can ? '' : 'disabled'}>${lvOk ? `${fmtN(a.price)} ◆` : `С ур. ${a.lvl}`}</button>` : `<button class="buy ${sel ? 'sel' : ''}" id="arena-${a.id}" data-arena="${a.id}" ${sel ? 'disabled' : ''}>${sel ? 'Выбрана' : 'Выбрать'}</button>`;
@@ -103,15 +103,15 @@
         }).join('') : '<p class="empty-note">Все темы арены уже твои.</p>');
     } else if (shopTab === 'wdeco') {
       const row = (ico, name, desc, attr, on, label, info) => `<div class="fxrow"${info ? ` data-info="${info}" tabindex="0" role="button" aria-label="Подробнее: ${String(name).replace(/<[^>]*>/g, '').replace(/"/g, '&quot;')}"` : ''}><span class="ico">${ico}</span><span class="name">${name}</span><span class="desc">${desc}</span><button class="buy ${on ? 'sel' : ''}" ${attr}>${label}</button></div>`;
-      const hats = Object.keys(HATS).map(h => { const own = save.hats.includes(h), col = COLLECTIONS.find(c => c.hat === h), on = save.hat === h;
+      const hatsNow = Object.keys(HATS).filter(h => save.hats.includes(h) || !waitsOnline('hat', { id: h })), hats = hatsNow.map(h => { const own = save.hats.includes(h), col = COLLECTIONS.find(c => c.hat === h), on = save.hat === h;
         return own ? row(`<span class="hat-ico">${hatIcon(h)}</span>`, HATS[h].name, 'Надевается на любой скин вместо его предмета или короны.', `id="hat-${h}" data-hat="${h}"`, on, on ? 'Снять' : 'Надеть', 'hat:' + h)
                    : row(`<span class="hat-ico off">${hatIcon(h)}</span>`, HATS[h].name, col ? `Награда за коллекцию «${col.name}».` : `Награда: ${HATS[h].src}.`, 'disabled', false, 'Нет', 'hat:' + h); }).join('');
       const decoRows = kind => { const own = DECOR.filter(d => d.kind === kind && save.decor.includes(d.id)).sort((x, y) => RAR_ORDER[decoRarity(x)] - RAR_ORDER[decoRarity(y)] || x.name.localeCompare(y.name, 'ru'));
         return own.length ? own.map(d => { const on = (kind === 'frame' ? save.frame : save.title) === d.id;
           return row(d.kind === 'frame' ? `<span ${frameAttr(d.id)}>Аа</span>` : `<span class="tt-ico ttl ${d.cls || ''}" style="color:${d.color};border-color:${d.color};--a:${d.a};--b:${d.b}">${d.ico || 'Аа'}</span>`, `${d.name} <span class="badge-r" style="color:${RARITY[decoRarity(d)].color}">${RARITY[decoRarity(d)].name}</span>`, decoSource(d), `id="deco-${d.id}" data-deco="${d.id}"`, on, on ? 'Снять' : 'Выбрать', 'deco:' + d.id); }).join('')
-          : `<p class="empty-note">Пока нет. ${kind === 'frame' ? 'Рамки выпадают из сундуков, даются за лигу и мастерство режимов' : 'Титулы выпадают из сундуков, даются за лигу, коллекции эффектов и мастерство режимов'}.</p>`; };
-      const cntOf = k => `${DECOR.filter(d => d.kind === k && save.decor.includes(d.id)).length}/${DECOR.filter(d => d.kind === k && ((!d.promo && !d.old) || save.decor.includes(d.id))).length}`;
-      $('shop').innerHTML = drawer('wd_hat', `Над головой <small class="cnt">${save.hats.length}/${Object.keys(HATS).length}${save.hat ? ' · надет: ' + HATS[save.hat].name : ''}</small>`, hats) +
+          : `<p class="empty-note">Пока нет. ${ONLINE_SOON ? (kind === 'frame' ? 'Рамки выпадают из сундуков, даются за уровни и испытания' : 'Титулы выпадают из сундуков, даются за уровни и достижения') : kind === 'frame' ? 'Рамки выпадают из сундуков, даются за лигу и мастерство режимов' : 'Титулы выпадают из сундуков, даются за лигу, коллекции эффектов и мастерство режимов'}.</p>`; };
+      const cntOf = k => `${DECOR.filter(d => d.kind === k && save.decor.includes(d.id)).length}/${DECOR.filter(d => d.kind === k && ((!d.promo && !d.old && !waitsOnline('deco', d)) || save.decor.includes(d.id))).length}`;
+      $('shop').innerHTML = drawer('wd_hat', `Над головой <small class="cnt">${save.hats.length}/${hatsNow.length}${save.hat ? ' · надет: ' + HATS[save.hat].name : ''}</small>`, hats) +
         drawer('wd_frame', `Рамки <small class="cnt">${cntOf('frame')}${save.frame ? ' · выбрана: ' + decorById(save.frame).name : ''}</small>`, decoRows('frame')) +
         drawer('wd_title', `Титулы <small class="cnt">${cntOf('title')}${save.title ? ' · выбран: ' + decorById(save.title).name : ''}</small>`, decoRows('title'));
     } else if (shopTab === 'wcol') {
@@ -139,18 +139,18 @@
       const CT = [['skin', 'Скины', c => !!c.skins, 'Наборы скинов', 'Собери все скины набора — получишь предмет над головой и монеты'],
         ['fx', 'Эффекты', c => !!c.fx, 'Наборы эффектов', 'Собери все эффекты набора — получишь монеты'],
         ['league', 'Лига и Хаос', c => ['league', 'seasons', 'chaos'].includes(c.group), 'Лига и Хаос-лига', 'Награды сезонов, Хаос-арсенал и ветераны Хаоса'],
-        ['special', 'Особые', c => ['pets', 'abil', 'holiday'].includes(c.group), 'Особые наборы', 'Питомцы, способности и праздники']];
+        ['special', 'Особые', c => ['pets', 'abil', 'holiday'].includes(c.group), 'Особые наборы', ONLINE_SOON ? 'Питомцы и способности' : 'Питомцы, способности и праздники']].filter(t => t[0] !== 'league' || !ONLINE_SOON || colsNow().some(t[2]));
       const cur = CT.find(t => t[0] === (save.settings.colTab || 'skin')) || CT[0];
-      const cnt = f => { const L = COLLECTIONS.filter(f); return [L.filter(c => save.colDone.includes(c.id)).length, L.length]; };
-      const list = COLLECTIONS.filter(cur[2]), [cd, cn] = cnt(cur[2]), coins = list.filter(c => save.colDone.includes(c.id)).reduce((t, c) => t + (c.coins || 0), 0), ready = list.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
+      const cnt = f => { const L = colsNow().filter(f); return [L.filter(c => save.colDone.includes(c.id)).length, L.length]; };
+      const list = colsNow().filter(cur[2]), [cd, cn] = cnt(cur[2]), coins = list.filter(c => save.colDone.includes(c.id)).reduce((t, c) => t + (c.coins || 0), 0), ready = list.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
       $('shop').innerHTML = `<div class="goal-tabs4 col-tabs" role="tablist">${CT.map(([k, name, f]) => { const [d, n] = cnt(f); return `<button type="button" class="tab gtab" role="tab" data-coltab="${k}" aria-selected="${k === cur[0]}" style="--hc:${HUB_ICON['c_' + k][0]}">${hubLogoSVG('c_' + k, 30).replace('class="hub-logo"', 'class="tab-ico"')}<span><b>${name}</b><small>${d}/${n}</small></span></button>`; }).join('')}</div>` +
         `<div class="g-sum" style="--hc:${HUB_ICON['c_' + cur[0]][0]}">${hubLogoSVG('c_' + cur[0], 44)}<div><b>${cur[3]} · ${cd} из ${cn}</b><small>${cur[4]}. ${[ready ? `<b style="color:#3dffa2">Можно забрать: ${ready}</b>` : '', coins ? `получено ${coins.toLocaleString(KAPLI_LOC)} ◆` : ''].filter(Boolean).join(' · ')}</small><div class="track"><div class="fill" style="width:${cn ? (cd / cn * 100).toFixed(0) : 0}%"></div></div></div></div>` +
         (list.length ? goalGroups(list.map(c => { const n = colItems(c).length, h = colOwned(c), got = save.colDone.includes(c.id); return { done: got, pct: n ? h / n : 0, html: colCard(c) }; }), 'Почти собрано', 'В процессе', 'Собрано')
-          : '<p class="empty-note">Праздничные наборы появятся с первым праздничным сезоном.</p>');
+          : '<p class="empty-note">Праздничные наборы появятся с первым праздничным сезоном.</p>') + soonNote(COLLECTIONS.length - colsNow().length);
     } else if (shopTab === 'ch') {
       const [cd, cn] = goalCount('ch');
       $('shop').innerHTML = `<div class="g-sum" style="--hc:${HUB_ICON.g_ch[0]}">${hubLogoSVG('g_ch', 44)}<div><b>Испытания · ${cd} из ${cn}</b><small>Большие цели на всё время игры: прогресс копится между раундами. Награда — предмет, нажми 👁, чтобы посмотреть.</small><div class="track"><div class="fill" style="width:${(cd / cn * 100).toFixed(0)}%"></div></div></div></div>` +
-        goalGroups(CHALLENGES.map(ch => {
+        goalGroups(chNow().map(ch => {
           const done = save.chDone.includes(ch.id), v = Math.min(ch.goal, ch.prog());
           const shown = ch.time ? `${fmtTime(v)} / ${fmtTime(ch.goal)}` : `${fmtN(Math.floor(v))} / ${fmtN(ch.goal)}`;
           return { done, pct: v / ch.goal, html: `<div class="chal ${done ? 'done' : ''}"><div class="chal-top"><b>${done ? '✓ ' : ''}${ch.name}</b><span>${shown}</span></div>` +
@@ -197,32 +197,32 @@
           return `<div class="chal ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : ''}${t.text(t.n)}</b><span>${v.toLocaleString(KAPLI_LOC)} / ${t.n.toLocaleString(KAPLI_LOC)}</span></div>` +
             `<small>${TIER[t.tier]} задание</small><div class="track"><div class="fill" style="width:${(v / t.n * 100).toFixed(0)}%"></div></div>` +
             `<span class="rw" style="color:${R.color}">${ok ? 'Выполнено' : 'Идёт к общей награде недели'}</span></div>`; }).join('') +
-        `<div class="chal ${W.bonus ? 'done' : ''}"><div class="chal-top"><b>${W.bonus ? '✓ ' : ''}Все три задания</b><span>${W.done.length} / 3</span></div><span class="rw">Награда: сундук «${RARITY[WEEK_CHEST].name}», +${WEEK_BONUS} ◆ и жетон архива 🎟</span></div>`;
+        `<div class="chal ${W.bonus ? 'done' : ''}"><div class="chal-top"><b>${W.bonus ? '✓ ' : ''}Все три задания</b><span>${W.done.length} / 3</span></div><span class="rw">${ONLINE_SOON ? `Награда: сундук «${RARITY[WEEK_CHEST].name}» и +${WEEK_BONUS} ◆` : `Награда: сундук «${RARITY[WEEK_CHEST].name}», +${WEEK_BONUS} ◆ и жетон архива 🎟`}</span></div>`;
     } else if (shopTab === 'skill') {
       const vir = SKINS.find(k => k.id === 'sk_virtuoso'), done = save.skillDone.length;
       const fmtB = k => { const v = save.skillBest[k.id]; return v === undefined ? '' : `Лучшее: ${k.unit === 'с' ? fmtTime(v) : `${v.toLocaleString(KAPLI_LOC)} ${k.unit}`}`; };
       $('shop').innerHTML = `<div class="legend-head skill-head"><span class="legend-pics"><span class="legend-pic"><span class="${swClass(vir)}" style="${swatch(vir)}"></span></span><span class="legend-pic"><span ${frameAttr('fr_master')}>Ты</span></span></span>` +
-        `<div><b>Мастерские · ${done} из ${SKILL.length}</b><small><span>Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты, а за 9 и 13 выполненных — титулы:</span> ${SKILL_TT.map(([n, id]) => titleTag(id)).join(' ')}</small>` +
-        `<small>За все — рамка «Мастер» и скин «Призма виртуоза»${save.decor.includes('fr_master') ? ' (получены)' : ''}.</small></div></div>` +
-        goalGroups(SKILL.map(k => { const ok = save.skillDone.includes(k.id), b = fmtB(k);
+        `<div><b>Мастерские · ${done} из ${skNow().length}</b><small><span>${ONLINE_SOON ? 'Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты, а за 9 выполненных — титул:' : 'Проверяют умение, а не время: всё нужно сделать за один раунд. Каждое даёт монеты, а за 9 и 13 выполненных — титулы:'}</span> ${SKILL_TT.filter(([, id]) => !waitsOnline('deco', { id }) || save.decor.includes(id)).map(([n, id]) => titleTag(id)).join(' ')}</small>` +
+        `<small${ONLINE_SOON && !save.decor.includes('fr_master') ? ' hidden' : ''}>За все — рамка «Мастер» и скин «Призма виртуоза»${save.decor.includes('fr_master') ? ' (получены)' : ''}.</small></div></div>` +
+        goalGroups(skNow().map(k => { const ok = save.skillDone.includes(k.id), b = fmtB(k);
           return { done: ok, pct: 0, html: `<div class="chal skill-card ${ok ? 'done' : ''}"><div class="chal-top"><b>${ok ? '✓ ' : '🎯 '}${k.name}</b><span>${ok ? 'выполнено' : b}</span></div><small>${k.desc}</small>` +
             `<small class="skill-hint">Подсказка: ${k.hint}</small>` +
-            `<div class="col-foot"><span class="rw">+${fmtN(k.coins)} ◆</span>${ok && b ? `<span class="rw" style="color:var(--muted)">${b}</span>` : ''}</div></div>` }; }), '', 'Не выполнено');
+            `<div class="col-foot"><span class="rw">+${fmtN(k.coins)} ◆</span>${ok && b ? `<span class="rw" style="color:var(--muted)">${b}</span>` : ''}</div></div>` }; }), '', 'Не выполнено') + soonNote(SKILL.length - skNow().length);
     } else if (shopTab === 'legend') {
       const fmt = (L, v) => L.time ? `${Math.floor(v / 3600)} / ${L.goal / 3600} ч` : `${Math.min(v, L.goal).toLocaleString(KAPLI_LOC)} / ${L.goal.toLocaleString(KAPLI_LOC)}`;
       $('shop').innerHTML = `<div class="legend-head">${legendBadgeSVG(!!save.legendBadge)}<div><b>${save.legendBadge ? 'Ты — Легенда Капель!' : 'Значок «Легенда Капель»'}</b>` +
         `<small>${save.legendBadge ? 'Все легендарные достижения выполнены.' : `Выполни ${LEGEND_BASE.length} легендарных достижений (у «Грозы звёзд» и «Непобедимого» хватит первой ступени). Готово: ${LEGEND_BASE.filter(L => save.legendDone.includes(L.id)).length} из ${LEGEND_BASE.length}.`}</small>` +
         `<small>Прогресс считается с ${new Date(save.legend.since).toLocaleDateString(KAPLI_LOC)}. Каждое достижение даёт эксклюзивную награду, которую больше нигде не получить.</small></div></div>` +
-        goalGroups(LEGEND.map(L => {
+        goalGroups(legNow().map(L => {
           const v = legendVal(L), done = save.legendDone.includes(L.id);
           const pics = rewardsOf(L).map(([t, id]) => t === 'badge' ? millionBadgeSVG(true, 40) : t === 'deco' && decorById(id).kind === 'title' ? titleTag(id) : t === 'skin' ? `<span class="${swClass(SKINS.find(k => k.id === id))}" style="${swatch(SKINS.find(k => k.id === id))}"></span>` : t === 'fx' ? thumbImg('fx', id) : t === 'pet' ? thumbImg('pet', id)
             : t === 'deco' ? `<span ${frameAttr(id)}>Ты</span>` : (a => `<span class="arena-pv" style="--fl:${a.floor};--gr:${a.grid};--rm:${a.rim}"></span>`)(ARENAS.find(a => a.id === id))).map((x, k) => { const r = rewardsOf(L)[k], info = r && ['skin', 'fx', 'deco', 'pet', 'arena'].includes(r[0]) ? ` data-info="${r[0]}:${r[1]}" tabindex="0" role="button" aria-label="Посмотреть награду"` : ''; return `<span class="legend-pic${info ? ' g-eye' : ''}"${info}>${x}</span>`; }).join('');
           return { done, pct: Math.min(1, v / L.goal), html: `<div class="chal legend-card ${done ? 'done' : ''}"><div class="chal-top"><b>${done ? '✓ ' : '👑 '}${L.name}</b><span>${fmt(L, v)}</span></div><small>${L.desc}</small>` +
             `<div class="track"><div class="fill" style="width:${Math.min(100, v / L.goal * 100).toFixed(1)}%"></div></div>` +
             `<div class="col-foot"><span class="legend-pics">${pics}</span><span class="rw">${legendNames(L)}${done ? ' — получено' : ''}</span></div></div>` };
-        }), 'Ближе всего', 'Впереди');
+        }), 'Ближе всего', 'Впереди') + soonNote(LEGEND.length - legNow().length);
     } else if (shopTab === 'ach') {
-      const T = achTotals(), B = save.achBest || {}, lines = ACH.filter(a => a.line), hol = ACH.filter(a => a.hol);
+      const T = achTotals(), B = save.achBest || {}, lines = linesNow(), hol = goalsOf('ach', ACH.filter(a => a.hol), a => achTier(a) > 0);
       const cnt = [0, 0, 0, 0]; lines.forEach(a => { const t = achTier(a); for (let k = 1; k <= t; k++) cnt[k]++; });
       const card = a0 => {
         // one-off achievements (a holiday gift box) have no steps: shown as one step, done when the box was opened
@@ -243,7 +243,7 @@
         goalGroups(lines.map(a => { const t = achTier(a), n = a.steps.length, v = ACH_VAL[a.id], T2 = T, val = v ? v[0](T2, B) : 0, goal = v && t < n ? v[1][t] : 0, prev = v && t ? v[1][t - 1] : 0;
           return { done: t >= n, pct: goal ? Math.min(1, Math.max(0, (val - prev) / (goal - prev))) : 0, html: card(a) }; })).replace(/class="g-grid"/g, 'class="g-grid achc-grid"') +
         (holSeen.length ? `<h3 class="ach-h">Праздники</h3><div class="achc-grid">${holSeen.map(card).join('')}</div>` : '') +
-        `<details class="res-drawer ach-hol"><summary>Праздничные достижения впереди <small class="cnt">${holNext.length}</small></summary><div class="achc-grid">${holNext.map(card).join('')}</div></details>`;
+        (holNext.length ? `<details class="res-drawer ach-hol"><summary>Праздничные достижения впереди <small class="cnt">${holNext.length}</small></summary><div class="achc-grid">${holNext.map(card).join('')}</div></details>` : '') + soonNote(ACH.filter(a => a.line).length - lines.length);
     } else if (shopTab === 'abil') {
       $('shop').innerHTML = abilShopHtml(lv);
     } else if (shopTab === 'mab') {
@@ -415,13 +415,13 @@
     const lvNow = playerLevel(), chTile = c => { const lock = lvNow < c.lvl, on = save.char === c.id;
       return `<button type="button" class="ch-tile${on ? ' on' : ''}" data-char="${c.id}" ${lock ? 'disabled' : ''} style="--ac:${c.color}" aria-pressed="${on}"><span class="ch-ic">${uiEm(c.icon)}</span><b>${c.name}</b>${lock ? `<small class="ch-lock">🔒 с ${c.lvl} уровня</small>` : `<small class="ch-p">＋ ${c.plus}</small><small class="ch-m">− ${c.minus}</small>`}</button>`; };
     const charSec = `<h3>Характер капли · ${save.char ? charById(save.char)?.name : 'не выбран'}</h3><div class="ch-grid">${CHARS.map(chTile).join('')}<button type="button" class="ch-tile none${save.char ? '' : ' on'}" data-char="" aria-pressed="${!save.char}"><span class="ch-ic">${uiEm('○')}</span><b>Без характера</b><small class="ch-p">без плюсов и минусов</small></button></div>` +
-      `<p class="empty-note">Действует в одиночных режимах. В лиге, Хаос-лиге, обучении и режимах для двоих — нет.</p>`;
+      `<p class="empty-note">${ONLINE_SOON ? 'Действует в одиночных режимах, в обучении — нет.' : 'Действует в одиночных режимах. В лиге, Хаос-лиге, обучении и режимах для двоих — нет.'}</p>`;
     return `<h3>Билд · ${save.build.filter(Boolean).length} из ${ABIL_CFG.slots}</h3><div class="b-slots">${buildSlotsHtml()}</div>` +   /* 2.7 (owner): characters are picked before a round only, not in the collection */
-      `<p class="empty-note">Билд меняется только здесь, между боями. В рейтинге и «Королевской битве» у всех рывок, деление и выброс.</p>` +
+      `<p class="empty-note">${ONLINE_SOON ? 'Билд меняется только здесь, между боями.' : 'Билд меняется только здесь, между боями. В рейтинге и «Королевской битве» у всех рывок, деление и выброс.'}</p>` +
       `<h3>Улучшаемые · ${up.length} из ${BASE_ABIL.length}</h3>` + '<div class="ab-tiles">' + up.map(a => row(a, `${a.price ? 'куплена' : 'есть у всех'} · ${abLevelText(a)}${abLooksText(a)}`)).join('') + '</div>' +
       `<p class="empty-note">Улучшать — в «Магазине» → «Способности». Новые способности тоже там.</p>` +
-      `<h3>Без улучшений · ${fixed.length} из ${XA_ABIL.length}</h3>` + (fixed.length ? '<div class="ab-tiles">' + fixed.map(a => row(a, `эксклюзив Хаос-лиги · перезарядка ${a.cd} с${abLooksText(a)}`)).join('') + '</div>'
-        : '<p class="empty-note">Эксклюзивные способности даёт «Сингулярность» в Хаос-лиге — по одной за сезон.</p>') +
+      (ONLINE_SOON && !fixed.length ? '' : `<h3>Без улучшений · ${fixed.length} из ${nowN('abil', XA_ABIL, own)}</h3>`) + (fixed.length ? '<div class="ab-tiles">' + fixed.map(a => row(a, `эксклюзив Хаос-лиги · перезарядка ${a.cd} с${abLooksText(a)}`)).join('') + '</div>'
+        : ONLINE_SOON ? '' : '<p class="empty-note">Эксклюзивные способности даёт «Сингулярность» в Хаос-лиге — по одной за сезон.</p>') +
       `<h3>Из мастерской · ${crafted.length} из ${CR_ABIL.length}</h3>` + (crafted.length ? '<div class="ab-tiles">' + crafted.map(a => row(a, `создана из осколков · только обычные режимы · перезарядка ${a.cd} с`)).join('') + '</div>'
         : '<p class="empty-note">Эти способности создаются из осколков в «Мастерской» (плитка в главном меню).</p>');
   }
@@ -442,7 +442,7 @@
       return drawer('ab_' + a.id, `<span style="color:${a.color}">${a.icon}</span> ${a.name} <small class="cnt">${abLevelText(a)}</small>`, body);
     }).join('');
     return (toBuy ? `<h3>Купить · куплено ${BASE_ABIL.length - BASE_ABIL.filter(a => !own.includes(a.id)).length} из ${BASE_ABIL.length}</h3>` + toBuy : '<p class="empty-note">Все способности куплены.</p>') +
-      `<h3>Улучшения</h3>` + ups + `<p class="empty-note">Билд, купленные и полученные способности — в «Коллекция» → «Способности». Эксклюзивы Хаос-лиги не улучшаются.</p>`;
+      `<h3>Улучшения</h3>` + ups + `<p class="empty-note">${ONLINE_SOON ? 'Билд, купленные и полученные способности — в «Коллекция» → «Способности».' : 'Билд, купленные и полученные способности — в «Коллекция» → «Способности». Эксклюзивы Хаос-лиги не улучшаются.'}</p>`;
   }
   function checkAbilAch() { checkSteps(); }
   $('shop').addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-dk]')) { if (d.open) openDrawers.add(d.dataset.dk); else openDrawers.delete(d.dataset.dk); } }, true);
@@ -487,10 +487,20 @@
     skill: () => ['Мастерские достижения проверяют умение, а не время: всё нужно сделать за один раунд.', 'Каждое даёт монеты. За 9 — титул «Виртуоз», за все 13 — титул «Гроссмейстер», рамка «Мастер» и скин «Призма виртуоза».'],
     legend: () => ['Легендарные достижения — самые долгие цели игры. Каждое даёт эксклюзивную награду, которую больше нигде не получить.', 'За все — значок «Легенда Капель». Дата начала отсчёта прогресса указана вверху вкладки.'],
   };
+  // the leagues are closed: a line about them is left out, these tabs have their own words
+  const TAB_SOON = {
+    pcat: ['Питомцы выпадают из обычных сундуков: чем реже питомец, тем сильнее бонус.', 'Ещё питомцев создают в Мастерской из осколков и дают за победы в босс-рейде.'],
+    wpet: ['Питомец летает рядом и даёт бонус: монеты, опыт, скорость, магнит и другие. Можно взять одного.', 'Питомцы выпадают из сундуков, создаются в Мастерской, а за 5 побед в рейде — «Рейдер».'],
+    week: ['Новые задания каждый понедельник: лёгкое, среднее и сложное.', `За все три задания — один сундук «${RARITY[WEEK_CHEST].name}» и +${WEEK_BONUS} ◆.`],
+    ach: ['У каждой линейки 3 ступени: I — 150 ◆, II — 400 ◆, III — 1 000 ◆ и опыт.', 'III ступень линеек «Охотник», «Боссобой», «Исполин» и «Комбо» даёт ещё и титул.'],
+    skill: ['Мастерские достижения проверяют умение, а не время: всё нужно сделать за один раунд.', 'Каждое даёт монеты. За 9 — титул «Виртуоз».'],
+    skin: ['Здесь скины, которые можно купить за монеты. Купленный скин появляется в гардеробе.', 'Остальные скины выпадают из сундуков, создаются в Мастерской, даются за испытания и достижения.', 'Нажми на скин, чтобы посмотреть его подробнее.'],
+  };
+  const tabInfo = tab => { const L = TAB_INFO[tab](); return !ONLINE_SOON ? L : TAB_SOON[tab] || L.filter(t => !/лиг|сезон|рейтинг|праздник/i.test(t)); };
   function openTabInfo(tab) {
     const name = tab === 'chaos' ? 'Хаос-лига' : tab === 'chaosAbil' ? 'способности' : (Object.values(SHOP_VIEWS).flatMap(v => v.tabs).find(t => t[0] === tab) || [, ''])[1];
     $('tiName').textContent = 'Информация · ' + name;
-    $('tiBody').innerHTML = '<ul class="ti-list">' + TAB_INFO[tab]().map(t => `<li>${t}</li>`).join('') + '</ul>';
+    $('tiBody').innerHTML = '<ul class="ti-list">' + tabInfo(tab).map(t => `<li>${t}</li>`).join('') + '</ul>';
     tiReturn = document.activeElement; $('tabInfoModal').hidden = false; $('tiOk').focus();
   }
   let tiReturn = null;

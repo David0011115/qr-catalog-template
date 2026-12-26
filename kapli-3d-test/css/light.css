@@ -93,7 +93,7 @@ button.test-badge { border: 0; } button.test-badge:focus-visible { outline: 2px 
 .online-list > .clan-sec { color: var(--fg); }
 .online-list h2, .online-list .h2 { color: var(--fg); }
 .online-list > .clan-sec p, .online-list > .clan-sec small { color: var(--muted); }
-.online-list button.clan-sec { border-color: var(--food); } .online-list .go { color: var(--food); }
+.online-list button.clan-sec { border-color: var(--food); } .online-list .go { color: var(--food); } .soon-when { color: var(--gold, hsl(46,100%,27%)); }
 .clan-sec { background: var(--row); border: 1px solid var(--line); }
 .clan-sec h2 { color: var(--fg); }
 .clan-sec ul { color: var(--muted); } .clan-sec b { color: var(--fg); }

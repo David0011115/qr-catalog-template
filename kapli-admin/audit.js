@@ -30,7 +30,7 @@ window.AUDITS = {
       [55, 'leaguepause', '', 'test', 'test part soon pub run'], [56, 'wallet', '', 'main test base', 'both off0 soon want run'], [57, 'a1days', '', 'main test', 'both off0 want run'],
       [58, 'a1game', 'now', 'main test', 'both part want run code'], [59, 'a1days', '', 'main', 'main part want code'], [60, 'a1game', 'now', 'main test', 'both part want code'],
       [61, 'a1game', 'now', 'main test', 'both part may run code'], [62, 'fix281', 'now', 'main test', 'both part soon pub run', 'Обновление игры после боя'], [63, 'fix281', 'now', 'test', 'test part soon pub run', 'Окна после боя'],
-      [64, 'fix281', 'now', 'main test', 'main off0 soon pub run', 'Политика вместо игры без сети'], [65, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [66, 'policy', 'now', 'main test base', 'diff part soon pub run code'],
+      [64, 'fix281', 'now', 'main test', 'main off0 soon pub run', 'Политика вместо игры без сети'], [65, 'a1game', 'now', 'main test', 'both off0 soon pub run'], [66, 'modmain', 'now', 'main test base', 'diff part soon pub run code'],
       [67, 'modmain', '', 'test', 'test un soon pub code'], [68, 'a1ui', 'now', 'test hub', 'test part soon pub code'], [69, 'a1ui', '', 'main test', 'both part want run'],
       [70, 'a1ui', '', 'main', 'main part want run'], [71, 'a1game', 'now', 'main test', 'both part want run'], [72, 'a1ui', '', 'main test', 'both part want run'],
       [73, 'a1ui', '', 'test', 'test part want run'], [74, 'a1game', 'now', 'test', 'test part want code'], [75, 'a1ui', '', 'main test', 'both part may code'],
@@ -83,12 +83,14 @@ window.AUDITS = {
     [1, 56, 'inventory', 'Это тот же переход покупок на сервер'],
   ],
   // the points tied to a section, the put off ones too: what it is, why, is it ready in the test game (ok), the section it comes out with itself (go), its record in the plans (id)
+  // a step «№ 33, 54, 55. …» closes several points of the audit at once
+  has: (t, n) => { const m = /^№ ([\d, ]+)\. /.exec(t); return !!m && m[1].split(', ').includes(String(n)); },
   tied: id => {
     const A = window.AUDITS, P = window.PLANS, all = P.groups.flatMap(g => g[3]);
     return A.ties.filter(t => t[2] === id).map(([n, k, , why]) => {
       const q = A.list.find(q => q.n === n), t = q && q.took.find(t => t[0] === k), x = t && all.find(x => x.id === t[1]); if (!x || t[2] === 'off') return null;
-      const s = (x.parts || []).find(v => v[0].startsWith(`№ ${k}. `)); if (!s) return null; const ev = /^test:(\w+)/.exec(s[3] || ''), go = ev ? ev[1] : x.sec;
-      return { key: `${n}-${k}`, id: x.id, why, no: `А-${n} / № ${k}`, t: s[0].replace(/^№ \d+\. /, ''), ok: !!s[1], soon: /\bpub\b/.test(t[4]), go: window.UPDATES.items.some(i => i.id === go) ? go : '' };
+      const s = (x.parts || []).find(v => A.has(v[0], k)); if (!s) return null; const ev = /^test:(\w+)/.exec(s[3] || ''), go = ev ? ev[1] : x.sec;
+      return { key: `${n}-${k}`, id: x.id, why, no: `А-${n} / № ${k}`, t: s[0].replace(/^№ [\d, ]+\. /, ''), ok: !!s[1], soon: /\bpub\b/.test(t[4]), go: window.UPDATES.items.some(i => i.id === go) ? go : '' };
     }).filter(Boolean);
   },
   // what is better done before these sections go out: not made yet, or made and left behind. no: what the owner said he does not need in this release {'1-41:r2': 1}

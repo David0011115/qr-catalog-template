@@ -10,7 +10,11 @@
     document.addEventListener('click', function f(e) { if (e.target.id === 'nHcOk') { $('tutModal').hidden = true; document.removeEventListener('click', f); } });
     delete save.noticeHc; persist();
   }, 6);
-  if (seasonNotice) { persist(); setTimeout(() => toast('Сезон завершён! Награда начислена'), 800); }
+  if (ONLINE_SOON && (seasonNotice || chaosNotice)) { persist(); whenFree(() => {   // the leagues have just closed: what was paid, said once
+    tutModal('Лиги на паузе', `<p>Готовим бои с живыми соперниками, поэтому лиги и Хаос-лига пока закрыты.</p><ul>${[seasonNotice, chaosNotice].filter(Boolean).map(l => `<li>${l}</li>`).join('')}</ul><p>Очки, значки и награды сохранены.</p>`, [['lgOffOk', 'Понятно', 'btn']]);
+    document.addEventListener('click', function f(e) { if (e.target.id === 'lgOffOk') { $('tutModal').hidden = true; document.removeEventListener('click', f); } });
+  }, 4); }
+  else if (seasonNotice) { persist(); setTimeout(() => toast('Сезон завершён! Награда начислена'), 800); }
   if (save.recapShow) recapWatch();
   setGameUi(false);
   requestAnimationFrame(frame);

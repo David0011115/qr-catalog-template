@@ -133,7 +133,30 @@
   // modes for two: no mastery, no solo records; achievements «во всех режимах» count the solo ones
   const isDuoMode = m => !!(MODES[m] && MODES[m].duo), SOLO_MODE_IDS = MODE_IDS.filter(m => !isDuoMode(m));
   const DUO_SOON = !TEST_MODE;   // 2.7 release: the modes for two are moving to the full online — closed with «скоро» (the test copy keeps them for testing)
-  const ONLINE_SOON = !TEST_MODE;   // the leagues, the modes for two, «Королевская битва» and the clans wait for the online: one window «Онлайн» tells about them, the menu and the modes show only what can be played (the test copy keeps everything open)
+  const ONLINE_SOON = !TEST_MODE || (() => { try { return localStorage.getItem('kapli3d-soon') === '1'; } catch (e) { return false; } })();   // the leagues, the modes for two, «Королевская битва» and the clans wait for the online: one window «Онлайн» tells about them, the menu and the modes show only what can be played (the test copy keeps everything open; its panel can close it to look at the main game's view)
+  // what can only be got in the closed modes (leagues and their seasons, Chaos League, the modes for two, «Королевская битва»). One rule for every list:
+  // a list leaves it out until the player owns it, a card that still shows it says SOON_TXT. t: skin / fx / pet / deco / bg / hat / arena / badge / col / ach / ch / sk / legend
+  const SOON_TXT = 'Скоро, вместе с онлайном';
+  const SOON_IDS = { skin: ['sk_virtuoso', 'duo_twin', 'duo_shield', 'duo_const'], deco: ['fr_modes', 'tt_sk13', 'fr_master', 'fr_finish', 'fr_calendar', 'tt_shoulder', 'fr_shoulder'],
+    bg: ['bg_sakura', 'bg_city', 'bg_wisteria', 'bg_fireflies', 'bg_bamboo', 'bg_neon', 'bg_champion', 'bg_sing', 'bg_rift', 'bg_duo_terr', 'bg_duo_50', 'bg_duo_back'],
+    hat: ['crystals', 'cup'], arena: ['olympus', 'sakura', 'inferno', 'retro'], ach: ['ln_duo', 'ln_league', 'ln_season', 'ln_chaos'], ch: ['ch_race2', 'ch_daily7'], sk: ['sk_race', 'sk_royale'], legend: ['lwins'],
+    badge: ['collector', 'modes', 'neonchamp', 'firstneon', 'leaguelegend', 'conqueror', 'chaosheart', 'veteran', 'allhands', 'legend', 'duo50n', 'duo50h', 'duo50m'] };
+  function waitsOnline(t, x) {
+    if (!ONLINE_SOON || !x) return false;
+    if ((SOON_IDS[t] || []).includes(x.id)) return true;
+    if (t === 'skin' || t === 'fx' || t === 'pet') return !!(x.season || x.holiday || x.lchest || x.chaos || x.chaosQ || x.special === 'league');
+    if (t === 'deco') return !!(x.half || x.cq || x.league !== undefined || x.chaos || SOON_IDS.ach.includes('ln_' + x.line) || COLLECTIONS.some(c => (c.title === x.id || c.frame === x.id) && waitsOnline('col', c)));
+    if (t === 'abil') return !!x.xa;
+    if (t === 'col') return ['league', 'seasons', 'chaos', 'holiday'].includes(x.group);
+    return t === 'ach' && !!x.hol && !!x.steps;
+  }
+  const goalsOf = (t, L, done) => L.filter(x => !waitsOnline(t, x) || done(x));   // the goals that can be reached now, and the reached ones
+  const nowN = (t, L, own) => L.filter(x => own.includes(x.id) || !waitsOnline(t, x)).length;
+  const soloNow = () => SOLO_MODE_IDS.filter(id => !ONLINE_SOON || id !== 'royale');
+  const colsNow = () => goalsOf('col', COLLECTIONS, c => save.colDone.includes(c.id) || colOwned(c) === colItems(c).length);
+  const linesNow = () => goalsOf('ach', ACH.filter(a => a.line), a => save.ach.includes(a.id));
+  const chNow = () => goalsOf('ch', CHALLENGES, c => save.chDone.includes(c.id)), skNow = () => goalsOf('sk', SKILL, k => save.skillDone.includes(k.id)), legNow = () => goalsOf('legend', LEGEND, L => save.legendDone.includes(L.id));
+  const soonNote = n => n > 0 ? `<p class="empty-note soon-note"><span class="soon-badge">скоро</span> Вместе с онлайном откроется ещё: ${n}. Твой прогресс сохранён.</p>` : '';
   const DAILY = [
     { id: 'fog',      name: 'Туман',        desc: 'Видно только ближнее окружение' },
     { id: 'dashonly', name: 'Только рывок', desc: 'Деления нет, рывок раз в секунду' },
@@ -762,7 +785,7 @@
   const ownList = kind => kind === 'skin' ? save.skins : kind === 'pet' ? save.pets : save.fxOwned;
   const ownsOffer = o => ownList(o.kind).includes(o.id);
   function archiveOffers() {
-    if (!seasonStarted) return [];
+    if (!seasonStarted || ONLINE_SOON) return [];
     const seen = new Set(), out = [];
     for (let id = 1; id < seasonNow; id++) for (const o of seasonOffers(id)) if (!seen.has(o.id)) { seen.add(o.id); if (!ownsOffer(o)) out.push(o); }
     return out;
@@ -1112,7 +1135,8 @@
       save.chaosRift = (save.chaosRift || 0) + 1;
       if (save.chaosRift >= 10 && !save.arenas.includes('inferno')) { save.arenas.push('inferno'); out.push('арена «Пекло»'); }
       const k = ensureChaosSkin(id); if (!save.skins.includes(k.id)) { save.skins.push(k.id); out.push(`скин «${k.name}»`); }
-      const f = decorById('fr_cq1');   // 2.7: one frame for every era of Chaos if (!save.decor.includes(f.id)) { save.decor.push(f.id); out.push(`рамка «${f.name}»`); }
+      const f = decorById('fr_cq1');   // 2.7: one frame for every era of Chaos
+      if (!save.decor.includes(f.id)) { save.decor.push(f.id); out.push(`рамка «${f.name}»`); }   // this line was inside the comment above: nobody got the frame
     }
     if (ti >= 5) {
       const t = decorById('tt_cq1'); if (!save.decor.includes(t.id)) { save.decor.push(t.id); out.push(`титул «${t.name}»`); }   // 2.5: one «Хаос-чемпион» for every quarter (2.7 fix: this line was inside the comment)

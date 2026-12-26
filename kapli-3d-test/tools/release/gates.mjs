@@ -134,7 +134,7 @@ const RELEASE = [
     if (!tag) throw new Skip('в архиве нет метки прошлой версии'); try { git('rev-parse', '--verify', '-q', tag); } catch (e) { throw new Skip('нет ветки ' + a.tag); }
     const kept = ['APP_LABEL = ', 'const CACHE = ', 'const CORE = ', ...(R.kept || [])], bad = []; let n = 0;
     for (const f of git('diff', '--name-only', tag, 'origin/main', '--', MAIN).split('\n').filter(f => /\.(js|css|html|json|svg)$/.test(f))) {
-      const old = v => { try { return git('show', `${v}:${f}`).split('\n'); } catch (e) { return []; } }, A = new Set(old(tag)), B = new Set(old('origin/main')), S = new Set(existsSync(path.join(ROOT, f)) ? read(f).split('\n') : []), free = l => kept.some(k => l.includes(k));
+      const old = v => { try { return git('show', `${v}:${f}`).split('\n'); } catch (e) { return []; } }, A = new Set(old(tag)), B = new Set(old('origin/main')), S = new Set(existsSync(path.join(ROOT, f)) ? read(f).trim().split('\n') : []), free = l => kept.some(k => l.includes(k));
       for (const l of B) if (l.trim() && !A.has(l)) { n++; if (!S.has(l) && !free(l)) bad.push(`пропала строка из ${path.basename(f)}`); } for (const l of A) if (l.trim() && !B.has(l) && S.has(l)) bad.push(`вернулась старая строка в ${path.basename(f)}`); }
     return bad.length ? some([...new Set(bad)]) : { s: `Версия ${now}: проверено строк ${n}, все на месте.` };
   }],

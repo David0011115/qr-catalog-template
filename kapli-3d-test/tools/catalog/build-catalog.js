@@ -66,7 +66,7 @@ const q = v => v === null || v === undefined ? 'null' : typeof v === 'number' ? 
 -- Где используется: По нему сервер проверяет покупку.
 -- Повтор: безопасен
 -- Обратим: да
--- Важно: Запускать после 039 и каждый раз, когда меняются предметы или цены.
+-- Важно: Запускать после 039 и каждый раз, когда меняются предметы или цены. Если Supabase спросит про RLS, нажми жёлтую «Run without RLS».
 -- По записи: тестовая нет, основная нет
 
 -- Капли 3D · the item catalog for the server (economy V2, stage 1). MADE BY tools/catalog/build-catalog.js — do not edit by hand.
@@ -74,6 +74,7 @@ const q = v => v === null || v === undefined ? 'null' : typeof v === 'number' ? 
 -- ${Object.entries(count).map(([k, n]) => k + ' ' + n).join(', ')}
 begin;
 create temporary table kapli_catalog_new (like public.kapli_catalog including defaults) on commit drop;
+alter table kapli_catalog_new enable row level security;   -- without this line Supabase offers to add it after the commit, when the table is gone
 insert into kapli_catalog_new (kind, id, rar, price, lvl, wsh, costs, arch_rar, arch_season) values
 ${rows.join(',\n')};
 -- items gone from the game stay (a player may own them), only marked gone: nobody can buy them any more

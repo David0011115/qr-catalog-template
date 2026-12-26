@@ -5,7 +5,7 @@
 -- Где используется: По нему сервер проверяет покупку.
 -- Повтор: безопасен
 -- Обратим: да
--- Важно: Запускать после 039 и каждый раз, когда меняются предметы или цены.
+-- Важно: Запускать после 039 и каждый раз, когда меняются предметы или цены. Если Supabase спросит про RLS, нажми жёлтую «Run without RLS».
 -- По записи: тестовая нет, основная нет
 
 -- Капли 3D · the item catalog for the server (economy V2, stage 1). MADE BY tools/catalog/build-catalog.js — do not edit by hand.
@@ -13,6 +13,7 @@
 -- abil 27, arena 11, deco 99, fx 56, hat 11, pbg 45, pet 36, skin 81, up 15
 begin;
 create temporary table kapli_catalog_new (like public.kapli_catalog including defaults) on commit drop;
+alter table kapli_catalog_new enable row level security;   -- without this line Supabase offers to add it after the commit, when the table is gone
 insert into kapli_catalog_new (kind, id, rar, price, lvl, wsh, costs, arch_rar, arch_season) values
   ('abil', 'blink', null, 20000, 0, false, '{15000,20250,27350,36900,49800}'::int[], null, null),
   ('abil', 'cloak', null, 30000, 0, false, '{22500,30400,41000,55350,74750}'::int[], null, null),

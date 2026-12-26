@@ -8,7 +8,7 @@
   const U = window.UPDATES, picked = () => { let s = {}; try { s = JSON.parse(localStorage.getItem('kapliadmin:updates')) || {}; } catch (e) {} return x => U.has(s, x); };
   // «Я сделал»: a mark Claude has not seen is simply taken back, a seen one is taken back in the next text
   const didOf = (k, t) => { const v = P.did(S, k, t); return v ? { mine: true } : {}; };
-  addEventListener('did', () => { S.did = P.mine().did || {}; }); // the marks have left with a text
+  addEventListener('did', () => { const m = P.mine(); S.did = m.did || {}; S.out = m.out || {}; if (Array.isArray(m.ideas)) S.ideas = m.ideas; }); // the marks have left with a text
   const own = (k, more) => (q, on) => { const m = S.did[k] || (S.did[k] = {}), v = m[q.t]; if (on) m[q.t] = v && v.off && v.sent ? { at: Date.now(), sent: v.sent } : { at: Date.now() }; else if (v && v.sent) m[q.t] = { at: Date.now(), sent: v.sent, off: 1 }; else delete m[q.t]; if (!Object.keys(m).length) delete S.did[k]; save(); draw(); more(); if (on) toast('Отмечено. Уйдёт в чат со следующим текстом.', 'Вернуть', () => { own(k, more)(q, 0); }); };
   const G = P.groups, all = X.all, KNOWN = X.KNOWN, by = id => all.find(x => x.id === id);
   const ACT = { you: 'Обсудить в чате', pc: 'Начать в чате', claude: 'Поручить Claude', idea: 'Обсудить в чате' }, STAND = { you: 'Нужно твоё решение', pc: 'Вместе за компьютером', claude: 'Можно поручить', idea: 'Идея' }, SIZE = { 1: 'Быстрое', 2: 'Среднее', 3: 'Большое' }, PR = { 1: 'Потом', 2: 'Обычная', 3: 'Важное' }, CAP = s => s.charAt(0).toUpperCase() + s.slice(1);

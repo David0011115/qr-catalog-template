@@ -37,26 +37,29 @@ window.STATE = (() => {
 
   // ---------- one text for the chat ----------
   let build = ''; const ready = fetch('../kapli-3d-test/sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { build = (t.match(/CACHE\s*=\s*"kapli3dtest-v(\d+)"/) || [])[1] || ''; }).catch(() => {});
+  const lines = (v, S) => { const bad = updates().bad; return { bad: v.bad.map(x => `• ${x.t} [${x.id}]: ${bad[x.id].t}`), i: v.i.map(q => `• ${q.t} [${q.id}], ${q.k}${q.d ? ': ' + q.d : ''}`), p: v.p.map(x => `• ${x.t} [${x.id}]: ${PR[S.p[x.id]]}`), n: v.n.map(x => `• ${x.t} [${x.id}]: ${note(S, x) || 'заметка убрана'}`) }; };
   function text(v, S = get(K.p)) {
-    const part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '', bad = updates().bad, plans = v.i.length + v.p.length + v.n.length, b = `Сборка теста: ${build || 'не прочиталась'}.`;
-    const pr = v.bad.map(x => `• ${x.t} [${x.id}]: ${bad[x.id].t}`), pl = part('НОВЫЕ ИДЕИ:', v.i.map(q => `• ${q.t} [${q.id}], ${q.k}${q.d ? ': ' + q.d : ''}`)) + part('ВАЖНОСТЬ:', v.p.map(x => `• ${x.t} [${x.id}]: ${PR[S.p[x.id]]}`)) + part('ЗАМЕТКИ:', v.n.map(x => `• ${x.t} [${x.id}]: ${note(S, x) || 'заметка убрана'}`));
+    const part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '', l = lines(v, S), plans = v.i.length + v.p.length + v.n.length, b = `Сборка теста: ${build || 'не прочиталась'}.`;
+    const pr = l.bad, pl = part('НОВЫЕ ИДЕИ:', l.i) + part('ВАЖНОСТЬ:', l.p) + part('ЗАМЕТКИ:', l.n);
     if (!plans) return `Исправь в тестовой версии «Капли 3D». ${b}\n${part('ПРОБЛЕМЫ:', pr)}\nПроверь и покажи результат. Заливай только после моего «заливай».`;
     if (!pr.length) return `Обнови планы «Капли 3D». Список от ${P.date}.\n${pl}\nЗапиши это в общий список и покажи, что получилось. Работу не начинай, пока не поручу.`;
     return `Новое из HUGIN ID для «Капли 3D». ${b} Планы от ${P.date}.\n${part('ПРОБЛЕМЫ, исправь в тестовой версии:', pr)}${pl}\nПроблемы исправь, проверь и покажи результат. Заливай только после моего «заливай». Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.`;
   }
-  async function send(v = unsent()) {
-    const no = await KIT.toChat(text(v)); if (!no) return false;
+  const send = async (v = unsent()) => !!await KIT.toChat(text(v)); // the text takes everything new with it, KIT.toChat marks it as sent
+  function told(v, no) {
     if (v.bad.length) { const s = get(K.u); v.bad.forEach(x => { s.bad[x.id].sent = no;  }); put(K.u, s); }
     if (v.i.length + v.p.length + v.n.length) { const s = get(K.p), out = s.out = obj(s.out), ids = v.i.map(q => q.id); ideas(s).forEach(q => { if (ids.includes(q.id)) q.sent = Date.now(); }); v.p.forEach(x => { (out[x.id] ||= {}).p = s.p[x.id]; }); v.n.forEach(x => { (out[x.id] ||= {}).n = note(s, x); }); put(K.p, s); }
-    return true;
   }
 
   // ---------- «Я сделал» ----------
   // the owner's marks of his own steps never ask to be sent: they leave with the next text for the chat, whatever it is about (KIT.toChat)
-  function tail() {
+  // and so does everything else Claude does not know yet: problems, ideas, importance, notes. What the text already says is not repeated
+  function tail(own = '') {
     const S = get(K.p), d = P.yours().map(q => ({ ...q, v: obj(obj(S.did)[q.k])[q.t] })).filter(q => q.v && (q.v.off ? q.v.sent : !q.v.sent)), line = q => `• ${q.x.t}${q.b ? `, ветка «${q.b.t}»` : ''} [${q.k}], шаг ${q.n}: ${q.t}`, on = d.filter(q => !q.v.off), off = d.filter(q => q.v.off);
-    return { t: d.length ? `\n\nЗАОДНО, МОИ ОТМЕТКИ ШАГОВ. Просто запиши в планы вместе с этой работой, отдельно ничего не запускай.${on.length ? `\nСделал:\n${on.map(line).join('\n')}` : ''}${off.length ? `\nВернул, не сделано:\n${off.map(line).join('\n')}` : ''}` : '',
-      done: () => { if (!d.length) return; const s = get(K.p); d.forEach(q => { const m = obj(s.did)[q.k]; if (!m || !m[q.t]) return; if (m[q.t].off) delete m[q.t]; else m[q.t].sent = Date.now(); if (!Object.keys(m).length) delete s.did[q.k]; }); put(K.p, s); dispatchEvent(new Event('did')); } };
+    const v = unsent(S), l = lines(v, S), part = (h, a) => (a = a.filter(q => !own.includes(q))).length ? `\n${h}\n${a.join('\n')}` : '', n = l.n.filter((q, i) => { const m = note(S, v.n[i]); return !m || !own.includes('Моя заметка: ' + m); });
+    const bad = part('ПРОБЛЕМЫ, исправь в тестовой версии:', l.bad), more = part('НОВЫЕ ИДЕИ:', l.i) + part('ВАЖНОСТЬ:', l.p) + part('ЗАМЕТКИ:', n);
+    return { what: bad || more ? what(v) : '', t: (d.length ? `\n\nЗАОДНО, МОИ ОТМЕТКИ ШАГОВ. Просто запиши в планы вместе с этой работой, отдельно ничего не запускай.${on.length ? `\nСделал:\n${on.map(line).join('\n')}` : ''}${off.length ? `\nВернул, не сделано:\n${off.map(line).join('\n')}` : ''}` : '') + (bad || more ? `\n\nЗАОДНО, НОВОЕ ИЗ HUGIN ID.${more ? ' Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.' : ''}${bad}${more}` : ''),
+      done: no => { if (d.length) { const s = get(K.p); d.forEach(q => { const m = obj(s.did)[q.k]; if (!m || !m[q.t]) return; if (m[q.t].off) delete m[q.t]; else m[q.t].sent = Date.now(); if (!Object.keys(m).length) delete s.did[q.k]; }); put(K.p, s); } told(v, no); if (d.length || size(v)) dispatchEvent(new Event('did')); } };
   }
 
   // ---------- «Новое»: upd [дата, что изменилось] in the lists, until the owner opens it ----------

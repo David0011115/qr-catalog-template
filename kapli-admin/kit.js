@@ -34,7 +34,7 @@ window.KIT = (() => {
   // the text goes to the chat through the clipboard: the owner pastes and sends it, so the page holds no keys
   // copied is not received: every text has a number, and the answer in the chat repeats it. Returns the number, or false
   let was = ''; const number = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); let n = `${z(d.getDate())}${z(d.getMonth() + 1)}-${z(d.getHours())}${z(d.getMinutes())}`; if (was.startsWith(n)) n += `-${(+was.split('-')[2] || 1) + 1}`; return n; };
-  async function toChat(text) { const no = number(), own = window.STATE ? window.STATE.tail() : null, ok = await copy(`${text}${own ? own.t : ''}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; if (own) own.done(); toast(`№ ${no.replace(/-/g, '\u2011')} скопирован. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
+  async function toChat(text) { const no = number(), own = window.STATE ? window.STATE.tail(text) : null, ok = await copy(`${text}${own ? own.t : ''}\n\nСообщение № ${no}. Сначала ответь: «Принял № ${no}» и сколько пунктов.`); if (ok) { was = no; if (own) own.done(no); toast(`№ ${no.replace(/-/g, '\u2011')} скопирован${own && own.what && !text.startsWith('Обнови планы') && !text.startsWith('Новое из') && !text.startsWith('Исправь в тест') ? `, внутри и новое: ${own.what}` : ''}. Вставь в чат и отправь.`, 'Открыть чат', chat); chat(); } else toast('Не скопировалось. Выдели текст и скопируй сам.', 'Открыть чат', chat); return ok && no; }
   // one opened screen at a time; the phone's «back» closes it
   let cur = null;
   function sheet(title, fill, closed, keep) {

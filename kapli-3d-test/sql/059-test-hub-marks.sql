@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да, отметки останутся на устройствах
 -- Важно: Только для тестовой базы. Нужен файл 001. Если базу очистят, запусти файл снова: отметки вернутся с устройств.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая да, основная нет
 
 -- Kapli-3D TEST. One row for one administrator. The base only carries the marks from one device to another: every device keeps all of them,
 -- so an empty base takes nothing away. Can be run again.

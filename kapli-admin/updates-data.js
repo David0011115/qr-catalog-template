@@ -106,7 +106,7 @@ window.UPDATES = {
       "sqls": [
         {"d": "Запущен в основной 26 декабря.", "f": "062-mod-tables-main", "r": "Модерация: таблицы", "m": "ok", "n": 10, "p": "kapli-3d/sql/062-mod-tables-main.sql", "t": "ok", "w": "before"},
         {"d": "Запущен в основной 26 декабря.", "f": "063-mod-functions-main", "r": "Модерация: правила и Арбитр", "m": "ok", "n": 11, "p": "kapli-3d/sql/063-mod-functions-main.sql", "t": "ok", "w": "before"},
-        {"d": "В тестовой уже есть. Сначала 063.", "f": "064-mod-words-main", "r": "Модерация: словарь", "m": "no", "n": 12, "p": "kapli-3d/sql/064-mod-words-main.sql", "t": "ok", "w": "before"},
+        {"d": "Запущен в основной 26 декабря.", "f": "064-mod-words-main", "r": "Модерация: словарь", "m": "ok", "n": 12, "p": "kapli-3d/sql/064-mod-words-main.sql", "t": "ok", "w": "before"},
         {"d": "Твой аккаунт станет администратором. Сначала 063.", "f": "065-mod-owner-main", "r": "Модерация: владелец", "m": "no", "n": 13, "p": "kapli-3d/sql/065-mod-owner-main.sql", "t": "ok", "w": "before"},
         {"d": "В тестовой уже есть. Сначала 063.", "f": "066-mod-push-main", "r": "Модерация: уведомления", "m": "no", "n": 14, "p": "kapli-3d/sql/066-mod-push-main.sql", "t": "ok", "w": "before"},
         {"d": "Только после выпуска: прежняя игра не объяснит игроку мут.", "f": "067-mod-filter-on-main", "r": "Модерация: включить фильтр", "m": "no", "n": 80, "p": "kapli-3d/sql/067-mod-filter-on-main.sql", "t": "ok", "w": "after"}

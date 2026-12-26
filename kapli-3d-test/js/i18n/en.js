@@ -4050,7 +4050,7 @@
   "сначала свои, потом по редкости": "yours first, then by rarity",
   "Без рамки": "No frame",
   "Без титула": "No title",
-  "Выбери до трёх достижений — они встанут на карточку. Показывается ступень, до которой ты дошёл. Выбрано: {1} из 3.": "Choose up to three achievements — they'll go on your card. The tier you reached is shown. Chosen: {1} of 3.",
+  "Выбери до трёх достижений для карточки. Выбрано: {1} из 3.": "Pick up to three achievements for the card. Chosen: {1} of 3.",
   "ещё не начато": "not started yet",
   "Без значка": "No badge",
   "✕ Свернуть": "✕ Collapse",

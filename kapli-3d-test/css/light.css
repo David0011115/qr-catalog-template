@@ -1039,7 +1039,9 @@ background: hsla(38,60%,96.5%,0.65); color: hsl(28,30%,31.3%); }
 .pd-grid.grouped .pd-drawer > summary { background: var(--row); }
 .pd-it .pd-evo i { background: hsla(38,60%,93.7%,0.8); color: hsla(28,30%,14.8%,0.35); }
 .pd-it .pd-evo i.on { color: hsl(40,100%,27%); } .pd-it .pd-evo i.cur { background: hsl(14,80%,62%); color: #fff; }
+@media not all and (orientation: landscape) and (min-width: 700px) {
 .pd-cardbtn { border: 1px solid hsla(36,38%,60%,0.5); background: hsla(38,60%,93.7%,0.72); color: hsl(28,30%,14.8%); }
+}
 .pd-grid.grouped .pd-drawer > summary { background: hsl(38,60%,90.3%); }
 .ward-tabs .gtab[aria-selected="true"] { border-color: hsl(174,28%,50%); color: hsl(174,40%,25%); }
 .shop-drawer > summary .cnt { color: var(--muted); }
@@ -1047,10 +1049,8 @@ background: hsla(38,60%,96.5%,0.65); color: hsl(28,30%,31.3%); }
 .cat-chip small { color: var(--muted); }
 .cat-chip[aria-selected="true"] { border-color: hsl(174,28%,50%); background: rgba(34, 230, 255, .14); color: hsl(28,30%,14.8%); box-shadow: 0 0 8px hsla(26,50%,50%,0.075); }
 .cat-chip:focus-visible { outline: 2px solid hsl(174,28%,50%); }
-.pd-grid.grouped .cat-chips { background: var(--panel, hsl(38,60%,92.4%)); }
 .cat-chip { box-shadow: none !important; }
 .cat-chip .dr-ic { filter: none; }
-.pd-grid.grouped .cat-chips { background: hsl(38,60%,92.4%); }
 .skin .evo-dna { background: hsla(160,60%,96.4%,0.85); border: 1px solid hsl(151,100%,60%); color: hsl(151,100%,27%); }
 .skin .evo-dna svg, .evo-tag svg { fill: none; stroke: currentColor; }
 .evo-tag { color: hsl(151,100%,27%); border-color: hsl(151,100%,60%); }
@@ -1261,7 +1261,7 @@ background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), 
 .pl-line { color: var(--muted); }
 .pl-q { border: 1px solid hsla(174,28%,50%,0.45); background: rgba(34, 230, 255, .1); color: var(--food); }
 .fr-list li.pl-row, .rank-list li.pl-row { border: 0; background: none; }
-.ps-mini { border: 1px solid hsla(46,100%,60%,0.35); background: radial-gradient(circle at 10% 0%, rgba(255, 210, 63, .16), transparent 60%), var(--row); color: var(--fg); } .ps-mini:focus-visible { outline: 2px solid var(--food); } .ps-mini small { color: var(--muted); }
+.ps-mini { border: 1px solid hsla(46,100%,60%,0.35); background: radial-gradient(circle at 10% 0%, rgba(255, 210, 63, .16), transparent 60%), var(--row); color: var(--fg); } .ps-mini:focus-visible { outline: 2px solid var(--food); } .ps-mini small { color: var(--muted); } .pd-cats .pd-shelf-note { color: var(--muted); }
 /* light-fix.css */
 /* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */

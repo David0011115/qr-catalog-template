@@ -627,7 +627,12 @@
   }
   const toastBig = text => toast(text, true);
   let hudT = 0, leadersLast = '';
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // which hints to show: the first guess is by the main pointer of the device, then by what the player really uses (a laptop with a touch screen, a tablet with a mouse or a keyboard)
+  let finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  { const GAME_KEYS = /^(Key[WASDEQP]|Arrow(Up|Down|Left|Right)|Space)$/; let mx = null, my = 0;
+    addEventListener('pointerdown', e => { if (e.pointerType) finePointer = e.pointerType === 'mouse'; mx = null; }, true);
+    addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || finePointer) return; if (mx === null) { mx = e.clientX; my = e.clientY; } else if (hyp(e.clientX - mx, e.clientY - my) > 40) finePointer = true; }, true);   // a real move, not a shake of the table
+    addEventListener('keydown', e => { if (running && GAME_KEYS.test(e.code) && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) finePointer = true; }, true); }
   // the page shows the translated words (js/i18n.js): compare with them, or a translated HUD line is rewritten every frame
   const trV = s => (window.T ? window.T(s) : s);
   const setText = (id, t) => { const el = $(id); if (el.textContent !== trV(t)) el.textContent = t; };

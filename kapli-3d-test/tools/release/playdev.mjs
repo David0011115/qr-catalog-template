@@ -29,6 +29,10 @@ edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // Pla
 // the letter for a new password: gone since «Забыл пароль» became a request in the game
 if (/redirectTo:/.test(readFileSync(path.join(OUT, 'js/game/14-net.js'), 'utf8'))) edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);
 if (/TEST_FLAG = true/.test(readFileSync(path.join(OUT, 'js/game/01-config.js'), 'utf8'))) throw new Error('включён тестовый режим');
+// whose build it is and where it was given: the players never see it, but a copy found on another site tells where it was taken from. In the page and in the scripts, so one deleted line does not wipe it off
+{ const day = new Date().toISOString().slice(0, 10), sha = execFileSync('git', ['rev-parse', '--short=10', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), ver = readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1];
+  const mark = `© 2026 HUGIN Studio · Капли 3D ${ver} · build for playdev.ru · ${day} · ${sha}`; edit('index.html', ['</head>', `<meta name="author" content="${mark}">\n</head>`]);
+  for (const f of ['js/app.js', 'js/place.js', 'js/game/03-scene.js', 'js/game/07-round.js', 'js/game/14-net.js']) { const p = path.join(OUT, f), s = readFileSync(p, 'utf8'); writeFileSync(p, `${s.trimEnd()}\n/* ${mark} */\n`); } console.log('Метка сборки:', mark); }
 const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; }), all = files(OUT), miss = [];
 const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (m[1] !== '/__playdev/sdk.js' && !existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
 rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip', '.'], { cwd: OUT });

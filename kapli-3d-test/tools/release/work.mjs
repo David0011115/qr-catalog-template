@@ -12,5 +12,12 @@ if (src.path) out.path = { t: cut(src.path.t, 12), n: Math.max(0, Math.min(4, +s
 try { const f = process.env.LIMITS || '/tmp/hugin-panel-limits.json', q = JSON.parse(readFileSync(f, 'utf8')), at = statSync(f).mtime, one = k => { const l = q.find(x => x.kind === k); return l && Number.isFinite(l.pct) ? { p: Math.round(l.pct), ...(l.at ? { r: new Date(l.at).toISOString() } : {}) } : null; }; const h = one('five_hour'), w = one('seven_day'); if (Date.now() - at < 6 * 36e5 && (h || w)) out.lim = { at: at.toISOString(), h, w }; } catch (e) {}
 const text = JSON.stringify(out, null, 1); if (/eyJ[\w-]{10,}|sb_secret_|gh[pousr]_|https?:|[\w.]+@[\w.]+\.\w+/.test(text)) stop('В списке ключ, почта или адрес, не отправляю');
 if (send !== '--send') { console.log(text); process.exit(0); }
-const repo = 'David0011115/qr-catalog-template', gh = (...a) => execFileSync('gh', ['api', ...a], { encoding: 'utf8' }); let sha = ''; try { sha = JSON.parse(gh(`repos/${repo}/contents/work.json?ref=kapli-checks`)).sha; } catch (e) {}
-gh('-X', 'PUT', `repos/${repo}/contents/work.json`, '-f', 'message=work.json', '-f', 'branch=kapli-checks', '-f', 'content=' + Buffer.from(text).toString('base64'), ...(sha ? ['-f', 'sha=' + sha] : [])); console.log('Отправлено, строк: ' + out.list.length + (out.lim ? ', лимиты есть' : ', лимитов нет'));
+// a plain commit on top of the branch, without a checkout and never forced: the checks write there too, so a lost race is tried again
+const git = (a, o = {}) => execFileSync('git', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...o }).trim();
+for (let n = 1; ; n++) {
+  git(['fetch', '-q', 'origin', 'kapli-checks']); const top = git(['rev-parse', 'FETCH_HEAD']), blob = git(['hash-object', '-w', '--stdin'], { input: text });
+  const tree = git(['ls-tree', '--full-tree', top]).split('\n').filter(l => l && !l.endsWith('\twork.json')).concat(`100644 blob ${blob}\twork.json`).join('\n') + '\n';
+  const c = git(['commit-tree', git(['mktree'], { input: tree }), '-p', top, '-m', 'work.json', '-m', git(['log', '-1', '--format=%(trailers)'])]);
+  try { git(['push', '-q', 'origin', `${c}:refs/heads/kapli-checks`]); break; } catch (e) { if (n > 2) stop('Не отправилось: ' + e.stderr); }
+}
+console.log('Отправлено, строк: ' + out.list.length + (out.lim ? ', лимиты есть' : ', лимитов нет'));

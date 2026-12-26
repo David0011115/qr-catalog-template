@@ -1066,7 +1066,7 @@
       if (atEnd) list.appendChild(li); else list.prepend(li);
       while (list.children.length > 120) list.firstChild.remove();
       if (near || me) list.scrollTop = list.scrollHeight;
-      clearTimeout(chatAdd.t); chatAdd.t = setTimeout(() => decorateWho($('chatList')), 300);
+      clearTimeout(chatAdd.t); chatAdd.t = setTimeout(() => decorateWho($('chatList')).then(() => { if (near || me) list.scrollTop = list.scrollHeight; }), 300);   // the faces make the rows taller: the last message stays whole
     }
     async function chatFetch(newer) {
       let q = sb.from('kapli_chat').select('id, nickname, body, created_at');
@@ -1133,7 +1133,7 @@
       chatStop(); chatOn = true; const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
       $('chatCard').classList.toggle('pl-guest', !sess);
       if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
-      $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение… (не чаще раза в 3 с)' : 'Войди в аккаунт, чтобы писать';
+      $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение…' : 'Войди в аккаунт, чтобы писать';
       try {
         await ensureClient(); await refreshModerationStatus(); await chatFetch(false); list.querySelectorAll('.skel, .sr-only').forEach(x => x.remove());
         if (!list.children.length) list.innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep');
@@ -1151,16 +1151,17 @@
     $('overlay').addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (!b) return; ({ chat: () => { chatStop(); openChat('all'); }, rank: () => loadRank(rankMode), friends: () => openFriends(true) })[b.dataset.retry](); });
     let chatBusy = false;
     $('chatForm').addEventListener('submit', async e => {
-      e.preventDefault(); const t = emoGuard($('chatIn').value.trim()); if (!t || !sess || chatBusy) return;
+      e.preventDefault(); const say = $('chatForm').dataset.say || ''; delete $('chatForm').dataset.say;   // a ready phrase: what is being written stays in the field
+      const t = emoGuard((say || $('chatIn').value).trim()); if (!t || !sess || chatBusy) return;
       chatBusy = true; $('chatSend').disabled = true;
       try {
         const { data, error } = await withTimeout(sb.from('kapli_chat').insert({ body: t }).select('id, nickname, body, created_at'), 9000);
-        if (error) throw error; if (data && data[0]) { $('chatIn').value = ''; chatAdd(data[0]); } else { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
+        if (error) throw error; if (data && data[0]) { if (!say) $('chatIn').value = ''; chatAdd(data[0]); } else { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
       } catch (er) {
         const m = String((er && er.message) || '');
         if (!/muted|banned/.test(m)) toast(/age_closed/.test(m) ? AGE_SHUT : /too_fast/.test(m) ? 'Отправлять сообщения можно не чаще одного раза в 3 секунды' : /daily_limit/.test(m) ? 'Достигнут суточный лимит публичного чата — 500 сообщений' : /invalid_message/.test(m) ? 'Сообщение пустое или слишком длинное' : /profile_missing/.test(m) ? 'У аккаунта нет ника' : netErr(er) ? 'Нет связи с сервером' : 'Сообщение не отправлено');
         if (/muted|banned/.test(m)) await modRefused(/banned/.test(m) ? 'temp_ban' : 'mute');
-      } finally { chatBusy = false; renderModStatus(); if (!modStatus?.active) $('chatIn').focus(); }
+      } finally { chatBusy = false; renderModStatus(); if (!say && !modStatus?.active) $('chatIn').focus(); }
     });
     $('chatEmojiBtn').addEventListener('click', () => {
       if (!sess) return;
@@ -1595,7 +1596,7 @@
       $('dmCard').dataset.canWrite = canWrite ? '1' : '0'; $('dmCard').dataset.system = system ? '1' : '0';
       $('dmIn').value = ''; $('dmIn').disabled = $('dmSend').disabled = !canWrite; $('dmIn').placeholder = system ? 'Только для чтения' : canWrite ? 'Сообщение…' : 'Вы больше не друзья — писать нельзя';
       renderModStatus();
-      if (!system && dmInfo()) { /* the first private chat on this device: how messages are checked */ } else if (canWrite) $('dmIn').focus(); else $('dmBack').focus();
+      if (!system && dmInfo()) { /* the first private chat on this device: how messages are checked */ } else if (canWrite && !matchMedia('(hover: none) and (pointer: coarse)').matches) $('dmIn').focus(); else $('dmBack').focus();
       try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Новых сообщений нет.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
       catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
       clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
@@ -1603,15 +1604,16 @@
     function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; const sys = FR.dm === '__kapli_arbiter__'; FR.dm = null; if (ctFrom === 'friends') openFriends(true); else openChat(sys ? 'sys' : 'dm'); }
     const DM_ERR = { not_friends: 'Писать можно только друзьям', too_fast: 'Отправлять сообщения можно не чаще одного раза в 3 секунды', daily_limit: 'На сегодня лимит сообщений исчерпан', muted: '', banned: '', empty: '', age_closed: AGE_SHUT, peer_closed: 'Этому игроку сейчас нельзя написать' };
     $('dmForm').addEventListener('submit', async e => {
-      e.preventDefault(); const t = emoGuard($('dmIn').value.trim()); if (!t || !FR.dm || FR.dmBusy) return;
+      e.preventDefault(); const say = $('dmForm').dataset.say || ''; delete $('dmForm').dataset.say;
+      const t = emoGuard((say || $('dmIn').value).trim()); if (!t || !FR.dm || FR.dmBusy) return;
       FR.dmBusy = true; $('dmSend').disabled = true;
       try {
         const sent = await frRpc('kapli_dm_send', { p_nick: FR.dm, p_body: t });
         if (!sent || !sent.length) { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
-        else { $('dmIn').value = ''; await dmFetch(true); }
+        else { if (!say) $('dmIn').value = ''; await dmFetch(true); }
       }
       catch (er) { const k = Object.keys(DM_ERR).find(k => String(er.message || '').includes(k)); if (k !== 'muted' && k !== 'banned') toast(k ? DM_ERR[k] || 'Пустое сообщение' : frErr(er)); if (k === 'muted' || k === 'banned') await modRefused(k === 'banned' ? 'temp_ban' : 'mute'); }
-      FR.dmBusy = false; renderModStatus(); if (!modStatus?.active && $('dmCard').dataset.canWrite === '1') $('dmIn').focus();
+      FR.dmBusy = false; renderModStatus(); if (!say && !modStatus?.active && $('dmCard').dataset.canWrite === '1') $('dmIn').focus();
     });
     $('dmBack').addEventListener('click', closeDm);
     $('dmHead').addEventListener('click', e => { const w = e.target.closest('[data-pc]'); if (w) openPlayerCard(w.dataset.pc); });

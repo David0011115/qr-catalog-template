@@ -2,16 +2,16 @@ const T = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => p && k in p ? p[k] : m);  
 /* installable app: offline cache + install button */
 const APP_VER = '246';
 // shown to players as 1.5.9 instead of 59 (and 2.0.0 for 200): generation . tens of updates . update within them
-const APP_LABEL = '2.10.1'; // Public release version.
+const APP_LABEL = '2.10.2'; // Public release version.
 // the installed app turns to landscape itself after it has opened (the manifest no longer forces it: a forced turn at launch made Android drop the first taps)
 { const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+  const lock = () => { if (document.documentElement.classList.contains('chat-up')) return; try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
   if (standalone) { lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); }); addEventListener('pointerdown', lock, { once: true }); }
   // inside a frame the site may forbid the full screen: then there is no button, only the words «turn your phone». Android turns the phone for a page only on the full screen: a tap on «turn your phone» goes full screen and turns it (an app opened with the status bar, a plain browser tab)
   const box = document.getElementById('rotateLock'), go = document.documentElement.requestFullscreen;
   if (box && go && document.fullscreenEnabled && screen.orientation && screen.orientation.lock && matchMedia('(pointer: coarse)').matches) { document.getElementById('rotateBtn').hidden = false;
     // any tap while the phone is upright counts, the splash screen too
-    document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
+    document.addEventListener('click', async () => { if (!matchMedia('(orientation: portrait)').matches || document.documentElement.classList.contains('chat-up')) return; try { if (!document.fullscreenElement) await go.call(document.documentElement, { navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) {} }); } }
 if ('serviceWorker' in navigator) {
   // check for a new version on every launch and whenever the app comes back to the screen; reload once when it takes over
   const hadController = !!navigator.serviceWorker.controller;

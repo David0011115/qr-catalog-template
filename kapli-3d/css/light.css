@@ -1278,6 +1278,10 @@ background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), 
 .chat-card.chat-themed .chat-list li.me:not(.emo-only) { background: hsla(38,60%,91.4%,0.93); }
 .chat-card.chat-themed #chatRowsNote, .chat-card.chat-themed #chatNote, .chat-card.chat-themed #dmNote, .chat-card.chat-themed .ct-rows .empty-box, .chat-card.chat-themed .ct-rows .pl-line { background: hsla(38,60%,93.1%,0.92); color: hsl(28,30%,14.8%); }
 .chat-card.chat-themed .ct-rows .empty-note { color: hsl(28,30%,14.8%); }
+.chat-say button { border: 1px solid hsl(36,38%,60%); background: hsl(38,60%,91.2%); color: hsl(28,30%,14.8%); }
+.chat-say button:active { background: hsl(38,60%,88.3%); }
+.card > .chat-tip { background: hsl(46,80%,62.4%); color: hsl(28,30%,10.9%); }
+#overlay .chat-card.kb { border: 0; }
 /* light-fix.css */
 /* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */
@@ -1355,3 +1359,4 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 .modes-tabs button[aria-selected="true"] { background: #a85c42; color: #fff; }
 #hubLeague .chaos-btn .lg-ttl { background: none; color: #8a3a5c; }
 .modes-tabs button[aria-selected="true"] :is(ui-i, .ic, svg) { color: #fff !important; stroke: #fff; filter: none !important; }
+.card > .chat-tip { background: hsl(46,80%,62.4%) !important; color: hsl(28,30%,15%) !important; }

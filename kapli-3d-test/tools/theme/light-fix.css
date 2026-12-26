@@ -74,3 +74,4 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 .modes-tabs button[aria-selected="true"] { background: #a85c42; color: #fff; }
 #hubLeague .chaos-btn .lg-ttl { background: none; color: #8a3a5c; }
 .modes-tabs button[aria-selected="true"] :is(ui-i, .ic, svg) { color: #fff !important; stroke: #fff; filter: none !important; }
+.card > .chat-tip { background: #ffd23f !important; color: #1c1642 !important; }

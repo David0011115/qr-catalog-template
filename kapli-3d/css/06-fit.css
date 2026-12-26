@@ -325,3 +325,22 @@
 }
 /* upright: the window ends above the edge of the screen, the lower button is whole */
 @media (orientation: portrait) { #chatCard { height: calc(100dvh - 32px) !important; max-height: calc(100dvh - 32px) !important; } }
+
+/* 2.10.2: ready phrases, the button that turns the chat, and the chat above the keyboard (js/game/14h-chat-kb.js) */
+.chat-say { display: none; flex: 0 0 auto; gap: 7px; overflow-x: auto; scrollbar-width: none; } .chat-say::-webkit-scrollbar { display: none; }
+.chat-says .chat-say { display: flex; } .chat-say:has(+ .chat-tip + .chat-form input:disabled), .chat-say:has(+ .chat-form input:disabled), .chat-say:has(+ .chat-form[hidden]) { display: none; }
+.chat-say button { flex: none; min-height: 34px; padding: 5px 14px; border-radius: 17px; border: 1px solid #6b57c4; background: #1d1348; color: #f4f1ff; font: inherit; font-size: .84rem; cursor: pointer; }
+.chat-say button:active { background: #33227a; }
+.card > .chat-tip { flex: none; margin: 0; padding: 7px 12px; border-radius: 10px; background: #ffd23f; color: #1a1030; font-size: .84rem; line-height: 1.3; text-align: center; } .card > .chat-tip[hidden] { display: none; }
+.chat-form .chat-turn { display: none; flex: none; width: 40px; height: 40px; padding: 0; place-items: center; } .chat-turns .chat-form .chat-turn { display: grid; } .chat-form .chat-turn ui-i { width: 22px; height: 22px; }
+.chat-up .rotate-lock { display: none; }
+#overlay .chat-card.kb { position: fixed !important; left: 0; right: 0; top: var(--kb-t, 0px); z-index: 30; width: 100% !important; max-width: none !important; height: var(--kb-h) !important; max-height: none !important; min-height: 0 !important; margin: 0 !important; padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)) !important; border: 0; border-radius: 0; display: flex !important; flex-direction: column; gap: 5px !important; overflow: hidden !important; animation: none; transform: none; box-sizing: border-box !important; }
+#overlay .chat-card.kb > :not(.chat-list, .chat-form, .chat-bg, .chat-say, .chat-tip, .chat-emoji-picker), #overlay .chat-card.kb:not(.kb-say) > .chat-say { display: none !important; }
+#overlay .chat-card.kb > .chat-list { flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; height: auto !important; padding: 2px; gap: 5px; } .chat-card.kb > .chat-list > li:first-child { margin-top: auto; }
+#overlay .chat-card.kb > .chat-form { flex: none; width: 100%; margin: 0; padding: 3px; gap: 6px; } .chat-card.kb > .chat-form input { padding: 7px 11px; }
+#overlay .chat-card.kb.kb-low { flex-direction: row; align-items: center; gap: 10px !important; padding-block: 3px !important; }
+#overlay .chat-card.kb-low > .chat-list { align-self: stretch; gap: 2px; padding: 0; } #overlay .chat-card.kb-low > .chat-list { flex: 1.15 1 0 !important; min-width: 0; } #overlay .chat-card.kb-low > .chat-form { flex: 1 1 0; width: auto; min-width: 0; } #overlay .chat-card.kb-low > .chat-emoji-picker, #overlay .chat-card.kb-low .chat-emoji-btn { display: none; }
+#overlay .chat-card.kb-low > .chat-list > li:not(:last-child) { overflow: hidden; text-overflow: ellipsis; } #overlay .chat-card.kb-low > .chat-list > li:not(:last-child), #overlay .chat-card.kb-low > .chat-list > li:not(:last-child) > p { white-space: nowrap; }
+#overlay .chat-card.kb-low > .chat-list > li:not(.skel) { display: block; flex: none; align-self: flex-start; max-width: 100%; padding: 1px 9px; border-radius: 9px; font-size: .8rem; line-height: 1.35; }
+.chat-card.kb-low > .chat-list > li > :is(time, .rep), .chat-card.kb-low > .chat-list > li .rk-av { display: none !important; } .chat-card.kb-low > .chat-list > li > .ch-who { display: inline; } .chat-card.kb-low > .chat-list > li > p::before { content: ' '; white-space: pre; } .chat-card.kb-low > .chat-list > li > .ch-who * { display: inline; } .chat-card.kb-low > .chat-list > li > p { display: inline; margin: 0; }
+.chat-card.kb-low > .chat-list > li p .chat-inline-emoji { width: 1.5em !important; height: 1.5em !important; }

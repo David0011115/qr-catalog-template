@@ -39,7 +39,7 @@
     none: '<circle cx="12" cy="12" r="8"/>',
   };
   const UI_COL = { chat: '#22e6ff', shield: '#7fe8ff', friends: '#3dffa2', flask: '#b9a8ff', swords: '#ff6a8a', pad: '#22e6ff', share: '#22e6ff', cloud: '#7fe8ff', palette: '#ff4fd8', bars: '#22e6ff', medal: '#3dffa2', hex: '#ffd23f', calendar: '#ffd23f', flame: '#ff9a3d',
-    eye: '#22e6ff', compass: '#22e6ff', trophy: '#ffd23f', star: '#ffd23f', scroll: '#ffd27a', lock: '#b9a8ff', sparkle: '#ffd23f', mail: '#ffd23f', ban: '#ff5a7a', gift: '#ff9a3d', settings: '#b9a8ff', smile: '#ffd23f', info: '#22e6ff', sprout: '#3dffa2', bolt: '#ffd23f', drop: '#ff2d55', ghost: '#c9c2ff', magnet: '#ff6ad5', ice: '#9fe8ff', down: '#ff5a7a', food: '#3dffa2' };
+    eye: '#22e6ff', compass: '#22e6ff', trophy: '#ffd23f', star: '#ffd23f', scroll: '#ffd27a', lock: '#b9a8ff', sparkle: '#ffd23f', mail: '#ffd23f', ban: '#ff5a7a', gift: '#ff9a3d', settings: '#b9a8ff', smile: '#ffd23f', turn: '#22e6ff', info: '#22e6ff', sprout: '#3dffa2', bolt: '#ffd23f', drop: '#ff2d55', ghost: '#c9c2ff', magnet: '#ff6ad5', ice: '#9fe8ff', down: '#ff5a7a', food: '#3dffa2' };
   const uiArt = n => UI_SVG[n] || ICON_SVG[n] || DI[n] || '';
   // emoji that come from the game's tables (characters, buffs) -> the same icons; an unknown one stays as it is
   const UI_EMO = { '🩸': 'drop', '🍃': 'sprout', '🛡': 'shield', '👻': 'ghost', '⚡': 'bolt', '🍽': 'food', '🧊': 'ice', '🧲': 'magnet', '🔻': 'down', '○': 'none' };

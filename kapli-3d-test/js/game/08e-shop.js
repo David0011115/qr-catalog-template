@@ -289,6 +289,7 @@
     tag: '<path d="M3 12.5 12.5 3H20v7.5L10.5 20z"/><circle cx="16" cy="7" r="1.2"/>',
     image: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
     chatbg: '<path d="M3.5 5h17v11h-9l-5 4v-4h-3z"/><path d="M3.5 13l4-3.5 3 2.5 3.5-3.5 6.5 5.5"/><circle cx="15.5" cy="8.3" r="1.2"/>',
+    turn: '<rect x="8.5" y="8" width="8" height="13" rx="2"/><path d="M3.5 11A8 8 0 0 1 11 3.5h3M11.8 1.2l2.4 2.3-2.4 2.3"/>',
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14.2c1 1.8 2.4 2.6 4 2.6s3-.8 4-2.6"/><circle cx="9" cy="9.8" r=".9" fill="currentColor"/><circle cx="15" cy="9.8" r=".9" fill="currentColor"/>',
     drop: '<path d="M12 3c4 5 6.5 8 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3z"/>',
     paw: '<circle cx="8" cy="8.5" r="1.8"/><circle cx="16" cy="8.5" r="1.8"/><circle cx="4.8" cy="13" r="1.6"/><circle cx="19.2" cy="13" r="1.6"/><path d="M12 12.5c3 0 5 3.2 5 5.2s-2 2.3-5 2.3-5-.3-5-2.3 2-5.2 5-5.2z"/>',
@@ -332,7 +333,7 @@
     ['как играть', 'pad', '#22e6ff'], ['управление', 'pad', '#22e6ff'], ['цвета колец', 'rings', '#3dffa2'], ['арена', 'hub:arena'], ['режим', 'flag', '#ff6ad5'],
     ['лига', 'flag', '#ffd23f'], ['архив', 'hub:arch'], ['монеты', 'coin', '#ffd23f'], ['задания', 'check', '#3dffa2'], ['внешний вид', 'palette', '#ff4fd8'],
     ['статистика', 'bars', '#22e6ff'], ['последние раунды', 'line', '#22e6ff'], ['рекорды', 'flag', '#ffd23f'], ['сезон', 'calendar', '#ffd23f'],
-    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['оформление', 'palette', '#ff4fd8'], ['поддержка', 'chat', '#7fe8ff'], ['язык', 'globe', '#22e6ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
+    ['удалить аккаунт', 'trash', '#ff3d6e'], ['подробности', 'list', '#c9c2ff'], ['активность', 'flame', '#ff9a3d'], ['графика', 'monitor', '#22e6ff'], ['оформление', 'palette', '#ff4fd8'], ['поддержка', 'chat', '#7fe8ff'], ['чат', 'chat', '#ff6ad5'], ['язык', 'globe', '#22e6ff'], ['звук', 'sound', '#b26bff'], ['промокод', 'ticket', '#ffd23f'],
   ];
   function decorateDrawers(root = document) {
     root.querySelectorAll('details > summary:not([data-ic])').forEach(sm => {

@@ -74,15 +74,21 @@ window.KIT = (() => {
   // q.fl: files of the step [[name, address]], buttons under it
   // q.need: numbers (from 0) of the steps of this very list to be done earlier, q.wait: steps of other plans [{x, i, t}]
   // pick {key, what, more: words to add, then: after sending, go: opens another plan}: the owner taps the steps he wants, in any order, and hands over only those. What a step cannot go without is picked with it, and leaves together. ol.bar is the row with the button: the caller says where it stands
+  // pick.own(q, on, redraw): the owner marks his own step himself; q.mine: marked so, q.sent: Claude has been told
   const PICK = 'kapliadmin:pick', TOLD = 'kapliadmin:picked', box = (st, k, v) => { try { const m = JSON.parse(st.getItem(k)) || {}; if (v) st.setItem(k, JSON.stringify(v)); return m; } catch (e) { return {}; } };
   const steps = (a, pick) => {
     const cur = pick ? null : a.find(q => !q.ok), ol = el('ol', 'stp2 who2' + (pick ? ' picks' : '')), left = q => (q.need || []).filter(i => a[i] && !a[i].ok), deep = (q, s = new Set()) => { left(q).forEach(i => { if (!s.has(i)) { s.add(i); deep(a[i], s); } }); return s; }, waits = q => [q, ...[...deep(q)].map(i => a[i])].flatMap(v => v.wait || []);
-    const can = q => pick && !q.ok && !q.off, open = q => can(q) && !waits(q).length, own = pick ? new Set((box(sessionStorage, PICK)[pick.key] || []).filter(t => a.some(q => q.t === t && open(q)))) : null, told = pick ? box(localStorage, TOLD)[pick.key] || [] : [], bar = el('div', 'pickbar');
+    const can = q => pick && !q.ok && !q.off, back = q => pick && pick.own && q.mine, open = q => can(q) && !waits(q).length, own = pick ? new Set((box(sessionStorage, PICK)[pick.key] || []).filter(t => a.some(q => q.t === t && open(q)))) : null, told = pick ? box(localStorage, TOLD)[pick.key] || [] : [], bar = el('div', 'pickbar');
     const keep = () => box(sessionStorage, PICK, { ...box(sessionStorage, PICK), [pick.key]: [...own] }), bs = [];
     const paint = () => { const n = own.size; bar.hidden = !n; bs.forEach(([b, q]) => { press(b, own.has(q.t)); b.querySelector('i').textContent = own.has(q.t) ? '✓' : a.indexOf(q) + 1; }); if (n) bar.firstChild.textContent = `Выбрано: ${n}`; };
     const words = () => { const l = a.filter(q => own.has(q.t)), part = (h, f) => { const v = l.filter(f); return v.length ? `\n\n${h}\n${v.map(q => `• ${a.indexOf(q) + 1}. ${q.t}${q.sql ? ` [${q.sql}]` : ''}`).join('\n')}` : ''; }; return `${pick.what}: делаем только выбранные мной шаги.${part('ДЕЛАЕТ CLAUDE:', q => !q.who)}${part('ПОМОГИ МНЕ С МОИМИ:', q => q.who === 'you')}${part('ВМЕСТЕ ЗА КОМПЬЮТЕРОМ:', q => q.who === 'pc')}\n\nНужные для них шаги приложение уже добавило, порядок бери из связей. Остальные не начинай и не торопи с ними: их выберу сам. Нашёл связь, которой в приложении нет, впиши её. Ничего не заливай и не отправляй без моего разрешения.${pick.more ? pick.more() : ''}`; };
     const many = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'шаг' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'шага' : 'шагов'}`;
     const tap = q => {
+      if (q.mine) { choose('Вернуть шаг?', `«${q.t}» снова станет несделанным.`, [['Вернуть шаг', 'main', () => pick.own(q, 0)]]); return; }
+      if (pick.own && q.who === 'you' && !own.has(q.t)) { const w = waits(q)[0], l = left(q).map(k => k + 1), first = w ? ` Он ждёт «${w.x.t}», шаг ${w.i + 1}.` : l.length ? ` Перед ним ещё ${l.length === 1 ? 'шаг' : 'шаги'} ${l.join(', ')}.` : ''; choose(q.t, `Твой шаг.${first} Если в нём нужно было что-то решить, запиши ответ в заметке к делу.`, [['Я сделал', 'main', () => pick.own(q, 1)], w && pick.go ? [`Открыть «${w.x.t}»`, '', () => pick.go(w.x)] : ['Помоги мне', '', () => take(q)]]); return; }
+      take(q);
+    };
+    const take = q => {
       const w = waits(q); if (w.length) { const x = w[0].x, more = new Set(w.map(v => v.x.id)).size - 1; choose('Сначала другое дело', `Этот шаг ждёт «${x.t}», шаг ${w[0].i + 1}: ${w[0].t}.${more ? ` И ещё дел: ${more}.` : ''}`, pick.go ? [[`Открыть «${x.t}»`, 'main', () => pick.go(x)]] : []); return; }
       if (own.has(q.t)) { const off = a.filter(v => own.has(v.t) && v !== q && deep(v).has(a.indexOf(q))); own.delete(q.t); off.forEach(v => own.delete(v.t)); if (off.length) toast(`Снято и то, что без него не сделать: ${many(off.length)}.`); }
       else { const add = [...deep(q)].map(i => a[i]).filter(v => !v.off && !own.has(v.t)); own.add(q.t); add.forEach(v => own.add(v.t)); if (add.length) toast(`Добавлено: ${many(add.length)}, без ${add.length === 1 ? 'него' : 'них'} не сделать.`); }
@@ -91,8 +97,8 @@ window.KIT = (() => {
     a.forEach((q, i) => {
       const tie = q.ok ? [] : [...left(q).map(k => k + 1).length ? [`После ${left(q).length === 1 ? 'шага' : 'шагов'} ${left(q).map(k => k + 1).join(', ')}`] : [], ...(q.wait || []).map(v => `После «${v.x.t}», шаг ${v.i + 1}`)], shut = can(q) && !open(q);
       const by = q.ok ? '' : pill({ you: 'Ты', pc: 'Вместе' }[q.who] || 'Claude', q.who === 'you' ? 'warn' : q.who === 'pc' ? 'rep' : '');
-      const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.tx ? el('span', 'nm', q.t) : q.t, q.tx ? by : '', q.nu ? pill('Новый шаг', 'warn') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.sql ? pill(q.sql, 'sql') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : '', tie.length ? el('small', 'aft', I('link'), tie.join('. ')) : ''), q.tx ? '' : by], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
-      if (can(q)) { const b = btn('pk' + (shut ? ' shut' : ''), () => tap(q), ...body); if (!shut) bs.push([b, q]); li.append(b); } else li.append(...body);
+      const body = [el('i', '', q.ok ? '✓' : i + 1), el('span', 'g', q.tx ? el('span', 'nm', q.t) : q.t, q.tx ? by : '', q.nu ? pill('Новый шаг', 'warn') : '', q.mine ? pill('Отметил ты', 'good') : '', q.mine && !q.sent ? pill('Не отправлено', 'warn') : '', !q.ok && told.includes(q.t) ? pill('Отправлен') : '', !q.ok && q.sql ? pill(q.sql, 'sql') : '', !q.ok && q.half ? pill('Частично', 'warn') : '', !q.ok && q.half ? el('small', '', q.half) : '', tie.length ? el('small', 'aft', I('link'), tie.join('. ')) : ''), q.tx ? '' : by], li = el('li', q.ok ? 'ok' : q === cur ? 'now' : '');
+      if (can(q)) { const b = btn('pk' + (shut ? ' shut' : ''), () => tap(q), ...body); if (!shut) bs.push([b, q]); li.append(b); } else if (back(q)) li.append(btn('pk mine', () => tap(q), ...body)); else li.append(...body);
       if (q.tx) { const d = el('p', 'stx', q.tx), h = btn('qm', () => { d.hidden = !d.hidden; h.setAttribute('aria-expanded', !d.hidden); }, el('span', '', '?')); d.hidden = true; h.setAttribute('aria-expanded', 'false'); h.setAttribute('aria-label', 'Что за шаг: ' + q.t); li.classList.add('hasq'); li.append(h, d); }
       if (q.fl) { if (!can(q)) li.classList.add('hasf'); li.append(el('div', 'fls', ...q.fl.map(([t, h]) => link(t, h)))); } if (q === cur) li.setAttribute('aria-current', 'step'); ol.append(li);
     });
@@ -103,7 +109,7 @@ window.KIT = (() => {
     return ol;
   };
   // the line over such a list
-  const hint = ol => ol.bar ? el('p', 'small', 'Нажми на шаги, которые хочешь начать. Нужные для них добавятся сами.') : '';
+  const hint = ol => ol.bar ? el('p', 'small', 'Нажми на шаги, которые хочешь начать. Нужные для них добавятся сами. Свой шаг с меткой «Ты» можно отметить сделанным.') : '';
   // one branch of a tree of ties: a button or a link with the state under the name
   const nd = (x, c, state, go, kids = []) => { const body = [med(x), el('span', 'g', el('b', '', x.t), el('small', '', state)), go ? I('back') : ''], n = !go ? el('div', 'nd me c-' + c, ...body) : typeof go === 'string' ? el('a', 'nd c-' + c, ...body) : btn('nd c-' + c, go, ...body); if (!go) n.setAttribute('aria-current', 'true'); else if (typeof go === 'string') n.href = go; n.dataset.tie = x.id; return el('li', '', n, kids.length ? el('ul', 'kid', ...kids) : ''); };
   addEventListener('popstate', () => { if (dlg) dlg(); else if (cur) cur.end(); });

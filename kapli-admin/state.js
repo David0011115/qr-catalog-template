@@ -30,24 +30,25 @@ window.STATE = (() => {
   // what Claude does not know yet
   function unsent(S = get(K.p)) {
     const p = obj(S.p), out = obj(S.out), o = x => out[x.id] || {};
-    return { bad: updates().fresh, i: ideas(S).filter(q => !q.sent), p: all.filter(x => p[x.id] && p[x.id] !== (o(x).p || x.p || 2)), n: all.filter(x => note(S, x) !== (o(x).n || '')) };
+    return { bad: updates().fresh, i: ideas(S).filter(q => !q.sent), p: all.filter(x => p[x.id] && p[x.id] !== (o(x).p || x.p || 2)), n: all.filter(x => note(S, x) !== (o(x).n || '')), d: P.yours().map(q => ({ ...q, v: obj(obj(S.did)[q.k])[q.t] })).filter(q => q.v && (q.v.off ? q.v.sent : !q.v.sent)) };
   }
-  const size = v => v.bad.length + v.i.length + new Set([...v.p, ...v.n].map(x => x.id)).size;
-  const what = v => [v.bad.length && n3(v.bad.length, 'проблема', 'проблемы', 'проблем'), v.i.length && n3(v.i.length, 'идея', 'идеи', 'идей'), v.n.length && n3(v.n.length, 'заметка', 'заметки', 'заметок'), v.p.length && 'важность'].filter(Boolean).join(', ');
+  const size = v => (v.d || []).length + v.bad.length + v.i.length + new Set([...v.p, ...v.n].map(x => x.id)).size;
+  const what = v => [(v.d || []).length && n3(v.d.length, 'отметка шага', 'отметки шагов', 'отметок шагов'), v.bad.length && n3(v.bad.length, 'проблема', 'проблемы', 'проблем'), v.i.length && n3(v.i.length, 'идея', 'идеи', 'идей'), v.n.length && n3(v.n.length, 'заметка', 'заметки', 'заметок'), v.p.length && 'важность'].filter(Boolean).join(', ');
 
   // ---------- one text for the chat ----------
   let build = ''; const ready = fetch('../kapli-3d-test/sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { build = (t.match(/CACHE\s*=\s*"kapli3dtest-v(\d+)"/) || [])[1] || ''; }).catch(() => {});
+  const stq = d => d.length ? 'Мои шаги отметь в планах. Что можно, сверь по факту и скажи, если не сошлось. ' : '';
   function text(v, S = get(K.p)) {
-    const part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '', bad = updates().bad, plans = v.i.length + v.p.length + v.n.length, b = `Сборка теста: ${build || 'не прочиталась'}.`;
-    const pr = v.bad.map(x => `• ${x.t} [${x.id}]: ${bad[x.id].t}`), pl = part('НОВЫЕ ИДЕИ:', v.i.map(q => `• ${q.t} [${q.id}], ${q.k}${q.d ? ': ' + q.d : ''}`)) + part('ВАЖНОСТЬ:', v.p.map(x => `• ${x.t} [${x.id}]: ${PR[S.p[x.id]]}`)) + part('ЗАМЕТКИ:', v.n.map(x => `• ${x.t} [${x.id}]: ${note(S, x) || 'заметка убрана'}`));
+    const part = (h, a) => a.length ? `\n${h}\n${a.join('\n')}\n` : '', bad = updates().bad, d = v.d || [], plans = d.length + v.i.length + v.p.length + v.n.length, b = `Сборка теста: ${build || 'не прочиталась'}.`;
+    const pr = v.bad.map(x => `• ${x.t} [${x.id}]: ${bad[x.id].t}`), stp = q => `• ${q.x.t}${q.b ? `, ветка «${q.b.t}»` : ''} [${q.k}], шаг ${q.n}: ${q.t}`, pl = part('Я СДЕЛАЛ ШАГИ:', d.filter(q => !q.v.off).map(stp)) + part('ВЕРНУЛ, шаг не сделан:', d.filter(q => q.v.off).map(stp)) + part('НОВЫЕ ИДЕИ:', v.i.map(q => `• ${q.t} [${q.id}], ${q.k}${q.d ? ': ' + q.d : ''}`)) + part('ВАЖНОСТЬ:', v.p.map(x => `• ${x.t} [${x.id}]: ${PR[S.p[x.id]]}`)) + part('ЗАМЕТКИ:', v.n.map(x => `• ${x.t} [${x.id}]: ${note(S, x) || 'заметка убрана'}`));
     if (!plans) return `Исправь в тестовой версии «Капли 3D». ${b}\n${part('ПРОБЛЕМЫ:', pr)}\nПроверь и покажи результат. Заливай только после моего «заливай».`;
-    if (!pr.length) return `Обнови планы «Капли 3D». Список от ${P.date}.\n${pl}\nЗапиши это в общий список и покажи, что получилось. Работу не начинай, пока не поручу.`;
-    return `Новое из HUGIN ID для «Капли 3D». ${b} Планы от ${P.date}.\n${part('ПРОБЛЕМЫ, исправь в тестовой версии:', pr)}${pl}\nПроблемы исправь, проверь и покажи результат. Заливай только после моего «заливай». Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.`;
+    if (!pr.length) return `Обнови планы «Капли 3D». Список от ${P.date}.\n${pl}\n${stq(d)}Запиши это в общий список и покажи, что получилось. Работу не начинай, пока не поручу.`;
+    return `Новое из HUGIN ID для «Капли 3D». ${b} Планы от ${P.date}.\n${part('ПРОБЛЕМЫ, исправь в тестовой версии:', pr)}${pl}\nПроблемы исправь, проверь и покажи результат. Заливай только после моего «заливай». ${stq(d)}Идеи, важность и заметки запиши в общий список, работу по ним не начинай, пока не поручу.`;
   }
   async function send(v = unsent()) {
     const no = await KIT.toChat(text(v)); if (!no) return false;
     if (v.bad.length) { const s = get(K.u); v.bad.forEach(x => { s.bad[x.id].sent = no;  }); put(K.u, s); }
-    if (v.i.length + v.p.length + v.n.length) { const s = get(K.p), out = s.out = obj(s.out), ids = v.i.map(q => q.id); ideas(s).forEach(q => { if (ids.includes(q.id)) q.sent = Date.now(); }); v.p.forEach(x => { (out[x.id] ||= {}).p = s.p[x.id]; }); v.n.forEach(x => { (out[x.id] ||= {}).n = note(s, x); }); put(K.p, s); }
+    if ((v.d || []).length + v.i.length + v.p.length + v.n.length) { const s = get(K.p), out = s.out = obj(s.out), ids = v.i.map(q => q.id); (v.d || []).forEach(q => { const m = obj(s.did)[q.k]; if (!m || !m[q.t]) return; if (m[q.t].off) delete m[q.t]; else m[q.t].sent = Date.now(); if (!Object.keys(m).length) delete s.did[q.k]; }); ideas(s).forEach(q => { if (ids.includes(q.id)) q.sent = Date.now(); }); v.p.forEach(x => { (out[x.id] ||= {}).p = s.p[x.id]; }); v.n.forEach(x => { (out[x.id] ||= {}).n = note(s, x); }); put(K.p, s); }
     return true;
   }
 
@@ -59,7 +60,7 @@ window.STATE = (() => {
 
   // ---------- a copy of the marks ----------
   const KEEP = [K.u, K.p, K.seen, K.after, K.drop, K.r, 'kapliadmin:audit', 'kapliadmin:theme', 'kapliadmin:logo'], raw = () => Object.fromEntries(KEEP.map(k => { try { return [k, localStorage.getItem(k)]; } catch (e) { return [k, null]; } }).filter(e => e[1] !== null));
-  const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.at) + n(u.sql), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
+  const count = d => { const j = k => { try { return obj(JSON.parse(d[k])); } catch (e) { return {}; } }, u = j(K.u), p = j(K.p), n = o => Object.keys(obj(o)).length, filled = o => Object.values(obj(o)).filter(t => String(t).trim()).length; return { marks: Object.values(obj(u.look)).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0) + Object.values(obj(u.tick)).filter(Boolean).length + n(u.on) + n(u.at) + n(u.sql) + Object.values(obj(p.did)).reduce((a, m) => a + Object.values(obj(m)).filter(q => q && !q.off).length, 0), bad: n(u.bad), notes: filled(u.my) + filled(p.my), ideas: Array.isArray(p.ideas) ? p.ideas.length : 0 }; };
   const tell = c => [c.marks && n3(c.marks, 'отметка', 'отметки', 'отметок'), c.notes && n3(c.notes, 'заметка', 'заметки', 'заметок'), c.ideas && n3(c.ideas, 'идея', 'идеи', 'идей'), c.bad && n3(c.bad, 'проблема', 'проблемы', 'проблем')].filter(Boolean).join(', ') || 'отметок нет';
   const print = d => { let h = 7; for (const c of JSON.stringify([d[K.u], d[K.p]])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
   const pack = q => JSON.stringify({ app: 'kapli-admin', v: 1, at: new Date(q ? q.at : Date.now()).toISOString(), data: q ? q.data : raw() }, null, 1);

@@ -9,7 +9,7 @@ window.TEAM = {
   roles: [
     { id: 'trainee', t: 'Стажёр', i: 'study', d: 'Учится на настоящих делах', can: ['Читать жалобы и апелляции', 'Предлагать решение'], no: ['Наказывать и снимать наказания самому: решение подтверждает старший или владелец'] },
     { id: 'mod', t: 'Модератор', i: 'shield', d: 'Разбирает жалобы и апелляции', can: ['Решать жалобы и апелляции', 'Выдавать мут до 1 дня'], no: ['Банить', 'Снимать мут старшего или владельца'] },
-    { id: 'senior', t: 'Старший модератор', i: 'badge', d: 'Помогает команде и берёт сложные дела', can: ['Всё, что модератор', 'Мут и бан до 7 дней', 'Подтверждать решения стажёров', 'Проверять решения модераторов'], no: ['Банить навсегда', 'Назначать и снимать с роли: только предложить владельцу'] },
+    { id: 'senior', t: 'Старший модератор', i: 'badge', d: 'Помогает команде и берёт сложные дела', can: ['Всё, что модератор', 'Мут и бан до 7 дней', 'Подтверждать решения стажёров', 'Проверять решения модераторов'], no: ['Банить навсегда', 'Назначить в одиночку: нужно ещё согласие владельца', 'Снимать с роли'] },
     { id: 'tester', t: 'Тестер', i: 'pad', d: 'Проверяет новое до выпуска', can: ['Видеть задачи на проверку', 'Отвечать: «Работает», «Не работает», «Не смог»'], no: ['Видеть жалобы и данные игроков, если нет другой роли'] },
     { id: 'owner', t: 'Владелец', i: 'crown', d: 'Отвечает за игру и команду', can: ['Всё остальное: бан навсегда, роли, монеты, пароли, настройки'], no: [] },
   ],
@@ -29,7 +29,16 @@ window.TEAM = {
   },
   // frozen: the rights and the look are off, nothing is lost; the owner sees who and since when. A promotion not accepted in time only lapses: the old role stays
   // an application: only for these roles and only while the owner has opened it; the contacts are seen by the owner alone
-  apply: { roles: ['trainee', 'tester'], need: ['Telegram', 'Discord'], ask: ['Почему хочешь помогать', 'Когда обычно бываешь в игре'] },
+  apply: { roles: ['trainee', 'tester'], need: ['Telegram'], may: ['Discord'], ask: ['Почему хочешь помогать', 'Когда обычно бываешь в игре'] },
+  // the way into a role: application or offer > duties accepted > exam > two approvals > the role, the look and a letter come by themselves > trial.
+  // two = a senior and the owner. No senior yet, or he is the candidate: the owner alone. Nobody approves himself; only the owner removes
+  way: { two: ['senior', 'owner'], trial: 14, from: 'Куратор команды' },
+  // the exam is checked by the server. The questions' right answers live only there: this file is public. must = topics where every answer has to be right
+  exam: { roles: ['trainee', 'mod', 'senior'], n: 10, pass: 8, tries: 3, wait: 1, must: ['Угроза жизни', 'Безопасность детей', 'Данные игроков'] },
+  // the mark beside the nick in the chat follows the role itself, whatever the player wears; frozen = no mark
+  chat: true,
+  // the card of a person for the owner: everything in one place, a frozen one too
+  card: ['Ник и номер', 'Роль и состояние', 'С какого дня', 'Кто предложил', 'Кто одобрил', 'Экзамен: балл и попытки', 'Какие обязанности приняты и когда', 'Испытательный срок', 'Предупреждения', 'Сколько дел решено', 'Когда заходил', 'Telegram и Discord', 'Прежние роли'],
   // v: version of the part. Only those who have the part accept its new version, so a change for testers does not stop the moderators
   // who: roles that have the part or the clause, empty = everybody. A senior has the moderator's part too; two roles = both sets
   parts: [

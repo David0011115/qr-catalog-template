@@ -76,7 +76,7 @@ const glass = { blur: 0, opacity: 0.2 }
 const night3 = ['#f8ecda', '#dcb27c', '#2fb3a4'] as const
 const night4 = ['#2c2836', '#191620', '#13111a', ...night3, 0.15] as const
 const calm3 = ['#a5523a', '#b98a4a', '#1f6d64'] as const
-const calm4 = ['#e4d8c4', '#e4d8c4', '#dfd2bc', ...calm3, 0.06] as const
+const calm4 = ['#e4d8c4', '#e4d8c4', '#dfd2bc', ...calm3, 0.16] as const
 
 // Чат в бежевой: простой шрифт без засечек, плотнее и чуть крупнее. Выбор владельца, вариант В.
 const plain: ThemeSetArgs['style'] = {
@@ -100,7 +100,7 @@ export const SKINS: Record<SkinId, Skin> = {
     look: { colors: { ...calm.theme, id: 'mod-theme-calm' }, overrideColorScheme: 'light', backdrop: { scene: 'calm', glass }, style: plain },
     scene: scene(...calm4, false),
     docked: scene(...calm4, true),
-    portrait: portrait(...calm3, 0.06),
+    portrait: portrait(...calm3, 0.16),
     logo: logo(...calm3),
     green: '#1d5a3f', yellow: '#6a4600', red: '#a01c15', blue: '#1d4a78', gray: '#2f2318', ink: '#fff8ea',
     bar: '#a5523a', plate: '#f3e2b8', soft: '#a98a55', faint: '#cbb595', violet: '#6d4f94', clay: '#a5523a', isDim: false, weight: 'medium',

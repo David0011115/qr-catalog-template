@@ -25,6 +25,8 @@ edit('index.html', ['<link rel="manifest" href="manifest.json">\n', ''], ['<link
   const shape = p => JSON.stringify([Object.keys(p.t).sort(), Object.keys(p.help).sort()]); if (shape(a) !== shape(b)) throw new Error('у площадки не все тексты: ' + shape(a) + ' и ' + shape(b));
   const said = [...readFileSync(mine, 'utf8').split('P.en = {')[0].matchAll(/'([^'\n]*[А-Яа-яЁё][^'\n]*)'/g)].map(m => m[1]).filter(t => !(t in b.en)); if (said.length) throw new Error('у площадки нет перевода: ' + said.join(' | '));
   cpSync(mine, own); edit('index.html', ['<script src="js/place.js"></script>', '<script src="/__playdev/sdk.js"></script>\n<script src="js/place.js"></script>']); }
+// our own site names no other places until the owner says so; the policy of this build names the one it is made for
+if (!readFileSync(path.join(OUT, 'privacy.html'), 'utf8').includes('PlayDev')) edit('privacy.html', [' на других игровых площадках.', ' на других игровых площадках, например PlayDev.']);
 edit('js/app.js', ["if ('serviceWorker' in navigator) {", 'if (false) {   // PlayDev: their page serves the files, no copy of our own'], ['if (ios && !standalone) hint.hidden = false;', '']);
 // the letter for a new password: gone since «Забыл пароль» became a request in the game
 if (/redirectTo:/.test(readFileSync(path.join(OUT, 'js/game/14-net.js'), 'utf8'))) edit('js/game/14-net.js', ["redirectTo: location.href.split('#')[0]", `redirectTo: '${HOME}'`]);

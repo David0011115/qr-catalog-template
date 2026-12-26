@@ -95,3 +95,8 @@ revoke all on function public.kapli_privacy_cleanup(boolean) from public, anon, 
 select cron.schedule('kapli-privacy-cleanup', '20 22 * * *', 'select public.kapli_privacy_cleanup(false)');   -- 22:20 UTC = 03:20 in Almaty
 
 commit;
+
+-- only a look: what the next night removes, and whether the schedule is on (the last row must be 1)
+select what, n from public.kapli_privacy_cleanup(true)
+union all
+select 'расписание включено (должно быть 1)', count(*) from cron.job where jobname = 'kapli-privacy-cleanup' and active;

@@ -14,7 +14,7 @@ try { const r = {}; r.window = r; vm.createContext(r); vm.runInContext(fs.readFi
 Promise.all(FILES.map(get)).then(texts => {
   const w = { localStorage: { getItem: () => null } }; w.window = w; vm.createContext(w)
   for (const t of texts) vm.runInContext(t, w, { timeout: 5000 })
-  const steps = w.PLANS.todo({}).filter(t => t.now).map(t => ({
+  const steps = w.PLANS.todo({}).map(t => ({ isLater: !t.now,
     id: String(t.x.id), n: t.i + 1, plan: String(t.x.t), t: String(t.q[0]), pc: t.who === 'pc', ai: t.who === 'claude', z: Number(t.x.z) || 2, goal: !!t.goal, p: Number(t.p) || 2, sql: String((w.PLANS.SQL || {})[t.q[6]] || ''),
     tx: String((((w.STEPTX || {})[t.x.id] || []).find(v => t.q[0].startsWith(v[0])) || [])[1] || ''),
   }))

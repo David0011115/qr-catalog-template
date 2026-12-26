@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
 import type { Base, Card, Chat, Health, Info, Squeeze, Step, Task } from '../types'
 import { BASE, since, verdict } from './base'
@@ -19,7 +19,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.11.2'
+export const VERSION = '0.12.0'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -30,6 +30,7 @@ const health = atom({ plugin: 'hugin-panel', key: 'health' } as const, { cc: '',
 const past = atom({ plugin: 'hugin-panel', key: 'past' } as const, [], { shape: 'past-2' })
 const ask = atom({ plugin: 'hugin-panel', key: 'ask' } as const, '')
 const open = atom({ plugin: 'hugin-panel', key: 'open' } as const, '')
+const page = atom({ plugin: 'hugin-panel', key: 'page' } as const, 0)
 const tabOf = atom({ plugin: 'hugin-panel', key: 'tab' } as const, 'me')
 const taken = atom({ plugin: 'hugin-panel', key: 'taken' } as const, [])
 const base = atom({ plugin: 'hugin-panel', key: 'base' } as const, null, { shape: 'base-1' })
@@ -247,7 +248,7 @@ export function left(at: number, now: number) {
 
 // Шаг, поручение по которому владелец отправил в этот чат.
 export function takenKey(text: string) {
-  const m = text.match(/Поручаю шаг из планов HUGIN ID: «[\s\S]*?», ([\w-]+), шаг (\d+)\)/)
+  const m = text.match(/(?:Поручаю|Беру) шаг из планов HUGIN ID: «[\s\S]*?», ([\w-]+), шаг (\d+)\)/)
 
   return m ? `${m[1]}-${m[2]}` : ''
 }
@@ -343,6 +344,13 @@ const entrust = ($: EngineInterface, s: Step) =>
     `Поручаю шаг из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Сначала проверь по файлам и журналу, не сделан ли он уже. Ничего не заливай без моего «заливай». `,
   )
 
+// Свой шаг: Claude ведёт по одному действию, отметку ставит только по результату.
+const take = ($: EngineInterface, s: Step) =>
+  put(
+    $,
+    `Беру шаг из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Добавь его в задачи этого чата и веди меня по одному действию. Сначала проверь, не сделан ли он уже. Выполненным отметь, только когда я пришлю результат. `,
+  )
+
 async function toggle($: EngineInterface) {
   const isOpen = (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
 
@@ -367,6 +375,10 @@ async function show($: EngineInterface) {
 async function five($: EngineInterface) {
   return (await $.session.usage().catch(() => undefined))?.rateLimits?.find(r => r.kind === 'five_hour')?.percentUsed ?? NaN
 }
+
+// Приложение дорисовывает глубоко вложенное позже остального, поэтому строки лежат плоским списком: и пустая обёртка здесь лишний уровень.
+type Kid = RenderElement | false | null | undefined | readonly Kid[]
+const flat = (kids: readonly Kid[]): RenderElement[] => kids.flat(3 as 1).filter((x): x is RenderElement => !!x)
 
 export const register: Register = on => {
   // Сколько пятичасового лимита было в начале ответа; NaN: неизвестно.
@@ -572,8 +584,8 @@ export const register: Register = on => {
     const list = await read($, tasks)
     const q = await read($, ask)
     const bars = Object.keys(NAMES).flatMap(kind => limits.filter(l => l.kind === kind).map(l => ({ name: NAMES[kind], pct: pctNow(l, now) })))
-    const pc = steps.filter(s => s.pc).length
-    const my = steps.filter(s => !s.pc && !s.ai).length
+    const pc = steps.filter(s => s.pc && !s.isLater).length
+    const my = steps.filter(s => !s.pc && !s.ai && !s.isLater).length
 
     return (
       <Box gap={2} alignItems="center" flexWrap="wrap">
@@ -660,12 +672,14 @@ export const register: Register = on => {
     const spare = rest(limits, now)
     const tip = advice(limits, now, one, chat, heard)
     const canTake = (s: Step) => !s.ai || !spare || fits(s.z, spare.left)
-    const mine = steps.filter(s => !s.pc && !s.ai)
+    const mine = steps.filter(s => !s.pc && !s.ai && !s.isLater)
+    // Остальные дела из «Планов», которые уже можно начать, но они не срочные.
+    const later = steps.filter(s => s.isLater)
     // Сначала то, на что хватает лимита; внутри порядок HUGIN ID.
-    const ai = steps.filter(s => s.ai)
+    const ai = steps.filter(s => s.ai && !s.isLater)
     const sorted = [...ai.filter(canTake), ...ai.filter(s => !canTake(s))]
-    const pc = steps.filter(s => s.pc)
-    const tab = tabName === 'pc' ? pc : tabName === 'ai' ? sorted : mine
+    const pc = steps.filter(s => s.pc && !s.isLater)
+    const tab = tabName === 'pc' ? pc : tabName === 'ai' ? sorted : tabName === 'later' ? later : mine
     // Прокрутки быть не должно: открыта одна часть, задачи или «Что взять», и строк в ней столько, сколько помещается.
     const { cards: sqls, links } = await read($, cards)
     const picked = await read($, card)
@@ -674,7 +688,7 @@ export const register: Register = on => {
     const ready = list.filter(t => stateOf(t) === 'done')
     const todo = [...list.filter(t => ['bad', 'work'].includes(stateOf(t))), ...list.filter(t => stateOf(t) === 'next')]
     const isTake = part === 'take' || (part !== 'tasks' && todo.length === 0)
-    const openTask = isTake ? undefined : list.find(t => t.id === picked)
+    const openTask = isTake ? undefined : list.find(t => t.id === picked && (isAllDone || stateOf(t) !== 'done'))
     const files = openTask ? numbers(openTask.t).flatMap(n => sqls.filter(q => q.num === n)) : []
     const hasFew = files.length === 1
     const loud = files.filter(q => q.isHard || /не запускай/.test(q.warn))
@@ -689,7 +703,9 @@ export const register: Register = on => {
       void $.fs.write('/tmp/hugin-panel-size.json', JSON.stringify({ size, version: VERSION })).catch(() => undefined)
     }
     const isNarrow = e.props.bodyColumns < 75
-    const full = 14.3 + bases.filter(x => x.isOpen).length * 6 + (isNarrow ? 2.6 : 0) + (q ? 1.7 : 0) + (news ? 1.6 : 0) + (list.length ? 2.9 : 0) + (isTake ? 0 : ready.length ? LINE : 0) + (isTake ? 1 : 0)
+    // Четыре кнопки «Что взять» в узкой панели занимают две строки.
+    const isThin = e.props.bodyColumns < 62
+    const full = 14.3 + (isThin ? 1.8 : 0) + bases.filter(x => x.isOpen).length * 6 + (isNarrow ? 2.6 : 0) + (q ? 1.7 : 0) + (news ? 1.6 : 0) + (list.length ? 2.9 : 0) + (isTake ? 0 : ready.length ? LINE : 0) + (isTake ? 1 : 0)
     // Открытой карточке тесно: совет о лимите и строка «Готово» на это время уступают ей место.
     const isTight = seen - full - cardRows < (openTask ? LINE * 2 + 1 : LINE * 3)
     // Совсем тесно, в карточке много файлов: уступают ещё подписи под лимитами и строка баз.
@@ -697,15 +713,20 @@ export const register: Register = on => {
     const isCramped = isTight && seen - full + slim - cardRows < (openTask ? LINE + 0.8 : LINE * 3)
     // Низкое окно и открытая карточка: «Что взять» прячется, пока карточку не закроют.
     const isBare = openTask !== undefined && isCramped && seen - full + slim + 2.6 + (isNarrow ? 1.5 : 0.8) - cardRows < LINE
-    const fixed = full - (isBare ? 2.4 : 0) - (isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0) - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
-    const rows = room(seen, fixed + cardRows + (isTake && shown ? 5 : 0), isTight ? 1 : 3, 12)
+    const fixed = full - (isBare ? 2.4 + (isThin ? 1.8 : 0) : 0) - (isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0) - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
+    const rows = room(seen, fixed + cardRows + (isTake && shown ? 5 : 0) + (isTake ? 1 : 0), isTight ? 1 : 3, 12)
     const doneRows = isAllDone && !openTask ? ready.slice(-Math.max(1, Math.floor(rows / 2))) : []
     const fitRows = Math.max(1, rows - doneRows.length)
     // Открытая задача видна всегда, даже если она в конце списка.
     const near = todo.slice(0, fitRows)
     const line = openTask && !near.includes(openTask) && stateOf(openTask) !== 'done' ? [...near.slice(0, -1), openTask] : near
     const shownRows = isTake ? Math.min(tab.length, rows) : line.length + doneRows.length
-    const used = fixed + cardRows + (isTake && shown ? 5 : 0) + shownRows * LINE + ((isTake ? tab.length > rows : todo.length > line.length) ? 1.2 : 0)
+    const used = fixed + cardRows + (isTake && shown ? 5 : 0) + shownRows * LINE + ((isTake ? tab.length > rows : todo.length > line.length) ? 1.7 : 0)
+    const openAt = isTake && shown ? tab.findIndex(s => `${s.id}-${s.n}` === shown) : -1
+    const pages = Math.max(1, Math.ceil(tab.length / rows))
+    const nowPage = Math.min(await read($, page), pages - 1)
+    // Открытый шаг не должен уехать с листа, когда строк стало меньше.
+    const start = openAt >= 0 && (openAt < nowPage * rows || openAt >= (nowPage + 1) * rows) ? openAt : nowPage * rows
     const frame = e.surface === 'terminal' ? Math.max(0, seen - 1) : Math.max(e.props.scroll.bodyRows - 2, Math.ceil(used))
     const isRoomy = hasFew && seen - fixed - cardRows - line.length * LINE > 3.5
     const thin = e.surface === 'terminal' ? 1 : 0.3
@@ -771,9 +792,15 @@ export const register: Register = on => {
       )
     }
     const countOr = (l: readonly Step[]) => (blocks.steps === '' ? String(l.length) : '—')
+    const flip = async (n: number) => {
+      await update($, open, () => '')
+      await update($, page, () => n)
+    }
     const pickTab = async (id: string) => {
       await update($, tabOf, () => id)
       await update($, area, () => 'take')
+      await update($, page, () => 0)
+      await update($, open, () => '')
     }
 
     return (
@@ -783,7 +810,7 @@ export const register: Register = on => {
             <table.Svg source={c.portrait} alt="Ворон HUGIN ID" />
           </Box>
         )}
-      <Box {...('Svg' in table ? { position: 'absolute', top: 0, left: 0, right: 0 } as const : {})} width="100%" flexDirection="column" gap="md">
+      <Box {...('Svg' in table ? { position: 'absolute', top: 0, left: 0, right: 0 } as const : {})} width="100%" flexDirection="column" gap="xs">
         <Box gap={1} alignItems="center" justifyContent="space-between" flexWrap="wrap">
           <Box gap={1} alignItems="center">
             {'Svg' in table && <table.Svg source={c.logo} alt="Ворон HUGIN ID" width={34} height={38} />}
@@ -795,7 +822,7 @@ export const register: Register = on => {
           </Box>
         </Box>
 
-        <Box gap={2} flexWrap="wrap">
+        <Box gap={2} flexWrap="wrap" marginTop="xs">
           {gauges.map(g => (
             <Box flexDirection="column" flexGrow={1} width="28%" minWidth={14}>
               <Box justifyContent="space-between">
@@ -812,20 +839,20 @@ export const register: Register = on => {
         </Box>
 
         {tip !== '' && !isTight && (
-          <Text weight={c.weight} size="caption" color={!spare || fits(2, spare.left) ? undefined : c.yellow}>
+          <Box marginTop="xs"><Text weight={c.weight} size="caption" color={!spare || fits(2, spare.left) ? undefined : c.yellow}>
             {tip}
-          </Text>
+          </Text></Box>
         )}
 
         {q !== '' && (
-          <Box backgroundColor={c.plate} paddingX={1}>
+          <Box backgroundColor={c.plate} paddingX={1} marginTop="xs">
             <Text color={c.yellow} bold>{q}</Text>
           </Box>
         )}
 
         {list.length > 0 && (
-          <Box flexDirection="column" gap="xs">
-            <Box alignItems="center" gap={1}>
+          flat([
+<Box alignItems="center" gap={1} marginTop="xs">
               {'Svg' in table && <table.Svg source={ring(list, { ...c, text: isNight ? '#f3ebdf' : '#2b2433' })} alt={`Готово ${ready.length} из ${list.length}`} width={46} height={46} />}
               <Box flexDirection="column" flexGrow={1} flexShrink={1}>
                 <Button key="tasks" label={titleOf(list)} plain onPress={() => update($, area, () => (isTake ? 'tasks' : 'take'))}>
@@ -833,42 +860,45 @@ export const register: Register = on => {
                 </Button>
                 <Text weight={c.weight} dimColor={c.isDim} size="caption">{countOf(list)}</Text>
               </Box>
-            </Box>
-            {!isTake && !isTight && ready.length > 0 && taskRow('done', `Готово: ${ready.length}`, 'done', () => update($, isDoneOpen, was => !was), isAllDone)}
-            {doneRows.map(t => taskRow(t.id, nameOf(t.t, sqls), 'done', () => update($, card, (was): string => (was === t.id ? '' : t.id))))}
-            {openTask && stateOf(openTask) === 'done' && sheet(openTask)}
-            {!isTake && line.map(t => (
-              <Box flexDirection="column" gap="xs">
-                {taskRow(t.id, nameOf(t.t, sqls), stateOf(t), () => update($, card, (was): string => (was === t.id ? '' : t.id)), t === openTask, baseOf(t.t))}
-                {t === openTask && sheet(t)}
-              </Box>
-            ))}
-            {!isTake && todo.length > line.length && <Text weight={c.weight} dimColor={c.isDim} size="caption">{`И ещё ${todo.length - line.length}`}</Text>}
-          </Box>
+            </Box>,
+!isTake && !isTight && ready.length > 0 && taskRow('done', `Готово: ${ready.length}`, 'done', () => update($, isDoneOpen, was => !was), isAllDone),
+doneRows.map(t => taskRow(t.id, nameOf(t.t, sqls), 'done', () => update($, card, (was): string => (was === t.id ? '' : t.id)))),
+isAllDone && openTask && stateOf(openTask) === 'done' && sheet(openTask),
+!isTake && line.map(t => (
+              flat([
+taskRow(t.id, nameOf(t.t, sqls), stateOf(t), () => update($, card, (was): string => (was === t.id ? '' : t.id)), t === openTask, baseOf(t.t)),
+t === openTask && sheet(t),
+])
+            )),
+!isTake && todo.length > line.length && <Text weight={c.weight} dimColor={c.isDim} size="caption">{`И ещё ${todo.length - line.length}`}</Text>,
+])
         )}
 
-        {!isBare && <Box flexDirection="column" gap="xs">
-          <Box gap={1} alignItems="center" flexWrap="wrap">
+        {!isBare && flat([
+<Box gap={1} alignItems="center" flexWrap="wrap" marginTop="xs">
             <Text bold>Что взять</Text>
             <Button key="tab-me" label={`Мне ${countOr(mine)}`} variant={isTake && tab === mine ? 'primary' : 'secondary'} onPress={() => pickTab('me')}>{isTake && tab === mine ? `Мне ${countOr(mine)}` : <Text weight={c.weight}>{`Мне ${countOr(mine)}`}</Text>}</Button>
             <Button key="tab-pc" label={`За ПК ${countOr(pc)}`} variant={isTake && tab === pc ? 'primary' : 'secondary'} onPress={() => pickTab('pc')}>{isTake && tab === pc ? `За ПК ${countOr(pc)}` : <Text weight={c.weight}>{`За ПК ${countOr(pc)}`}</Text>}</Button>
             <Button key="tab-ai" label={`Поручить Claude ${countOr(ai)}`} variant={isTake && tab === sorted ? 'primary' : 'secondary'} onPress={() => pickTab('ai')}>{isTake && tab === sorted ? `Поручить Claude ${countOr(ai)}` : <Text weight={c.weight}>{`Поручить Claude ${countOr(ai)}`}</Text>}</Button>
-          </Box>
-          {isTake && tab.length > 0 && (
+            <Button key="tab-later" label={`Ещё ${countOr(later)}`} variant={isTake && tab === later ? 'primary' : 'secondary'} onPress={() => pickTab('later')}>{isTake && tab === later ? `Ещё ${countOr(later)}` : <Text weight={c.weight}>{`Ещё ${countOr(later)}`}</Text>}</Button>
+          </Box>,
+isTake && tab.length > 0 && (
             <Text weight={c.weight} dimColor={c.isDim} size="caption">
-              {tab === sorted
+              {tab === later
+                ? 'Остальные дела, которые уже можно начать. Нажми на строку, чтобы взять.'
+                : tab === sorted
                 ? 'Эти дела тратят лимит. «Можно сейчас»: по прикидке хватит.'
                 : `Это делаешь ты, лимит Claude не тратится${tab === pc ? ', но нужен компьютер' : ''}. Отметки с телефона здесь пока не видны.`}
             </Text>
-          )}
-          {(isTake ? tab.slice(0, rows) : []).map(s => {
+          ),
+(isTake ? tab.slice(start, start + rows) : []).map(s => {
             const key = `${s.id}-${s.n}`
             const isOpen = shown === key
             const [word, force] = mark(s)
 
             return (
-              <Box flexDirection="column">
-                <Box alignItems="center" gap={1}>
+              flat([
+<Box alignItems="center" gap={1}>
                   <Text weight={c.weight} color={force === 2 ? c.yellow : force === 1 ? c.soft : c.faint}>●</Text>
                   <Box flexGrow={1} flexShrink={1} minWidth={0}>
                     <Button
@@ -881,44 +911,49 @@ export const register: Register = on => {
                   {s.sql !== '' && pill('SQL', c.blue)}
                   {force > 0 && pill(word, force === 2 ? c.yellow : c.gray)}
                   {inChat.includes(key) ? pill('В чате', c.blue) : (s.pc ? pill('Нужен ПК', c.blue) : s.ai && !spare ? pill('Лимит неизвестен', c.gray) : canTake(s) ? pill('Можно сейчас', c.green) : pill('После сброса', c.gray))}
-                </Box>
-                {isOpen && (
+                </Box>,
+isOpen && (
                   <Box flexDirection="column" gap="sm" paddingLeft={2} paddingBottom="sm">
                     <Text weight={c.weight} dimColor={c.isDim} size="caption">{`${s.plan}, шаг ${s.n}${s.sql ? `. ${s.sql}` : ''}`}</Text>
                     {s.t.length > 46 && <Text bold>{s.t}</Text>}
                     <Text weight={c.weight}>{s.tx || 'Подробности есть в HUGIN ID.'}</Text>
                     <Box gap={1} flexWrap="wrap" alignItems="center">
-                      {s.ai && <Button key={`give-${key}`} label="Вставить поручение" onPress={() => entrust($, s)}><Text weight={c.weight}>Вставить поручение</Text></Button>}
+                      {s.ai && <Button key={`give-${key}`} label="Взять в чат" onPress={() => entrust($, s)}><Text weight={c.weight}>Взять в чат</Text></Button>}
+                      {!s.ai && <Button key={`take-${key}`} label="Взять в чат" onPress={() => take($, s)}><Text weight={c.weight}>Взять в чат</Text></Button>}
                       <Button key={`talk-${key}`} label="Обсудить в чате" onPress={() => discuss($, s)}><Text weight={c.weight}>Обсудить в чате</Text></Button>
                       <Link href={`${HUGIN}plans.html#p-${encodeURIComponent(s.id)}`} label="Открыть в HUGIN ID" />
                     </Box>
                   </Box>
-                )}
-              </Box>
+                ),
+])
             )
-          })}
-          {isTake && tab.length > rows && <Text weight={c.weight} dimColor={c.isDim} size="caption">{`И ещё ${tab.length - rows} в HUGIN ID`}</Text>}
-          {isTake && tab.length === 0 && blocks.steps === '' && <Text weight={c.weight} dimColor={c.isDim}>{tab === pc ? 'За ПК сейчас ничего не нужно.' : tab === mine ? 'От тебя сейчас ничего не нужно.' : 'Поручать сейчас нечего.'}</Text>}
-          {isTake && blocks.steps === undefined && <Text weight={c.weight} dimColor={c.isDim} size="caption">Читаю HUGIN ID.</Text>}
-          {isTake && isStale && <Text weight={c.weight} color={c.yellow} size="caption">Дела не прочитались, попробую через минуту. Они есть в HUGIN ID.</Text>}
-        </Box>}
+          }),
+isTake && pages > 1 && (
+            <Box gap={1} alignItems="center">
+              <Button key="page-back" label="Назад" plain onPress={() => flip(nowPage ? nowPage - 1 : pages - 1)}><Text weight={c.weight}>◂ Назад</Text></Button>
+              <Text weight={c.weight} dimColor={c.isDim} size="caption">{`${nowPage + 1} из ${pages}`}</Text>
+              <Button key="page-next" label="Дальше" plain onPress={() => flip((nowPage + 1) % pages)}><Text weight={c.weight}>Дальше ▸</Text></Button>
+            </Box>
+          ),
+isTake && tab.length === 0 && blocks.steps === '' && <Text weight={c.weight} dimColor={c.isDim}>{tab === pc ? 'За ПК сейчас ничего не нужно.' : tab === mine ? 'От тебя сейчас ничего не нужно.' : 'Поручать сейчас нечего.'}</Text>,
+isTake && blocks.steps === undefined && <Text weight={c.weight} dimColor={c.isDim} size="caption">Читаю HUGIN ID.</Text>,
+isTake && isStale && <Text weight={c.weight} color={c.yellow} size="caption">Дела не прочитались, попробую через минуту. Они есть в HUGIN ID.</Text>,
+])}
 
         {!b && !!blocks.base && !isCramped && (
-          <Box gap={1} alignItems="center">
+          <Box gap={1} alignItems="center" marginTop="xs">
             <Text weight={c.weight}>Базы</Text>
             {pill('Нет данных', c.gray)}
             <Button key="base-again" label="Обновить" plain onPress={() => checkBase($)}><Text weight={c.weight}>Обновить</Text></Button>
           </Box>
         )}
-        {b && !isCramped && <Box flexDirection="row" flexWrap="wrap" gap={2}>{bases.map(({ key, name, v, isOpen, flip }) => (
-          <Box flexDirection="column" {...(isOpen || v.k === 'bad' ? { width: '100%' } as const : {})}>
-            <Box alignItems="center" gap={1}>
-              <Button key={key} label={`${isOpen ? '▾' : '▸'} ${name}`} plain onPress={flip}><Text weight={c.weight}>{`${isOpen ? '▾' : '▸'} ${name}`}</Text></Button>
-              {pill(v.word, { good: c.green, bad: c.red, warn: c.yellow, dim: c.gray }[v.k])}
-              {(isOpen || v.k !== 'good' || now - b.at > 432e5) && <Text weight={c.weight} size="caption" dimColor={c.isDim}>{since(b.at, now)}</Text>}
-            </Box>
-            {isOpen && (
-              <Box flexDirection="column" gap="sm" paddingLeft={2}>
+        {b && !isCramped && <Box flexDirection="row" flexWrap="wrap" gap={1} alignItems="center" marginTop="xs">{bases.map(({ key, name, v, isOpen, flip }) => (
+          flat([
+<Button key={key} label={`${isOpen ? '▾' : '▸'} ${name}`} plain onPress={flip}><Text weight={c.weight}>{`${isOpen ? '▾' : '▸'} ${name}`}</Text></Button>,
+pill(v.word, { good: c.green, bad: c.red, warn: c.yellow, dim: c.gray }[v.k]),
+(isOpen || v.k !== 'good' || now - b.at > 432e5) && <Text weight={c.weight} size="caption" dimColor={c.isDim}>{since(b.at, now)}</Text>,
+isOpen && (
+              <Box flexDirection="column" gap="sm" paddingLeft={2} width="100%">
                 <Text weight={c.weight}>{v.why}</Text>
                 {v.steps.map((s, i) => <Text weight={c.weight}>{`${i + 1}. ${s}`}</Text>)}
                 <Box gap={1} flexWrap="wrap" alignItems="center">
@@ -926,13 +961,13 @@ export const register: Register = on => {
                   <Button key={`${key}-again`} label="Обновить" onPress={() => checkBase($)}><Text weight={c.weight}>Обновить</Text></Button>
                 </Box>
               </Box>
-            )}
-            {!isOpen && v.k === 'bad' && <Text weight={c.weight} size="caption" color={c.red}>Нажми на строку: там что случилось и что делать.</Text>}
-          </Box>
+            ),
+!isOpen && v.k === 'bad' && <Text weight={c.weight} size="caption" color={c.red}>Нажми на строку: там что случилось и что делать.</Text>,
+])
         ))}</Box>}
 
-        {news !== '' && <Text weight={c.weight} size="caption" wrap="truncate-end" color={c.yellow}>{news}</Text>}
-        <Box gap={1} flexWrap="wrap" alignItems="center">
+        {news !== '' && <Box marginTop="xs"><Text weight={c.weight} size="caption" wrap="truncate-end" color={c.yellow}>{news}</Text></Box>}
+        <Box gap={1} flexWrap="wrap" alignItems="center" marginTop="xs">
           <Button key="memory" label="Память чата" onPress={() => $.ui.open({ id: MEMORY, title: MEMORY_TITLE })}><Text weight={c.weight}>Память чата</Text></Button>
           <Button key="svodka" label="Сводка" onPress={() => void $.prompt.submit({ text: SUMMARY, consent: 'Кнопка «Сводка»' })}><Text weight={c.weight}>Сводка</Text></Button>
           <Button key="proverka" label="Проверка" onPress={() => void inspect($).then(text => $.prompt.submit({ text, consent: 'Кнопка «Проверка»' }))}><Text weight={c.weight}>Проверка</Text></Button>

@@ -4,7 +4,7 @@ export type Card = { num: string; path: string; name: string; does: string; warn
 export type Limit = { kind: string; pct: number; at: number }
 /** ai: шаг делает Claude; z: размер всего дела 1 быстрое, 2 среднее, 3 большое;
  * goal, p, sql: метки HUGIN ID: держит цель, важность 1–4, нужен SQL */
-export type Step = { id: string; n: number; plan: string; t: string; tx: string; pc: boolean; ai: boolean; z: number; goal: boolean; p: number; sql: string }
+export type Step = { id: string; n: number; plan: string; t: string; tx: string; pc: boolean; ai: boolean; z: number; goal: boolean; p: number; sql: string; isLater?: boolean }
 /** Сколько занято в чате: used из max, left до сжатия (-1: сжатие выключено) */
 export type Chat = { used: number; max: number; left: number; parts: { id: string; tokens: number }[] }
 export type Info = { limits: Limit[]; steps: Step[]; now: number; hub: number; isStale: boolean; chat: Chat | null; heard: number; rules: number }
@@ -40,6 +40,7 @@ declare module 'claude-code' {
       past: Shaped<Squeeze[]>
       ask: string
       open: string
+      page: number
       tab: string
       costs: number[]
       taken: string[]

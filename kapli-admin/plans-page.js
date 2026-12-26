@@ -168,7 +168,7 @@
     const v = X.unsent(S), c = X.size(v), L = $('launch');
     L.hidden = !c; document.body.classList.toggle('has-bar', !!c); L.replaceChildren(); if (c) { const b = btn('b main', () => tell(), 'Отправить всё новое'); b.id = 'all'; L.append(el('span', '', el('b', '', 'Новое: ' + c), el('small', '', X.what(v))), b); } KIT.refresh();
   }
-  addEventListener('storage', e => { if ((e.key === KEY || e.key === 'kapliadmin:updates') && !KIT.busy()) { load(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && !KIT.busy()) { load(); draw(); } });
+  addEventListener('storage', e => { if (e.key !== KEY && e.key !== 'kapliadmin:updates') return; load(); if (!KIT.busy()) draw(); }); addEventListener('pageshow', e => { if (e.persisted && !KIT.busy()) { load(); draw(); } });
   const from = by((location.hash.match(/^#p-(\w+)$/) || [])[1]); if (from) history.replaceState(null, '', location.pathname); // opened from the main screen
   draw(); if (from) { tabOf(from); open(from); NEWS.point(from.id); } else { const x = KIT.resumed && by(KIT.resumed.id) || by(mem()); if (KIT.resumed && x) open(x, true); else mem(null); }
 }

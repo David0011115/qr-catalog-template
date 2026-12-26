@@ -50,6 +50,7 @@
     // it notices what was done since the last look: a check, or a release that came out
     const old = G.store(), ver = window.UPDATES.archive[0].ver; if (old.ver && old.ver !== ver) { KIT.cheer(22); toast(`Вышла версия ${ver}. Ура!`); } else if (old.a !== undefined && r.a > old.a) setTimeout(() => G.hop(fig), 350); G.store({ a: r.a, ver });
     { const U = window.UPDATES, s = X.get('kapliadmin:updates'), rl = U.rels(s)[0], l = rl ? window.AUDITS.near(U.items.filter(x => U.has(s, x)).map(x => x.id), rl.id, s.aud) : [], n = l.length; if (n) { const a = el('a', 'chip' + (l.some(p => p.soon) ? ' warn' : ''), 'Из аудита', el('b', '', String(n))); a.href = 'updates.html#near'; a.setAttribute('aria-label', `Из аудита желательно сделать до выпуска: ${n}`); chips.push(a); } }
+    { const t = stuck(); if (t) { const b = btn('chip warn', sync, t[0]); b.id = 'one1'; b.setAttribute('aria-label', 'Общие отметки: ' + t[1]); chips.push(b); } else if (awake && awake.late && Y.state().k !== 'off') chips.push(btn('chip warn', sync, 'Расписание встало')); }
     if (X.copied().due) chips.push(btn('chip warn', copies, 'Обновить копию'));
     const go = el('a', 'b main s', u.pair ? 'Решить' : all ? 'Итог' : u.check.length ? r.a ? 'Дальше' : 'Начать' : 'Открыть'); go.href = 'updates.html' + (u.pair ? '#solve' : !all && u.check.length ? '#check' : '');
     const row = (t, a, b) => el('small', '', t + ' ', el('b', '', `${a} из ${b}`));
@@ -82,9 +83,44 @@
     });
   }
   const copyPill = () => { const c = X.copied(); return c.due ? KIT.pill('Обновить файл', 'warn') : c.at ? 'Файл от ' + new Date(c.at).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : KIT.pill('Нет файла', 'warn'); };
+  // ---------- «Общие отметки»: one set of marks for every device (sync.js) ----------
+  const Y = window.SYNC, SUPA = 'https://supabase.com/dashboard/project/kccwtpveezsrgwfnflhf', RUNS = 'https://github.com/David0011115/qr-catalog-template/actions/workflows/kapli-sql.yml';
+  // what is wrong: the label, the heading, what to do, a button
+  const TROUBLE = { net: ['Нет интернета', 'Нет интернета', 'Отмечай как обычно. Отметки уйдут сами, когда появится связь.'], sleep: ['База спит', 'База не отвечает', 'Отметки целы. Открой Supabase: если проект на паузе (Paused), нажми «Resume project», успеть нужно в течение года. Паузы нет: подожди, это сбой.', 'Открыть Supabase', SUPA],
+    sql: ['Нужен SQL', 'В базе нет места для отметок', 'Запусти в тестовой базе файл 059. Отметки целы, после запуска они уйдут туда сами.', 'Открыть Supabase', SUPA + '/sql/new'], login: ['Нужен вход', 'Войди ещё раз', 'Отметки целы и лежат на этом устройстве. Если почта и пароль не подходят, тестовую базу могли очистить: напиши Claude.'],
+    admin: ['Другой аккаунт', 'Это не аккаунт владельца', 'Выйди и войди с почтой, с которой открываешь тестовую панель.'], many: ['Подожди', 'Слишком много попыток', 'Подожди пару минут и попробуй снова.'], full: ['Нет места', 'Браузер не дал сохранить', 'Освободи место в браузере. Отметки пока только на этом устройстве.'], odd: ['Не вышло', 'База ответила непонятно', 'Отметки целы. Попробую ещё раз сам, а если повторится, напиши Claude.'] };
+  const stuck = () => { const s = Y.state(); return TROUBLE[s.k] && s.k !== 'net' && (!['sleep', 'odd', 'many'].includes(s.k) || Date.now() - s.at > 36e5) ? TROUBLE[s.k] : null; };
+  const syncPill = () => { const s = Y.state(); return s.k === 'off' || s.k === 'join' ? KIT.pill('Нужен вход', 'warn') : TROUBLE[s.k] ? KIT.pill(TROUBLE[s.k][0], s.k === 'net' ? '' : 'warn') : KIT.pill('Включены', 'good'); };
+  let shared = null, awake = null; const today1 = at => at ? (new Date(at).toDateString() === new Date().toDateString() ? 'Сегодня в ' + new Date(at).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : when(at)) : 'Ещё ни разу';
+  // GitHub asks the base every day so that it does not sleep, and stops doing it when nothing changes in the project for two months
+  const wake = () => window.CHECKS.load('sql').then(d => { awake = d ? { at: Date.parse(d.at), on: d.awake === true, late: Date.now() - Date.parse(d.at) > 3 * 864e5 } : null; shared?.(); if (awake && awake.late && !KIT.busy()) draw(); }).catch(() => {});
+  function sync() {
+    let ready = null, bad = ''; const row = (i, c, t, d, p) => el('div', 'rw c-' + c, el('div', 'open', tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), p || '')), head = (c, i, t, d) => el('div', 'who c-' + c, tile(i, 1), el('div', 'g', el('b', '', t), el('small', '', d)));
+    const s = sheet('Общие отметки', s => {
+      const v = Y.state(), t = TROUBLE[v.k], form = v.k === 'off' || v.k === 'login' || v.k === 'admin' || v.k === 'join' && !ready; shared = () => { if (!(form && s.body.contains(document.activeElement))) s.draw(); };
+      if (ready) {
+        const c = X.copied(), n = ready.there; s.body.append(head('b', 'cloud', n ? 'Нашлись отметки' : 'Вход выполнен', n ? 'Здесь и на другом устройстве' : 'Общих отметок ещё нет'), KIT.block(n ? 'Что сложим' : 'Что сохраним', el('div', 'group', row(/Mobi|Android/.test(navigator.userAgent) ? 'phonedown' : 'web', 'b', 'Это устройство', c.tell), n ? row('cloud', 'v', ready.dev.map(d => d.n).join(', ') || 'Общие', 'Отметки уже в базе') : '')),
+          el('p', 'note', I('info'), el('span', '', n ? 'Отметки с обоих устройств останутся. Если одно и то же записано по-разному, возьму вариант из базы, а твой останется в копии «Перед сложением».' : 'Отметки останутся и на этом устройстве. Дальше они сохраняются сами.')));
+        const b = btn('b main wide', async () => { b.disabled = true; b.textContent = 'Складываю…'; const e = await Y.start(); ready = null; bad = e; s.draw(); if (!e) toast('Готово. Отметки теперь общие.'); }, n ? 'Сложить отметки' : 'Включить'); s.foot.append(b); return;
+      }
+      if (form) {
+        const mail = el('input'), pass = el('input'), f = el('form'), go = el('button', 'b main wide', 'Войти'), l = (t, x) => el('label', 'block', el('h3', '', t), x), no = bad || (t && v.k); f.id = 'enter'; mail.type = 'email'; mail.autocomplete = 'username'; mail.required = pass.required = true; pass.type = 'password'; pass.autocomplete = 'current-password'; go.type = 'submit'; go.setAttribute('form', 'enter');
+        f.append(l('Почта', mail), l('Пароль', pass)); f.onsubmit = async e => { e.preventDefault(); go.disabled = true; go.textContent = 'Вхожу…'; const r = await Y.enter(mail.value.trim(), pass.value); pass.value = ''; if (r.bad) { go.disabled = false; go.textContent = 'Войти'; say.hidden = false; say.lastChild.textContent = r.bad === 'login' ? 'Почта или пароль не подошли.' : TROUBLE[r.bad][1] + '. ' + TROUBLE[r.bad][2]; return; } bad = ''; ready = r; s.draw(); };
+        const say = el('p', 'note bad', I('info'), el('span', '', no ? TROUBLE[no][1] + '. ' + TROUBLE[no][2] : '')); say.setAttribute('role', 'alert'); say.hidden = !no; s.body.append(head('b', 'cloud', 'Вход владельца', 'Тот же, что в тестовой панели модерации'), say, f, el('p', 'note', I('shield'), el('span', '', 'Отметки увидит только твой аккаунт. Пароль приложение не хранит, на этом устройстве ты останешься в аккаунте.'))); s.foot.append(go); return;
+      }
+      const dev = Object.entries(v.dev).sort((a, b) => (b[0] === v.id) - (a[0] === v.id) || b[1].at - a[1].at);
+      s.body.append(head(t ? 'o' : 't', 'cloud', t ? t[1] : 'Всё сохранено', v.at ? 'Последний обмен: ' + today1(v.at).replace(/^С/, 'с') : 'Обмена ещё не было')); if (t) s.body.append(el('p', 'note', I('info'), el('span', '', t[2])));
+      if (t && t[3]) s.body.append(KIT.link(t[3], t[4], 'main wide')); if (v.wait) s.body.append(el('div', 'group', row('clock', 'o', `${X.n3(v.wait, 'изменение ждёт', 'изменения ждут', 'изменений ждут')} отправки`, 'Уйдут сами, ничего нажимать не нужно', KIT.pill('Ждут', 'warn'))));
+      if (dev.length) s.body.append(KIT.block('Твои устройства', el('div', 'group', ...dev.map(([id, d]) => row(d.n === 'Компьютер' ? 'web' : 'phonedown', d.n === 'Компьютер' ? 'b' : 'v', d.n, id === v.id ? 'Это устройство' : 'Отметки отсюда: ' + today1(d.at).replace(/^С/, 'с'), id === v.id ? KIT.pill('Сейчас', 'good') : '')))));
+      if (awake) s.body.append(KIT.block('Чтобы база не уснула', el('div', 'group', row('clock', awake.on && !awake.late ? 't' : 'o', 'Ежедневный запрос к базе', today1(awake.at), awake.late ? KIT.pill('Остановился', 'warn') : awake.on ? KIT.pill('Работает', 'good') : KIT.pill('Ждёт', 'warn'))), awake.late ? el('p', 'small', 'GitHub выключает расписание, если проект два месяца не меняли. Открой и нажми «Enable workflow».') : '', awake.late ? KIT.link('Открыть GitHub', RUNS, 'wide') : ''));
+      s.foot.append(btn('b wide', () => choose('Выйти на этом устройстве?', 'Отметки останутся здесь, но перестанут приходить с других устройств и уходить на них.', [['Выйти', 'main', () => { Y.leave(); s.draw(); draw(); }]]), 'Выйти на этом устройстве'));
+    }, () => { shared = null; draw(); });
+    return s;
+  }
+  addEventListener('shared', () => { shared?.(); if (!KIT.busy()) draw(); }); wake();
   // settings: what is touched once a month lives here, not on the main screen
   const pane = $('look'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
-  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; s.body.append(el('div', 'group', el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
+  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; s.body.append(el('div', 'group', el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next')))), block('Оформление и логотип', pane)); });
   X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';
@@ -101,6 +137,7 @@
   const draw = () => { today(); next(); $('vTg').replaceChildren(ready() ? KIT.pill('Пост готов', 'warn') : POST ? 'Пост вышел' : 'Telegram'); $('vSrv').textContent = 'Базы и код'; { const n = window.RULES.wait(X.get(X.K.r).a).length; $('vRules').replaceChildren(n ? KIT.pill('Решить: ' + n, 'warn') : 'Всё решено'); } window.GUIDE.snow(); };
   const themes = document.querySelectorAll('.theme button'), mark = () => themes.forEach(b => b.setAttribute('aria-pressed', (b.dataset.t === 'calm') === document.documentElement.classList.contains('calm')));
   themes.forEach(b => b.onclick = () => { try { localStorage.setItem('kapliadmin:theme', b.dataset.t); } catch (e) {} kitTheme(); mark(); });
+  if (location.hash === '#sync') { history.replaceState(null, '', location.pathname); setTimeout(sync); }
   if (location.hash === '#copy') { history.replaceState(null, '', location.pathname); setTimeout(copies); }
   // from the test game: a problem was written there, and only a tap may copy it
   if (location.hash === '#send') { history.replaceState(null, '', location.pathname); const q = X.unsent(); if (X.size(q)) setTimeout(() => choose('Отправить Claude?', `Ещё не отправлено: ${X.what(q)}. Текст скопируется, вставь его в чат.`, [['Отправить', 'main', async () => { if (await X.send()) draw(); }]])); }

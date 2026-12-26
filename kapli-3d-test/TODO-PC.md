@@ -33,14 +33,19 @@ union all select 'политика 1.1 (049)',  coalesce((select prosrc like '%'
 union all select 'метка телефона (050)', exists(select 1 from pg_proc where proname='kapli_device_seen')
 union all select 'Хранитель аккаунтов (051)', exists(select 1 from pg_proc where proname='kapli_recover_state')
 union all select 'обращения в поддержку (052)', exists(select 1 from pg_proc where proname='kapli_support_list')
-union all select 'компенсация монетами (053)', exists(select 1 from pg_proc where proname='kapli_coins_admin_give');
+union all select 'компенсация монетами (053)', exists(select 1 from pg_proc where proname='kapli_coins_admin_give')
+union all select 'порядок сообщений (054)', exists(select 1 from pg_proc where proname='kapli_chat_order')
+union all select 'общение с 14 лет (057)', exists(select 1 from pg_proc where proname='kapli_age_chat_guard')
+union all select 'общие отметки (059)', to_regclass('public.kapli_hub_marks') is not null
+union all select 'таблицы промокодов (060)', to_regclass('public.kapli_promo') is not null
+union all select 'чат для 054 (006)', to_regclass('public.kapli_chat') is not null;
 ```
 
 ## 2. Инвентарь на сервере (пункт Б, этап 1)
 
 Код уже в тесте. Пока SQL не запущен, покупки работают по-старому.
 
-- [ ] `sql/059-promo-tables-test.sql`: пустые таблицы промокодов, без них 12 не запускается.
+- [ ] `sql/060-promo-tables-test.sql`: пустые таблицы промокодов, без них 12 не запускается.
 - [ ] Если кошелька нет — сначала `kapli-3d/sql/12-WALLET-MIGRATION.sql`, затем `21-WALLET-LIMIT-MIGRATION.sql`.
 - [ ] `sql/039-inventory-core.sql`
 - [ ] `sql/040-inventory-catalog.sql`

@@ -6,7 +6,7 @@ export const TESTED = '2.1.358'
 export const WAIT = 'жду'
 
 export const BLOCKS: Record<string, string> = {
-  limits: 'лимиты', chat: 'заполненность чата', tasks: 'задачи', steps: 'дела из HUGIN ID', base: 'базы', sql: 'файлы SQL', memory: 'сжатие чата', rules: 'правила проекта',
+  limits: 'лимиты', chat: 'заполненность чата', tasks: 'задачи', steps: 'HUGIN ID', base: 'базы', checks: 'проверки после заливки', sql: 'файлы SQL', memory: 'сжатие чата', rules: 'правила проекта',
 }
 const FORMAT = 'приложение отдаёт их в другом виде'
 
@@ -63,7 +63,11 @@ export function merge(own: readonly Task[], app: readonly Pick<Task, 'id' | 'st'
   })
   const has = new Set(kept.map(t => t.id))
 
-  return [...kept, ...app.filter(t => !has.has(t.id) && t.st !== 'completed')]
+  // Сделанные шаги выпуска, который ещё идёт, нужны для его пути.
+  const ver = (t: { t: string }) => t.t.match(/^\d+\.\d+(?:\.\d+)?(?=, шаг \d)/)?.[0] ?? ''
+  const going = new Set(app.filter(t => t.st !== 'completed').map(ver).filter(Boolean))
+
+  return [...kept, ...app.filter(t => !has.has(t.id) && (t.st !== 'completed' || going.has(ver(t))))]
 }
 
 export function tasksFrom(raw: unknown): Got<Pick<Task, 'id' | 'st' | 't'>[] | null> {

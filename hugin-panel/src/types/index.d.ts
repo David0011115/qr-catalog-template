@@ -1,6 +1,10 @@
-export type Task = { id: string; t: string; st: 'pending' | 'in_progress' | 'completed'; isBad?: boolean }
+export type Task = { id: string; t: string; st: 'pending' | 'in_progress' | 'completed'; isBad?: boolean; at?: number }
 /** Файл SQL: шапка «Карточка SQL» и заметка из «Обновлений», head первые строки */
 export type Card = { num: string; path: string; name: string; does: string; warn: string; isHard: boolean; head: string[] }
+/** Состояние приложения: busy, waiting, idle или '' если не сказало; from начало ответа (0 не идёт или неизвестно), end конец прошлого, how чем он кончился */
+export type Run = { st: '' | 'busy' | 'waiting' | 'idle'; from: number; end: number; how: string }
+/** Автопроверки после заливки: at когда записан итог, live идёт новый запуск, end чем кончился последний */
+export type Checks = { at: number; all: number; ok: number; bad: number; live: boolean; runAt: number; end: string }
 export type Limit = { kind: string; pct: number; at: number }
 /** ai: шаг делает Claude; z: размер всего дела 1 быстрое, 2 среднее, 3 большое;
  * goal, p, sql: метки HUGIN ID: держит цель, важность 1–4, нужен SQL */
@@ -39,11 +43,9 @@ declare module 'claude-code' {
       health: Shaped<Health>
       past: Shaped<Squeeze[]>
       ask: string
-      open: string
-      page: number
-      tab: string
+      run: Shaped<Run>
+      checks: Shaped<Checks | null>
       costs: number[]
-      taken: string[]
       /** Что уже копировали: база:номер файла */
       copied: string[]
       base: Shaped<Base | null>

@@ -1,13 +1,15 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
-import type { Base, Card, Chat, Health, Info, Squeeze, Step, Task } from '../types'
+import type { Base, Card, Chat, Health, Info, Run, Squeeze, Task } from '../types'
 import { BASE, since, verdict } from './base'
-import { SIZE, advice, fits, isReset, pctNow, rest } from './budget'
-import { BLOCKS, WAIT, chatFrom, failed, isNewer, limitsOf, merge, report, stepsFrom, tasksFrom, tell } from './health'
+import { advice, fits, isReset, pctNow, rest } from './budget'
+import { BLOCKS, WAIT, chatFrom, failed, limitsOf, merge, report, stepsFrom, tasksFrom, tell } from './health'
 import { SKINS } from './look'
 import type { Skin, SkinId } from './look'
 import { ASK, ago, isSummary, k, shortOf, shorten, squeeze, summaryOf } from './memory'
+import { CHECKS, checksFrom, checksRow, isStep, nowRow, route, span, titleIn } from './now'
+import type { Kind, Row, Stage } from './now'
 import { PLANS } from './plans'
 import { CARDS, LINE, TEXT, baseOf, nameOf, numbers, placeOf, ring, room, stateOf, titleOf } from './sql'
 import type { State } from './sql'
@@ -19,7 +21,7 @@ const MEMORY_TITLE = 'Память чата'
 const SQL = 'sql'
 const HUGIN = 'https://david0011115.github.io/qr-catalog-template/kapli-admin/'
 /** Видна внизу панели: так понятно, обновилась ли она. Та же, что в plugin.json */
-export const VERSION = '0.12.3'
+export const VERSION = '0.13.0'
 const tasks = atom({ plugin: 'hugin-panel', key: 'tasks' } as const, [], { shape: 'tasks-1' })
 const info = atom(
   { plugin: 'hugin-panel', key: 'info' } as const,
@@ -29,10 +31,8 @@ const info = atom(
 const health = atom({ plugin: 'hugin-panel', key: 'health' } as const, { cc: '', passed: '', blocks: {} }, { shape: 'health-1' })
 const past = atom({ plugin: 'hugin-panel', key: 'past' } as const, [], { shape: 'past-2' })
 const ask = atom({ plugin: 'hugin-panel', key: 'ask' } as const, '')
-const open = atom({ plugin: 'hugin-panel', key: 'open' } as const, '')
-const page = atom({ plugin: 'hugin-panel', key: 'page' } as const, 0)
-const tabOf = atom({ plugin: 'hugin-panel', key: 'tab' } as const, 'me')
-const taken = atom({ plugin: 'hugin-panel', key: 'taken' } as const, [])
+const run = atom({ plugin: 'hugin-panel', key: 'run' } as const, { st: '', from: 0, end: 0, how: '' }, { shape: 'run-1' })
+const checks = atom({ plugin: 'hugin-panel', key: 'checks' } as const, null, { shape: 'checks-1' })
 const copied = atom({ plugin: 'hugin-panel', key: 'copied' } as const, [])
 const base = atom({ plugin: 'hugin-panel', key: 'base' } as const, null, { shape: 'base-1' })
 const isBaseOpen = atom({ plugin: 'hugin-panel', key: 'isBaseOpen' } as const, false)
@@ -62,6 +62,7 @@ const CHECK =
 const TASKS =
   'The owner follows the work in the «HUGIN» side panel, which draws your task list (TaskCreate, TaskUpdate). For work of several steps keep it current without being asked: one task in_progress, completed only once the result is confirmed. ' +
   'Write a short Russian subject. For SQL files it starts with their numbers and names the base and the place in HUGIN ID, for example: «050 и 051, защита аккаунта, тестовая база → Обновления: «Защита аккаунта», шаг 5». The panel then offers the text of these files to copy. ' +
+  'The steps of a release are tasks too, the panel draws its path from them: «2.10.0, шаг 2, Проверка, ты: двенадцать разделов → Обновления: «Итог и запуск»». One word names the stage, «, ты» only when the owner does it. ' +
   'When a step failed, set metadata {"error": true} on it, and {"error": null} once it is fixed.'
 
 // Правил здесь нет, только где их взять: действуют те, что в проекте, даже когда владелец работает из чата, а не из HUGIN ID.
@@ -133,6 +134,21 @@ async function checkBase($: EngineInterface) {
   await say($, 'base', !isGood ? 'не удалось спросить' : got.at ? '' : 'нет записи проверки')
 }
 
+async function readChecks($: EngineInterface) {
+  const got = checksFrom(await fetch1($, CHECKS))
+  await update($, checks, () => got)
+  await say($, 'checks', got ? '' : 'GitHub не ответил')
+}
+
+// Занят ли Claude, говорит само приложение. После перезапуска прошлое «в работе» не остаётся.
+async function syncRun($: EngineInterface) {
+  const st = (await $.session.info().catch(() => undefined))?.state?.status ?? ''
+  const was = await read($, run)
+  // Ответ только начался, а приложение ещё говорит «свободен»: ждём следующей минуты.
+  if (st === 'idle' && was.from && (await $.clock.now()) - was.from < 5000) return
+  if (st && st !== was.st) await update($, run, (r): Run => ({ ...r, st, from: st === 'idle' ? 0 : r.from }))
+}
+
 // Сверка со списком самого приложения: панель могли включить посреди чата, а вызов задачи пропустить.
 async function syncTasks($: EngineInterface) {
   const ran = await $.tool.call({ tool: 'TaskList' }).catch(() => undefined)
@@ -168,16 +184,16 @@ async function readCards($: EngineInterface, isProbe = false) {
 // Кнопка «Проверка»: сначала панель спрашивает каждую свою часть, потом Claude запускает проверку проекта.
 async function inspect($: EngineInterface) {
   $.ui.toast('Проверяю, все ли части панели получают данные')
-  await Promise.all([refresh($, true), checkBase($), syncTasks($), checkVersion($), readCards($, true)])
+  await Promise.all([refresh($, true), checkBase($), syncTasks($), checkVersion($), readCards($, true), readChecks($), syncRun($)])
   if ((await read($, health)).blocks.memory === undefined) await adopt($)
   const h = await read($, health)
   const bad = failed(h)
   if (!bad.length) await update($, health, (was): Health => ({ ...was, passed: was.cc }))
-  const { limits, chat, hub, steps, rules } = await read($, info)
+  const { limits, chat, hub, steps, rules, now } = await read($, info)
   const list = await read($, tasks)
   const facts = [
     ...limits.map(l => `${(NAMES[l.kind] ?? l.kind).toLowerCase()} ${l.pct}%`), ...(chat ? [`чат ${pctOf(chat)}%`] : []),
-    `задач готово ${list.filter(t => t.st === 'completed').length} из ${list.length}`, ...(hub ? [`HUGIN ID ${hub}, дел ${steps.length}, правил ${rules}`] : []),
+    `задач готово ${list.filter(t => t.st === 'completed').length} из ${list.length}`, ...(hub ? [`HUGIN ID ${hub}, дел ${steps.length}, правил ${rules}`] : []), `сейчас: ${nowRow(await read($, run), list, await read($, ask), now).word}`, `проверки: ${checksRow(await read($, checks), now).word}`,
   ].join(', ')
   $.ui.toast(bad.length ? `Не читается: ${bad.map(id => BLOCKS[id]).join(', ')}` : 'Панель в порядке, каждая часть ответила')
 
@@ -247,18 +263,6 @@ export function left(at: number, now: number) {
   if (min < 1440) return `сброс через ${Math.floor(min / 60)} ч ${min % 60} мин`
 
   return `сброс через ${Math.floor(min / 1440)} дн ${Math.floor((min % 1440) / 60)} ч`
-}
-
-// Шаг, поручение по которому владелец отправил в этот чат.
-export function takenKey(text: string) {
-  const m = text.match(/(?:Поручаю|Беру) шаг из планов HUGIN ID: «[\s\S]*?», ([\w-]+), шаг (\d+)\)/)
-
-  return m ? `${m[1]}-${m[2]}` : ''
-}
-
-// Те же метки и тот же смысл, что в HUGIN ID: жёлтое ждёт владельца, красное только для проблем.
-export function mark(s: Pick<Step, 'p' | 'goal'>): [string, 2 | 1 | 0] {
-  return s.p === 4 ? ['Сейчас', 2] : s.goal ? ['Держит цель', 2] : s.p === 3 ? ['Важное', 1] : ['', 0]
 }
 
 // «Готово 1, в работе 1, осталось 5»
@@ -331,29 +335,6 @@ async function put($: EngineInterface, text: string) {
   if (!isFilled) $.ui.toast('Не получилось вставить текст: закрой открытое окно и нажми ещё раз')
 }
 
-// Кладёт вопрос о шаге в поле ввода и не отправляет: владелец сам решает, что дописать.
-const discuss = ($: EngineInterface, s: Step) =>
-  put(
-    $,
-    s.ai
-      ? `Расскажи коротко про шаг из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Что ты сделаешь и сколько это работы? Пока не начинай. `
-      : `Помоги с моим шагом из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Объясни просто, что мне сделать по порядку. Сам шаг выполненным не отмечай. `,
-  )
-
-// Поручение тоже только в поле ввода: работа начнётся, когда владелец сам отправит.
-const entrust = ($: EngineInterface, s: Step) =>
-  put(
-    $,
-    `Поручаю шаг из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Сначала проверь по файлам и журналу, не сделан ли он уже. Ничего не заливай без моего «заливай». `,
-  )
-
-// Свой шаг: Claude ведёт по одному действию, отметку ставит только по результату.
-const take = ($: EngineInterface, s: Step) =>
-  put(
-    $,
-    `Беру шаг из планов HUGIN ID: «${s.t}» (дело «${s.plan}», ${s.id}, шаг ${s.n}). Добавь его в задачи этого чата и веди меня по одному действию. Сначала проверь, не сделан ли он уже. Выполненным отметь, только когда я пришлю результат. `,
-  )
-
 async function toggle($: EngineInterface) {
   const isOpen = (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
 
@@ -408,8 +389,12 @@ export const register: Register = on => {
     timer = $.clock.every(60000, () => {
       void read($, health).then(h => refresh($, ++ticks % 10 === 0 || !!h.blocks.steps)).catch(() => undefined)
       void dock($)
+      void syncRun($)
+      if (ticks % 10 === 0) void readChecks($)
       if (ticks % 30 === 0) void checkBase($)
     })
+    void readChecks($)
+    void syncRun($)
     void readCards($)
     void adopt($).catch(error => $.ui.log(`прошлое сжатие не прочиталось: ${String(error)}`))
 
@@ -498,8 +483,22 @@ export const register: Register = on => {
       await update($, ask, () => '')
       // Сообщение посреди работы продолжает тот же ответ: счёт заново не начинаем.
       if (Number.isNaN(from)) from = await five($)
-      const key = takenKey(e.text)
-      if (key) await update($, taken, l => (l.includes(key) ? l : [...l, key].slice(-40)))
+    }
+
+    return next(e)
+  })
+
+  on('session.state', async ($, e, next) => {
+    await update($, run, (r): Run => (r.st === e.status ? r : { ...r, st: e.status, from: e.status === 'idle' ? 0 : r.from }))
+
+    return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const at = await $.clock.now()
+      await update($, run, (): Run => ({ st: 'busy', from: at, end: 0, how: '' }))
+      await update($, info, (i): Info => ({ ...i, now: at }))
     }
 
     return next(e)
@@ -507,6 +506,9 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
+      const at = await $.clock.now()
+      await update($, run, (r): Run => ({ ...r, from: 0, end: at, how: e.reason }))
+      void readChecks($)
       const q = question(e.answer)
       if (q) await update($, ask, () => q)
       const spent = (await five($)) - from
@@ -547,11 +549,12 @@ export const register: Register = on => {
 
     if (ran.deny === undefined && !ran.isError && ran.result?.success) {
       const { taskId, status, subject } = e
+      const at = await $.clock.now()
       const bad = (e.metadata as { error?: unknown } | undefined)?.error
       await update($, tasks, list =>
         status === 'deleted'
           ? list.filter(q => q.id !== taskId)
-          : list.map(q => (q.id === taskId ? { ...q, t: subject ?? q.t, st: status ?? q.st, isBad: bad === undefined ? q.isBad : !!bad } : q)),
+          : list.map(q => (q.id === taskId ? { ...q, t: subject ?? q.t, st: status ?? q.st, isBad: bad === undefined ? q.isBad : !!bad, ...(status === 'in_progress' && q.st !== 'in_progress' ? { at } : {}) } : q)),
       )
       if (subject) void readCards($)
     }
@@ -582,14 +585,13 @@ export const register: Register = on => {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const c = SKINS[await read($, skin)]
-    const { limits, steps, chat, now } = await read($, info)
+    const { limits, chat, now } = await read($, info)
+    const r = await read($, run)
     const { blocks } = await read($, health)
     const times = (await read($, past)).length
     const list = await read($, tasks)
     const q = await read($, ask)
     const bars = Object.keys(NAMES).flatMap(kind => limits.filter(l => l.kind === kind).map(l => ({ name: NAMES[kind], pct: pctNow(l, now) })))
-    const pc = steps.filter(s => s.pc && !s.isLater).length
-    const my = steps.filter(s => !s.pc && !s.ai && !s.isLater).length
 
     return (
       <Box gap={2} alignItems="center" flexWrap="wrap">
@@ -602,17 +604,9 @@ export const register: Register = on => {
         {list.length > 0 && <Text weight={c.weight}>{`Задачи ${list.filter(t => t.st === 'completed').length} из ${list.length}`}</Text>}
         {q ? (
           <Text backgroundColor={c.yellow} color={c.ink} bold>{' Claude ждёт ответа '}</Text>
-        ) : my + pc ? (
-          <Button
-            key="steps"
-            label={`Ждёт тебя: ${my}${pc ? `, за ПК: ${pc}` : ''}`}
-            plain
-            onPress={() => $.ui.open({ id: PANE, title: TITLE })}><Text weight={c.weight}>{`Ждёт тебя: ${my}${pc ? `, за ПК: ${pc}` : ''}`}</Text></Button>
-        ) : blocks.steps !== '' ? (
-          <Text weight={c.weight} color={blocks.steps ? c.yellow : undefined}>{blocks.steps ? 'Твои дела не прочитались' : 'Читаю твои дела'}</Text>
-        ) : (
-          <Text weight={c.weight} dimColor={c.isDim}>Тебя ничего не ждёт</Text>
-        )}
+        ) : r.st === 'busy' ? (
+          <Text weight={c.weight} color={c.yellow}>{`Claude работает${span(r.from, now) ? `: ${span(r.from, now)}` : ''}`}</Text>
+        ) : r.end > 0 && r.how === 'answer' && <Text weight={c.weight} color={c.green}>Ответ готов</Text>}
         <Button key="panel" label="Открыть панель" onPress={() => show($)}><Text weight={c.weight}>Открыть панель</Text></Button>
       </Box>
     )
@@ -655,15 +649,15 @@ export const register: Register = on => {
     const { Box, Button, Link, Text } = table
     const isNight = (await read($, skin)) === 'night'
     const c = SKINS[isNight ? 'night' : 'calm']
-    const { limits, steps, now, hub, isStale, chat, heard } = await read($, info)
+    const { limits, now, hub, isStale, chat, heard } = await read($, info)
     const state = await read($, health)
     const { blocks } = state
     const news = tell(state)
     const list = await read($, tasks)
     const q = await read($, ask)
-    const shown = await read($, open)
-    const tabName = await read($, tabOf)
-    const inChat = await read($, taken)
+    const way = route(list)
+    const got = await read($, checks)
+    const lines: Row[] = [nowRow(await read($, run), list, q, now), checksRow(got, now, blocks.checks !== undefined)]
     const hasCopied = await read($, copied)
     const b = await read($, base)
     // У обеих баз одна запись проверки и одно расписание, ответ у каждой свой. Старая запись без ответа основной строку не рисует.
@@ -676,24 +670,15 @@ export const register: Register = on => {
     const spentBy = await read($, costs)
     const spare = rest(limits, now)
     const tip = advice(limits, now, spentBy, chat, heard)
-    const canTake = (s: Step) => !s.ai || !spare || fits(s.z, spare.left)
-    const mine = steps.filter(s => !s.pc && !s.ai && !s.isLater)
-    // Остальные дела из «Планов», которые уже можно начать, но они не срочные.
-    const later = steps.filter(s => s.isLater)
-    // Сначала то, на что хватает лимита; внутри порядок HUGIN ID.
-    const ai = steps.filter(s => s.ai && !s.isLater)
-    const sorted = [...ai.filter(canTake), ...ai.filter(s => !canTake(s))]
-    const pc = steps.filter(s => s.pc && !s.isLater)
-    const tab = tabName === 'pc' ? pc : tabName === 'ai' ? sorted : tabName === 'later' ? later : mine
-    // Прокрутки быть не должно: открыта одна часть, задачи или «Что взять», и строк в ней столько, сколько помещается.
+    // Прокрутки быть не должно: открыта одна часть, задачи или сводка, и строк в ней столько, сколько помещается.
     const { cards: sqls, links } = await read($, cards)
     const picked = await read($, card)
     const isAllDone = await read($, isDoneOpen)
     const part = await read($, area)
     const ready = list.filter(t => stateOf(t) === 'done')
     const todo = [...list.filter(t => ['bad', 'work'].includes(stateOf(t))), ...list.filter(t => stateOf(t) === 'next')]
-    const isTake = part === 'take' || (part !== 'tasks' && todo.length === 0)
-    const openTask = isTake ? undefined : list.find(t => t.id === picked && (isAllDone || stateOf(t) !== 'done'))
+    const isNow = part !== 'list'
+    const openTask = isNow ? undefined : list.find(t => t.id === picked && (isAllDone || stateOf(t) !== 'done'))
     const files = openTask ? numbers(openTask.t).flatMap(n => sqls.filter(q => q.num === n)) : []
     const hasFew = files.length === 1
     const loud = files.filter(q => q.isHard || /не запускай/.test(q.warn))
@@ -708,31 +693,24 @@ export const register: Register = on => {
       void $.fs.write('/tmp/hugin-panel-size.json', JSON.stringify({ size, version: VERSION })).catch(() => undefined)
     }
     const isNarrow = e.props.bodyColumns < 75
-    // Четыре кнопки «Что взять» в узкой панели занимают две строки.
-    const isThin = e.props.bodyColumns < 62
-    const full = 14.3 + (isThin ? 1.8 : 0) + bases.filter(x => x.isOpen).length * 6 + (isNarrow ? 2.6 : 0) + (q ? 1.7 : 0) + (news ? 1.6 : 0) + (list.length ? 2.9 : 0) + (isTake ? 0 : ready.length ? LINE : 0) + (isTake ? 1 : 0)
-    // Открытой карточке тесно: совет о лимите и строка «Готово» на это время уступают ей место.
-    const isTight = seen - full - cardRows < (openTask ? LINE * 2 + 1 : LINE * 3)
-    // Совсем тесно, в карточке много файлов: уступают ещё подписи под лимитами и строка баз.
-    const slim = isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0
-    const isCramped = isTight && seen - full + slim - cardRows < (openTask ? LINE + 0.8 : LINE * 3)
-    // Низкое окно и открытая карточка: «Что взять» прячется, пока карточку не закроют.
-    const isBare = openTask !== undefined && isCramped && seen - full + slim + 2.6 + (isNarrow ? 1.5 : 0.8) - cardRows < LINE
-    const fixed = full - (isBare ? 2.4 + (isThin ? 1.8 : 0) : 0) - (isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (ready.length ? LINE : 0) : 0) - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
-    const rows = room(seen, fixed + cardRows + (isTake && shown ? 5 : 0) + (isTake ? 1 : 0), isTight ? 1 : 3, 12)
+    const nowRows = 1.3 + lines.length * 2.4 + (q ? (isNarrow ? 2.2 : 1.1) : 0) + (way ? 3.6 : 0)
+    const full = 11.9 + bases.filter(x => x.isOpen).length * 6 + (isNarrow ? 2.6 : 0) + (q && !isNow ? 1.7 : 0) + (news ? 1.6 : 0) + (list.length ? 2.9 : 0) + (!isNow && ready.length ? LINE : 0)
+    const need = isNow ? nowRows : cardRows + (openTask ? LINE * 2 + 1 : LINE * 3)
+    // Тесно: совет о лимите и строка «Готово» уступают место.
+    const isTight = seen - full < need
+    const slim = isTight ? (tip ? (isNarrow ? 2.3 : 1.5) : 0) + (!isNow && ready.length ? LINE : 0) : 0
+    // Совсем тесно: уступают ещё подписи под лимитами и строка баз, в сводке потом и подписи строк.
+    const isCramped = isTight && seen - full + slim < need - (openTask ? LINE + 0.2 : 0)
+    const fixed = full - slim - (isCramped ? 2.6 + (isNarrow ? 1.5 : 0.8) : 0)
+    const isBare = isNow && isCramped && seen - fixed < nowRows
+    const rows = room(seen, fixed + cardRows, isTight ? 1 : 3, 12)
     const doneRows = isAllDone && !openTask ? ready.slice(-Math.max(1, Math.floor(rows / 2))) : []
     const fitRows = Math.max(1, rows - doneRows.length)
     // Открытая задача видна всегда, даже если она в конце списка.
     const near = todo.slice(0, fitRows)
     const line = openTask && !near.includes(openTask) && stateOf(openTask) !== 'done' ? [...near.slice(0, -1), openTask] : near
-    const shownRows = isTake ? Math.min(tab.length, rows) : line.length + doneRows.length
-    const used = fixed + cardRows + (isTake && shown ? 5 : 0) + shownRows * LINE + ((isTake ? tab.length > rows : todo.length > line.length) ? 1.7 : 0)
-    const openAt = isTake && shown ? tab.findIndex(s => `${s.id}-${s.n}` === shown) : -1
-    const pages = Math.max(1, Math.ceil(tab.length / rows))
-    const nowPage = Math.min(await read($, page), pages - 1)
-    // Открытый шаг не должен уехать с листа, когда строк стало меньше.
-    const start = openAt >= 0 && (openAt < nowPage * rows || openAt >= (nowPage + 1) * rows) ? openAt : nowPage * rows
-    const frame = e.surface === 'terminal' ? Math.max(0, seen - 1) : Math.max(e.props.scroll.bodyRows - 2, Math.ceil(used))
+    const used = fixed + (isNow ? nowRows - (isBare ? lines.length * 0.9 : 0) : cardRows + (line.length + doneRows.length) * LINE + (todo.length > line.length ? 1.7 : 0))
+    const frame = e.surface === 'terminal' ? Math.max(0, seen - 1) : Math.max(e.props.scroll.bodyRows - 2, isNow ? Math.min(Math.ceil(used), e.props.scroll.bodyRows) : Math.ceil(used))
     const isRoomy = hasFew && seen - fixed - cardRows - line.length * LINE > 3.5
     const thin = e.surface === 'terminal' ? 1 : 0.3
     const gauges = [
@@ -750,6 +728,11 @@ export const register: Register = on => {
     )
 
     // Закрашена только метка «В работе»: она одна должна бросаться в глаза.
+    const filled = (word: string) => (
+      <Box backgroundColor={c.yellow} borderStyle="round" borderColor={c.yellow} paddingX="sm" paddingY={0} height={1.15} alignItems="center" flexShrink={0}>
+        <Text size="caption" weight="semibold" color={c.ink}>{word}</Text>
+      </Box>
+    )
     const STATES: Record<State, [string, string]> = { done: ['Готово', c.green], bad: ['Ошибка', c.red], work: ['В работе', c.yellow], next: ['Дальше', c.gray] }
     const taskRow = (key: string, name: string, state: State, onPress: () => unknown, isOpen = false, where = '') => (
       <Box alignItems="center" gap={1}>
@@ -761,9 +744,7 @@ export const register: Register = on => {
         </Box>
         {isOpen && key !== 'done' && where !== '' && pill(where === 'main' ? 'Основная база' : 'Тестовая база', where === 'main' ? c.red : c.blue)}
         {key !== 'done' && (state === 'work' ? (
-          <Box backgroundColor={c.yellow} borderStyle="round" borderColor={c.yellow} paddingX="sm" paddingY={0} height={1.15} alignItems="center" flexShrink={0}>
-            <Text size="caption" weight="semibold" color={c.ink}>В работе</Text>
-          </Box>
+          filled('В работе')
         ) : pill(...STATES[state]))}
       </Box>
     )
@@ -799,17 +780,19 @@ export const register: Register = on => {
         </Box>
       )
     }
-    const countOr = (l: readonly Step[]) => (blocks.steps === '' ? String(l.length) : '—')
-    const flip = async (n: number) => {
-      await update($, open, () => '')
-      await update($, page, () => n)
-    }
-    const pickTab = async (id: string) => {
-      await update($, tabOf, () => id)
-      await update($, area, () => 'take')
-      await update($, page, () => 0)
-      await update($, open, () => '')
-    }
+    // Те же метки, что у задач: закрашена только «В работе».
+    const COLOR: Record<Kind, string> = { work: c.yellow, you: c.blue, good: c.green, bad: c.red, warn: c.yellow, dim: c.gray }
+    const STAGE: Record<Stage['k'], string> = { done: c.green, work: c.yellow, you: c.blue, bad: c.red, next: c.gray }
+    const lineRow = (x: Row) => (
+      <Box alignItems="center" gap={1}>
+        <Text weight={c.weight} color={COLOR[x.k]}>●</Text>
+        <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+          <Text weight={c.weight} wrap={x.k === 'you' ? 'wrap' : 'truncate-end'}>{short(x.name, isBare && isNarrow ? 48 : 110)}</Text>
+          {!isBare && x.note !== '' && <Text weight={c.weight} dimColor={c.isDim} size="caption" wrap="truncate-end">{x.note}</Text>}
+        </Box>
+        {x.k === 'work' ? filled(x.word) : pill(x.word, COLOR[x.k])}
+      </Box>
+    )
 
     return (
       <Box position="relative" width="100%" flexDirection="column" minHeight={frame}>
@@ -852,7 +835,7 @@ export const register: Register = on => {
           </Text></Box>
         )}
 
-        {q !== '' && (
+        {q !== '' && !isNow && (
           <Box backgroundColor={c.plate} paddingX={1} marginTop="xs">
             <Text color={c.yellow} bold>{q}</Text>
           </Box>
@@ -863,88 +846,44 @@ export const register: Register = on => {
 <Box alignItems="center" gap={1} marginTop="xs">
               {'Svg' in table && <table.Svg source={ring(list, { ...c, text: isNight ? '#f3ebdf' : '#2b2433' })} alt={`Готово ${ready.length} из ${list.length}`} width={46} height={46} />}
               <Box flexDirection="column" flexGrow={1} flexShrink={1}>
-                <Button key="tasks" label={titleOf(list)} plain onPress={() => update($, area, () => (isTake ? 'tasks' : 'take'))}>
-                  <Text bold>{`${isTake ? '▸' : '▾'} ${titleOf(list)}${'Svg' in table ? '' : `, ${ready.length} из ${list.length}`}`}</Text>
+                <Button key="tasks" label={titleOf(list)} plain onPress={() => update($, area, () => (isNow ? 'list' : 'now'))}>
+                  <Text bold>{`${isNow ? '▸' : '▾'} ${titleOf(list)}${'Svg' in table ? '' : `, ${ready.length} из ${list.length}`}`}</Text>
                 </Button>
                 <Text weight={c.weight} dimColor={c.isDim} size="caption">{countOf(list)}</Text>
               </Box>
             </Box>,
-!isTake && !isTight && ready.length > 0 && taskRow('done', `Готово: ${ready.length}`, 'done', () => update($, isDoneOpen, was => !was), isAllDone),
-doneRows.map(t => taskRow(t.id, nameOf(t.t, sqls), 'done', () => update($, card, (was): string => (was === t.id ? '' : t.id)))),
+!isNow && !isTight && ready.length > 0 && taskRow('done', `Готово: ${ready.length}`, 'done', () => update($, isDoneOpen, was => !was), isAllDone),
+doneRows.map(t => taskRow(t.id, (isStep(t.t) ? titleIn(t) : nameOf(t.t, sqls)), 'done', () => update($, card, (was): string => (was === t.id ? '' : t.id)))),
 isAllDone && openTask && stateOf(openTask) === 'done' && sheet(openTask),
-!isTake && line.map(t => (
+!isNow && line.map(t => (
               flat([
-taskRow(t.id, nameOf(t.t, sqls), stateOf(t), () => update($, card, (was): string => (was === t.id ? '' : t.id)), t === openTask, baseOf(t.t)),
+taskRow(t.id, (isStep(t.t) ? titleIn(t) : nameOf(t.t, sqls)), stateOf(t), () => update($, card, (was): string => (was === t.id ? '' : t.id)), t === openTask, baseOf(t.t)),
 t === openTask && sheet(t),
 ])
             )),
-!isTake && todo.length > line.length && <Text weight={c.weight} dimColor={c.isDim} size="caption">{`И ещё ${todo.length - line.length}`}</Text>,
+!isNow && todo.length > line.length && <Text weight={c.weight} dimColor={c.isDim} size="caption">{`И ещё ${todo.length - line.length}`}</Text>,
 ])
         )}
 
-        {!isBare && flat([
-<Box gap={1} alignItems="center" flexWrap="wrap" marginTop="xs">
-            <Text bold>Что взять</Text>
-            <Button key="tab-me" label={`Мне ${countOr(mine)}`} variant={isTake && tab === mine ? 'primary' : 'secondary'} onPress={() => pickTab('me')}>{isTake && tab === mine ? `Мне ${countOr(mine)}` : <Text weight={c.weight}>{`Мне ${countOr(mine)}`}</Text>}</Button>
-            <Button key="tab-pc" label={`За ПК ${countOr(pc)}`} variant={isTake && tab === pc ? 'primary' : 'secondary'} onPress={() => pickTab('pc')}>{isTake && tab === pc ? `За ПК ${countOr(pc)}` : <Text weight={c.weight}>{`За ПК ${countOr(pc)}`}</Text>}</Button>
-            <Button key="tab-ai" label={`Поручить Claude ${countOr(ai)}`} variant={isTake && tab === sorted ? 'primary' : 'secondary'} onPress={() => pickTab('ai')}>{isTake && tab === sorted ? `Поручить Claude ${countOr(ai)}` : <Text weight={c.weight}>{`Поручить Claude ${countOr(ai)}`}</Text>}</Button>
-            <Button key="tab-later" label={`Ещё ${countOr(later)}`} variant={isTake && tab === later ? 'primary' : 'secondary'} onPress={() => pickTab('later')}>{isTake && tab === later ? `Ещё ${countOr(later)}` : <Text weight={c.weight}>{`Ещё ${countOr(later)}`}</Text>}</Button>
-          </Box>,
-isTake && tab.length > 0 && (
-            <Text weight={c.weight} dimColor={c.isDim} size="caption">
-              {tab === later
-                ? 'Остальные дела, которые уже можно начать. Лимит тратят только те, где на метке есть слово «лимит».'
-                : tab === sorted
-                ? 'Делает Claude, это тратит лимит. На метке размер дела и хватит ли лимита, по прикидке.'
-                : `Делаешь ты${tab === pc ? ' за компьютером' : ''}, лимит не тратится: можно в любое время. Отметки с телефона здесь не видны.`}
-            </Text>
-          ),
-(isTake ? tab.slice(start, start + rows) : []).map(s => {
-            const key = `${s.id}-${s.n}`
-            const isOpen = shown === key
-            const [word, force] = mark(s)
-
-            return (
-              flat([
-<Box alignItems="center" gap={1}>
-                  <Text weight={c.weight} color={force === 2 ? c.yellow : force === 1 ? c.soft : c.faint}>●</Text>
-                  <Box flexGrow={1} flexShrink={1} minWidth={0}>
-                    <Button
-                      key={`step-${key}`}
-                      label={short(s.t, 46)}
-                      plain
-                      onPress={() => update($, open, (was): string => (was === key ? '' : key))}><Text weight={c.weight} wrap="truncate-end">{short(s.t, 46)}</Text></Button>
-                  </Box>
-                  {s.sql !== '' && pill('SQL', c.blue)}
-                  {force > 0 && pill(word, force === 2 ? c.yellow : c.violet)}
-                  {inChat.includes(key) ? pill('В чате', c.blue) : s.ai ? pill(`${SIZE[s.z] ?? 'Среднее'}: ${!spare ? 'лимит неизвестен' : canTake(s) ? 'лимита хватит' : 'лимита мало'}`, spare && canTake(s) ? c.green : c.gray) : tab !== later ? null : pill(s.pc ? 'Нужен ПК' : 'Делаешь ты', c.blue)}
-                </Box>,
-isOpen && (
-                  <Box flexDirection="column" gap="sm" paddingLeft={2} paddingBottom="sm">
-                    <Text weight={c.weight} dimColor={c.isDim} size="caption">{`${s.plan}, шаг ${s.n}${s.sql ? `. ${s.sql}` : ''}`}</Text>
-                    {s.t.length > 46 && <Text bold>{s.t}</Text>}
-                    <Text weight={c.weight}>{s.tx || 'Подробности есть в HUGIN ID.'}</Text>
-                    <Box gap={1} flexWrap="wrap" alignItems="center">
-                      {s.ai && <Button key={`give-${key}`} label="Взять в чат" onPress={() => entrust($, s)}><Text weight={c.weight}>Взять в чат</Text></Button>}
-                      {!s.ai && <Button key={`take-${key}`} label="Взять в чат" onPress={() => take($, s)}><Text weight={c.weight}>Взять в чат</Text></Button>}
-                      <Button key={`talk-${key}`} label="Обсудить в чате" onPress={() => discuss($, s)}><Text weight={c.weight}>Обсудить в чате</Text></Button>
-                      <Link href={`${HUGIN}plans.html#p-${encodeURIComponent(s.id)}`} label="Открыть в HUGIN ID" />
-                    </Box>
-                  </Box>
-                ),
-])
-            )
-          }),
-isTake && pages > 1 && (
-            <Box gap={1} alignItems="center">
-              <Button key="page-back" label="Назад" plain onPress={() => flip(nowPage ? nowPage - 1 : pages - 1)}><Text weight={c.weight}>◂ Назад</Text></Button>
-              <Text weight={c.weight} dimColor={c.isDim} size="caption">{`${nowPage + 1} из ${pages}`}</Text>
-              <Button key="page-next" label="Дальше" plain onPress={() => flip((nowPage + 1) % pages)}><Text weight={c.weight}>Дальше ▸</Text></Button>
+        {isNow && flat([
+way && (
+            <Box justifyContent="space-between" alignItems="center" marginTop="xs">
+              <Text bold>{`Путь до ${way.ver}`}</Text>
+              {pill(`Готово ${way.done} из ${way.stages.length}`, way.done === way.stages.length ? c.green : c.gray)}
             </Box>
           ),
-isTake && tab.length === 0 && blocks.steps === '' && <Text weight={c.weight} dimColor={c.isDim}>{tab === pc ? 'За ПК сейчас ничего не нужно.' : tab === mine ? 'От тебя сейчас ничего не нужно.' : 'Поручать сейчас нечего.'}</Text>,
-isTake && blocks.steps === undefined && <Text weight={c.weight} dimColor={c.isDim} size="caption">Читаю HUGIN ID.</Text>,
-isTake && isStale && <Text weight={c.weight} color={c.yellow} size="caption">Дела не прочитались, попробую через минуту. Они есть в HUGIN ID.</Text>,
+way && (
+            <Box gap={1} width="100%">
+              {way.stages.map(x => (
+                <Box flexDirection="column" alignItems="center" flexGrow={1} flexShrink={1} width={`${Math.floor(100 / way.stages.length) - 2}%`} minWidth={0}>
+                  <Box width="100%" height={thin} backgroundColor={x.k === 'next' ? 'promptBorder' : STAGE[x.k]} />
+                  <Text weight={c.weight} size="caption" wrap="truncate-end" color={x.k === 'next' ? undefined : STAGE[x.k]}>{x.name}</Text>
+                </Box>
+              ))}
+            </Box>
+          ),
+<Text bold>Сейчас</Text>,
+lines.map(lineRow),
 ])}
 
         {!b && !!blocks.base && !isCramped && (

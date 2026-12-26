@@ -5,7 +5,8 @@ import { SKINS, problems } from '../hooks/look'
 import { shortOf, squeeze, words } from '../hooks/memory'
 import { since, verdict } from '../hooks/base'
 import { BLOCKS, WAIT, chatFrom, isNewer, limitsOf, merge, report, stepsFrom, tasksFrom, tell } from '../hooks/health'
-import { countOf, left, mark, question, takenKey } from '../hooks/register'
+import { countOf, left, question } from '../hooks/register'
+import { checksFrom, checksRow, nowRow, route, span, titleIn } from '../hooks/now'
 import { baseOf, nameOf, numbers, placeOf, ring, stateOf, titleOf } from '../hooks/sql'
 
 const pane = {
@@ -25,10 +26,6 @@ test('вопрос, время и метки', () => {
   expect(question('Готово.')).toBe('')
   expect(left(130 * 60000, 0)).toBe('сброс через 2 ч 10 мин')
   expect(left(0, 5)).toBe('')
-  expect(mark({ p: 4, goal: true })[0]).toBe('Сейчас')
-  expect(mark({ p: 3, goal: true })[0]).toBe('Держит цель')
-  expect(mark({ p: 3, goal: false })[0]).toBe('Важное')
-  expect(mark({ p: 2, goal: false })[0]).toBe('')
 })
 
 test('короткая часть пересказа', () => {
@@ -90,7 +87,11 @@ test('панели показывают лимиты, чат, задачи, ша
   on('session.usage', () => ({ value: isBroken ? { rateLimits: [{ kind: 'five_hour', used: 1 }], context: {} } : { startedAt: 0, rateLimits: [{ kind: 'five_hour', percentUsed: 42.4, resetsAt: '1970-01-01T02:10:00Z' }, { kind: 'seven_day', percentUsed: 71 }],
     context: { breakdown: { totalTokens: 278600, rawMaxTokens: 400000, isAutoCompactEnabled: true, autoCompactThreshold: 367000,
       categories: [{ id: 'messages', kind: 'used', tokens: 250000 }, { id: 'free_space', kind: 'free', tokens: 1 }] } } } }) as never)
-  on('process.run', (_, e) => (JSON.stringify(e).includes('kapli-checks') ? { value: { exitCode: 0, stderr: '', stdout: JSON.stringify({ at: 1, isUp: false, isMainUp: true, isRead: false, flow: 'active', runAt: 2, run: 'success' }) } } : { value: { exitCode: isDown ? 1 : 0, stderr: '', stdout: isDown ? '' : '{"hub":102,"rules":41,"steps":[{"id":"playdev","n":8,"plan":"PlayDev","t":"Отправить","tx":"Загрузить архив","pc":false,"goal":true,"p":2,"sql":""},{"id":"modmain","n":2,"plan":"Модерация","t":"Копия","tx":"","pc":true,"goal":false,"p":4,"sql":"SQL: запустить"},{"id":"big","n":1,"plan":"Б","t":"Большое","tx":"","ai":true,"z":3,"goal":true,"p":2,"sql":""},{"id":"fast","n":3,"plan":"М","t":"Мелкое","tx":"","ai":true,"z":1,"goal":false,"p":3,"sql":""},{"id":"z0","n":1,"plan":"П","t":"Дело 0","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z1","n":1,"plan":"П","t":"Дело 1","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z2","n":1,"plan":"П","t":"Дело 2","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z3","n":1,"plan":"П","t":"Дело 3","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z4","n":1,"plan":"П","t":"Дело 4","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z5","n":1,"plan":"П","t":"Дело 5","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z6","n":1,"plan":"П","t":"Дело 6","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z7","n":1,"plan":"П","t":"Дело 7","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z8","n":1,"plan":"П","t":"Дело 8","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z9","n":1,"plan":"П","t":"Дело 9","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z10","n":1,"plan":"П","t":"Дело 10","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z11","n":1,"plan":"П","t":"Дело 11","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z12","n":1,"plan":"П","t":"Дело 12","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z13","n":1,"plan":"П","t":"Дело 13","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z14","n":1,"plan":"П","t":"Дело 14","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z15","n":1,"plan":"П","t":"Дело 15","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z16","n":1,"plan":"П","t":"Дело 16","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z17","n":1,"plan":"П","t":"Дело 17","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z18","n":1,"plan":"П","t":"Дело 18","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z19","n":1,"plan":"П","t":"Дело 19","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true}]}' } }) as never)
+  let app = 'idle'
+  on('session.info', () => ({ value: { transcriptPath: '', state: { status: app } } }) as never)
+  on('session.state', (_, e) => ({ status: e.status }) as never)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
+  on('process.run', (_, e) => (JSON.stringify(e).includes('checks.json') ? { value: { exitCode: 0, stderr: '', stdout: isDown ? 'null' : JSON.stringify({ at: 1, all: 18, ok: 18, bad: 0, live: false, runAt: 1, end: 'success' }) } } : JSON.stringify(e).includes('kapli-checks') ? { value: { exitCode: 0, stderr: '', stdout: JSON.stringify({ at: 1, isUp: false, isMainUp: true, isRead: false, flow: 'active', runAt: 2, run: 'success' }) } } : { value: { exitCode: isDown ? 1 : 0, stderr: '', stdout: isDown ? '' : '{"hub":102,"rules":41,"steps":[{"id":"playdev","n":8,"plan":"PlayDev","t":"Отправить","tx":"Загрузить архив","pc":false,"goal":true,"p":2,"sql":""},{"id":"modmain","n":2,"plan":"Модерация","t":"Копия","tx":"","pc":true,"goal":false,"p":4,"sql":"SQL: запустить"},{"id":"big","n":1,"plan":"Б","t":"Большое","tx":"","ai":true,"z":3,"goal":true,"p":2,"sql":""},{"id":"fast","n":3,"plan":"М","t":"Мелкое","tx":"","ai":true,"z":1,"goal":false,"p":3,"sql":""},{"id":"z0","n":1,"plan":"П","t":"Дело 0","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z1","n":1,"plan":"П","t":"Дело 1","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z2","n":1,"plan":"П","t":"Дело 2","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z3","n":1,"plan":"П","t":"Дело 3","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z4","n":1,"plan":"П","t":"Дело 4","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z5","n":1,"plan":"П","t":"Дело 5","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z6","n":1,"plan":"П","t":"Дело 6","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z7","n":1,"plan":"П","t":"Дело 7","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z8","n":1,"plan":"П","t":"Дело 8","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z9","n":1,"plan":"П","t":"Дело 9","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z10","n":1,"plan":"П","t":"Дело 10","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z11","n":1,"plan":"П","t":"Дело 11","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z12","n":1,"plan":"П","t":"Дело 12","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z13","n":1,"plan":"П","t":"Дело 13","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z14","n":1,"plan":"П","t":"Дело 14","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z15","n":1,"plan":"П","t":"Дело 15","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z16","n":1,"plan":"П","t":"Дело 16","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z17","n":1,"plan":"П","t":"Дело 17","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z18","n":1,"plan":"П","t":"Дело 18","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true},{"id":"z19","n":1,"plan":"П","t":"Дело 19","tx":"","ai":false,"pc":false,"z":1,"goal":false,"p":1,"sql":"","isLater":true}]}' } }) as never)
   on('tool.call', { tool: 'TaskCreate' }, (_, e) => ({ result: { task: { id: '1', subject: e.subject } } }))
   on('tool.call', { tool: 'TaskUpdate' }, (_, e) => ({ result: { success: true, taskId: e.taskId, updatedFields: [] } }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
@@ -108,14 +109,14 @@ test('панели показывают лимиты, чат, задачи, ша
     expect(await row.find({ type: 'Text', text: /^5 часов 42%$/ })).toBeDefined()
     expect(await row.find({ type: 'Text', text: /^Неделя 71%$/ })).toBeDefined()
     expect((await row.find({ type: 'Button', key: 'chat' }))?.props).toMatchObject({ label: 'Чат 70%' })
-    expect((await row.find({ type: 'Button', key: 'steps' }))?.props).toMatchObject({ label: 'Ждёт тебя: 1, за ПК: 1' })
+    expect(await row.find({ type: 'Button', key: 'steps' })).toBeUndefined()
     await row.unmount()
     const ui = await $.ui.mount({ ...pane, surface })
-    for (const text of [/5 часов/, /2 ч 10 мин/, /до сжатия 88,4 тыс/, /^Перевод$/, /^В работе$/, /Готово 1|в работе 1/, /102, панель/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
-    expect(await ui.find({ type: 'Button', key: 'step-modmain-2' })).toBeUndefined()
-    expect(await ui.find({ type: 'Text', text: /Держит цель/ })).toBeUndefined()
+    for (const text of [/5 часов/, /2 ч 10 мин/, /до сжатия 88,4 тыс/, /^Сейчас$/, /^Сейчас ничего не делается$/, /^Свободен$/, /^18 из 18$/, /Готово 1|в работе 1/, /102, панель/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Что взять/ })).toBeUndefined()
     await ui.press({ key: 'tasks' })
-    expect(await ui.find({ type: 'Text', text: /Держит цель/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Перевод$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Свободен$/ })).toBeUndefined()
     await ui.press({ key: 'tasks' })
     await ui.unmount()
     const mem = await $.ui.mount({ ...memory, surface })
@@ -143,37 +144,31 @@ test('панели показывают лимиты, чат, задачи, ша
   }
   await p.press({ key: 'main' })
   expect(await p.find({ type: 'Text', text: /получила ответ. Она только спрашивает/ })).toBeDefined()
-  await p.press({ key: 'tab-me' })
-  await p.press({ key: 'step-playdev-8' })
-  expect(await p.find({ type: 'Text', text: /Загрузить архив/ })).toBeDefined()
-  expect((await p.find({ type: 'Link', text: /Открыть в HUGIN ID/ }))?.props).toMatchObject({ href: 'https://david0011115.github.io/qr-catalog-template/kapli-admin/plans.html#p-playdev' })
-  await p.press({ key: 'talk-playdev-8' })
-  expect(filled[0]).toContain('«Отправить»')
-  expect(await p.find({ type: 'Text', text: /: лимита (хватит|мало)$/ })).toBeUndefined()
-  expect(await p.find({ type: 'Text', text: /Делаешь ты, лимит не тратится/ })).toBeDefined()
-  await p.press({ key: 'tab-pc' })
-  expect(await p.find({ type: 'Text', text: /Делаешь ты за компьютером, лимит не тратится/ })).toBeDefined()
-  expect(await p.find({ type: 'Button', key: 'step-modmain-2' })).toBeDefined()
-  expect(await p.find({ type: 'Text', text: /Сейчас/ })).toBeDefined()
-  expect(await p.find({ type: 'Text', text: /^SQL$/ })).toBeDefined()
-  await p.press({ key: 'tab-ai' })
-  expect(await p.find({ type: 'Text', text: /: лимита хватит$/ })).toBeDefined()
-  expect(await p.find({ type: 'Text', text: /: лимита мало$/ })).toBeUndefined()
-  await p.press({ key: 'step-fast-3' })
-  await p.press({ key: 'give-fast-3' })
-  const order = filled.pop() ?? ''
-  expect(takenKey(order)).toBe('fast-3')
-  await $.prompt.submit({ text: order, origin: { kind: 'composer' } } as never)
-  expect(await p.find({ type: 'Text', text: /В чате/ })).toBeDefined()
-  await p.press({ key: 'tab-later' })
-  expect(await p.find({ type: 'Button', key: 'step-z0-1' })).toBeDefined()
-  expect(await p.find({ type: 'Button', key: 'step-z19-1' })).toBeUndefined()
-  await p.press({ key: 'page-back' })
-  await p.press({ key: 'step-z19-1' })
-  await p.press({ key: 'take-z19-1' })
-  expect(takenKey(filled.pop() ?? '')).toBe('z19-1')
-  await p.press({ key: 'tab-pc' })
   await p.unmount()
+  // Перемена не от нажатия: открытая панель перерисуется позже, поэтому смотрим на новую.
+  const isSeen = async (text: RegExp) => {
+    const one = await $.ui.mount({ ...pane, surface: 'desktop' })
+    const is = !!(await one.find({ type: 'Text', text }))
+    await one.unmount()
+
+    return is
+  }
+  // Идёт ответ: видна задача и метка, потом вопрос из ответа, и ничего не «идёт».
+  app = 'busy'
+  await $.turn.start({ text: 'x', turnId: 't1' } as never)
+  expect(await isSeen(/^Задача № 1, идёт меньше минуты$/)).toBe(true)
+  expect(await isSeen(/^В работе$/)).toBe(true)
+  await $.turn.complete({ answer: 'Готово. Делаем дальше?', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  app = 'idle'
+  await $.session.state({ status: 'idle' } as never)
+  expect(await isSeen(/^Готово. Делаем дальше\?$/)).toBe(true)
+  expect(await isSeen(/^Ждёт тебя$/)).toBe(true)
+  expect(await isSeen(/^В работе$/)).toBe(false)
+  // Путь появляется только из задач чата.
+  expect(await isSeen(/^Путь до/)).toBe(false)
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '1', subject: '2.10.0, шаг 1, Состав: двенадцать разделов' })
+  expect(await isSeen(/^Путь до 2\.10\.0$/)).toBe(true)
+  await $.prompt.submit({ text: 'да', origin: { kind: 'composer' } } as never)
 
   await $.session.compact({ trigger: 'auto', instructions: 'план', messages: before } as never)
   expect(asked[0]).toContain('план')
@@ -189,7 +184,7 @@ test('панели показывают лимиты, чат, задачи, ша
   await mem.press({ key: 'part-lost' })
   expect(await mem.find({ type: 'Text', text: /plans\.js/ })).toBeDefined()
   await mem.press({ key: 'back-0' })
-  expect(filled[1]).toContain('Напоминаю про')
+  expect(filled[0]).toContain('Напоминаю про')
   await mem.press({ key: 'part-gone' })
   expect(await mem.find({ type: 'Text', text: /Синий цвет/ })).toBeDefined()
   await mem.unmount()
@@ -203,11 +198,11 @@ test('панели показывают лимиты, чат, задачи, ша
   isDown = true
   await $.turn.complete({ answer: 'Готово.', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
   const old = await $.ui.mount({ ...pane, surface: 'desktop' })
-  for (let i = 0; i < 40 && !(await old.find({ type: 'Text', text: /Не читается: дела/ })); i++) await Promise.resolve()
+  for (let i = 0; i < 40 && !(await old.find({ type: 'Text', text: /Не читается: HUGIN ID/ })); i++) await Promise.resolve()
   // Честный отказ: прошлого списка нет, счётчик не ноль, базы без ответа не зелёные.
-  expect(await old.find({ type: 'Text', text: /Не читается: дела из HUGIN ID/ })).toBeDefined()
-  expect(await old.find({ type: 'Button', key: 'step-modmain-2' })).toBeUndefined()
-  expect((await old.find({ type: 'Button', key: 'tab-me' }))?.props).toMatchObject({ label: 'Мне —' })
+  expect(await old.find({ type: 'Text', text: /Не читается: HUGIN ID/ })).toBeDefined()
+  expect(await old.find({ type: 'Text', text: /^18 из 18$/ })).toBeUndefined()
+  expect(await old.find({ type: 'Text', text: /^Нет данных$/ })).toBeDefined()
   isBroken = true
   await $.session.measure({} as never)
   expect(await old.find({ type: 'Text', text: /^Лимиты$/ })).toBeDefined()
@@ -281,7 +276,7 @@ test('задача с SQL: номера, база, место и метки', ()
   expect(countOf([...list])).toBe('Готово 1, в работе 1, осталось 1')
   expect(stateOf({ ...list[1], isBad: true })).toBe('bad')
   expect(countOf([list[0], { ...list[1], isBad: true }])).toBe('Готово 1, с ошибкой 1')
-  expect(ring([...list], { green: 'g', yellow: 'y', red: 'r', gray: 'x' }).match(/stroke="[gyr]"/g)).toEqual(['stroke="g"', 'stroke="y"'])
+  expect(ring([...list], { green: 'g', yellow: 'y', red: 'r', gray: 'x', text: 't' }).match(/stroke="[gyr]"/g)).toEqual(['stroke="g"', 'stroke="y"'])
 })
 
 test('нет данных: пусто и причина, а не ноль и не прошлое', () => {
@@ -313,4 +308,42 @@ test('после обновления Claude Code', () => {
   expect(tell({ cc: '9.0.0', passed: '9.0.0', blocks: { ...ok, base: 'x' } })).toContain('Не читается: базы')
   expect(tell({ cc: '', passed: '', blocks: { limits: WAIT } })).toBe('')
   expect(report({ cc: '', passed: '', blocks: {} }, '1', 'x')).toContain('ни одна часть')
+})
+
+test('сводка: только то, что известно', () => {
+  const M = 60000, now = 1000 * M
+  const list = [{ id: '38', t: '2.10.0, шаг 4, Сборка: черновик → Обновления: «Итог»', st: 'in_progress', at: now - 6 * M }] as never
+  const run = { st: 'busy', from: now - 20 * M, end: 0, how: '' } as const
+  // Время берётся от задачи, если она начата в этом ответе, иначе от начала ответа.
+  expect(nowRow(run, list, '', now)).toMatchObject({ name: 'Сборка: черновик', note: 'Задача № 38, идёт 6 мин', word: 'В работе' })
+  expect(nowRow({ ...run, from: now - 2 * M }, list, '', now).note).toContain('идёт 2 мин')
+  expect(nowRow({ ...run, from: 0 }, list, '', now).note).toContain('не видно')
+  expect(nowRow(run, [], '', now).name).toBe('Claude отвечает')
+  expect(nowRow({ ...run, from: 0, end: now - 9 * M }, list, '', now).name).toBe('Фоновая работа')
+  expect(nowRow({ ...run, st: 'waiting' }, list, '', now).word).toBe('Ждёт тебя')
+  const idle = { st: 'idle', from: 0, end: now - 4 * M, how: 'answer' } as const
+  expect(nowRow(idle, list, 'Делать?', now)).toMatchObject({ name: 'Делать?', note: 'Ответ готов 4 мин назад', word: 'Ждёт тебя' })
+  expect(nowRow(idle, list, '', now).word).toBe('Готово')
+  expect(nowRow({ ...idle, how: 'aborted' }, list, '', now).word).toBe('Остановлен')
+  expect(nowRow({ ...idle, how: 'error' }, list, '', now).k).toBe('bad')
+  expect(nowRow({ st: '', from: 0, end: 0, how: '' }, list, '', now).word).toBe('Нет данных')
+  const c = { at: now - 65 * M, all: 18, ok: 18, bad: 0, live: false, runAt: now - 70 * M, end: 'success' }
+  expect(checksRow(c, now)).toMatchObject({ note: '1 ч 5 мин назад', word: '18 из 18', k: 'good' })
+  expect(checksRow({ ...c, ok: 16, bad: 2 }, now)).toMatchObject({ word: 'Красных 2', k: 'bad' })
+  expect(checksRow({ ...c, ok: 17 }, now).k).toBe('warn')
+  expect(checksRow({ ...c, live: true, runAt: now - 3 * M }, now)).toMatchObject({ note: 'Идут 3 мин, прошлый итог 18 из 18', word: 'Идут' })
+  expect(checksRow({ ...c, runAt: now, end: 'cancelled' }, now).word).toBe('Не закончились')
+  expect(checksRow(null, now).word).toBe('Нет данных')
+  for (const bad of [null, {}, { ...c, at: 0 }, { ...c, all: 0 }, { ...c, ok: 'x' }]) expect(checksFrom(bad)).toBe(null)
+  expect(span(0, now)).toBe('')
+})
+
+test('путь до выпуска из задач', () => {
+  const t = (id: string, s: string, st: string) => ({ id, t: s, st })
+  const list = [t('3', '2.10.0, шаг 3, Новость: текст', 'pending'), t('1', '2.10.0, шаг 1, Состав: 12 разделов', 'completed'), t('2', '2.10.0, шаг 2, Проверка, ты: разделы', 'pending'), t('4', '2.10.0, шаг 4, Сборка: x', 'in_progress'), t('9', 'Перевод', 'pending'), t('8', '2.9.0, шаг 1, Состав: x', 'completed')] as never
+  expect(route(list)?.stages.map(x => `${x.name} ${x.k}`)).toEqual(['Состав done', 'Проверка you', 'Новость next', 'Сборка work'])
+  expect([route(list)?.ver, route(list)?.done]).toEqual(['2.10.0', 1])
+  expect(route([t('8', '2.9.0, шаг 1, Состав: x', 'completed')] as never)).toBe(null)
+  expect(titleIn(t('2', '2.10.0, шаг 2, Проверка, ты: разделы → Обновления: «Итог»', 'pending') as never)).toBe('Проверка: разделы')
+  expect(merge([], list).map(x => x.id)).toEqual(['3', '1', '2', '4', '9'])
 })

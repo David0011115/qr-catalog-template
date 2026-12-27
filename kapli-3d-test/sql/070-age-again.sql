@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: частично, исправленные ответы останутся
 -- Важно: Сначала 057. Уже работающих функций не заменяет. Без этого файла игра, как раньше, предлагает написать в поддержку.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая нет, основная да
 
 -- For both bases. Before 2.10.6 a stray Enter answered «not yet» for the player. Such answers (given before 2027) can be put right once by the player; a talk closed by the administrator cannot.
 begin;

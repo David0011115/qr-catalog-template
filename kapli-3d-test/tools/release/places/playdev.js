@@ -124,6 +124,7 @@
   if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', look); setInterval(look, 30 * 60 * 1000); } P.look = look;   // playdev.mjs reads this file without a page
   try { if (history.state && history.state.kapli) { P.session = history.state.kapli; history.replaceState(null, ''); } } catch (e) {}
   P.en = {
+    '🔄 Новая версия скачана — обновится, когда вернёшься в главное меню': '🔄 A new version is downloaded — it will update when you are back in the main menu',
     'Друзья и сообщения работают с аккаунтом «Капель»': 'Friends and messages work with a “Капли” account',
     'Читать чат могут все. Чтобы писать, нужен аккаунт «Капель»': 'Anyone can read the chat. To write, you need a “Капли” account',
     'Чтобы попасть в рейтинг, нужен аккаунт «Капель»': 'To get into the ranking, you need a “Капли” account',

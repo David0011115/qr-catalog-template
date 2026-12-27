@@ -13,7 +13,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { journal, plans, twins } from './plans.mjs';
-import { ADDR, seen, unknown } from './addr.mjs'; import { facts } from './sql-facts.mjs'; import { check as sqlCards } from './sql-cards.mjs';
+import { ADDR, seen, unknown } from './addr.mjs'; import { facts } from './sql-facts.mjs'; import { check as sqlCards } from './sql-cards.mjs'; import { print, record } from './before.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../../..'), TEST = 'kapli-3d-test', MAIN = 'kapli-3d', HUB = 'kapli-admin';
 const read = f => readFileSync(path.join(ROOT, f), 'utf8'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -148,10 +148,13 @@ const RELEASE = [
 ];
 const TODO = (R ? RELEASE : LIST).filter(q => !process.env.ONLY || new RegExp(process.env.ONLY).test(q[0])); // ONLY=<part of a name>: one check by hand
 
+// by hand the result also goes to the line «До заливки» of the side panel (before.mjs); files as they were when the checks began
+const OWN = !R && !process.env.GITHUB_ACTIONS, FILES = OWN && print();
 // three at a time: the heavy ones open a browser
 const out = new Array(TODO.length); let next = 0;
 await Promise.all([0, 1, 2].map(async () => { while (next < TODO.length) { const i = next++, [t, f] = TODO[i], from = Date.now(); try { const why = await f(); out[i] = why && why.s ? { t, ok: true, s: why.s } : why ? { t, ok: false, why: why.slice(0, 240) } : { t, ok: true }; } catch (e) { out[i] = { t, ok: null, why: e instanceof Skip ? e.message : 'проверка сломалась: ' + String(e.message).split('\n')[0].slice(0, 120) }; } console.log(out[i].ok === true ? 'ok  ' : out[i].ok === false ? 'BAD ' : 'skip', t, `${((Date.now() - from) / 1000).toFixed(0)}s`, out[i].why || out[i].s || ''); } }));
 TODO.forEach((q, i) => { if (q[2]) out[i].warn = true; });
 const res = { at: new Date().toISOString(), run: process.env.GITHUB_RUN_ID, build, sha: git('rev-parse', '--short', 'HEAD'), hub: (read(`${HUB}/sw.js`).match(/kapliadmin-v(\d+)/) || [])[1], ...(R ? { id: R.id, ver: R.ver, items: R.items, from: R.from } : { base }), list: out };
+if (OWN && out.length) await record({ print: FILES, names: LIST.map(q => q[0]), build, list: out, at: Date.now() }).catch(e => console.log('«До заливки» не записалось: ' + e.message));
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(res, null, 1) + '\n');
 process.exitCode = out.some(q => q.ok === false && !q.warn) ? 1 : 0;

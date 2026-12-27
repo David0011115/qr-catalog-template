@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Сначала 051. Заменяет список заявок для панели из 051, поэтому 051 после него не запускать. У старых заявок вид устройства останется неизвестным.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая нет, основная да
 
 -- For both bases. The game says the kind of the device by a separate call after the request is sent: without this file the request works as before.
 begin;

@@ -6,7 +6,7 @@
   // the places where the game is out; the numbers come by the same id
   const OUT = [{ id: 'playdev', t: 'PlayDev', d: 'Kapli 3D', page: 'https://playdev.ru/ru/game/kapli-3d', studio: 'https://playdev.ru/ru/studio' }];
   // the nearest ones, the word is taken from the opinion in plans.js
-  const NEXT = [['itch', 'Переделывать игру не нужно'], ['play', 'После первых игроков']];
+  const NEXT = [['itch', 'Следующая, но не на этой неделе'], ['play', 'Да, но потом']];
   const ours = U.archive[0].ver, stores = window.PLANS.groups.flatMap(g => Object.values(g).filter(Array.isArray).flat()).filter(x => x && (x.wh || []).includes('store'));
   const kept = () => { try { return JSON.parse(localStorage.getItem(KEEP)); } catch (e) { return null; } }, good = d => d && d.places && typeof d.places === 'object' ? d : null;
   const get = (u, h) => fetch(u, { headers: h, cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(r => { if (!r.ok) throw r.status; return r.json(); });

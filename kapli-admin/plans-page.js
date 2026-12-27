@@ -43,7 +43,7 @@
     const d = el('details', 'card ties', el('summary', '', I('link'), el('span', 'g', `Связи: ${seen.size + rest.length}`), holds(x) ? pill('Держит выпуск', 'warn') : ''), el('div', '', el('ul', 'fam', root), rest.length ? el('p', 'small', `Ещё нужно: ${rest.map(p => p.t).join(', ')}.`) : '', more.length ? el('p', 'small', `«${y.t}» выходит только вместе с: ${more.map(z => z.t).join(', ')}.`) : '')); d.open = tiesOpen; d.addEventListener('toggle', () => { tiesOpen = d.open; }); return d;
   }
   // what the store asks for: four blinds, the trouble is open at once. Checked by Claude on the official page
-  const REQ = [['no', 'Мешает', 'bad', 'сейчас не пропустят'], ['ask', 'Уточнить', 'warn', 'пока неизвестно'], ['do', 'Придётся сделать', '', 'ещё не готово'], ['ok', 'Уже подходит', 'good', 'делать ничего не нужно']];
+  const REQ = [['no', 'Мешает', 'bad', 'сейчас не пропустят'], ['ask', 'Уточнить', 'warn', 'пока неизвестно'], ['do', 'Придётся сделать', '', 'ещё не готово'], ['ok', 'Уже подходит', 'good', 'делать ничего не нужно'], ['later', 'Позже', '', 'вернёмся к ним потом'], ['off', 'Не берём', '', 'твоё решение и причина']];
   // what Claude thinks of the store: the verdict, why, and when to come back to it
   const VIEW = { go: ['Стоит', 'good'], later: ['Позже', ''], no: ['Не сейчас', 'warn'] };
   const view1 = x => block('Моё мнение', el('div', 'card view', el('div', 'row', el('b', 'g', x.op.t), pill(...VIEW[x.op.v])), el('ul', '', ...x.op.y.map(t => el('li', '', t))), x.op.w ? el('p', '', el('b', '', 'Вернуться, когда '), x.op.w + '.') : '', el('p', 'small', `Claude, ${x.op.at}.`)));

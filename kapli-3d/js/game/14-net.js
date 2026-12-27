@@ -44,7 +44,7 @@
     let meta = {}; try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
     // ---- talking is open from 14 (sql/057). Kept is only «is talking open», the age and the date of birth are never asked. The first answer stays, the support changes it ----
     const ageKnown = () => { const a = meta.age; return sess && a && a.uid === sess.user.id ? a.open : null; }, ageShut = () => ageKnown() === false;
-    function ageKeep(open) { meta.age = { uid: sess.user.id, open }; saveMeta(); const c = $('chatCard'); if (c && !c.hidden) ageDraw(); }
+    function ageKeep(open, sure) { meta.age = { uid: sess.user.id, open, ...(sure ? { sure } : {}) }; saveMeta(); const c = $('chatCard'); if (c && !c.hidden) ageDraw(); }
     async function ageLoad() {   // no file in the base yet: the answer waits on the device and goes there later
       const uid = sess && sess.user.id; if (!uid) return;
       try {
@@ -63,17 +63,32 @@
           again = false; yes = await askBox('Тебе уже есть 14 лет?', '<p>Общий чат, личные сообщения и заявки в друзья открыты с 14 лет. Всё остальное в игре открыто всем.</p><p>Возраст мы не записываем, только открыто ли общение. Ошибёшься в ответе: напиши в поддержку.</p>', 'Да, есть', 'Ещё нет', true);
           if (yes === false) { again = await askBox('Закрыть общение?', '<p>Ты ответил, что тебе ещё нет 14 лет. Чат, личные сообщения и заявки в друзья закроются, потом открыть их сможет только поддержка.</p>', 'Назад к вопросу', 'Да, закрыть', true); if (again === null) yes = null; }
         }
-        if (yes === null || !sess) return false; ageKeep(yes); ageLoad();
+        if (yes === null || !sess) return false; ageKeep(yes, !yes); ageLoad();
       }
       return !ageShut();
     })().finally(() => { ageAsking = null; });
     const AGE_SHUT = 'Общение открыто с 14 лет', AGE_TXT = '<p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p>';
-    async function ageTell() { if (await askBox(AGE_SHUT, AGE_TXT, 'Написать в поддержку', 'Закрыть')) supOpen('other'); }   // why it is closed and what to do, not only a line that goes away
+    // why it is closed and what to do, not only a line that goes away. A «no» written before 2.10.6 could be a stray Enter: the player may put it right once (sql/070). true: talking is open now
+    let ageTelling = false;
+    async function ageTell() {
+      if (ageTelling || !sess) return false; ageTelling = true; const uid = sess.user.id, mine = () => sess && sess.user.id === uid;
+      try {
+        let can = false; if (!(meta.age || {}).sure) try { const { data, error } = await withTimeout(sb.rpc('kapli_age_can_again'), 6000); can = !error && data === true; } catch (e) {}
+        if (!mine()) return false;
+        if (can) {
+          if (!await askBox('Тебе уже есть 14 лет?', '<p>Записан ответ «Ещё нет», поэтому чат, личные сообщения и заявки в друзья закрыты. Если это вышло случайно, ответь ещё раз.</p><p>Исправить ответ можно только один раз.</p>', 'Да, есть', 'Ещё нет', true) || !mine()) return false;
+          try { const { data, error } = await withTimeout(sb.rpc('kapli_age_again'), 8000); if (error) throw error; if (data === true && mine()) { ageKeep(true); toast('Общение открыто'); return true; } }
+          catch (e) { toast('Нет связи. Попробуй ещё раз'); return false; }
+        }
+        if (await askBox(AGE_SHUT, AGE_TXT, 'Написать в поддержку', 'Закрыть')) supOpen('other');
+        return false;
+      } finally { ageTelling = false; }
+    }
     let ctTab = 'all', ctFrom = 'chat', chatOn = false, sysKeep = null;   // the tab of the chat window, where a private chat was opened from, the general chat is loaded, the request «Забыл пароль» of a guest
     function ageDraw() {   // what stands in the chat window: the messages and the input, the bar of a mute, or the note about 14
       const clan = ctTab !== 'all', shut = ageShut() && !clan, box = $('chatAge');
       $('chatList').hidden = $('chatNote').hidden = shut || clan; $('chatForm').hidden = shut || clan || !!(sess && modStatus && modStatus.active);
-      if (shut && !box.firstChild) box.innerHTML = '<b>Общение открыто с 14 лет</b><p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p><button class="btn ghost" type="button" data-agesup>Ошибка в ответе? Напиши в поддержку</button>';
+      if (shut && !box.firstChild) box.innerHTML = '<b>Общение открыто с 14 лет</b><p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p><button class="btn ghost" type="button" data-agesup>Ошибка в ответе?</button>';
       box.hidden = !shut;
     }
     meta.recSent = meta.recSent || {};
@@ -1277,7 +1292,7 @@
       if (d.sysk !== undefined && sysKeep) sysKeep.fresh = false; if (!d.dmo) { ctDraw(); frBadge(); } };
     $('chatRows').addEventListener('click', e => { const li = e.target.closest('li[role="button"]'); if (li) ctOpen(li); });
     $('chatRows').addEventListener('keydown', e => { const li = e.target.closest('li[role="button"]'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ctOpen(li); } });
-    $('chatAge').addEventListener('click', e => { if (e.target.closest('[data-agesup]')) supOpen('other'); });
+    $('chatAge').addEventListener('click', e => { if (e.target.closest('[data-agesup]')) ageTell(); });
     $('chatClanMore').addEventListener('click', () => { closeChat(); openClans('clanBtn'); });
 
     // ---------- friends, private messages, block list, gifts, online status (server: FRIENDS-DM-MIGRATION.sql) ----------
@@ -1414,7 +1429,7 @@
       if (!sess && !tnOn()) { toast('Войди в аккаунт'); return null; }
       if (act === 'remove' && !await askBox(`Удалить ${nick} из друзей?`, '<p>Переписка с этим игроком закроется. Подружиться можно будет снова.</p>', 'Удалить', 'Отмена')) return null;
       if (act === 'block' && !await askBox(`Заблокировать ${nick}?`, '<p>Дружба и переписка прекратятся. Убрать игрока из чёрного списка можно в «Друзьях».</p>', 'Заблокировать', 'Отмена')) return null;
-      if ((act === 'dm' || act === 'add' || act === 'accept') && sess && !await ageAsk()) { if (ageShut()) ageTell(); return null; }
+      if ((act === 'dm' || act === 'add' || act === 'accept') && sess && !await ageAsk() && !(ageShut() && await ageTell())) return null;
       if (act === 'dm') { openDm(nick); return 'dm'; }
       try {
         const r = act === 'add' ? await frRpc('kapli_friend_request', { p_query: nick })

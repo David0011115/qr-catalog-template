@@ -177,7 +177,7 @@
   let placeFrom = null, placeCard;
   // our own small window over everything: confirm() and prompt() of the browser may be blocked when the game runs inside a frame.
   // Resolves true for the main button; closing it in any other way is «no»
-  function askBox(title, body, yes, no, three) {   // three: closing the window is no answer, null
+  function askBox(title, body, yes, no, three) {   // three: closing the window is no answer, null; no button is chosen beforehand, so a stray Enter answers nothing
     return new Promise(res => {
       const back = document.activeElement, m = document.createElement('div'); m.className = 'modal'; m.id = 'askModal'; m.style.zIndex = 60;
       m.innerHTML = `<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT"></h2><div class="ti-body">${body}</div><div class="im-actions">${yes ? '<button class="btn" type="button" data-a="1"></button>' : ''}<button class="btn ghost" type="button" data-a=""></button></div></div>`;
@@ -188,7 +188,7 @@
         else if (e.key === 'Tab') { const L = [...m.querySelectorAll('button, textarea')], i = L.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); L[(i + (e.shiftKey ? L.length - 1 : 1) + L.length) % L.length].focus(); }
       };
       m.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) end(!!b.dataset.a); else if (e.target === m) end(three ? null : false); });
-      addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('textarea') || m.querySelector('[data-a=""]')).focus({ preventScroll: true });
+      addEventListener('keydown', key, true); document.body.appendChild(m); const card = m.firstElementChild; if (three) card.tabIndex = -1; (m.querySelector('textarea') || (three ? card : m.querySelector('[data-a=""]'))).focus({ preventScroll: true });
     });
   }
   // copy: says «done» only when the text really got to the clipboard, otherwise shows it to copy by hand

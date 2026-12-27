@@ -58,12 +58,17 @@
     const ageAsk = () => ageAsking = ageAsking || (async () => {
       if (!sess) return true; if (ageKnown() === null) await ageLoad();
       if (ageKnown() === null) {
-        const yes = await askBox('Тебе уже есть 14 лет?', '<p>Общий чат, личные сообщения и заявки в друзья открыты с 14 лет. Всё остальное в игре открыто всем.</p><p>Возраст мы не записываем, только открыто ли общение. Ошибёшься в ответе: напиши в поддержку.</p>', 'Да, есть', 'Ещё нет', true);
+        let yes = null;
+        for (let again = true; again;) {   // «no» closes the talking until the support opens it, so it is asked twice
+          again = false; yes = await askBox('Тебе уже есть 14 лет?', '<p>Общий чат, личные сообщения и заявки в друзья открыты с 14 лет. Всё остальное в игре открыто всем.</p><p>Возраст мы не записываем, только открыто ли общение. Ошибёшься в ответе: напиши в поддержку.</p>', 'Да, есть', 'Ещё нет', true);
+          if (yes === false) { again = await askBox('Закрыть общение?', '<p>Ты ответил, что тебе ещё нет 14 лет. Чат, личные сообщения и заявки в друзья закроются, потом открыть их сможет только поддержка.</p>', 'Назад к вопросу', 'Да, закрыть', true); if (again === null) yes = null; }
+        }
         if (yes === null || !sess) return false; ageKeep(yes); ageLoad();
       }
       return !ageShut();
     })().finally(() => { ageAsking = null; });
-    const AGE_SHUT = 'Общение открыто с 14 лет';
+    const AGE_SHUT = 'Общение открыто с 14 лет', AGE_TXT = '<p>Общий чат, личные сообщения и заявки в друзья пока закрыты. Бои, рейтинг, предметы и подарки от друзей работают как обычно.</p>';
+    async function ageTell() { if (await askBox(AGE_SHUT, AGE_TXT, 'Написать в поддержку', 'Закрыть')) supOpen('other'); }   // why it is closed and what to do, not only a line that goes away
     let ctTab = 'all', ctFrom = 'chat', chatOn = false, sysKeep = null;   // the tab of the chat window, where a private chat was opened from, the general chat is loaded, the request «Забыл пароль» of a guest
     function ageDraw() {   // what stands in the chat window: the messages and the input, the bar of a mute, or the note about 14
       const clan = ctTab !== 'all', shut = ageShut() && !clan, box = $('chatAge');
@@ -1409,7 +1414,7 @@
       if (!sess && !tnOn()) { toast('Войди в аккаунт'); return null; }
       if (act === 'remove' && !await askBox(`Удалить ${nick} из друзей?`, '<p>Переписка с этим игроком закроется. Подружиться можно будет снова.</p>', 'Удалить', 'Отмена')) return null;
       if (act === 'block' && !await askBox(`Заблокировать ${nick}?`, '<p>Дружба и переписка прекратятся. Убрать игрока из чёрного списка можно в «Друзьях».</p>', 'Заблокировать', 'Отмена')) return null;
-      if ((act === 'dm' || act === 'add' || act === 'accept') && sess && !await ageAsk()) { if (ageShut()) toast(AGE_SHUT); return null; }
+      if ((act === 'dm' || act === 'add' || act === 'accept') && sess && !await ageAsk()) { if (ageShut()) ageTell(); return null; }
       if (act === 'dm') { openDm(nick); return 'dm'; }
       try {
         const r = act === 'add' ? await frRpc('kapli_friend_request', { p_query: nick })
@@ -1420,7 +1425,7 @@
         toast(act === 'gift' ? (r === 'sent' ? `🎁 Подарок отправлен: ${nick} получит 100 ◆` : r === 'already' ? 'Сегодня ты уже дарил(а) этому другу' : FA_TXT[r] || r)
           : act === 'cancel' && r === 'removed' ? 'Заявка отменена' : act === 'remove' && r === 'removed' ? `${nick} удалён(а) из друзей` : FA_TXT[r] || r);
         await frLoad().catch(() => {}); return r;
-      } catch (e) { const t = String((e && e.message) || ''); toast(/age_closed/.test(t) ? AGE_SHUT : /peer_closed/.test(t) ? FA_TXT.unavailable : frErr(e)); if (/age_closed/.test(t)) ageLoad(); return null; }
+      } catch (e) { const t = String((e && e.message) || ''); if (/age_closed/.test(t)) { ageLoad(); ageTell(); } else toast(/peer_closed/.test(t) ? FA_TXT.unavailable : frErr(e)); return null; }
     }
     $('frBtn').addEventListener('click', () => openFriends());
     $('frBack').addEventListener('click', () => { if (FR.fromChat) { FR.fromChat = false; openChat('dm'); return; } showCard('menuCard'); $('frBtn').focus(); });
@@ -1456,7 +1461,7 @@
     async function pcSocialClick(e, box) {
       const b = e.target.closest('[data-fa]'); if (!b) return;
       const nick = b.dataset.nick; b.disabled = true;
-      if (b.dataset.fa === 'dm') { $('pcModal').hidden = true; openDm(nick); return; }
+      if (b.dataset.fa === 'dm') { if (await frAct('dm', nick)) $('pcModal').hidden = true; else b.disabled = false; return; }   // asks about 14 like the other ways into a chat
       await frAct(b.dataset.fa, nick); if (box.isConnected && !$('pcModal').hidden) pcSocial(nick, box);
     }
 
@@ -1622,7 +1627,7 @@
         if (!sent || !sent.length) { toast('Сообщение не отправлено: проверь текст и соблюдай интервал 3 секунды. Не повторяй одинаковые сообщения.'); }
         else { if (!say) $('dmIn').value = ''; await dmFetch(true); }
       }
-      catch (er) { const k = Object.keys(DM_ERR).find(k => String(er.message || '').includes(k)); if (k !== 'muted' && k !== 'banned') toast(k ? DM_ERR[k] || 'Пустое сообщение' : frErr(er)); if (k === 'muted' || k === 'banned') await modRefused(k === 'banned' ? 'temp_ban' : 'mute'); }
+      catch (er) { const k = Object.keys(DM_ERR).find(k => String(er.message || '').includes(k)); if (k === 'age_closed') { ageLoad(); ageTell(); } else if (k !== 'muted' && k !== 'banned') toast(k ? DM_ERR[k] || 'Пустое сообщение' : frErr(er)); if (k === 'muted' || k === 'banned') await modRefused(k === 'banned' ? 'temp_ban' : 'mute'); }
       FR.dmBusy = false; renderModStatus(); if (!say && !modStatus?.active && $('dmCard').dataset.canWrite === '1') $('dmIn').focus();
     });
     $('dmBack').addEventListener('click', closeDm);
@@ -2062,10 +2067,11 @@
   }
   function actPrune() { const cut = dayKey(dayShift(new Date(), -ACT_KEEP)); for (const k of Object.keys(save.act)) if (k < cut) delete save.act[k]; }
   function actLog(sec, mass) {
-    const k = dayKey(new Date()), e = save.act[k];
+    const k = dayKey(new Date()), e = save.act[k], was = actLevel(e && e[0]);
     if (!e) save.actDays = (save.actDays || 0) + 1;
     save.act[k] = e ? [e[0] + 1, e[1] + Math.round(sec), Math.max(e[2], Math.round(mass))] : [1, Math.round(sec), Math.round(mass)];
     save.actBest = actBestStreak(); actPrune();
+    if (actLevel(save.act[k][0]) !== was) Net.pushShowcase();   // others see today at once, not after the next start of the game; at most four times a day
   }
   const actLevel = r => !r ? 0 : r <= 2 ? 1 : r <= 5 ? 2 : r <= 10 ? 3 : 4;
   // weekday and month names: Russian as written, other languages from the browser (1 Jan 2024 is a Monday)
@@ -2100,14 +2106,16 @@
   // another player's activity, folded under the card
   function actOtherHTML(a) {
     if (!a || typeof a.g !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(a.t || '')) return '';
-    const end = new Date(a.t + 'T12:00'), n = a.g.length, map = {};
-    for (let i = 0; i < n; i++) map[dayKey(dayShift(end, -(n - 1 - i)))] = Math.min(4, +a.g[i] || 0);   // older cards may send more days: only the last 30 are drawn
+    const sent = new Date(a.t + 'T12:00'), n = a.g.length, map = {}; let last = '';
+    for (let i = 0; i < n; i++) { const k = dayKey(dayShift(sent, -(n - 1 - i))), l = Math.min(4, +a.g[i] || 0); map[k] = l; if (l) last = k; }
+    // the month ends today, not on the day the card was sent: a player who left long ago does not look like one who plays now
+    const now = new Date(), end = dayKey(now) > a.t ? now : sent;
     // a streak counts only if the card was sent today or yesterday
     const fresh = dayKey(new Date()) === a.t || dayKey(dayShift(new Date(), -1)) === a.t, st = fresh ? +a.s || 0 : 0;
-    const md = [...a.g.slice(-ACT_DAYS)].filter(c => c !== '0').length;
+    let md = 0; for (let i = 0; i < ACT_DAYS; i++) if (map[dayKey(dayShift(end, -i))]) md++;
     return `<details class="pc-actv"><summary>🔥 Активность <small>${st ? `серия ${st} ${plural(st, 'день', 'дня', 'дней')} подряд` : `за месяц: ${md} ${plural(md, 'день', 'дня', 'дней')}`}</small></summary>` +
       `<div class="actv"><div class="actv-kpi"><div class="fire"><b>${st ? '🔥 ' : ''}${st}</b><small>${plural(st, 'день', 'дня', 'дней')} подряд</small></div><div><b>${+a.b || 0}</b><small>лучшая серия</small></div><div><b>${md}<small> / ${ACT_DAYS}</small></b><small>дней за месяц</small></div></div>` +
-      actGridHTML(k => map[k] || 0, end) + '</div></details>';
+      actGridHTML(k => map[k] || 0, end) + `<p class="info-note" style="margin:6px 0 0">${last ? `<span>Последний бой: ${dayMon(new Date(last + 'T12:00'))}</span><br>` : ''}<span>Отмечены дни, когда игрок закончил хотя бы один бой.</span></p></div></details>`;
   }
   function renderActivity() {
     const box = $('profAct'); if (!box) return;

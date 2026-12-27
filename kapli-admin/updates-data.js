@@ -140,7 +140,7 @@ window.UPDATES = {
         {"c":"select to_regprocedure('public.kapli_recover_state(text)') is not null as ok;","d":"Запущен в основной 27 декабря.","f":"051-account-requests","r":"Хранитель аккаунтов","m":"ok","n":92,"p":"kapli-3d-test/sql/051-account-requests.sql","t":"ok","w":"after"},
         {"c":"select to_regprocedure('public.kapli_support_list(text)') is not null as ok;","d":"Запущен в основной 27 декабря.","f":"052-support-requests","r":"Обращения в поддержку","m":"ok","n":93,"p":"kapli-3d-test/sql/052-support-requests.sql","t":"ok","w":"after"},
         {"c":"select to_regprocedure('public.kapli_coins_mine()') is not null as ok;","d":"Запущен в основной 27 декабря.","f":"053-coins","r":"Компенсация монетами","m":"ok","n":94,"p":"kapli-3d-test/sql/053-coins.sql","t":"ok","w":"after"},
-        {"c":"select to_regprocedure('public.kapli_age_mine()') is not null as ok;","d":"После 052. Повторять можно.","f":"057-age-14","r":"Общение с 14 лет","m":"no","n":95,"p":"kapli-3d-test/sql/057-age-14.sql","t":"ok","w":"after"}
+        {"c":"select to_regprocedure('public.kapli_age_mine()') is not null as ok;","d":"Запущен в основной 27 декабря.","f":"057-age-14","r":"Общение с 14 лет","m":"ok","n":95,"p":"kapli-3d-test/sql/057-age-14.sql","t":"ok","w":"after"}
       ]},
     {"date": "26 декабря 2026", "rel": "u291", "ver": "2.9.1", "k": "patch", "title": "Исправление: новый пароль по ссылке из письма", "items": [],
       "out": ["Ссылка из письма «Забыли пароль?» открывает окно нового пароля и на новом устройстве"],

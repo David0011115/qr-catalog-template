@@ -179,7 +179,7 @@ window.PLANS.links = (list, refs, done = () => false) => {
 // ---------- шаги: сделан, готов и ждёт, можно начинать. Одно правило для «Планов», главного экрана и текстов в чат ----------
 window.PLANS.isDone = (S, x, q) => !!(q[1] || q[2] === 'you' && window.PLANS.did(S, x.id, q[0]));
 // версия, которой ждут шаги «готово, ждёт выпуска». Вышла: автопроверка потребует отметить их сделанными и поставить следующую
-window.PLANS.NEXT = '2.11.0';
+window.PLANS.NEXT = '2.12.0';
 window.PLANS.madeOf = (x, q) => { const m = !q[1] && (x.made || []).map(v => [].concat(v)).find(v => q[0].startsWith(v[0])); return m ? m[1] === 'sql' ? 'запуска SQL' : 'выпуска' : ''; };
 window.PLANS.linksOf = (S, x) => x.parts.map(q => window.PLANS.links(x.parts.map(v => v[0]), q[5], i => window.PLANS.isDone(S, x, x.parts[i])));
 // с чего начать, чтобы дошло до цели дела: шаги, которых ничто не держит, в том числе в других делах

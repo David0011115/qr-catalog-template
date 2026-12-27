@@ -41,7 +41,7 @@
 /* the tiles of the main screen: medallions with the broken gold ring of the raven logo, one set of drawings */
 .ic[class*=" i-"] { width: calc(var(--ic) + 4px); height: calc(var(--ic) + 4px); margin: -2px; border-radius: 50%; } .ic[class*=" i-"] svg { width: 100%; stroke-width: initial; stroke: none; } .ic .ring { fill: none; stroke: #e0b06a; stroke-width: 3; }
 /* one plum circle for all, the colour is in the drawing (currentColor): what the thing is about */
-.ic[class*=" i-"] { background: linear-gradient(160deg, #3d3356, #2f2743); } .i-mod, .i-rul { color: #c9b0ff; } .i-test { color: #74d9d0; } .i-upd { color: #ffa27a; } .i-plan { color: #86d9b3; } .i-urg { color: #ff8494; } .i-tg { color: #86c6f7; } .i-srv { color: #c0cce2; }
+.ic[class*=" i-"] { background: linear-gradient(160deg, #3d3356, #2f2743); } .i-mod, .i-rul { color: #c9b0ff; } .i-test { color: #74d9d0; } .i-upd { color: #ffa27a; } .i-plan { color: #86d9b3; } .i-urg { color: #ff8494; } .i-tg { color: #86c6f7; } .i-srv, .i-plat { color: #c0cce2; }
 /* the role of the person: a frame, so that it is not taken for a state pill */
 .me { display: flex; align-items: center; gap: 7px; margin-top: 3px; white-space: nowrap; } .role { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border: 1.5px solid; border-radius: 7px; color: light-dark(#7a5312, #e9c48b); font-weight: 700; font-size: .74rem; line-height: 1.5; } .role svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .home #ver { margin: 0; line-height: 1.4; }
 .home .app .cnt { top: -12px; right: -6px; font-size: .68rem; padding: 1px 6px; } .home .app .tag { top: 4px; right: 4px; font-size: .62rem; }

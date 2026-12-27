@@ -1,0 +1,47 @@
+name: Kapli places
+
+# How the game lives on the places where it is published, for «Площадки» of HUGIN ID: launches, views, the mark, the version there.
+# Only reads what the place shows to everybody (places-facts.mjs): no key, the game is not started. The answer goes to places.json in the branch kapli-checks;
+# when the place does not answer, the previous answer stays with its own time.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'kapli-3d-test/tools/release/places-facts.mjs'
+      - '.github/workflows/kapli-places.yml'
+
+concurrency:
+  group: kapli-places
+
+permissions:
+  contents: write
+
+jobs:
+  places:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Take the previous answer
+        run: |
+          git fetch -q --depth 1 origin kapli-checks
+          git show FETCH_HEAD:places.json > "$RUNNER_TEMP/was.json" || rm -f "$RUNNER_TEMP/was.json"
+      - name: Ask the places
+        run: node kapli-3d-test/tools/release/places-facts.mjs "$RUNNER_TEMP/was.json" "$RUNNER_TEMP/places.json"
+      - name: Keep the answer for HUGIN ID
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          # twice and once more, in case the checks write at the same moment
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/out"; git clone -q --depth 1 -b kapli-checks "$url" "$RUNNER_TEMP/out"
+            cd "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/places.json" places.json; git add places.json
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "places.json" || exit 0
+            git push -q "$url" kapli-checks && exit 0; sleep 5
+          done
+          exit 1

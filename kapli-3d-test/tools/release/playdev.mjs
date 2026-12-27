@@ -35,6 +35,14 @@ if (/TEST_FLAG = true/.test(readFileSync(path.join(OUT, 'js/game/01-config.js'),
 { const day = new Date().toISOString().slice(0, 10), sha = execFileSync('git', ['rev-parse', '--short=10', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(), ver = readFileSync(path.join(OUT, 'js/app.js'), 'utf8').match(/APP_LABEL = '([^']+)'/)[1];
   const mark = `© 2026 HUGIN Studio · Капли 3D ${ver} · build for playdev.ru · ${day} · ${sha}`; edit('index.html', ['</head>', `<meta name="author" content="${mark}">\n</head>`]);
   for (const f of ['js/app.js', 'js/place.js', 'js/game/03-scene.js', 'js/game/07-round.js', 'js/game/14-net.js']) { const p = path.join(OUT, f), s = readFileSync(p, 'utf8'); writeFileSync(p, `${s.trimEnd()}\n/* ${mark} */\n`); } console.log('Метка сборки:', mark); }
+// the parts of the game as one ready script: our loader fetches them one by one, and a browser refuses that to a page opened from a folder (the owner, 27.12.2026). The same text in the same order, the same line numbers;
+// it starts as before, when the place is ready
+{ const dir = path.join(OUT, 'js/game'), L = readFileSync(path.join(OUT, 'js/loader.js'), 'utf8'), names = JSON.parse(L.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"')), texts = names.map(f => readFileSync(path.join(dir, f), 'utf8'));
+  let line = 2; const map = texts.map((t, i) => { const m = { file: names[i], from: line }; line += t.split('\n').length - 1; return m; });
+  writeFileSync(path.join(OUT, 'js/kapli-game.js'), 'window.KAPLI_GAME = (function () {\n' + texts.join('') + '});\n'); rmSync(dir, { recursive: true });
+  edit('js/loader.js', [L.match(/const FILES = \[[^\]]*\];/)[0], ''], [L.match(/Promise\.all\(\[Promise\.all[\s\S]*?from: line \}\);[^\n]*\n/)[0], `KAPLI_PLACE.ready.then(() => {\n    const map = ${JSON.stringify(map)};\n`],
+    [L.match(/    const sc = [\s\S]*?appendChild\(sc\);\n/)[0], '    const go = window.KAPLI_GAME; delete window.KAPLI_GAME; go();\n'], [L.match(/\/\*[\s\S]*?\*\//)[0], '/* Капли 3D · starts the game (js/kapli-game.js, all its parts in one script) when the place is ready. KAPLI_MAP turns a line of kapli-game.js back into the part and its line */']);
+  edit('index.html', ['<script src="js/loader.js"></script>', '<script src="js/kapli-game.js"></script>\n<script src="js/loader.js"></script>']); new vm.Script(readFileSync(path.join(OUT, 'js/loader.js'), 'utf8')); }
 const files = d => readdirSync(d).flatMap(f => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; }), all = files(OUT), miss = [];
 const html = readFileSync(path.join(OUT, 'index.html'), 'utf8'); for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (m[1] !== '/__playdev/sdk.js' && !existsSync(path.join(OUT, m[1].split('?')[0]))) miss.push(m[1]); if (miss.length) throw new Error('нет файлов: ' + miss);
 rmSync(OUT + '.zip', { force: true }); execFileSync('zip', ['-qr9X', OUT + '.zip', '.'], { cwd: OUT });

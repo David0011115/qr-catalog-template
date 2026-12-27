@@ -370,11 +370,14 @@
     </dl>
     <p class="hint">Внутри скины, эффекты и питомцы — чем реже, тем сильнее бонус у питомца. Повторный предмет превращается в монеты.</p>
     </template>
+    <button class="tab-info-btn ch-odds" data-infotpl="chestOdds" data-infotitle="Шансы сундуков"><ui-i n="bars"></ui-i> Шансы</button>
+    <div id="chestOdds" hidden>
     <h2 class="section-title">Обычный и ежедневный сундук: шансы</h2>
     <ul class="odds" id="odds"></ul>
     <p class="hint" id="legPityNote"></p>
     <h2 class="section-title">Сундук лиги: шансы</h2>
     <table class="lg-odds" id="lgOdds"></table>
+    </div>
     <button class="btn ghost" id="chestBack">Назад</button>
   </div>
 
@@ -574,6 +577,7 @@
       <button class="btn ghost hub-btn" data-grp="iLeague" data-on><ui-i n="trophy"></ui-i> Лиги<small>лига, Хаос-лига, архив</small></button>
       <button class="btn ghost hub-btn" data-grp="iProg"><ui-i n="star"></ui-i> Прогресс и награды<small>монеты, способности, сундуки, мастерская, достижения</small></button>
       <button class="btn ghost hub-btn" data-grp="iLook"><ui-i n="palette"></ui-i> Внешний вид<small>скины, эффекты, питомцы</small></button>
+      <button class="btn ghost hub-btn" data-grp="iSup"><ui-i n="shield"></ui-i> Поддержка<small>помощь прямо в игре, ответ приходит сюда же</small></button>
       <a class="btn ghost hub-btn" href="rules.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="scroll"></ui-i> Правила игры и сообщества<small>что можно и чего нельзя</small></a>
       <a class="btn ghost hub-btn" href="privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><ui-i n="lock"></ui-i> Политика конфиденциальности<small>какие данные хранит игра</small></a>
     </div>
@@ -804,6 +808,17 @@
       </ul>
     </details>
     <button class="btn ghost" data-grpback>← Все разделы</button></div>
+    <div class="g-group" data-grpid="iSup" hidden><h2 class="g-title"><ui-i n="shield"></ui-i> Поддержка</h2>
+      <ul class="info-list">
+        <li>У «Капель» своя <b>поддержка прямо в игре</b>: писать на сторонние сайты и заводить там аккаунт не нужно.</li>
+        <li><b>Написать может каждый</b>, даже гость. Выбери тему: ошибка, вход, награды или другое.</li>
+        <li>К обращению можно <b>приложить отчёт об ошибках</b>: версия игры, устройство и тексты ошибок. Пароля и почты в нём нет.</li>
+        <li><b>Ответ приходит в это же окно</b> и сам открывается, когда ты в меню. Здесь же видно, на каком шаге обращение, и можно ответить.</li>
+        <li>С подписью «Помощник поддержки» пишет система, с подписью «Поддержка HUGIN» — <b>живой человек</b>.</li>
+        <li>Если награда и правда не начислилась, её возместят монетами. Забыл пароль — отправь заявку там же, в теме «Не могу войти».</li>
+      </ul>
+      <button class="btn" id="infoSup" type="button"><ui-i n="send"></ui-i> Написать в поддержку</button>
+    <button class="btn ghost" data-grpback>← Все разделы</button></div>
     <div class="g-group" data-grpid="iLook" hidden><h2 class="g-title"><ui-i n="palette"></ui-i> Внешний вид</h2>
     <details><summary>Внешний вид</summary>
       <ul class="info-list">
@@ -870,7 +885,7 @@
         <div class="seg" id="setTheme" role="radiogroup"><button data-v="dark">Тёмная</button><button data-v="light">Спокойная</button></div>
         <small>Меняются только меню и окна. Игровая карта в бою остаётся тёмной.</small></div>
     </div></details>
-    <details class="res-drawer set-drawer" open><summary>🖥 Графика</summary><div class="drawer-body">
+    <details class="res-drawer set-drawer"><summary>🖥 Графика</summary><div class="drawer-body">
       <div class="set"><span>Качество графики</span>
         <div class="seg" id="setQuality" role="radiogroup"><button data-v="high">Высокое</button><button data-v="medium">Среднее</button><button data-v="low">Низкое</button></div>
         <small>Низкое: без частиц, ореолов, звёзд, декораций арен и украшений у ботов — для слабых телефонов</small></div>

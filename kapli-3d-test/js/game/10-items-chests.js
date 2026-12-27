@@ -430,7 +430,7 @@
     $('legPityNote').textContent = `Гарантия легендарного: если ${LEG_PITY} сундуков за раунды и ежедневных подряд без легендарного, следующий — легендарный. Без легендарного уже: ${save.legPity || 0} из ${LEG_PITY}.`;
     $('lgOdds').innerHTML = '<tr><th>Лига</th>' + Object.values(RARITY).map(r => `<th style="color:${r.color}" title="${r.name}">${r.name}</th>`).join('') + '</tr>' +
       [1, 2, 3, 4, 5].map(k => { const v = lgView(k, holidayOf(save.season.id)); return `<tr><td style="color:${v.color}">${v.name}</td>` + LEAGUE_CHEST_W[k].map(x => `<td>${x ? x + '%' : '—'}</td>`).join('') + '</tr>'; }).join('');
-    $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today);
+    $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today); pgDraw('chestCard');
     { const gb = (save.giftBoxes || [])[0], ev = gb && GIFT_EVENTS.find(e => e.id === gb), box = $('chestBox'); if (ev && !chestBusy && $('reveal').hidden) { box.classList.add('gift'); box.setAttribute('style', chestLook('gift', null, ev)); } }
   }
   let chestBusy = false;
@@ -792,8 +792,11 @@
   function renderErrSum() { const n = KapliErr.read().length; $('errSum').textContent = n ? `Игра записала ошибок: ${n}. Отправь отчёт — так их проще найти и исправить.` : 'Ошибок не записано. Если что-то не так — напиши в поддержку.'; $('errClear').disabled = !n; }
   $('errCopy').addEventListener('click', () => copyTxt(errReport(), 'Отчёт скопирован'));
   $('errClear').addEventListener('click', () => { KapliErr.clear(); renderErrSum(); toast('Журнал ошибок очищен'); });
-  $('setBtn').addEventListener('click', () => { renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
-  $('setBack').addEventListener('click', () => { showCard('menuCard'); $('setBtn').focus(); });
+  // the settings open as a list, nothing is unfolded by itself; an open section takes the whole window, ← closes it first
+  const setDrawers = () => [...$('settingsCard').querySelectorAll('.set-drawer')], setOne = () => { const d = setDrawers(), on = d.find(x => x.open); $('settingsCard').classList.toggle('set-one', !!on); d.forEach(x => x.classList.toggle('set-on', x === on)); };
+  setDrawers().forEach(d => d.addEventListener('toggle', () => { if (d.open) setDrawers().forEach(x => { if (x !== d) x.open = false; }); setOne(); $('overlay').scrollTop = 0; }));
+  $('setBtn').addEventListener('click', () => { setDrawers().forEach(d => { d.open = false; }); setOne(); renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
+  $('setBack').addEventListener('click', () => { const on = setDrawers().find(d => d.open); if (on) { on.open = false; on.querySelector('summary').focus(); return; } showCard('menuCard'); $('setBtn').focus(); });
   // 1.7.0: there is no reset button any more; existing players get a one-time offer after the update
   function resetProgress() {
     // a clean save that keeps only the settings; league seasons restart from season 1 today

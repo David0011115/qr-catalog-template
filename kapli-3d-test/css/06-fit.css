@@ -344,3 +344,62 @@
 #overlay .chat-card.kb-low > .chat-list > li:not(.skel) { display: block; flex: none; align-self: flex-start; max-width: 100%; padding: 1px 9px; border-radius: 9px; font-size: .8rem; line-height: 1.35; }
 .chat-card.kb-low > .chat-list > li > :is(time, .rep), .chat-card.kb-low > .chat-list > li .rk-av { display: none !important; } .chat-card.kb-low > .chat-list > li > .ch-who { display: inline; } .chat-card.kb-low > .chat-list > li > p::before { content: ' '; white-space: pre; } .chat-card.kb-low > .chat-list > li > .ch-who * { display: inline; } .chat-card.kb-low > .chat-list > li > p { display: inline; margin: 0; }
 .chat-card.kb-low > .chat-list > li p .chat-inline-emoji { width: 1.5em !important; height: 1.5em !important; }
+
+/* ===== windows without scrolling (js/game/08g-pages.js): what does not fit goes to the next page ===== */
+.pg-off { display: none !important; }
+.pgr { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.pgr[hidden] { display: none; }
+.pgr button { width: 52px; height: 40px; border-radius: 12px; border: 1px solid var(--food); background: rgba(34, 230, 255, .12); color: var(--food); font: 700 1.5rem/1 var(--body); padding: 0 0 4px; cursor: pointer; }
+.pgr button:disabled { border-color: var(--line); background: none; color: var(--muted); opacity: .45; cursor: default; }
+.pgr button:not(:disabled):hover, .pgr button:focus-visible { box-shadow: 0 0 12px var(--neon-c); outline: none; }
+.pgr b { min-width: 58px; text-align: center; font: 600 1rem/1 var(--body); font-variant-numeric: tabular-nums; }
+.pgr.in-head { margin-left: auto; gap: 6px; } .pgr.in-head button { width: 44px; height: 34px; } .pgr.in-head b { min-width: 46px; font-size: .9rem; }
+.shop-head > .pgr.in-head + .coin { margin-left: 14px; }
+/* the shop without the archive: one row of tabs, a line between «for the battle» and «the look» */
+.tab-flat { display: flex; gap: 4px; width: 100%; }
+.tab-flat .tab { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; padding-inline: 6px; white-space: nowrap; }
+.tab-flat .tab-1:not(:first-child) { margin-left: 9px; position: relative; } .tab-flat .tab-1:not(:first-child)::before { content: ""; position: absolute; left: -7px; top: 15%; height: 70%; width: 1px; background: var(--line); }
+@media (orientation: portrait) { .tab-flat { flex-wrap: wrap; } .tab-flat .tab { flex-basis: 30%; } }
+.up-ic, .cat-pick { display: none !important; }
+.shop-tools > .cat-chips { flex: 1 1 0; min-width: 0; margin: 0; }
+@media (orientation: landscape) and (min-width: 700px) {
+  /* rows two in a line */
+  #shop:is([data-tab=arena], [data-tab=warena], [data-tab=wpet], [data-tab=fx], [data-tab=abil], [data-tab=mab], [data-tab=archive]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-content: start; }
+  #shop:is([data-tab=arena], [data-tab=warena], [data-tab=wpet], [data-tab=fx], [data-tab=abil], [data-tab=mab], [data-tab=archive]) > * { margin: 0; }
+  #shop:is([data-tab=arena], [data-tab=warena], [data-tab=wpet], [data-tab=fx], [data-tab=abil], [data-tab=mab], [data-tab=archive]) > :not(.fxrow, .ab-row, details:not([open])) { grid-column: 1 / -1; }
+  #shop:is([data-tab=wfx], [data-tab=wdeco]) .drawer-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-content: start; } #shop:is([data-tab=wfx], [data-tab=wdeco]) .drawer-body > * { margin: 0; }
+  /* the upgrades: nine tiles, three by three, the kind is told by the icon */
+  #shop .up-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; } #shop :is(.up-sec, .up-tiles) { display: contents; } #shop .up-h { display: none; }
+  #shop .up-ic { display: inline-flex !important; vertical-align: -5px; margin-right: 6px; }
+  /* chests: the chest and the two buttons on the left, the list on the right */
+  #chestCard > .tab-info-btn { position: static; grid-column: 1; width: 100%; margin: 0; } #chestCard > .chest-list { grid-row: 2 / span 4; align-self: start; } #chestCard > .pgr:not(.in-head) { grid-column: 2; }
+  /* settings: an open section takes the whole window */
+  #settingsCard.set-one > .set-drawer:not(.set-on), #settingsCard.set-one > #setSup { display: none; } #settingsCard.set-one > .set-on { grid-column: 1 / -1; }
+  #settingsCard > .set-on > .drawer-body { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; } #settingsCard > .set-on > .drawer-body > :is(p, small, .err-btns, .promo-set, :only-child) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 560px) {
+  .tab-flat .tab { font-size: .72rem; gap: 4px; padding-inline: 3px; } .tab-flat .tab svg { width: 18px; height: 18px; }
+  .shop-tools { margin: 0; } .shop-tools.many > .cat-chips { display: none; } .shop-tools.many > .cat-pick { display: flex !important; }
+  #shopCard { padding-bottom: 10px; } #shopCard > .shop-head { margin-bottom: 4px; }
+  /* smaller cards: more of them on a page. The totals are on the tabs already */
+  #shop :is(.g-sum, .ach-sum) { display: none; } #shop :is(.g-h, h3) { margin: 5px 0 4px; } #shop .g-grid { gap: 6px 8px; }
+  #shop .legend-head { padding: 5px 12px; gap: 10px; } #shop .legend-head > svg { width: 34px; height: 34px; } #shop .legend-head small { font-size: .68rem; line-height: 1.25; } #shop .legend-head > div { gap: 1px; } #shop .legend-head .legend-pic { height: 32px; min-width: 32px; } #shop .legend-head .legend-pic .sw { width: 28px; height: 28px; }
+  #shop .chal { padding: 7px 11px; gap: 3px; } #shop .chal small { font-size: .7rem; line-height: 1.25; } #shop .chal .col-row { margin: 0; } #shop .chal .col-miss { display: none; } #shop .chal .col-foot { margin-top: auto; } #shop .chal .buy { min-height: 28px; padding-block: 3px; } #shop .chal .track { flex: none; height: 5px; margin: 1px 0; } #shop .chal .rw { font-size: .74rem; line-height: 1.2; }
+  #shop .chal .legend-pic { height: 28px; min-width: 28px; } #shop .chal .legend-pic .sw { width: 26px; height: 26px; } #shop .chal .legend-pic :is(img, svg) { width: 28px; height: 28px; } #shop .legend-card .col-foot { flex-wrap: nowrap; }
+  #shop .achc { padding: 6px 10px; gap: 9px; grid-template-columns: 44px minmax(0, 1fr); } #shop .achc > svg { width: 44px; height: 44px; } #shop .achc-b { gap: 3px; } #shop .achc-h b { font-size: .86rem; } #shop .achc-d { font-size: .68rem; line-height: 1.2; } #shop .achc-steps { margin: 0; } #shop .achc-steps li { font-size: .6rem; padding-block: 1px; } #shop .achc-bar { height: 4px; } #shop .achc-f { font-size: .66rem; line-height: 1.2; }
+  #shop .skin { padding: 5px 5px 6px; gap: 3px; } #shop .skin > .sw { width: 38px; height: 38px; margin: 0; } #shop .skin .name { font-size: .74rem; line-height: 1.2; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #shop .skin .buy { min-height: 28px; padding: 3px 10px; font-size: .8rem; }
+  #shop .skin.prem { padding-top: 16px; } #shop .skin.prem .prem-3d { width: 66px; height: 66px; margin: 0 auto; } #shop .skin.prem .prem-bg { margin: 2px auto; max-width: 104px; }
+  #shop .up { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 10px 6px; gap: 2px 8px; align-content: start; } #shop .up .name { grid-column: 1; grid-row: 1; font-size: .84rem; align-self: center; } #shop .up .desc { grid-column: 1 / -1; font-size: .65rem; line-height: 1.16; } #shop .up .pips { grid-column: 1 / -1; } #shop .up .buy { grid-column: 2; grid-row: 1; min-height: 26px; padding: 2px 10px; font-size: .76rem; } #shop .up-grid { gap: 6px 8px; }
+  #shop > .goal-tabs4 { margin-bottom: 4px; } #shop > .goal-tabs4 .tab { padding-block: 5px; }
+  #shop .fxrow { padding: 6px 10px; gap: 1px 9px; } #shop .fxrow .name { font-size: .84rem; } #shop .fxrow .desc { font-size: .7rem; line-height: 1.25; } #shop .fxrow .ico.thumb { width: 44px; height: 44px; } #shop .fxrow .buy { min-height: 30px; padding-block: 4px; font-size: .8rem; } #shop .fxrow .desc button { min-height: 24px; padding: 2px 9px; margin-top: 3px; font-size: .7rem; }
+  #shop .pw-grid { grid-template-columns: minmax(0, 1fr); } #shop .pw-sec { padding: 5px 9px 7px; } #shop .pw-sec > h3 { margin: 0 0 4px; } #shop .pw-list { grid-template-columns: repeat(7, minmax(0, 1fr)); } #shop .pw-pet { padding: 3px; gap: 0; } #shop .pw-pet .ico { width: 34px; height: 34px; } #shop .pw-pet b { font-size: .66rem; -webkit-line-clamp: 1; }
+  #shop .ab-tiles .ab-row { padding: 5px 9px; } #shop .ab-txt { gap: 1px; } #shop .ab-txt small { font-size: .68rem; line-height: 1.25; } #shop .b-slots { margin: 0; }
+  #settingsCard > details.set-drawer { margin-bottom: 0; } #settingsCard { row-gap: 4px; padding-bottom: 6px; } #settingsCard > .set-drawer > summary { min-height: 40px; padding-block: 4px; } #settingsCard > #setSup { margin: 0 !important; min-height: 38px; padding-block: 5px; } #settingsCard > :is(p, small, div):not(.card-back) { margin: 0; font-size: .68rem; line-height: 1.2; }
+  #settingsCard.set-one > :is(p, small) { display: none; } #settingsCard > .set-on > .drawer-body { gap: 2px 24px; margin-top: 0; padding-block: 0 4px; } #settingsCard > .set-on { gap: 2px; padding-bottom: 2px; } #settingsCard > .set-on > summary { min-height: 32px !important; } #settingsCard > .set-on .set { padding-block: 2px; margin: 0; gap: 3px; } #settingsCard > .set-on small { font-size: .68rem; line-height: 1.25; } #settingsCard > .set-on .set .btn, #settingsCard > .set-on .seg button { min-height: 32px; padding-block: 4px; margin-block: 0; font-size: .82rem; }
+  #infoCard { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; padding-bottom: 10px; } #infoCard > * { grid-column: 1 / -1; } #infoCard > .info-lead { display: none; } #infoCard > :is(#tutStartBtn, #tourStartBtn) { grid-column: auto; margin: 0; min-height: 38px; padding-block: 5px; }
+  #infoCard .g-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 0; } #infoCard .g-tiles .hub-btn { min-height: 84px; padding: 7px 10px; font-size: .84rem; line-height: 1.2; } #infoCard .g-tiles .hub-btn small { font-size: .66rem; line-height: 1.2; }
+  @media (max-width: 800px) { .tab-flat .tab svg, #shop .up-ic { display: none !important; } #infoCard .g-tiles .hub-btn { font-size: .72rem; padding-inline: 7px; } #settingsCard > .set-drawer > summary { min-height: 38px; } }
+  #tabInfoModal .lg-odds :is(td, th) { padding-block: 2px; line-height: 1.2; } #tabInfoModal .ti-body:has(.lg-odds) :is(.hint, .section-title, .odds) { margin-block: 0 2px; } #tabInfoModal .ti-body:has(.lg-odds) .hint { font-size: .68rem; line-height: 1.2; } #tabInfoModal .ti-body:has(.lg-odds) .odds li { padding-block: 0; }
+  #infoCard [data-grpid=iSup]:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; } #infoCard [data-grpid=iSup] > :not(.btn) { grid-column: 1 / -1; margin-block: 0; } #infoCard [data-grpid=iSup] > .btn { margin: 0; min-height: 40px; padding-block: 5px; order: 1; } #infoCard [data-grpid=iSup] .info-list { gap: 3px; font-size: .78rem; line-height: 1.35; }
+  #shop .empty-note { padding: 2px 0; margin: 0; font-size: .76rem; }
+}

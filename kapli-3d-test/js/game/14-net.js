@@ -780,7 +780,7 @@
     const supSave = wait => { try { localStorage.setItem(SUP_KEY, JSON.stringify({ k: supKey(), wait })); return !!supGet(); } catch (e) { return false; } };
     const supMsg = (t, ok) => { const m = $('supMsg'); if (m) { m.textContent = t || ''; m.className = 'acct-msg' + (t ? (ok ? ' ok' : ' err') : ''); } };
     const supShow = h => { $('supBody').innerHTML = h; $('supModal').hidden = false; };
-    function supClose() { $('supModal').hidden = true; $('supBody').textContent = ''; supId = 0; if (!$('settingsCard').hidden) $('setSup').focus(); }
+    function supClose() { $('supModal').hidden = true; $('supBody').textContent = ''; supId = 0; if (!$('settingsCard').hidden) $('setSup').focus(); else if (!$('infoCard').hidden) $('infoSup').focus(); }
     const supAsk = async (f, btn) => { if (supBusy) return; supBusy = true; if (btn) btn.disabled = true; try { await f(); } catch (e) { if (supOff(e)) supNo(); else supMsg(errText(e)); } finally { supBusy = false; if (btn) btn.disabled = false; } };
     const supOff = e => /PGRST202|could not find the function/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
     const supWhen = t => new Date(t).toLocaleDateString(KAPLI_LOC, { day: 'numeric', month: 'long' });
@@ -887,7 +887,7 @@
     setInterval(() => { if (menuFree()) recvStart().then(() => { if (menuFree()) return supStart(); }); }, 180000);
     $('supX').addEventListener('click', supClose);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('supModal').hidden) { e.stopPropagation(); supClose(); } }, true);
-    $('setSup').addEventListener('click', () => supOpen()); $('errSend').addEventListener('click', () => supOpen('bug'));
+    $('setSup').addEventListener('click', () => supOpen()); $('infoSup').addEventListener('click', () => supOpen()); $('errSend').addEventListener('click', () => supOpen('bug'));
     $('recvX').addEventListener('click', recvClose);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('recvModal').hidden) { e.stopPropagation(); recvClose(); } }, true);
     $('auPass').addEventListener('click', () => openAccount('recover'));

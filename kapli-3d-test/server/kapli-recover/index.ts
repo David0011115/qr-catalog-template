@@ -1,4 +1,4 @@
-// Kapli-3D TEST: the Supabase Edge Function «kapli-recover». Sets the new password after the administrator has approved the request (sql/051).
+// Kapli-3D: the Supabase Edge Function «kapli-recover». Sets the new password after the administrator has approved the request (sql/051).
 // The caller is not signed in and shows only the key of the request; the base decides whether that key may set a password.
 const ENV = (n) => Deno.env.get(n) || '';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };

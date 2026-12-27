@@ -6,7 +6,7 @@
 -- Повтор: безопасен
 -- Обратим: да
 -- Важно: Сначала 12, 13 и 14. Уже работающих функций не заменяет и ничего не удаляет, только читает журнал начислений.
--- По записи: тестовая нет, основная нет
+-- По записи: тестовая нет, основная да
 
 -- For both bases. The week begins on Monday at 00:00 Moscow time, as the daily places do (22-RANK-MOVES).
 -- The same rules as 13-COINS-RATING: only accepted earnings count, promo codes and gifts do not. The journal is kept for 90 days (14), so a week is always whole.

@@ -26,6 +26,8 @@
     // 2.8.1: the profile is loaded before the answer about the policy, so setUser alone never started this: no «в игре», no new messages, no friends' gifts
     function onlineOn() { if (!sess || !Net.uid || FR.timer) return; frStart(); setTimeout(() => pushShowcase(), 3000); }
     // a random mark of this device, so that the owner can be recognised after a forgotten password. The base keeps only its fingerprint, and only once the policy 1.1 is accepted
+    // what the request «Забыл пароль» was sent from: a phone, a tablet or a computer (an iPad calls itself a Mac, but has a touch screen)
+    const deviceKind = () => { const u = navigator.userAgent, touch = navigator.maxTouchPoints > 1; return /iPad|Tablet/.test(u) || (/Macintosh/.test(u) && touch) || (/Android/.test(u) && !/Mobile/.test(u)) ? 'tablet' : /iPhone|iPod|Android|Mobile/.test(u) ? 'phone' : 'pc'; };
     const DEVICE_KEY = 'kapli3d-device';
     function deviceMark() {
       try {
@@ -692,6 +694,7 @@
           let r; try { r = await recvRpc('kapli_recover_send', { p_key: k, p_nick: nick, p_mail: mail, p_word: $('rvWord').value || null, p_telegram: tg() || null, p_mark: deviceMark() || null }); }
           catch (er) { if (!netErr(er)) recvSave(null); throw er; }
           if (r !== 'ok') { recvSave(null); return recvMsg('Сегодня заявок слишком много. Попробуй завтра'); }
+          recvRpc('kapli_recover_from', { p_key: k, p_device: deviceKind() }).catch(() => {});   // sql/069: without it the request is the same, only the kind of the device is not known
           recvForm.k = ''; await recvLoad();
         }, $('rvSend'));
       });

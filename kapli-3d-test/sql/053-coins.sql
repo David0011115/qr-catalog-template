@@ -199,3 +199,6 @@ do $cron$ begin
 end $cron$;
 
 commit;
+
+-- must be: true
+select to_regprocedure('public.kapli_coins_mine()') is not null as "компенсация";

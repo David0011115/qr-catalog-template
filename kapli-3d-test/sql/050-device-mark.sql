@@ -48,3 +48,6 @@ revoke all on function public.kapli_device_seen(text) from public, anon;
 grant execute on function public.kapli_device_seen(text) to authenticated;
 
 commit;
+
+-- must be: true
+select to_regprocedure('public.kapli_device_seen(text)') is not null as "метка телефона";

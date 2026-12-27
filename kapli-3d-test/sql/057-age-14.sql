@@ -98,3 +98,6 @@ revoke all on function public.kapli_age_mine(), public.kapli_age_answer(boolean)
 grant execute on function public.kapli_age_mine(), public.kapli_age_answer(boolean), public.kapli_age_admin_state(bigint), public.kapli_age_admin_set(bigint, boolean) to authenticated;
 
 commit;
+
+-- must be: true
+select to_regprocedure('public.kapli_age_mine()') is not null as "общение с 14 лет";

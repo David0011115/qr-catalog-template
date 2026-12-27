@@ -216,3 +216,6 @@ do $cron$ begin
 end $cron$;
 
 commit;
+
+-- must be: true
+select to_regprocedure('public.kapli_support_list(text)') is not null as "обращения";

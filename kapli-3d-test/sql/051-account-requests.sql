@@ -262,3 +262,6 @@ revoke all on function public.kapli_recover_send(text, text, text, text, text, t
 grant execute on function public.kapli_recover_send(text, text, text, text, text, text), public.kapli_recover_state(text), public.kapli_recover_reply(text, text, text), public.kapli_recover_cancel(text) to anon, authenticated;
 
 commit;
+
+-- must be: true
+select to_regprocedure('public.kapli_recover_state(text)') is not null as "заявки о пароле";

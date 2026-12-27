@@ -5,10 +5,10 @@
 -- Где используется: Пока не примет, облако и онлайн ждут.
 -- Повтор: безопасен
 -- Обратим: частично, согласия игроков останутся
--- Важно: Только когда политика 1.1 уже в игре.
+-- Важно: Политика 1.1 уже в игре. Адрес политики теперь основной игры, в тестовой файл уже запущен.
 -- По записи: тестовая да, основная нет
 
--- Kapli-3D TEST: the privacy policy 1.1. After this every signed-in player is asked to accept it once; until then cloud saving and online play wait.
+-- Kapli-3D: the privacy policy 1.1. After this every signed-in player is asked to accept it once; until then cloud saving and online play wait.
 -- Run only when the game with the policy 1.1 is on the site. Earlier acceptances of 1.0 stay in the table. Can be run again.
 begin;
 
@@ -27,7 +27,7 @@ declare v_at timestamptz;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   insert into public.kapli_privacy_consents(user_id, policy_version, policy_url, consent_text)
-  values (auth.uid(), '1.1', 'https://david0011115.github.io/qr-catalog-template/kapli-3d-test/privacy.html',
+  values (auth.uid(), '1.1', 'https://david0011115.github.io/qr-catalog-template/kapli-3d/privacy.html',
           'Я ознакомился(ась) и согласен(на) с Политикой конфиденциальности игры «Капли 3D» (версия 1.1).')
   on conflict (user_id, policy_version) do nothing;
   select c.accepted_at into v_at from public.kapli_privacy_consents c where c.user_id = auth.uid() and c.policy_version = '1.1';
@@ -39,3 +39,7 @@ revoke all on function public.kapli_has_privacy_consent(), public.kapli_accept_p
 grant execute on function public.kapli_has_privacy_consent(), public.kapli_accept_privacy_policy() to authenticated;
 
 commit;
+
+-- must be: true, true
+select pg_get_functiondef('public.kapli_accept_privacy_policy()'::regprocedure) like '%template/kapli-3d/privacy.html%' as "адрес основной игры",
+  pg_get_functiondef('public.kapli_has_privacy_consent()'::regprocedure) like '%1.1%' as "политика 1.1";

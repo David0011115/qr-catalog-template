@@ -1,5 +1,6 @@
 /* Капли 3D · playdev.ru: the texts of this place and the progress kept by its SDK (/__playdev/sdk.js, loaded before this file). playdev.mjs puts it into the build as js/place.js.
-   All games there share one origin and one browser memory, so the sign-in is never written into it: it lives in the memory of the page (keepLogin: false).
+   The place serves every game from an address of its own (kapli-3d.games.playdev.ru), so no other game can read the browser memory and the sign-in is kept as on our site.
+   At any other address, where games could share one origin, the sign-in is never written down: it lives in the memory of the page.
    The progress: the local save stays the one the game works with, the place gets a copy {v, at, save}. An empty or broken copy never replaces a good save, and nothing is sent
    until the copy of the place has been read; both changed — the player chooses. */
 (function () {
@@ -13,8 +14,9 @@
   var earned = function (o) { return !!o && ((o.xp || 0) > 0 || (o.coins || 0) > 0 || ((o.totals || {}).rounds || 0) > 0); };
   var good = function (c) { return !!c && c.v === 1 && !!c.save && typeof c.save === 'object' && !Array.isArray(c.save) && earned(c.save); };
   var meta = parse(get(META)) || {}, state = PD ? 'off' : 'device', who = '', hold = true, loaded = false, busy = false, again = false, timer = 0, sent = null;
+  var OWN = /^[a-z0-9-]+\.games\.playdev\.ru$/.test(location.hostname);
   var P = window.KAPLI_PLACE = {
-    id: 'playdev', keepLogin: false, pending: null, leaving: false, onask: null,
+    id: 'playdev', keepLogin: OWN, pending: null, leaving: false, onask: null,
     t: {
       friends: 'Друзья и сообщения работают с аккаунтом «Капель»',
       chat: 'Читать чат могут все. Чтобы писать, нужен аккаунт «Капель»',
@@ -29,7 +31,7 @@
         ['Играть можно и без него.', 'Можно читать чат, смотреть рекорды и профили игроков.'],
         ['Зачем он нужен.', 'Писать в чате, добавлять друзей и попасть в рейтинг. Подойдёт аккаунт с сайта «Капель».'],
         ['Как создать.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя. Аккаунт открывается в меню: нажми на свой ник вверху.'],
-        ['Почему вход не запоминается.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.']]],
+        OWN ? ['Вход запоминается.', 'На этом устройстве входить каждый раз не нужно. Компьютер общий: выйди из аккаунта, когда закончишь.'] : ['Почему вход не запоминается.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.']]],
       rank: ['Как попасть в рейтинг', [
         ['Рекорды не пропадут.', 'Лучшие результаты хранятся в прогрессе и попадут в рейтинг, когда войдёшь.'],
         ['Монеты.', 'Считаются с первого входа в аккаунт «Капель».'],
@@ -105,7 +107,21 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') setTimeout(function () { P.flush(); }, 0); });
   }
   // our own reload keeps the player signed in: the session goes over in the history entry of this page (other games cannot read it) and is wiped at once
-  window.kapliReload = function () { var s = P.carry && P.carry(); try { if (s) history.replaceState({ kapli: s }, ''); } catch (e) {} location.reload(); };
+  window.kapliReload = function () { var s = !OWN && P.carry && P.carry(); try { if (s) history.replaceState({ kapli: s }, ''); } catch (e) {} location.reload(); };
+  // the protection of an update, as js/app.js does on our site: a new build never breaks a round, it waits for the main menu, says so on the small bar and saves first. One try for a version: an old copy from a cache cannot make a circle
+  var found = '', look = function () {
+    if (found || document.visibilityState !== 'visible') return;
+    fetch('js/app.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /APP_LABEL = '([\d.]+)'/.exec(t); if (found || !m || m[1] === APP_LABEL) return;
+      try { if (sessionStorage.getItem('kapliUpd') === m[1]) return; sessionStorage.setItem('kapliUpd', m[1]); } catch (e) { return; }
+      found = m[1]; free();
+    }).catch(function () {});
+  }, free = function () {
+    var busy = true; try { busy = !!window.kapliBusy(); } catch (e) {}
+    if (busy) { if (!document.getElementById('updBar')) { var b = document.createElement('div'); b.id = 'updBar'; b.setAttribute('role', 'status'); b.textContent = T('🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'); document.body.appendChild(b); } setTimeout(free, 2000); return; }
+    try { window.kapliSave(); } catch (e) {} var go = false, on = function () { if (!go) { go = true; window.kapliReload(); } }; try { Promise.resolve(P.flush && P.flush()).then(on, on); } catch (e) { on(); } setTimeout(on, 3000);
+  };
+  document.addEventListener('visibilitychange', look); setInterval(look, 30 * 60 * 1000); P.look = look;
   try { if (history.state && history.state.kapli) { P.session = history.state.kapli; history.replaceState(null, ''); } } catch (e) {}
   P.en = {
     'Друзья и сообщения работают с аккаунтом «Капель»': 'Friends and messages work with a “Капли” account',
@@ -123,6 +139,7 @@
     'Играть можно и без него.': 'You can play without it.', 'Можно читать чат, смотреть рекорды и профили игроков.': 'You can read the chat and view records and player profiles.',
     'Зачем он нужен.': 'What it is for.', 'Писать в чате, добавлять друзей и попасть в рейтинг. Подойдёт аккаунт с сайта «Капель».': 'Writing in the chat, adding friends and getting into the ranking. An account from the “Капли” site works too.',
     'Как создать.': 'How to create one.', 'Придумай ник и пароль, укажи почту. Ник потом сменить нельзя. Аккаунт открывается в меню: нажми на свой ник вверху.': 'Choose a nickname and a password and enter your email. The nickname cannot be changed later. The account opens from the menu: tap your nickname at the top.',
+    'Вход запоминается.': 'You stay signed in.', 'На этом устройстве входить каждый раз не нужно. Компьютер общий: выйди из аккаунта, когда закончишь.': 'You do not need to log in every time on this device. On a shared computer, log out when you finish.',
     'Почему вход не запоминается.': 'Why you are not kept signed in.', 'На PlayDev у всех игр общая память браузера. Мы не оставляем в ней твой вход, чтобы им не могла воспользоваться другая игра. Откроешь «Капли» снова: для чата и друзей войди ещё раз.': 'On PlayDev all games share the browser’s memory. We do not leave your sign-in there, so that another game cannot use it. When you open “Капли” again, log in once more for the chat and friends.',
     'Как попасть в рейтинг': 'How to get into the ranking', 'Рекорды не пропадут.': 'Your records are safe.', 'Лучшие результаты хранятся в прогрессе и попадут в рейтинг, когда войдёшь.': 'Your best results are kept with your progress and will enter the ranking when you log in.',
     'Монеты.': 'Coins.', 'Считаются с первого входа в аккаунт «Капель».': 'Counted from your first login to a “Капли” account.', 'Твоё место.': 'Your place.', 'Обновляется, пока ты в аккаунте «Капель».': 'Updates while you are logged in to your “Капли” account.',

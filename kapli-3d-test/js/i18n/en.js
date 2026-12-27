@@ -5971,7 +5971,7 @@
   "В «Капли» теперь можно играть и на площадке PlayDev. В честь выхода дарим два промокода.": "You can now play Kapli on PlayDev too. To celebrate, here are two promo codes.",
   ": 6 000 ◆, до 3 января включительно.": ": 6,000 ◆, through January 3.",
   ": 2 000 ◆, до 3 января включительно.": ": 2,000 ◆, through January 3.",
-  "Вводи их здесь: «Настройки», «Промокод». Нужен аккаунт, каждый код срабатывает один раз.": "Enter them here: Settings, Promo code. An account is needed, each code works once.",
+  "Куда вводить: «Настройки» в главном меню, строка «Промокод», впиши код и нажми «Активировать». Нужен аккаунт, каждый код срабатывает один раз.": "Where to enter them: Settings in the main menu, the Promo code line, type the code and press Redeem. An account is needed, each code works once.",
   "Исправлено: случайная клавиша больше не отвечает на вопрос про 14 лет.": "Fixed: a stray key no longer answers the question about being 14.",
   "Общение закрылось по ошибке? Открой «Чат» и нажми «Ошибка в ответе?».": "Chatting closed by mistake? Open Chat and tap “Answered by mistake?”.",
   "Календарь другого игрока показывает месяц до сегодняшнего дня.": "Another player’s calendar now shows the month up to today.",

@@ -7,7 +7,7 @@ if (!process.argv[2]) { console.log('куда положить снимки?'); 
 const BAD = /скоро(?![а-яё])|лиг[аиеуо]|сезон/i;
 // fights: [name, mode, skin, start mass]; windows: [name, buttons to press, theme]
 const FIGHTS = [['boi', 'classic', 'neon', 2400], ['vyzhivanie', 'survival', 'saturn', 1500], ['korona', 'crown', 'melon', 1900], ['reid', 'raid', 'magma', 1200]];
-const WINDOWS = [['harakter', ['#startBtn'], 0], ['vid', ['#shopBtn', '~Внешний вид'], 0], ['sposobnosti', ['#shopBtn', '~Способности'], 0], ['svetlaya', ['#shopBtn'], 1]];
+const WINDOWS = [['harakter', ['#startBtn'], 0], ['vid', ['#shopBtn', '~Витрина недели'], 0], ['sposobnosti', ['#shopBtn', '~Способности'], 0], ['svetlaya', ['#shopBtn'], 1]];
 const GO = `\n;window.__go = m => { save.mode = m; charChosen = true; pendingRaidTier = m === 'raid' ? 1 : null; startRound(); return mode; };\n`;
 const swap = (s, a, b, f) => { if (s.split(a).length !== 2) { console.log(`${f}: «${a}» не найдено`); process.exit(1); } return s.replace(a, () => b); };
 let mass = 700; const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; fs.readFile(ROOT + u, (e, d) => { if (e) { r.writeHead(404); return r.end(); }

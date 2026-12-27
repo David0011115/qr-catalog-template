@@ -86,6 +86,17 @@
     return Promise.resolve().then(function () { return PD.ready(); }).then(function (inside) { return inside ? PD.me().then(function (m) { return m && m.user_id != null ? 'u' + m.user_id : Promise.reject(new Error('me')); }) : 'guest'; })
       .then(function (w) { who = w; return PD.load(); }).then(function (c) { if (loaded) return; loaded = true; decide(c, live || P.started); });
   }
+  // their button over the game: at first it stands at the top in the middle, right on the mass counter of the battle. Below in the middle nothing is covered; a player may drag it anywhere
+  try { if (PD && PD.configure) PD.configure({ buttonPosition: { x: 50, y: 100 } }); } catch (e) {}
+  // the full screen is asked from the place: it unfolds the game together with its own button, while requestFullscreen() of the game would unfold only the frame. The game keeps its usual words:
+  // document.fullscreenElement and «fullscreenchange» answer for the place, so the pause on leaving the full screen works as on our site
+  if (PD && PD.fullscreen && PD.fullscreen.request) {
+    var F = PD.fullscreen, root = document.documentElement, full = function () { try { return !!F.isActive(); } catch (e) { return false; } };
+    root.requestFullscreen = function () { return full() ? Promise.resolve() : Promise.resolve(F.request()).then(function (ok) { if (ok === false) throw new Error('fullscreen'); }); };
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: function () { return full() ? root : null; } });
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, get: function () { return true; } });
+    if (F.on) F.on('change', function () { document.dispatchEvent(new Event('fullscreenchange')); });
+  }
   if (!PD) P.ready = Promise.resolve(); else {
     PD.on('saveConflict', function (e) { var c = e && e.data; hold = true; clearTimeout(timer); if (good(c)) { if (sent && fp(sent.o) === fp(c.save)) { link(c.save, c.at); open(); } else wantAsk(c); } else open(); });
     PD.on('saved', function () { if (sent && !P.pending) { link(sent.o, sent.at); if (state === 'off') open(); } });

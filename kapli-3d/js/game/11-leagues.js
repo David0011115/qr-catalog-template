@@ -318,7 +318,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-infotpl]'); if (!b) return;
     $('tiName').textContent = 'Информация · ' + b.dataset.infotitle;
-    $('tiBody').innerHTML = $(b.dataset.infotpl).innerHTML;
+    $('tiBody').innerHTML = $(b.dataset.infotpl).innerHTML.replace(/ id="[^"]*"/g, '');   // a copy: the numbers in the window itself keep their own places
     tiReturn = b; $('tabInfoModal').hidden = false; $('tiOk').focus();
   });
   function renderLeague() {

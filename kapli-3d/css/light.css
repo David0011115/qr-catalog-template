@@ -1282,6 +1282,9 @@ background: radial-gradient(ellipse 58% 13% at 50% 84%, rgba(34, 230, 255, .5), 
 .chat-say button:active { background: hsl(38,60%,88.3%); }
 .card > .chat-tip { background: hsl(46,80%,62.4%); color: hsl(28,30%,10.9%); }
 #overlay .chat-card.kb { border: 0; }
+.pgr button { border: 1px solid var(--food); background: rgba(34, 230, 255, .12); color: var(--food); }
+.pgr button:disabled { border-color: var(--line); background: none; color: var(--muted); }
+.pgr button:not(:disabled):hover, .pgr button:focus-visible { box-shadow: 0 0 12px var(--neon-c); outline: none; } .tab-flat .tab-1:not(:first-child)::before { background: var(--line); }
 /* light-fix.css */
 /* Hand fixes of the calm theme. build.js appends this file to css/light.css.
    The sheet is switched off in battle, so nothing here needs a theme prefix. */

@@ -2,7 +2,7 @@
   let shopTab = 'up', shopReturn = 'menuCard';
   function showCard(id) {
     ['menuCard', 'resultCard', 'shopCard', 'chestCard', 'profileCard', 'settingsCard', 'leagueCard', 'chaosCard', 'modesCard', 'hubLeague', 'hubCol', 'hubRew', 'infoCard', 'pauseCard', 'accountCard', 'chatCard', 'rankCard', 'friendsCard', 'dmCard', 'clanCard', 'onlineCard', 'wsCard', 'duoCard'].forEach(c => $(c).hidden = c !== id);
-    $('overlay').scrollTop = 0;
+    $('overlay').scrollTop = 0; if (id === 'chestCard') pgDraw(id);
   }
   function openShop() { shopReturn = $('resultCard').hidden ? 'menuCard' : 'resultCard'; showCard('shopCard'); renderShop(); $('backBtn').focus(); }
   function closeShop() { showCard(shopReturn); if (shopReturn === 'resultCard') requestAnimationFrame(drawGraph); }

@@ -400,7 +400,7 @@
     return `class="fr fn ${d.cls || ''}" style="${d.css}"${g ? ` data-g="${g}"` : ''}`; };
   const titleTag = id => { const d = decorById(id); return d ? `<em class="ttl ${d.cls || ''} tt-r-${decoRarity(d)}" style="color:${d.color};--a:${d.a || d.color};--b:${d.b || '#fff'}">${d.ico ? `<i class="tt-i">${d.ico}</i>` : ''}${d.name}</em>` : ''; };
   const decoPreview = d => d.kind === 'frame' ? `<span class="deco-pv"><span ${frameAttr(d.id)}>Ты</span></span>` : `<span class="deco-pv">${titleTag(d.id)}</span>`;
-  const spSig = c => [c.kind, c.title, c.rar, c.league ?? ''].join('|');
+  const spSig = c => c.kind === 'league' ? [c.kind, c.title, c.league ?? ''].join('|') : 'challenge';   // 2.11: every chest but the league ones lies in one row, each keeps its own rarity
   const spOpts = c => { const o = c.kind === 'league' ? { league: c.league } : { rar: c.rar };
     o.src = c.kind === 'league' ? 'league' : /^Уровень /.test(c.title) ? 'level' : c.title === 'Неделя' ? 'week' : c.title === 'Рейд' ? 'raid' : 'challenge'; return o; };
   function chestRows() {
@@ -411,13 +411,15 @@
     if (save.shardChests) rows.push({ key: 'shard', look: chestLook('shard'), title: `Сундук осколков ×${save.shardChests}`, sub: '20–30 осколков', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.shardChests) });
     if (save.chests) rows.push({ key: 'normal', look: chestLook('normal'), title: `Сундук за раунды ×${save.chests}`, sub: 'Обычные шансы редкости', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.chests) });
     (save.giftBoxes || []).forEach(id => { const ev = GIFT_EVENTS.find(e => e.id === id); if (ev) rows.unshift({ key: 'gift' + id, look: chestLook('gift', null, ev), title: `${ev.cake} ${ev.box}`, sub: 'Подарок от разработчика — открой!', btn: 'Открыть', gift: true }); });
-    // 2.7: the same special chests (kind, name, rarity) make one row «×N» with «open» and «×5» — they were a long list one by one
+    // league chests: one row a league; the rest (challenges, levels, week, raid, summits): one row «×N», the rarest opens first
     const groups = new Map();
-    save.special.forEach((c, i) => { const k = spSig(c); if (groups.has(k)) groups.get(k).n++; else groups.set(k, { c, i, n: 1 }); });
-    for (const { c, i, n } of groups.values()) { const x = n > 1 ? ` ×${n}` : '', multi = Math.min(CHEST_MULTI, n);
+    save.special.forEach((c, i) => { const k = spSig(c); const g = groups.get(k);
+      if (!g) groups.set(k, { c, i, n: 1, by: { [c.rar]: 1 } });
+      else { g.n++; g.by[c.rar] = (g.by[c.rar] || 0) + 1; if (RAR_KEYS.indexOf(c.rar) > RAR_KEYS.indexOf(g.c.rar)) { g.c = c; g.i = i; } } });
+    for (const { c, i, n, by } of [...groups.values()].sort((a, b) => (a.c.kind === 'league') - (b.c.kind === 'league'))) { const x = n > 1 ? ` ×${n}` : '', multi = Math.min(CHEST_MULTI, n);
       rows.push(c.kind === 'league'
         ? { key: 'sp' + i, look: chestLook('league'), title: `Сундук лиги «${c.title}»${x}`, sub: 'Эксклюзивные предметы лиги', btn: 'Открыть', multi }
-        : { key: 'sp' + i, look: chestLook('challenge', c.rar), title: `Сундук испытания «${c.title}»${x}`, sub: `Редкость: ${RARITY[c.rar].name}`, btn: 'Открыть', multi }); }
+        : { key: 'sp' + i, look: chestLook('challenge', c.rar), title: `Сундуки испытаний ×${n}`, sub: RAR_KEYS.filter(k => by[k]).reverse().map(k => `<span style="color:${RARITY[k].color}">${RARITY[k].name}</span> ×${by[k]}`).join(' · '), btn: 'Открыть', multi }); }
     return rows;
   }
   function renderChest() {
@@ -430,7 +432,7 @@
     $('legPityNote').textContent = `Гарантия легендарного: если ${LEG_PITY} сундуков за раунды и ежедневных подряд без легендарного, следующий — легендарный. Без легендарного уже: ${save.legPity || 0} из ${LEG_PITY}.`;
     $('lgOdds').innerHTML = '<tr><th>Лига</th>' + Object.values(RARITY).map(r => `<th style="color:${r.color}" title="${r.name}">${r.name}</th>`).join('') + '</tr>' +
       [1, 2, 3, 4, 5].map(k => { const v = lgView(k, holidayOf(save.season.id)); return `<tr><td style="color:${v.color}">${v.name}</td>` + LEAGUE_CHEST_W[k].map(x => `<td>${x ? x + '%' : '—'}</td>`).join('') + '</tr>'; }).join('');
-    $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today);
+    $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today); pgDraw('chestCard');
     { const gb = (save.giftBoxes || [])[0], ev = gb && GIFT_EVENTS.find(e => e.id === gb), box = $('chestBox'); if (ev && !chestBusy && $('reveal').hidden) { box.classList.add('gift'); box.setAttribute('style', chestLook('gift', null, ev)); } }
   }
   let chestBusy = false;
@@ -708,7 +710,7 @@
     let specs = null, look = null;
     if (key.startsWith('sp')) {   // 2.7: several special chests of one kind at once
       const c0 = save.special[+key.slice(2)]; if (!c0) return;
-      const idx = save.special.map((c, i) => spSig(c) === spSig(c0) ? i : -1).filter(i => i >= 0).slice(0, CHEST_MULTI);
+      const idx = save.special.map((c, i) => spSig(c) === spSig(c0) ? i : -1).filter(i => i >= 0).sort((a, b) => RAR_KEYS.indexOf(save.special[b].rar) - RAR_KEYS.indexOf(save.special[a].rar) || a - b).slice(0, CHEST_MULTI);   // the rarest first, as in the row
       if (idx.length < 2) return openChest(key);
       specs = idx.map(i => spOpts(save.special[i])); [...idx].sort((a, b) => b - a).forEach(i => save.special.splice(i, 1));
       look = c0.kind === 'league' ? chestLook('league') : chestLook('challenge', c0.rar);
@@ -790,8 +792,11 @@
   function renderErrSum() { const n = KapliErr.read().length; $('errSum').textContent = n ? `Игра записала ошибок: ${n}. Отправь отчёт — так их проще найти и исправить.` : 'Ошибок не записано. Если что-то не так — напиши в поддержку.'; $('errClear').disabled = !n; }
   $('errCopy').addEventListener('click', () => copyTxt(errReport(), 'Отчёт скопирован'));
   $('errClear').addEventListener('click', () => { KapliErr.clear(); renderErrSum(); toast('Журнал ошибок очищен'); });
-  $('setBtn').addEventListener('click', () => { renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
-  $('setBack').addEventListener('click', () => { showCard('menuCard'); $('setBtn').focus(); });
+  // the settings open as a list, nothing is unfolded by itself; an open section takes the whole window, ← closes it first
+  const setDrawers = () => [...$('settingsCard').querySelectorAll('.set-drawer')], setOne = () => { const d = setDrawers(), on = d.find(x => x.open); $('settingsCard').classList.toggle('set-one', !!on); d.forEach(x => x.classList.toggle('set-on', x === on)); };
+  setDrawers().forEach(d => d.addEventListener('toggle', () => { if (d.open) setDrawers().forEach(x => { if (x !== d) x.open = false; }); setOne(); $('overlay').scrollTop = 0; }));
+  $('setBtn').addEventListener('click', () => { setDrawers().forEach(d => { d.open = false; }); setOne(); renderErrSum(); renderSettings(); showCard('settingsCard'); $('setBack').focus(); });
+  $('setBack').addEventListener('click', () => { const on = setDrawers().find(d => d.open); if (on) { on.open = false; on.querySelector('summary').focus(); return; } showCard('menuCard'); $('setBtn').focus(); });
   // 1.7.0: there is no reset button any more; existing players get a one-time offer after the update
   function resetProgress() {
     // a clean save that keeps only the settings; league seasons restart from season 1 today

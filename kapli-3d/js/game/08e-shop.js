@@ -36,8 +36,10 @@
     renderAll();
     const lv = playerLevel(), view = SHOP_VIEWS[shopView];
     $('shopTitle').textContent = view.title;
-    $('shopTabs').hidden = view.tabs.length < 2;
-    if (view.groups) {
+    $('shopTabs').hidden = view.tabs.length < 2; $('shop').dataset.tab = shopTab;
+    if (view.groups && !view.groups.some(g => g[1][0] === 'archive')) {   // while there is no archive every tab stands in one row, the second row is not needed
+      $('shopTabs').innerHTML = `<div class="tab-flat">${view.groups.map(([, ids]) => ids.map((id, i) => `<button class="tab${i ? '' : ' tab-1'}" role="tab" data-tab="${id}" aria-selected="${shopTab === id}">${tabIcon(id)}<span>${view.tabs.find(t => t[0] === id)[1]}</span></button>`).join('')).join('')}</div>`;
+    } else if (view.groups) {
       const g = view.groups.find(([, ids]) => ids.includes(shopTab)) || view.groups[0];
       const ico = id => view === SHOP_VIEWS.shop ? tabIcon(id) : '';
       $('shopTabs').innerHTML = `<div class="tab-groups">${view.groups.map(([name, ids]) => `<button class="tab tab-g" role="tab" data-tab="${ids[0]}" aria-selected="${ids.includes(shopTab)}">${ico(ids[0])}${name}</button>`).join('')}</div>` +
@@ -249,11 +251,17 @@
         const pips = u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
         const label = locked ? `С ур. ${u.lvl}` : l >= max ? 'Макс.' : `${fmtN(price)} ◆`;
         const dis = locked || l >= max || save.coins < price ? 'disabled' : '';
-        return `<div class="up ${locked ? 'locked' : ''}"><span class="name">${u.name}</span><span class="desc">${u.desc}${u.info ? `<br><span class="now"><span>Сейчас: ${u.info(l)}</span>${l < max ? ` <span>→ дальше: ${u.info(l + 1)}</span>` : ''}</span>` : ''}</span>
+        return `<div class="up ${locked ? 'locked' : ''}"><span class="name"><span class="up-ic">${drawerIcon(title)}</span>${u.name}</span><span class="desc">${u.desc}${u.info ? `<br><span class="now"><span>Сейчас: ${u.info(l)}</span>${l < max ? ` <span>→ дальше: ${u.info(l + 1)}</span>` : ''}</span>` : ''}</span>
           <span class="pips">${pips}</span><button class="buy" id="buy-${u.id}" data-up="${u.id}" ${dis}>${label}</button></div>`;
       }).join('') + '</div></section>').join('') + '</div>';
     }
     { const b = $('tabInfoBtn'); b.hidden = !TAB_INFO[shopTab]; b.dataset.tabinfo = shopTab; }
+    { const tools = $('shop').querySelector(':scope > .shop-tools'), chips = $('shop').querySelector(':scope > .cat-chips'); if (chips && tools) { if (chips.children.length > 1) { tools.insertBefore(chips, tools.children[1] || null);
+      if (chips.children.length > 5) {   // on a phone thirteen kinds would take half of the window: there they are one list, like the sorting
+        chips.insertAdjacentHTML('beforebegin', `<label class="sortbar cat-pick"><span>Показать</span><select aria-label="Показать">${[...chips.children].map((c, i) => `<option value="${i}"${c.getAttribute('aria-selected') === 'true' ? ' selected' : ''}>${c.querySelector('span:not(.dr-ic)').textContent} · ${c.querySelector('small').textContent}</option>`).join('')}</select></label>`);
+        tools.classList.add('many'); tools.querySelector('.cat-pick select').addEventListener('change', e => { chips.children[+e.target.value].click(); const n = $('shop').querySelector('.cat-pick select'); if (n) n.focus(); }); }
+    } else chips.remove(); } }   // the kinds stand in the row of the sorting; one kind needs no choice
+    pgDraw('shopCard');
   }
   // ---- «Способности»: build editor + list (buy / upgrade); dash and split upgrade through their old upgrade branches ----
   // ---- 2.3: icons for every drawer, matched by its title (the first match wins, so longer names go first) ----

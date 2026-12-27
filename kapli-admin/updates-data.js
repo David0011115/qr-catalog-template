@@ -18,7 +18,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 551,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 137,
+  hub: 138,
   // the panel of the main game: '' until the main base has moderation, then its address
   modMain: '../kapli-admin-main/',
   // files of the application itself, tied to no section of the game
@@ -105,11 +105,6 @@ window.UPDATES = {
       "steps": [{"ok": false, "t": "Список слов готов"}, {"ok": false, "t": "Сделано", "q": "write", "n": ["Список слов"]}, {"ok": false, "t": "В тестовой базе", "q": "runt", "n": ["Сделано"], "me": true}, {"ok": false, "t": "Проверено на телефоне", "u": true}, {"ok": false, "t": "SQL запущен в основной базе", "q": "runm", "n": ["В тестовой"], "me": true}],
       "sqls": [
         {"d": "Файл ещё не написан.", "f": "SQL для «Фильтр оскорблений для английского»", "r": "Файл для базы", "n": 60, "w": "before"}
-      ] },
-    { "id": "senior", "k": "patch", "i": "crown", "c": "v", "g": 4, "t": "Старший модератор", "d": "Третья роль между модератором и администратором.", "rel": "", "p": 1, "st": "plan", "left": "Решить, что ему можно",
-      "steps": [{"ok": false, "t": "Решено, что ему можно", "me": true}, {"ok": false, "t": "Сделано", "q": "write", "n": ["Решено, что"]}, {"ok": false, "t": "В тестовой базе", "q": "runt", "n": ["Сделано"], "me": true}, {"ok": false, "t": "Проверено на телефоне", "u": true}],
-      "sqls": [
-        {"d": "Файл ещё не написан.", "f": "SQL для «Старший модератор»", "r": "Файл для базы", "n": 60, "w": "before"}
       ] },
     { "id": "history", "k": "patch", "i": "clock", "c": "t", "g": 4, "t": "Полная история игрока", "d": "В панели видны все дела, а не последние 200.", "rel": "", "p": 1, "st": "plan", "left": "Ещё не начато",
       "steps": [{"ok": false, "t": "Сделано", "q": "write"}, {"ok": false, "t": "В тестовой базе", "q": "runt", "n": ["Сделано"], "me": true}, {"ok": false, "t": "Проверено на телефоне", "u": true}],

@@ -737,7 +737,8 @@
     }
     // the start of the game: a new answer opens by itself, once
     async function recvStart() {
-      const o = recvGet(); if (!o || sess) return;
+      const o = recvGet(); if (!o) return;
+      if (sess) { try { await recvPeek(); frBadge(); } catch (e) {} return; }   // signed in: no window by itself, only the number on «Системные»
       try { const st = await recvRpc('kapli_recover_state', { p_key: o.k }), last = st && st.messages.filter(m => m.by !== 'player').at(-1);
         if (last && last.id > (o.seen || 0) && last.code !== 'got' && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) recvDraw(st); } catch (e) {}
     }
@@ -1105,8 +1106,14 @@
     async function sysMore() {
       await Promise.allSettled([
         sysMore.off || !(sess || supGet()) ? null : supLoad().catch(e => { if (supOff(e)) sysMore.off = true; }),
-        (async () => { const o = recvGet(); sysKeep = null; if (!o || sess) return;   // the request belongs to the one who cannot sign in
-          const st = await recvRpc('kapli_recover_state', { p_key: o.k }), m = st && st.messages.filter(x => x.by !== 'player').at(-1); if (m) sysKeep = { m, fresh: m.id > (o.seen || 0) }; })()]);
+        recvPeek()]);
+    }
+    // the last letter about the request sent from this browser. The one who has remembered the password and signed in sees it too, but only about the own account: a browser may be shared
+    async function recvPeek() {
+      const o = recvGet(), uid = sess && sess.user.id; if (!o) { sysKeep = null; return; }
+      const st = await recvRpc('kapli_recover_state', { p_key: o.k }), m = st && st.messages.filter(x => x.by !== 'player').at(-1);
+      if (uid !== (sess && sess.user.id)) return;
+      sysKeep = m && (!sess || String(st.nick).toLowerCase() === String(Net.nick).toLowerCase()) ? { m, fresh: m.id > (o.seen || 0) } : null;
     }
     function ctDraw() {
       const row = (attr, cls, head, at, text, n, raw) => `<li class="fr-row th-row ${cls}${n ? ' un' : ''}" ${attr} tabindex="0" role="button">${head}<time class="th-tm">${thrTime(at)}</time><small class="th-pv"${raw ? ' translate="no"' : ''}>${text}</small>${n ? `<i class="th-n">${n}</i>` : ''}</li>`;

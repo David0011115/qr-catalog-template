@@ -6,6 +6,11 @@ window.PANEL = {
   severity: { low: 'Можно не спешить', medium: 'Обычная', high: 'Важная', critical: 'Срочная' },
   // every mode of the game: the names of MODES in 01-config.js
   modes: { classic: 'Классика', timed: 'На время', survival: 'Выживание', split: 'Только деление', crown: 'Захват короны', rbuild: 'Случайный билд', team: 'Командный бой', giant: 'Охота на Колосса', hardcore: 'Хардкор', territory: 'Захват территории', duoback: 'Спина к спине', raid: 'Босс-рейд', royale: 'Королевская битва' },
+  // names in the report of a record: ABILITIES and UPG in 01-config.js of the game
+  abils: { dash: 'Рывок', split: 'Деление', eject: 'Выброс массы', shield: 'Щит', pulse: 'Насыщение', blink: 'Метка', slow: 'Импульс', cloak: 'Засада', push: 'Отражение', shrink: 'Сжатие', decoy: 'Клон', trap: 'Ловушка', x_hole: 'Чёрная дыра', x_ice: 'Ледяной след', x_over: 'Перегрузка', x_refl: 'Шипастая броня', x_meteor: 'Метеорный дождь', x_twin: 'Зеркальный двойник', x_ghost: 'Фантом', x_anchor: 'Гравитационный колодец', x_hunt: 'Охота', x_vamp: 'Кровопийца', x_typhoon: 'Тайфун', x_phase: 'Фазовый скачок', cr_gearwall: 'Стена шестерён', cr_rewind: 'Перемотка', cr_swap: 'Рокировка' },
+  upgs: { big: 'Крупный старт', speed: 'Обтекаемость', dash: 'Реактивный рывок', greed: 'Жадность', magnet: 'Магнит', splitmax: 'Больше частей', bonus: 'Удачливость', digest: 'Пищеварение', merge: 'Быстрое слияние', life: 'Второй шанс', light: 'Лёгкий рывок', spike: 'Шипостойкость', guard: 'Защита', keep: 'Сохранность', armor: 'Плотная оболочка' },
+  // why a record is rejected: [button, words for the player]
+  recordWhy: [['Слишком быстрый рост', 'слишком быстрый рост массы'], ['Ускорение игры', 'игра шла быстрее обычного'], ['Ошибка игры', 'рекорд поставлен из-за ошибки игры'], ['Нарушение правил', 'нарушение правил игры']],
   // [label, minutes]
   muteTimes: [['15 минут', 15], ['1 час', 60], ['3 часа', 180], ['1 день', 1440], ['7 дней', 10080]],
   banTimes: [['1 день', 1440], ['2 дня', 2880], ['3 дня', 4320], ['5 дней', 7200], ['7 дней', 10080]],

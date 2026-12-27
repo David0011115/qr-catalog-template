@@ -33,6 +33,7 @@
     cases: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', players: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.8-6.3 6.5-6.3s6.5 2.3 6.5 6.3M16 4.8a3.4 3.4 0 010 6.4M18.2 14.4c2 .8 3.3 2.7 3.3 5.6"/>',
     log: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.5 2"/>', asks: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', more: '<path d="M4 7h16M4 12h16M4 17h16"/>', back: '<path d="M15 5l-7 7 7 7"/>', go: '<path d="M9 5l7 7-7 7"/>', sync: '<path d="M20 11a8 8 0 00-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0014.3 4L20 15M20 20v-5h-5"/>',
     yes: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', nope: '<path d="M7 12h10"/>', ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>', book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
+    crown: '<path d="M4 8l4 4 4-6 4 6 4-4-1.500 9h-13zM5.500 20h13"/>',
     coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 4.5-3.6 4.5L8.4 12z"/>',
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5v.1M18 14v.1"/>', shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>',
     out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', hand: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', mute: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 8l5 5M14.5 8l-5 5"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="M5.8 5.800l12.4 12.4"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
@@ -102,6 +103,14 @@
     return { key: 'e' + x.id, src: 'e', id: x.id, raw: x, ev, sure, uid: x.user_id, nick: x.nickname || 'Игрок', at: x.created_at, status: x.review_status, weight: sure ? 70 : 15, color: '#c58bff',
       kind: 'Античит: ' + (T.events[x.event_type] || T.events.other).toLowerCase(), said: ev.summary || ev.description || '', result: x.review_status === 'confirmed' ? ['Подтвердилось', 'bad'] : x.review_status === 'cleared' ? ['Не подтвердилось', ''] : null };
   }
+  // a record held by the server (sql 11, 18, 19 of the game): the same functions as in the game, they answer only the «Создатель»
+  let recOff = false; const recSeen = new Map();   // recSeen: what looked suspicious in a report, by the record
+  const recKey = x => `${x.mode}|${x.score}|${x.nickname}`;
+  function fromRecord(x, gone) {
+    return { key: (gone ? 'g' : 'r') + recKey(x), src: 'r', gone, id: recKey(x), raw: x, uid: null, nick: x.nickname || 'Игрок', at: x.at, status: gone ? 'gone' : 'new', get weight() { return 30 + Math.min(25, 6 * (recSeen.get(recKey(x))?.bad || 0)); }, color: '#ffa27a',
+      kind: 'Рекорд, ' + (T.modes[x.mode] || x.mode), result: gone ? ['Отклонён', 'bad'] : null,
+      said: gone ? `${best(x.mode, x.score)}. ${recWhy(x.msg)}` : x.prev_score ? `Было ${best(x.mode, x.prev_score)}, стало ${best(x.mode, x.score)}` : `Первый рекорд: ${best(x.mode, x.score)}` };
+  }
   const missing = e => /PGRST202|could not find the function/i.test(String(e?.code) + ' ' + String(e?.message));   // its SQL has not been run on the server yet
   const markOf = c => marks[c.key], onlyAdmin = c => !admin && !!markOf(c)?.for_admin;
   const isNew = c => (c.status === 'pending' || c.status === 'new') && !onlyAdmin(c);
@@ -115,40 +124,40 @@
     if (!me || Date.now() - busy < 20000) return; const my = busy = Date.now(); await loadRecent();   // a request that hangs does not block the next ones for good
     try {
       const calls = [rpc('kapli_mod_admin_queue', { p_status: 'pending' }), rpc('kapli_mod_admin_queue', { p_status: 'in_review' }), rpc('kapli_mod_staff_appeals', { p_status: 'pending' }), rpc('kapli_mod_staff_appeals', { p_status: 'in_review' })];
-      if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'new' }), rpc('kapli_mod_admin_events', { p_status: 'reviewing' }));
+      if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'new' }), rpc('kapli_mod_admin_events', { p_status: 'reviewing' }), recList('kapli_review_list'));
       const got = hand ? rpc('kapli_mod_admin_handovers').catch(e => { if (missing(e)) hand = false; return null; }) : null;
-      const [q1, q2, a1, a2, e1, e2] = await Promise.all(calls), h = await got;
+      const [q1, q2, a1, a2, e1, e2, r1] = await Promise.all(calls), h = await got;
       if (h) marks = Object.fromEntries(h.map(x => [(x.kind === 'queue' ? 'q' : 'a') + x.id, x]));
-      cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)]); casesErr = ''; gotAt = Date.now();
+      cases = order([...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent), ...(r1 || []).map(x => fromRecord(x))]); casesErr = ''; gotAt = Date.now();
       const ids = new Set(pick('new').map(c => c.key)), add = known ? [...ids].filter(k => !known.has(k)).length : 0;
       if (quiet && add) signal();
       if (quiet && add) toast(`${add === 1 ? 'Новое дело' : 'Новые дела: ' + add}. Откройте «Дела»`);
       known = ids;
     } catch (e) { casesErr = errText(e); }
     if (busy === my) busy = 0; if (!me) return;
-    drawNav(); if (tab === 'cases') draw();
+    drawNav(); if (tab === 'cases') draw(); recScan();
   }
   async function loadDone() {
     done = null; draw();
     try {
       const calls = [rpc('kapli_mod_admin_queue', { p_status: 'resolved' }), rpc('kapli_mod_admin_queue', { p_status: 'dismissed' }), rpc('kapli_mod_staff_appeals', { p_status: 'accepted' }), rpc('kapli_mod_staff_appeals', { p_status: 'rejected' })];
-      if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'confirmed' }), rpc('kapli_mod_admin_events', { p_status: 'cleared' }));
-      const [q1, q2, a1, a2, e1, e2] = await Promise.all(calls);
-      done = [...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent)].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 100);
+      if (admin) calls.push(rpc('kapli_mod_admin_events', { p_status: 'confirmed' }), rpc('kapli_mod_admin_events', { p_status: 'cleared' }), recList('kapli_rejected_list'));
+      const [q1, q2, a1, a2, e1, e2, r1] = await Promise.all(calls);
+      done = [...[...(q1 || []), ...(q2 || [])].map(fromQueue), ...[...(a1 || []), ...(a2 || [])].map(fromAppeal), ...[...(e1 || []), ...(e2 || [])].map(fromEvent), ...(r1 || []).map(x => fromRecord(x, true))].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 100);
     } catch (e) { done = []; toast(errText(e), true); }
     if (tab === 'cases') draw();
   }
-  const icon = c => c.src === 'a' ? 'scales' : c.src === 'e' ? 'shield' : c.match ? 'pad' : c.doubt ? 'doubt' : c.dm ? 'asks' : 'said', heat = c => 'k-' + (c.src === 'a' ? 'talk' : c.src === 'e' ? 'look' : c.level || 'low');
+  const icon = c => c.src === 'r' ? 'crown' : c.src === 'a' ? 'scales' : c.src === 'e' ? 'shield' : c.match ? 'pad' : c.doubt ? 'doubt' : c.dm ? 'asks' : 'said', heat = c => 'k-' + (c.src === 'r' ? recSeen.get(c.id)?.bad ? 'high' : 'look' : c.src === 'a' ? 'talk' : c.src === 'e' ? 'look' : c.level || 'low');
   const ava = (nick, cls = '') => { const n = String(nick || '?'); let h = 0; for (const ch of n) h = (h * 31 + ch.codePointAt(0)) % 360; return `<span class="ava ${cls}" style="--h:${h}" aria-hidden="true">${esc([...n][0].toUpperCase())}</span>`; };
   const caseCard = (c, first) => { // first: the most urgent one on top, with the main button
-    const rep = c.src !== 'a' && !c.result ? repeats(recent.filter(s => s.user_id === c.uid)).length : 0;
+    const rep = c.src !== 'a' && c.src !== 'r' && !c.result ? repeats(recent.filter(s => s.user_id === c.uid)).length : 0;
     const mark = c.result ? null : markOf(c);
-    const tags = [mark?.for_admin ? pill(admin ? 'Передано вам' : 'Ждёт администратора', 'warn') : '', c.result ? pill(c.result[0], c.result[1]) : c.level ? pill(T.severity[c.level], c.level === 'critical' ? 'bad' : c.level === 'high' ? 'warn' : '') : '', c.src === 'e' && !c.result ? pill(c.sure ? 'Данные сервера' : 'Только сигнал', c.sure ? 'warn' : '') : '', rep ? pill('Уже наказывали', 'rep') : '', c.whoNick && c.who !== me.id && !c.result ? pill('Ведёт ' + esc(c.whoNick)) : ''].join('');
-    return `<article class="card case${first ? ' first' : ''}">${first ? '<span class="first1">Начните с этого</span>' : ''}<button class="open" data-do="case" data-v="${c.key}"><span class="row">${tile(icon(c), heat(c))}<span class="g two-l"><span class="nick">${esc(c.nick)}</span><span class="kind">${esc(c.kind)}</span></span><small class="when">${ago(c.at)}${c.count > 1 ? `<b>${cnt(c.count, 'жалоба', 'жалобы', 'жалоб')}</b>` : ''}</small></span>
+    const tags = [mark?.for_admin ? pill(admin ? 'Передано вам' : 'Ждёт администратора', 'warn') : '', c.result ? pill(c.result[0], c.result[1]) : c.level ? pill(T.severity[c.level], c.level === 'critical' ? 'bad' : c.level === 'high' ? 'warn' : '') : '', c.src === 'e' && !c.result ? pill(c.sure ? 'Данные сервера' : 'Только сигнал', c.sure ? 'warn' : '') : '', c.src === 'r' ? recTags(c) : '', rep ? pill('Уже наказывали', 'rep') : '', c.whoNick && c.who !== me.id && !c.result ? pill('Ведёт ' + esc(c.whoNick)) : ''].join('');
+    return `<article class="card case${first ? ' first' : ''}">${first ? '<span class="first1">Начните с этого</span>' : ''}<button class="open" data-do="case" data-v="${esc(c.key)}"><span class="row">${tile(icon(c), heat(c))}<span class="g two-l"><span class="nick">${esc(c.nick)}</span><span class="kind">${esc(c.kind)}</span></span><small class="when">${ago(c.at)}${c.count > 1 ? `<b>${cnt(c.count, 'жалоба', 'жалобы', 'жалоб')}</b>` : ''}</small></span>
     ${c.said ? `<span class="said">${esc(c.said)}</span>` : ''}</button>
-    <div class="foot">${tags ? `<span class="tags" data-do="case" data-v="${c.key}">${tags}</span>` : ''}${job?.c?.key === c.key ? '<p class="small">Наказание отправляется…</p>' : isNew(c) ? `<button class="b ${first ? 'main' : 'act'}" data-do="take" data-v="${c.key}">Взять в работу</button>` : isMine(c) ? `<button class="b ${first ? 'main' : 'act'}" data-do="case" data-v="${c.key}">Решить</button>` : ''}</div></article>`;
+    <div class="foot">${tags ? `<span class="tags" data-do="case" data-v="${esc(c.key)}">${tags}</span>` : ''}${job?.c?.key === c.key ? '<p class="small">Наказание отправляется…</p>' : c.src === 'r' ? `<button class="b ${first ? 'main' : 'act'}" data-do="case" data-v="${esc(c.key)}">${c.gone ? 'Открыть' : 'Проверить'}</button>` : isNew(c) ? `<button class="b ${first ? 'main' : 'act'}" data-do="take" data-v="${esc(c.key)}">Взять в работу</button>` : isMine(c) ? `<button class="b ${first ? 'main' : 'act'}" data-do="case" data-v="${esc(c.key)}">Решить</button>` : ''}</div></article>`;
   };
-  const TYPES = [['all', 'Все'], ['q', 'Жалобы'], ['a', 'Апелляции'], ['e', 'Античит']];
+  const TYPES = [['all', 'Все'], ['q', 'Жалобы'], ['a', 'Апелляции'], ['e', 'Античит'], ['r', 'Рекорды']];
   function casesHtml() {
     const seg = [['new', 'Новые'], ['mine', 'Мои'], ['done', 'Решённые']].map(([k, t]) => { const n = k === 'done' ? 0 : pick(k).length; return `<button data-do="view" data-v="${k}" aria-pressed="${view === k}">${t}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
     const all = view === 'done' ? done || [] : [...pick(view), ...(view === 'mine' ? pick('others') : [])], ok = c => ctype === 'all' || c.src === ctype;
@@ -163,7 +172,121 @@
       body = L.length ? `<div class="list">${L.map((c, i) => caseCard(c, !i)).join('')}</div>` : others.length ? '<p class="small">У вас нет дел в работе.</p>' : view === 'new' ? none('Новых дел нет', 'Когда придёт жалоба, она появится здесь сама.') : none('У вас нет дел в работе', 'Возьмите дело в «Новых».');
       if (others.length) body += `<h3 class="day">У коллег</h3><div class="list">${others.map(c => caseCard(c)).join('')}</div>`;
     }
+    if (ctype === 'r' && all.some(ok)) body += after(view === 'done' ? 'Отклонённый рекорд никто не видит. 7 дней его можно вернуть, потом он удалится.' : 'Видите только вы. До решения рекорд видит лишь сам игрок.');
     return `<div class="seg">${seg}</div>${filter}${casesErr && !off ? `<p class="card err">${esc(casesErr)}</p>` : ''}${body}`;
+  }
+
+  // ---------- records on review (only for the administrator with the «Создатель» badge): the same rules as in the game, js/game/14-net.js ----------
+  const recList = async name => { if (recOff) return null; try { return await rpc(name); } catch (e) { if (netErr(e)) throw e; recOff = true; return null; } };   // no badge or no SQL there: the panel works without records
+  const RTIME = { survival: 1, crown: 1 }, RLESS = { giant: 1, race: 1 };
+  const best = (m, v) => RTIME[m] ? clock(v) : m === 'team' ? cnt(+v || 0, 'победа', 'победы', 'побед') : m === 'raid' ? num(v) + ' урона' : num(v);
+  const recWhy = msg => { const x = /Причина:\s*(.+?)\.\s*Если не согласен/.exec(msg || ''); return x ? 'Причина: ' + x[1] : msg || 'Причина не записана'; };
+  function recUp(x) { // how much better than before, in words
+    if (!x.prev_score || !x.score) return ''; const k = RLESS[x.mode] ? x.prev_score / x.score : x.score / x.prev_score; if (!(k > 1.04)) return '';
+    const n = Math.round(k * 10) / 10; return `${RLESS[x.mode] ? 'Лучше' : 'Выше'} в ${n.toLocaleString('ru-RU')} ${Number.isInteger(n) ? plural(n, 'раз', 'раза', 'раз') : 'раза'}`;
+  }
+  function recTags(c) {
+    if (c.gone) { const left = Math.max(0, 7 - Math.floor((Date.now() - new Date(c.at)) / 864e5)); return pill(left ? 'Вернуть можно ещё ' + cnt(left, 'день', 'дня', 'дней') : 'Последний день', left ? '' : 'warn'); }
+    const v = recSeen.get(c.id), up = recUp(c.raw); return (up ? pill(up, 'warn') : c.raw.prev_score ? '' : pill('Первый рекорд')) + (!v ? '' : v.none ? pill('Нет отчёта', 'warn') : v.n ? pill(cnt(v.n, 'замечание', 'замечания', 'замечаний'), v.bad ? 'bad' : 'warn') : pill('Замечаний нет', 'good'));
+  }
+  // the report is written by the player's device: before it is shown every field becomes a finite number or a short plain string
+  function recClean(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
+    const n = v => (typeof v === 'number' && isFinite(v) ? v : 0), str = (v, l = 60) => (typeof v === 'string' ? v.slice(0, l) : '');
+    const nums = o => Object.fromEntries(Object.entries(obj(o)).slice(0, 80).map(([k, v]) => [k.slice(0, 40), n(v)])), dev = obj(d.dev);
+    return { v: str(d.v, 24), s: n(d.s), r: !!d.r, t: n(d.t), wall: n(d.wall), peak: n(d.peak), coins: n(d.coins), lives: typeof d.lives === 'number' ? n(d.lives) : null,
+      g: arr(d.g).slice(0, 400).map(v => Math.max(0, n(v))), gs: Math.max(1, n(d.gs)), ev: arr(d.ev).filter(Array.isArray).slice(0, 200).map(e => [n(e[0]), str(e[1], 8), n(e[2]), str(e[3])]),
+      st: nums(d.st), ab: nums(d.ab), up: nums(d.up), fps: n(d.fps), slow: n(d.slow), dev: { ua: str(dev.ua, 160), w: n(dev.w), h: n(dev.h), dpr: n(dev.dpr), q: str(dev.q, 16) } };
+  }
+  // the version of the game now: read once from the game beside the panel
+  let gameVer = ''; const plainVer = v => String(v || '').split(' ')[0];
+  const verReady = fetch(`../kapli-3d${BASE.live ? '' : '-test'}/js/app.js`).then(r => r.ok ? r.text() : '').then(t => { gameVer = plainVer((/APP_LABEL = '([^']+)'/.exec(t) || [])[1]); }, () => {});
+  // [what, in figures, pill, its colour]; bad and warn count as remarks, good only calms down
+  function recFlags(x, d) {
+    if (!d) return [['Отчёта нет', 'Рекорд поставлен на версии игры без отчётов', 'Проверьте', 'warn']];
+    const m = x.mode, out = [], add = (...a) => out.push(a), byTime = RTIME[m] || RLESS[m];
+    if (d.s !== +x.score) add('Отчёт от другого рекорда', `В отчёте ${best(m, d.s)}, в рейтинге ${best(m, x.score)}`, 'Проверьте', 'bad');
+    if (!byTime) {
+      if (d.peak < d.s * .95) add('Рекорд выше массы в бою', `Самая большая масса ${num(Math.round(d.peak))}`, 'Проверьте', 'bad');
+      if (d.t >= 30 && d.peak / d.t > 500) add('Очень быстрый рост', `В среднем ${num(Math.round(d.peak / d.t))} в секунду`, 'Проверьте', 'bad');
+      const J = recJumps(d); if (J.length) add(J.length > 1 ? 'Скачки массы, ' + J.length : 'Скачок массы', `+${num(Math.round(J[0].dm))} за ${d.gs} с, без босса`, 'Проверьте', 'bad');
+    } else if (!RLESS[m] && d.t + 2 < d.s) add('Рекорд дольше боя', `Бой шёл ${clock(d.t)}`, 'Проверьте', 'bad');
+    if (d.wall > 0) { const fast = d.t > d.wall * 1.1 + 5; add('Скорость игры', `В бою ${clock(d.t)}, на часах ${clock(d.wall)}`, fast ? 'Ускорена' : 'Обычная', fast ? 'bad' : 'good'); }
+    if (d.slow > 0 && d.t > 0 && d.slow / Math.max(1, d.fps * d.t) > .3) add('Игра тормозила', `Медленных кадров ${num(d.slow)}`, 'Учтите', 'warn');
+    if (d.v && gameVer) { const old = plainVer(d.v) !== gameVer; add('Версия', old ? `Бой на ${esc(plainVer(d.v))}, сейчас ${esc(gameVer)}` : esc(gameVer), old ? 'Другая' : 'Нынешняя', old ? 'warn' : 'good'); }
+    return out;
+  }
+  // a jump of the mass with no boss eaten beside it
+  function recJumps(d) {
+    const boss = d.ev.filter(e => e[1] === 'b').map(e => e[0]), out = [];
+    for (let i = 1; i < d.g.length && out.length < 3; i++) { const dm = d.g[i] - d.g[i - 1], t = i * d.gs; if (dm / d.gs > 4000 && dm > d.g[i - 1] * .35 && !boss.some(b => b >= t - d.gs - 2 && b <= t + 2)) out.push({ i, dm, t }); }
+    return out;
+  }
+  const recSum = (x, d) => { const f = recFlags(x, d); return { none: !d, n: f.filter(a => a[3] !== 'good').length, bad: f.filter(a => a[3] === 'bad').length }; };
+  const recGet = c => rpc(c.gone ? 'kapli_rejected_details' : 'kapli_record_details', { p_nick: c.raw.nickname, p_mode: c.raw.mode }).then(r => (r || [])[0] || null);
+  // the remarks on the cards: one report after another, each only once
+  let scanning = false;
+  async function recScan() {
+    if (scanning || !cases) return; scanning = true;
+    try {
+      const L = cases.filter(c => c.src === 'r' && !recSeen.has(c.id)).slice(0, 20); if (!L.length) return; await verReady;
+      for (const c of L) { const r = await recGet(c); if (!me) return; if (r) recSeen.set(c.id, recSum(c.raw, recClean(r.details))); }
+      if (cases) order(cases); if (tab === 'cases') draw();
+    } catch (_) {} finally { scanning = false; }
+  }
+  function recChart(d, m) {
+    const g = d.g; if (g.length < 2) return '<small>Мало данных для графика.</small>';
+    const W = 360, H = 88, T1 = (g.length - 1) * d.gs, max = Math.max(1, ...g), X = i => (4 + i * (W - 8) / (g.length - 1)).toFixed(1), Y = v => (H - 6 - v / max * (H - 24)).toFixed(1);
+    const line = g.map((v, i) => `${X(i)},${Y(v)}`).join(' '), J = RTIME[m] || RLESS[m] ? [] : recJumps(d), boss = d.ev.filter(e => e[1] === 'b');
+    const at = t => Math.max(0, Math.min(g.length - 1, Math.round(t / d.gs))), jx = J[0] && +X(J[0].i), left = jx > W * .7;
+    return `<svg class="rc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Масса по ходу боя, больше всего ${num(Math.round(max))}"><polygon class="ar" points="4,${H - 6} ${line} ${W - 4},${H - 6}"/><line class="ax" x1="4" y1="${H - 6}" x2="${W - 4}" y2="${H - 6}"/><polyline class="ln" points="${line}"/>${J.map(j => `<polyline class="jump" points="${X(j.i - 1)},${Y(g[j.i - 1])} ${X(j.i)},${Y(g[j.i])}"/>`).join('')}${boss.map(e => `<circle class="bs" cx="${X(at(e[0]))}" cy="${Y(g[at(e[0])])}" r="4"/>`).join('')}<text x="4" y="11">${num(Math.round(max))}</text>${J[0] ? `<text x="${left ? jx - 14 : jx + 8}" y="${Math.min(H - 10, +Y(g[J[0].i]) + 16)}"${left ? ' text-anchor="end"' : ''}>скачок на ${clock(J[0].t)}</text>` : `<text x="${W - 4}" y="${H - 10}" text-anchor="end">${clock(T1)}</text>`}</svg>` +
+      (boss.length || J.length ? `<div class="lg">${boss.length ? '<span><i class="bs"></i>съел босса</span>' : ''}${J.length ? '<span><i class="jump"></i>скачок</span>' : ''}</div>` : '');
+  }
+  const recHead = c => pill(esc(c.nick)) + pill(esc(T.modes[c.raw.mode] || c.raw.mode) + ', ' + best(c.raw.mode, c.raw.score));
+  function recSheet(c) {
+    let r, d = null, err = ''; const x = c.raw, m = x.mode;
+    const load = () => { err = ''; r = undefined; return Promise.all([recGet(c), verReady]).then(([v]) => { r = v; d = v && recClean(v.details); if (v) recSeen.set(c.id, recSum(x, d)); }, e => { err = errText(e); }).then(() => s.draw()); };
+    const s = sheet(() => {
+      const up = recUp(x), gone = r === null && !err, F = r ? recFlags(x, d) : [];
+      const body = `<div class="tags">${c.gone ? pill('Отклонён', 'bad') : pill('Ждёт решения', 'warn')}${pill(esc(c.nick))}<span class="pill only">Видите только вы</span></div>
+        <div class="card"><div class="row"><span class="g"><b class="big">${best(m, x.score)}</b><small>${esc(T.modes[m] || m)}, ${x.prev_score ? 'было ' + best(m, x.prev_score) : 'первый рекорд'}</small></span>${up ? pill(up, 'warn') : ''}</div></div>` +
+        (c.gone && x.msg ? `<p class="quote">${esc(recWhy(x.msg))}</p>` : '') +
+        (err ? `<p class="card err">${esc(err)}</p><button class="b wide" data-do="again">Загрузить ещё раз</button>` : r === undefined ? '<div class="card ghost"></div><div class="card ghost"></div>' : gone ? after(c.gone ? 'Записи уже нет: отклонённые рекорды хранятся 7 дней.' : 'Этот рекорд уже разобран.') :
+          `<h3 class="day">${F.some(f => f[3] !== 'good') ? 'Что смущает' : 'Замечаний нет'}</h3><div class="card checks">${F.map(f => `<div class="row chk ${f[3]}"><span class="g"><b>${f[0]}</b><small>${f[1]}</small></span>${pill(f[2], f[3])}</div>`).join('')}</div>` +
+          (d ? `<h3 class="day">Ход боя</h3><div class="card">${recChart(d, m)}</div><div class="xn"><div><b>${clock(d.t)}</b><small>бой</small></div><div><b>${num(d.st.kills)}</b><small>съел капель</small></div><div><b>${num(d.st.bosses)}</b><small>${plural(d.st.bosses || 0, 'босс', 'босса', 'боссов')}</small></div></div>
+          <button class="li" data-do="more"><span class="g"><b>Подробнее</b><small>События, способности, улучшения, устройство</small></span><span class="go">${I('go')}</span></button>` : ''));
+      const F1 = F.some(f => f[3] === 'bad');
+      return { title: 'Рекорд', body, foot: !r ? '' : c.gone ? '<button class="b main wide" data-do="back7">Вернуть в рейтинг</button>' : `<div class="two"><button class="b" data-do="no">Отклонить</button><button class="b main" data-do="yes">Показать всем</button></div>`,
+        on: { again: load, more: () => recMore(c, d), no: () => recNo(c), back7: () => recBack(c),
+          yes: () => { const go = async () => recDone(await rpc('kapli_review_record', { p_nick: x.nickname, p_mode: m, p_ok: true }), 'shown', 'Рекорд теперь виден всем');
+            return F1 ? ask({ title: 'Показать всем?', ok: 'Показать всем', text: `В отчёте есть замечания. Рекорд ${esc(c.nick)} появится в рейтинге, и отклонить его отсюда уже не получится.`, go }) : go(); } } };
+    });
+    s.el.classList.add('rec'); load();
+  }
+  async function recDone(res, want, say) { closeAll(); done = null; await refreshAll(); if (view === 'done' && tab === 'cases') loadDone(); toast([].concat(want).includes(res) ? say : res === 'no such player' ? 'Такого игрока уже нет' : 'Этот рекорд уже разобран', ![].concat(want).includes(res)); }
+  function recMore(c, d) {
+    const names = (o, dict, f) => Object.entries(o).filter(([k, v]) => v || dict === T.abils).map(([k, v]) => esc(dict[k] || k) + f(v)).join(', ');
+    const EV = { b: e => `съел босса «${esc(e[3] || '?')}», масса ${num(Math.round(e[2]))}`, d: e => `потерял каплю при массе ${num(Math.round(e[2]))}`, a: e => `взял «${esc(T.abils[e[3]] || e[3])}»` };
+    const s = sheet(() => ({ title: 'Подробнее', body: `<div class="tags">${recHead(c)}</div>` +
+      dl([[c.gone ? 'Отклонён' : 'Поставлен', date(c.at)], ['Масса в бою', num(Math.round(d.peak))], ['Монет за бой', num(d.coins)], ['Прислужников', num(d.st.minions)], ['Делений', num(d.st.splits)], ['Осталось жизней', d.lives === null ? '' : num(d.lives)], ['Бой', d.r ? 'В лиге' : 'Обычный'],
+        ['Способности', names(d.ab, T.abils, v => v ? ` ${v} ур.` : '')], ['Улучшения', names(d.up, T.upgs, v => ' ' + v)], ['Кадров в секунду', d.fps ? num(d.fps) : ''], ['Медленных кадров', num(d.slow)], ['Графика', esc(d.dev.q)], ['Экран', d.dev.w ? `${d.dev.w} на ${d.dev.h}` : ''], ['Версия', esc(d.v)], ['Браузер', esc(d.dev.ua)]]) +
+      (d.ev.length ? `<h3 class="day">События</h3><div class="card evs">${d.ev.map(e => `<p><b>${clock(e[0])}</b> ${EV[e[1]] ? EV[e[1]](e) : esc(e[1])}</p>`).join('')}</div>` : after('Событий в отчёте нет.')) }));
+  }
+  function recNo(c) {
+    const x = c.raw, st = { k: 0, text: '' }, why = () => (st.k === 'own' ? st.text : T.recordWhy[st.k][1]).trim().replace(/[.!\s]+$/, '');
+    const msg = () => `Твой рекорд ${best(x.mode, x.score)} в режиме «${T.modes[x.mode] || x.mode}» отклонён. Причина: ${why() || '…'}. Если не согласен, ответь на это сообщение.`;
+    const s = sheet(() => ({ title: 'Отклонить рекорд', body: `<div class="tags">${recHead(c)}</div><h3 class="day">Причина</h3><div class="chips tpl" role="group" aria-label="Причина">${T.recordWhy.map(([t], i) => `<button data-do="k" data-v="${i}" aria-pressed="${st.k === i}">${t}</button>`).join('')}<button data-do="k" data-v="own" aria-pressed="${st.k === 'own'}">Своими словами</button></div>` +
+      (st.k === 'own' ? `<label class="f">Причина<textarea name="text" maxlength="150">${esc(st.text)}</textarea></label>` : '') +
+      `<h3 class="day">Что увидит игрок</h3><div class="letters"><div class="msg ours"><small>Личное сообщение от вас</small><span id="recMsg">${esc(msg())}</span></div></div>${after('Рекорд исчезнет из рейтинга. 7 дней его можно вернуть: «Дела», «Решённые», «Рекорды».')}`,
+      foot: '<button class="b main wide" data-do="send">Отклонить и написать</button>',
+      on: { k: v => { st.k = v === 'own' ? v : +v; s.draw(); if (v === 'own') s.el.querySelector('textarea').focus(); }, send: async () => { if (why().length < 3) { toast('Напишите причину, хотя бы 3 знака', true); s.el.querySelector('textarea')?.focus(); return; } await recDone(await rpc('kapli_review_reject', { p_nick: x.nickname, p_mode: x.mode, p_body: msg() }), 'deleted', 'Рекорд отклонён, игроку отправлено сообщение'); } } }));
+    s.el.classList.add('rec');
+    s.input = (n, v) => { st[n] = v; s.el.querySelector('#recMsg').textContent = msg(); };
+  }
+  function recBack(c) {
+    const x = c.raw; ask({ title: 'Вернуть рекорд?', ok: 'Вернуть и написать', field: 'Сообщение игроку', max: 300, need: true, value: `Твой рекорд ${best(x.mode, x.score)} в режиме «${T.modes[x.mode] || x.mode}» возвращён и снова виден в рейтинге.`, text: 'Рекорд снова увидят все. Если у игрока уже есть результат лучше, останется лучший.',
+      go: async v => { const r = await rpc('kapli_rejected_restore', { p_nick: x.nickname, p_mode: x.mode, p_body: v }); await recDone(r, ['restored', 'kept'], r === 'kept' ? 'У игрока уже есть рекорд лучше, он остался' : 'Рекорд возвращён, игроку отправлено сообщение'); } });
   }
 
   // ---------- requests «forgot the password» (sql/051). Only for the administrator; the player reads them from the Keeper of accounts ----------
@@ -506,6 +629,7 @@
       on: { up: () => ask({ title: 'Передать администратору', text: 'Дело уйдёт от вас. Взять его сможет только администратор, он увидит ваше пояснение.', field: 'Почему передаёте', need: true, tpl: 'handover', ok: 'Передать', go: go(true) }), down: back } }));
   }
   function caseSheet(key) {
+    if (/^[rg]/.test(key)) { const c = findCase(key); if (c) recSheet(c); return; }
     if (job?.c?.key === key) { toast('По этому делу уже отправляется наказание'); return; }
     let past = null, notes = []; const c0 = findCase(key); if (!c0) return; if (stack.at(-2)?.key === key) { closeSheet(); return; }   // we came to the player from this very case
     const talk = chatAround(c0, () => s.draw()), box = admin && c0.src === 'a' && c0.status === 'accepted' ? coinBox('appeal', c0.id, () => { if (s.open) s.draw(); }) : null;
@@ -873,7 +997,7 @@
     document.title = (n ? `(${n}) ` : '') + 'Капли 3D · Модерация'; try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch (_) {}
   }
   function go(t) { tab = t; drawNav(); draw(); scrollTo(0, 0); if (t === 'cases') { loadCases(); if (view === 'done') loadDone(); } if (t === 'players') loadPlayers(); if (t === 'log') loadLog(); if (t === 'asks') { loadAsks(); if (aview === 'done') loadAsksDone(); } }
-  async function refreshAll() { recentAt = 0; await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0, loadAsks(), aview === 'done' && tab === 'asks' ? loadAsksDone() : 0]); }
+  async function refreshAll() { recentAt = 0; recOff = false; await Promise.all([loadCases(), view === 'done' && tab === 'cases' ? loadDone() : 0, tab === 'players' ? loadPlayers() : 0, tab === 'log' ? loadLog() : 0, loadAsks(), aview === 'done' && tab === 'asks' ? loadAsksDone() : 0]); }
   const ON = {
     look: v => { panelTheme(v); try { localStorage.setItem('kapliadmin:theme', v); } catch (_) {} draw(); }, tab: go, view: v => { view = v; draw(); if (v === 'done') loadDone(); }, case: caseSheet, askTake: v => askTake(v), train: trainSheet, take: v => { const c = findCase(v); return c && take(c); }, player: (v, b) => v && playerSheet(v, b.dataset.n), pview: v => { pview = v; draw(); }, lview: v => { logView = v; draw(); }, lkind: v => { logKind = logKind === v ? '' : v; draw(); }, lall: () => { logAll = true; draw(); }, lopen: (v, b) => { logOpen[v] = b.getAttribute('aria-expanded') !== 'true'; draw(); }, ctype: v => { ctype = v; draw(); }, ask: askSheet, atype: v => { atype = v; draw(); }, aview: v => { aview = v; draw(); if (v === 'done') loadAsksDone(); }, undo: undoJob, stats: statsSheet, school: schoolSheet, alerts: alertsSheet, clear: () => { found = null; query = ''; draw(); },
     refresh: async (_, b) => { b.classList.add('spin'); await refreshAll(); b.classList.remove('spin'); $('app').querySelector('.icon')?.classList.remove('spin'); if (!casesErr) toast('Обновлено'); }, back: closeSheet,
@@ -892,7 +1016,7 @@
 
   // ---------- sign-in ----------
   function loginNote(t, bad) { const n = $('loginNote'); n.textContent = t; n.className = 'card ' + (bad ? 'err' : 'info'); n.hidden = !t; }
-  function loggedOut() { clearInterval(timer); closeAll(); side.clear(); bootedFor = me = null; admin = false; myNick = drawn = ''; marks = {}; hand = true; asks = asksDone = asksKnown = null; demo = demoSup = null; atype = 'all'; asksErr = ''; asksAt = 0; if (tab === 'asks') tab = 'cases'; cases = done = known = players = found = log = null; dropJob(); recent = []; recentAt = 0; logQ = logKind = ''; logOpen = {}; logAll = false; ctype = 'all'; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
+  function loggedOut() { clearInterval(timer); closeAll(); side.clear(); bootedFor = me = null; admin = false; myNick = drawn = ''; marks = {}; hand = true; asks = asksDone = asksKnown = null; demo = demoSup = null; atype = 'all'; asksErr = ''; asksAt = 0; if (tab === 'asks') tab = 'cases'; cases = done = known = players = found = log = null; dropJob(); recent = []; recentAt = 0; recOff = false; recSeen.clear(); logQ = logKind = ''; logOpen = {}; logAll = false; ctype = 'all'; tab = 'cases'; view = 'new'; $('app').hidden = $('nav').hidden = true; $('app').innerHTML = ''; $('login').hidden = false; try { navigator.clearAppBadge?.(); } catch (_) {} }
   async function boot(session) {
     if (!session?.user) { loggedOut(); return; }
     if (bootedFor === session.user.id) return;   // a refreshed token or a return to the tab is not a new sign-in: keep the open screen and the typed text

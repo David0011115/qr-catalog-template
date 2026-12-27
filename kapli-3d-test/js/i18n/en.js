@@ -3763,7 +3763,7 @@
   "Подарок от разработчика — открой!": "A gift from the developer — open it!",
   "Сундук лиги «{1}»{2}": "League chest \"{1}\"{2}",
   "Эксклюзивные предметы лиги": "Exclusive league items",
-  "Сундук испытания «{1}»{2}": "Challenge chest \"{1}\"{2}",
+  "Сундуки испытаний ×{1}": "Challenge chests ×{1}",
   "Редкость: {1}": "Rarity: {1}",
   "Гарантия легендарного: если {1} сундуков за раунды и ежедневных подряд без легендарного, следующий — легендарный. Без легендарного уже: {2} из {3}.": "Legendary guarantee: after {1} round and daily chests in a row without a legendary, the next one is legendary. Without a legendary so far: {2} of {3}.",
   "Она уже лежит в «Сундуках».": "It's already in \"Chests\".",

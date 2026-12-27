@@ -400,7 +400,7 @@
     return `class="fr fn ${d.cls || ''}" style="${d.css}"${g ? ` data-g="${g}"` : ''}`; };
   const titleTag = id => { const d = decorById(id); return d ? `<em class="ttl ${d.cls || ''} tt-r-${decoRarity(d)}" style="color:${d.color};--a:${d.a || d.color};--b:${d.b || '#fff'}">${d.ico ? `<i class="tt-i">${d.ico}</i>` : ''}${d.name}</em>` : ''; };
   const decoPreview = d => d.kind === 'frame' ? `<span class="deco-pv"><span ${frameAttr(d.id)}>Ты</span></span>` : `<span class="deco-pv">${titleTag(d.id)}</span>`;
-  const spSig = c => [c.kind, c.title, c.rar, c.league ?? ''].join('|');
+  const spSig = c => c.kind === 'league' ? [c.kind, c.title, c.league ?? ''].join('|') : 'challenge';   // 2.11: every chest but the league ones lies in one row, each keeps its own rarity
   const spOpts = c => { const o = c.kind === 'league' ? { league: c.league } : { rar: c.rar };
     o.src = c.kind === 'league' ? 'league' : /^Уровень /.test(c.title) ? 'level' : c.title === 'Неделя' ? 'week' : c.title === 'Рейд' ? 'raid' : 'challenge'; return o; };
   function chestRows() {
@@ -411,13 +411,15 @@
     if (save.shardChests) rows.push({ key: 'shard', look: chestLook('shard'), title: `Сундук осколков ×${save.shardChests}`, sub: '20–30 осколков', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.shardChests) });
     if (save.chests) rows.push({ key: 'normal', look: chestLook('normal'), title: `Сундук за раунды ×${save.chests}`, sub: 'Обычные шансы редкости', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.chests) });
     (save.giftBoxes || []).forEach(id => { const ev = GIFT_EVENTS.find(e => e.id === id); if (ev) rows.unshift({ key: 'gift' + id, look: chestLook('gift', null, ev), title: `${ev.cake} ${ev.box}`, sub: 'Подарок от разработчика — открой!', btn: 'Открыть', gift: true }); });
-    // 2.7: the same special chests (kind, name, rarity) make one row «×N» with «open» and «×5» — they were a long list one by one
+    // league chests: one row a league; the rest (challenges, levels, week, raid, summits): one row «×N», the rarest opens first
     const groups = new Map();
-    save.special.forEach((c, i) => { const k = spSig(c); if (groups.has(k)) groups.get(k).n++; else groups.set(k, { c, i, n: 1 }); });
-    for (const { c, i, n } of groups.values()) { const x = n > 1 ? ` ×${n}` : '', multi = Math.min(CHEST_MULTI, n);
+    save.special.forEach((c, i) => { const k = spSig(c); const g = groups.get(k);
+      if (!g) groups.set(k, { c, i, n: 1, by: { [c.rar]: 1 } });
+      else { g.n++; g.by[c.rar] = (g.by[c.rar] || 0) + 1; if (RAR_KEYS.indexOf(c.rar) > RAR_KEYS.indexOf(g.c.rar)) { g.c = c; g.i = i; } } });
+    for (const { c, i, n, by } of [...groups.values()].sort((a, b) => (a.c.kind === 'league') - (b.c.kind === 'league'))) { const x = n > 1 ? ` ×${n}` : '', multi = Math.min(CHEST_MULTI, n);
       rows.push(c.kind === 'league'
         ? { key: 'sp' + i, look: chestLook('league'), title: `Сундук лиги «${c.title}»${x}`, sub: 'Эксклюзивные предметы лиги', btn: 'Открыть', multi }
-        : { key: 'sp' + i, look: chestLook('challenge', c.rar), title: `Сундук испытания «${c.title}»${x}`, sub: `Редкость: ${RARITY[c.rar].name}`, btn: 'Открыть', multi }); }
+        : { key: 'sp' + i, look: chestLook('challenge', c.rar), title: `Сундуки испытаний ×${n}`, sub: RAR_KEYS.filter(k => by[k]).reverse().map(k => `<span style="color:${RARITY[k].color}">${RARITY[k].name}</span> ×${by[k]}`).join(' · '), btn: 'Открыть', multi }); }
     return rows;
   }
   function renderChest() {
@@ -708,7 +710,7 @@
     let specs = null, look = null;
     if (key.startsWith('sp')) {   // 2.7: several special chests of one kind at once
       const c0 = save.special[+key.slice(2)]; if (!c0) return;
-      const idx = save.special.map((c, i) => spSig(c) === spSig(c0) ? i : -1).filter(i => i >= 0).slice(0, CHEST_MULTI);
+      const idx = save.special.map((c, i) => spSig(c) === spSig(c0) ? i : -1).filter(i => i >= 0).sort((a, b) => RAR_KEYS.indexOf(save.special[b].rar) - RAR_KEYS.indexOf(save.special[a].rar) || a - b).slice(0, CHEST_MULTI);   // the rarest first, as in the row
       if (idx.length < 2) return openChest(key);
       specs = idx.map(i => spOpts(save.special[i])); [...idx].sort((a, b) => b - a).forEach(i => save.special.splice(i, 1));
       look = c0.kind === 'league' ? chestLook('league') : chestLook('challenge', c0.rar);

@@ -121,7 +121,7 @@
     if (busy) { if (!document.getElementById('updBar')) { var b = document.createElement('div'); b.id = 'updBar'; b.setAttribute('role', 'status'); b.textContent = T('🔄 Новая версия скачана — обновится, когда вернёшься в главное меню'); document.body.appendChild(b); } setTimeout(free, 2000); return; }
     try { window.kapliSave(); } catch (e) {} var go = false, on = function () { if (!go) { go = true; window.kapliReload(); } }; try { Promise.resolve(P.flush && P.flush()).then(on, on); } catch (e) { on(); } setTimeout(on, 3000);
   };
-  document.addEventListener('visibilitychange', look); setInterval(look, 30 * 60 * 1000); P.look = look;
+  if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', look); setInterval(look, 30 * 60 * 1000); } P.look = look;   // playdev.mjs reads this file without a page
   try { if (history.state && history.state.kapli) { P.session = history.state.kapli; history.replaceState(null, ''); } } catch (e) {}
   P.en = {
     'Друзья и сообщения работают с аккаунтом «Капель»': 'Friends and messages work with a “Капли” account',

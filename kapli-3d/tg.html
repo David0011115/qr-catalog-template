@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<!-- Капли 3D for the bot that opens the game inside Telegram. The game itself is the same page (./), it only stands below the buttons Telegram draws over a full screen.
+     Same address, same browser memory: the progress and the sign-in are the ones of the game. Nothing here goes to the game or to a server: the data Telegram adds to the address stays on this page. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05040f">
+<meta name="robots" content="noindex">
+<title>Капли 3D</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05040f;touch-action:none;overscroll-behavior:none}
+body{background:linear-gradient(#0b0720,#120a30 90px,#05040f)}
+iframe{position:fixed;border:0;display:block;transform-origin:0 0;background:#05040f}
+</style>
+</head>
+<body>
+<iframe id="g" title="Капли 3D" allow="autoplay; fullscreen; clipboard-write; web-share; screen-wake-lock; gyroscope; accelerometer"></iframe>
+<script>
+(function () {
+  var g = document.getElementById('g'), root = document.documentElement, dev = { top: 0, bottom: 0, left: 0, right: 0 }, tg = { top: 0, bottom: 0, left: 0, right: 0 }, full = null;
+  // the bridge of Telegram (core.telegram.org/api/web-events): asked directly, no outside script
+  var post = function (t, d) { var s = JSON.stringify(d || {}); try {
+    if (window.TelegramWebviewProxy) window.TelegramWebviewProxy.postEvent(t, s);
+    else if (window.external && 'notify' in window.external) window.external.notify(JSON.stringify({ eventType: t, eventData: d || {} })); } catch (e) {} };
+  var num = function (d) { var r = {}; ['top', 'bottom', 'left', 'right'].forEach(function (k) { r[k] = Math.max(0, Math.min(200, +(d && d[k]) || 0)); }); return r; };
+  var ask = function () { post('web_app_request_safe_area'); post('web_app_request_content_safe_area'); };
+  var on = function (t, d) {
+    if (typeof d === 'string') try { d = JSON.parse(d); } catch (e) { d = {}; }
+    if (t === 'safe_area_changed') dev = num(d); else if (t === 'content_safe_area_changed') tg = num(d);
+    else if (t === 'fullscreen_changed') { full = !!(d && d.is_fullscreen); ask(); } else if (t !== 'viewport_changed') return;
+    fit();
+  };
+  window.Telegram = { WebView: { receiveEvent: on } }; window.TelegramGameProxy = { receiveEvent: on }; window.TelegramGameProxy_receiveEvent = on;
+  // LOW: the lowest screen all windows of the game are made for. Less than that is left: the game is drawn a little smaller, but whole
+  var LOW = 390, last = '';
+  function fit() {
+    var v = window.visualViewport, w = innerWidth, h = innerHeight, keys = v && v.scale < 1.01 && h - v.height > 90, wide = w > h, touch = matchMedia('(pointer: coarse)').matches;
+    var top = dev.top + tg.top, low = dev.bottom + tg.bottom;
+    // Telegram draws its buttons over the page but has not said how tall they are: the page is as tall as the whole screen
+    if (!tg.top && touch && full !== false && window.TelegramWebviewProxy && wide && h >= Math.min(screen.width, screen.height) - 2) top = Math.max(dev.top, 36) + 46;
+    if (keys) h = v.height;
+    var L = dev.left + tg.left, R = dev.right + tg.right, W = w - L - R, H = h - top - (keys ? 0 : low), k = wide && !keys && H < LOW ? Math.max(.75, H / LOW) : 1;
+    var s = [L, top, Math.round(W / k), Math.round(H / k), k].join(); if (s === last) return; last = s;
+    g.style.left = L + 'px'; g.style.top = top + 'px'; g.style.width = Math.round(W / k) + 'px'; g.style.height = Math.round(H / k) + 'px'; g.style.transform = k < 1 ? 'scale(' + k + ')' : '';
+  }
+  addEventListener('resize', function () { ask(); fit(); }); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { ask(); fit(); } });
+  post('web_app_ready'); post('web_app_expand'); ask(); [300, 1200, 3000].forEach(function (t) { setTimeout(ask, t); });
+  post('web_app_setup_swipe_behavior', { allow_vertical_swipe: false });       // a finger moving down in a battle must not fold the game
+  post('web_app_setup_closing_behavior', { need_confirmation: true });         // «Закрыть» stands near the field: Telegram asks before it closes
+  ['web_app_set_header_color', 'web_app_set_background_color', 'web_app_set_bottom_bar_color'].forEach(function (t) { post(t, { color: '#0b0720' }); });
+  fit(); g.src = './'; g.addEventListener('load', function () { try { g.contentWindow.focus(); } catch (e) {} });
+})();
+</script>
+</body>
+</html>

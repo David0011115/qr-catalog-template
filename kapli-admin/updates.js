@@ -235,12 +235,12 @@
     return el('div', 'card kinds', el('b', '', 'Вид обновления'), c, el('p', 'small', k[3] + (k === r && b ? ` Самое крупное здесь: «${line(b).h}».` : '')), k === r ? '' : el('p', 'note rep', I('info'), el('span', '', `По правилам игры это «${r[2]}»${b ? `: самое крупное здесь «${line(b).h}»` : ''}.`)));
   }
   // ---------- the post for Telegram: Claude writes it for the release (U.post), before that it is put together from the news. The owner's own words are kept per release ----------
-  const GAME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/', TGMAX = 1024, TGROWS = 16, // Telegram: a caption of a picture is up to 1024 signs. There is no limit of lines, 16 with the empty ones is what fits a phone together with the picture
+  const PLAY = '▶️ Играть в Telegram: https://t.me/Kapli3D_Bot\n▶️ Играть на PlayDev: https://playdev.ru/ru/game/kapli-3d', GAME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/', TGMAX = 1024, TGROWS = 16, // Telegram: a caption of a picture is up to 1024 signs. There is no limit of lines, 16 with the empty ones is what fits a phone together with the picture
     rowsOf = t => t.split('\n').length, P = U.post || {}, waits = () => !!P.rel && !P.out && (U.archive[0] || {}).rel === P.rel;
   function postOf(id) {
     if (P.rel === id) return { ...P, id };
     const L = lines(), ver = (N().ver || '').trim() || nextVer(), all = [...L.main, ...L.more], t = (N().title || '').trim(), l = (N().lead || '').trim(), rows = all.slice(0, 6).map(x => `🔹 ${line(x).h.trim()}: ${line(x).l.trim()}`);
-    const make = () => [`💧 Капли 3D ${ver}${t ? ': ' + t : ''}`, l, rows.join('\n'), '▶️ Играть: ' + GAME].filter(Boolean).join('\n\n'); while (rows.length > 1 && (make().length > TGMAX || rowsOf(make()) > TGROWS)) rows.pop();
+    const make = () => [`💧 Капли 3D ${ver}${t ? ': ' + t : ''}`, l, rows.join('\n'), PLAY].filter(Boolean).join('\n\n'); while (rows.length > 1 && (make().length > TGMAX || rowsOf(make()) > TGROWS)) rows.pop();
     return { id, ver, auto: 1, text: make().slice(0, TGMAX) };
   }
   const myPost = id => (N().tg || {})[id], setPost = (id, v) => { const g = { ...(N().tg || {}) }; if (v === undefined) delete g[id]; else g[id] = v; N().tg = g; save(); };

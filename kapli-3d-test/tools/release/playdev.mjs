@@ -7,7 +7,7 @@ if (!process.argv[2]) throw new Error('куда положить сборку?')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), SRC = path.join(ROOT, 'kapli-3d'), TO = path.resolve(process.argv[2]), OUT = path.join(TO, 'kapli-3d-playdev'), HOME = 'https://david0011115.github.io/qr-catalog-template/kapli-3d/';
 if (execFileSync('git', ['status', '--porcelain', '--', 'kapli-3d'], { cwd: ROOT, encoding: 'utf8' })) throw new Error('сначала коммит: сборка делается из коммита');
 mkdirSync(TO, { recursive: true }); rmSync(OUT, { recursive: true, force: true });
-cpSync(SRC, OUT, { recursive: true, filter: f => !/^(sql|server|tests|tools|docs|sw\.js|manifest\.json|icon-512\.png|icon-maskable-512\.png)(\/|$)|\.md$/.test(path.relative(SRC, f)) });
+cpSync(SRC, OUT, { recursive: true, filter: f => !/^(sql|server|tests|tools|docs|sw\.js|tg\.html|manifest\.json|icon-512\.png|icon-maskable-512\.png)(\/|$)|\.md$/.test(path.relative(SRC, f)) });
 const edit = (f, ...pairs) => { const p = path.join(OUT, f); let s = readFileSync(p, 'utf8'); for (const [a, b] of pairs) { if (s.split(a).length !== 2) throw new Error(`${f}: «${a}» должно быть ровно один раз`); s = s.replace(a, () => b); } writeFileSync(p, s); };
 // news before 2.9.0 stay out of this build (the owner, 25.12.2026); the main game keeps them until its players are warned
 if (newsOf(path.join(OUT, 'js/game/08b-news.js')).at(-1).ver !== NEWS_FROM) console.log('Новости:', execFileSync('node', [path.join(path.dirname(fileURLToPath(import.meta.url)), 'news-cut.mjs'), OUT, NEWS_FROM], { encoding: 'utf8' }).trim());

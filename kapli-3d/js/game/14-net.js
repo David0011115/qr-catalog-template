@@ -1680,23 +1680,26 @@
     }
     const mvTxt = h => h ? ` (${h.replace(/<[^>]+>/g, '').replace('нов', 'новое')}${/за сегодня/.test(h) ? ' за сегодня' : ''})` : '';
     let rankMode = 'classic';
-    let rankDiff = 0;
+    let rankDiff = 0, rankWeek = false;
     $('rankModes').innerHTML = RANK_MODES.filter(m => !ONLINE_SOON || m !== 'royale').map(m => `<button type="button" data-rm="${m}" aria-pressed="false">${MODES[m].name}</button>`).join('') +
       (ONLINE_SOON ? [] : ['territory', 'duoback']).map(m => `<button type="button" data-rm="${m}" class="rm-duo" aria-pressed="false"><ui-i n="friends"></ui-i> ${MODES[m].name}</button>`).join('') +
       `<button type="button" data-rm="coins" class="rm-coins" aria-pressed="false">◆ Монеты</button>`;
+    const weekHead = () => `<li class="rk-diff" role="group" aria-label="За какое время">${['За всё время', 'За неделю'].map((n, i) => `<button type="button" data-rcw="${i}" aria-pressed="${!!i === rankWeek}">${n}</button>`).join('')}</li>`;
     // 2.6: coins earned in the game since 2.6, counted by the server wallet (COINS-RATING-MIGRATION.sql)
+    // 2.11: «За неделю» — the same coins since Monday 00:00 Moscow time (071-coins-week.sql). No arrows there: every week begins anew
     async function loadCoinsRank() {
-      const list = $('rankList');
-      const [{ data, error }] = await Promise.all([withTimeout(sb.rpc('kapli_coins_top', { p_limit: 20 }), 9000), rankSrvBase('coins')]);
+      const list = $('rankList'), week = rankWeek;
+      const [{ data, error }] = await Promise.all([withTimeout(sb.rpc(week ? 'kapli_coins_week_top' : 'kapli_coins_top', { p_limit: 20 }), 9000), week ? null : rankSrvBase('coins')]);
+      if (rankMode !== 'coins' || week !== rankWeek) return;
       if (error && !sess && error.code === '42501') { if (rankMode === 'coins') list.innerHTML = `<li class="pl-row">${placeLine(KAPLI_PLACE.t.coins, 'rank')}${placeJoin()}</li>`; return; }   // the list is not open to guests yet
       if (error) throw error;
-      if (rankMode !== 'coins') return;
-      const mv = rankMoves('coins', data.map(r => [r.nickname, r.place]));
-      list.innerHTML = data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(keepN(r.nickname))}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(keepN(r.nickname))}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(keepN(r.nickname))}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${Number(r.total).toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('')
-        : `<li class="rk-empty">${emptyHTML('Здесь будут те, кто заработал больше всех монет в игре, — начиная с версии 2.6.', 'search')}</li>`;
+      const mv = week ? new Map() : rankMoves('coins', data.map(r => [r.nickname, r.place]));
+      list.innerHTML = weekHead() + (data.length ? data.map(r => `<li class="${r.is_me ? 'me' : ''}" data-pc="${escHtml(keepN(r.nickname))}" tabindex="0" role="button" aria-label="Профиль игрока ${escHtml(keepN(r.nickname))}"><span class="pl">${r.place}${mv.get(r.nickname) || ''}</span><span class="rk-who" data-who="${escHtml(keepN(r.nickname))}">${whoHTML(r.nickname, r.is_me ? myShowcase() : null)}</span><span class="sc">${Number(r.total).toLocaleString(KAPLI_LOC)} ◆</span></li>`).join('')
+        : `<li class="rk-empty">${emptyHTML(week ? 'На этой неделе монет ещё никто не заработал — стань первым!' : 'Здесь будут те, кто заработал больше всех монет в игре, — начиная с версии 2.6.', 'search')}</li>`);
       decorateWho(list);
       if (!sess) { $('rankMe').innerHTML = placeLine(KAPLI_PLACE.t.rank, 'rank'); return; }
-      const me = await sb.rpc('kapli_coins_me'); const row = me.data && me.data[0];
+      const me = await sb.rpc(week ? 'kapli_coins_week_me' : 'kapli_coins_me'); const row = me.data && me.data[0]; if (rankMode !== 'coins' || week !== rankWeek) return;
+      if (week) { $('rankMe').textContent = row ? `Твоё место: ${row.place} из ${row.players} · за неделю ${Number(row.total).toLocaleString(KAPLI_LOC)} ◆` : 'Рейтинг начинается заново каждый понедельник. Промокоды и подарки не входят.'; return; }
       $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves('coins:me', [['me', row.place]]).get('me'))} из ${row.players} · заработано ${Number(row.total).toLocaleString(KAPLI_LOC)} ◆ с версии 2.6` : 'Считаются монеты, заработанные в игре с версии 2.6: раунды, достижения, сундуки, лиги. Промокоды и подарки не входят.';
     }
     // the ratings of the modes for two: «Захват территории» — most wins; «Спина к спине» — the best pairs on each difficulty
@@ -1736,11 +1739,12 @@
         if (held) { const li = list.querySelector('li.me .sc'); if (li) li.insertAdjacentHTML('beforeend', '<small class="rk-held">⏳ на проверке</small>'); }
         $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves(m + ':me', [['me', row.place]]).get('me'))} из ${row.total} · ${fmtBest(m, row.score)}${held ? ' · ⏳ рекорд на проверке: другие увидят его после одобрения' : ''}` : 'У тебя пока нет рекорда в этом режиме — сыграй раунд.';
       } catch (e) {
-        list.innerHTML = `<li class="rk-empty">` + emptyHTML(netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.', 'sad', 'rank') + '</li>';
+        list.innerHTML = (rankMode === 'coins' && rankWeek ? weekHead() : '') + `<li class="rk-empty">` + emptyHTML(netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.', 'sad', 'rank') + '</li>';
       }
     }
-    $('rankModes').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) loadRank(b.dataset.rm); });
-    $('rankList').addEventListener('click', e => { const b = e.target.closest('[data-rdf]'); if (b) { e.stopPropagation(); rankDiff = +b.dataset.rdf; loadRank('duoback'); } }, true);
+    $('rankModes').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { rankWeek = false; loadRank(b.dataset.rm); } });
+    $('rankList').addEventListener('click', e => { const b = e.target.closest('[data-rdf]'); if (b) { e.stopPropagation(); rankDiff = +b.dataset.rdf; loadRank('duoback'); }
+      const w = e.target.closest('[data-rcw]'); if (w) { e.stopPropagation(); rankWeek = w.dataset.rcw === '1'; loadRank('coins'); } }, true);
     $('rankList').addEventListener('click', e => { const li = e.target.closest('[data-pc]'); if (li) openPlayerCard(li.dataset.pc); });
     $('rankList').addEventListener('keydown', e => { const li = e.target.closest('[data-pc]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayerCard(li.dataset.pc); } });
     // 2.6: records «на проверке» — the «Создатель» reviews them here (RECORDS-REVIEW-MIGRATION.sql; the server checks the badge itself)

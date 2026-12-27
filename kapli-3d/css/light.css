@@ -939,7 +939,8 @@ color: #1a0b00; background: linear-gradient(90deg, hsl(46,80%,62.4%), hsl(29,80%
 .rank-list li.rk-diff { background: none; }
 .rank-list li.rk-diff button { border: 1px solid hsla(36,38%,60%,0.175); background: hsla(34,42%,50%,0.048); color: hsl(28,30%,14.8%); }
 .rank-list li.rk-diff button[aria-pressed="true"] { background: linear-gradient(90deg, hsl(151,80%,62%), hsl(174,34%,46%)); color: hsl(28,30%,6.8%); border-color: transparent; }
-.rank-list li.rk-empty { background: none; } .rk-pair-who i { color: hsl(151,100%,27%); }
+.rank-list li.rk-empty { background: none; }
+.rank-list li.rk-diff ~ li:nth-child(2) .pl { color: hsl(46,100%,27%); } .rank-list li.rk-diff ~ li:nth-child(3) .pl { color: hsl(28,30%,14.8%); } .rank-list li.rk-diff ~ li:nth-child(4) .pl { color: hsl(29,100%,42%); } .rk-pair-who i { color: hsl(151,100%,27%); }
 .rk-pair-who small { color: hsl(28,30%,31.3%); }
 .duo-how { color: hsl(28,30%,14.8%); }
 .duo-how b { color: hsl(28,30%,14.8%); }

@@ -349,8 +349,8 @@
         (seasonNotice ? `<span class="notice">${seasonNotice}</span>` : '') +
       `</div>`;
     if (hk) {
-      const top = sd.items[5];
-      $('seasonSkin').innerHTML = `<div class="sw crown" style="${swatch(top)}"></div><div><b>Праздничный сезон: ${sd.name}</b><br><small>Лиги обычные, но за каждую — праздничный скин или эффект. Главная награда — «${top.name}» за лигу «Неон».</small></div>`;
+      const top = sd.items.find(x => x.kind === 'skin') || sd.items[0] || { id: '', name: sd.name, color: '#7fe8ff' };   // 2.11.2: a holiday has two items now (skin, effect), not six
+      $('seasonSkin').innerHTML = `<div class="sw crown" style="${swatch(top)}"></div><div><b>Праздничный сезон: ${sd.name}</b><br><small>Лиги обычные, а за верхние — праздничные награды. Главная — «${top.name}» за лигу «Неон».</small></div>`;
     } else {
       const sk = sd.skin, fx = sd.fx, pet = sd.pets && sd.pets[0];   // odd seasons: skin (+ pet at «Неон»), even seasons: effect
       $('seasonSkin').innerHTML = sk ? `<div class="sw ${sk.crown ? 'crown' : ''}" style="${swatch(sk)}"></div><div><b>Скин сезона: ${sk.name}</b><br><small>${save.skins.includes(sk.id) ? 'Уже в гардеробе.' : 'За лиги «Алмаз» и «Неон».'}${pet ? ` Питомец «${pet.name}» — за «Неон».` : ''}${fx ? ` Эффект «${fx.name}» — за «Алмаз».` : ''}</small></div>`

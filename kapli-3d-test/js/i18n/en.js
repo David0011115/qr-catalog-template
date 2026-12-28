@@ -3968,7 +3968,7 @@
   "Результат: {3}{4}{5}": "Result: {3}{4}{5}",
   "За сезон: {6} игр{7}": "This season: {6} games{7}",
   "Праздничный сезон: {2}": "Holiday season: {2}",
-  "Лиги обычные, но за каждую — праздничный скин или эффект. Главная награда — «{3}» за лигу «Неон».": "The leagues are the usual ones, but each gives a festive skin or effect. The main reward is \"{3}\" for the \"Neon\" league.",
+  "Лиги обычные, а за верхние — праздничные награды. Главная — «{3}» за лигу «Неон».": "The leagues are the usual ones, and the top ones give festive rewards. The main reward is \"{3}\" for the \"Neon\" league.",
   "Уже в гардеробе.": "Already in your wardrobe.",
   "За лиги «Алмаз» и «Неон».": "For the \"Diamond\" and \"Neon\" leagues.",
   "Питомец «{1}» — за «Неон».": "Pet \"{1}\" — for \"Neon\".",

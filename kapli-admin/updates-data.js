@@ -14,11 +14,11 @@
 //   Пункты look не переставлять: новый в конец и в ch. Раздел вышел или проверен заново: ch убрать
 // sqls [{n порядок, f имя, r по-русски, p путь, w before|after, d пояснение, c проверка, t и m тестовая и основная база no|ok|ask, go можно в основную, hard: true необратимый: удаляет или переписывает данные}]
 window.UPDATES = {
-  date: '27 декабря 2026',
+  date: '28 декабря 2026',
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 552,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 141,
+  hub: 142,
   // the panel of the main game: '' until the main base has moderation, then its address
   modMain: '../kapli-admin-main/',
   // files of the application itself, tied to no section of the game

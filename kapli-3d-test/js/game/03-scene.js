@@ -91,23 +91,23 @@
     function partsGrow(n) {
       pCap = Math.ceil(n * 1.5) + 16;
       if (!ringMat) ringMat = decal(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
-      if (eyesI) { scene.remove(eyesI, ringI); eyesI.dispose(); ringI.dispose(); }
-      eyesI = new THREE.InstancedMesh(eyesGeo, eyesMat, pCap); ringI = new THREE.InstancedMesh(ringGeo, ringMat, pCap);
-      ringI.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pCap * 3), 3);
-      for (const m of [eyesI, ringI]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; }
-      ringI.instanceColor.setUsage(THREE.DynamicDrawUsage); eyesI.name = 'глаза (все)'; ringI.name = 'кольца (все)';
-      scene.add(eyesI, ringI);
+      if (eyesI) { scene.remove(eyesI, ...ringI); eyesI.dispose(); ringI.forEach(m => m.dispose()); }
+      eyesI = new THREE.InstancedMesh(eyesGeo, eyesMat, pCap); ringI = RING_GEO.map(q => new THREE.InstancedMesh(q, ringMat, pCap));   // one draw per shape of the ring
+      ringI.forEach(m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pCap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.name = 'кольца (все)'; });
+      for (const m of [eyesI, ...ringI]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; }
+      eyesI.name = 'глаза (все)';
+      scene.add(eyesI, ...ringI);
     }
     function partsSync(off) {
       if (allVis.length > pCap) partsGrow(allVis.length);
-      let ne = 0, nr = 0;
+      let ne = 0; const nr = [0, 0, 0];
       for (let i = 0; i < allVis.length; i++) {
         const v = allVis[i], e = v.eyes, rg = v.ring;
         if (e) { if (off) e.layers.set(0); else { e.layers.set(GLOW_LAYER); if (e.visible && v.mesh.visible && v.mesh.parent === scene) eyesI.setMatrixAt(ne++, e.matrixWorld); } }
         if (rg) {
           if (off || rg.material.opacity !== .9) { rg.layers.set(0); continue; }
           rg.layers.set(GLOW_LAYER);
-          if (rg.visible && rg.material.visible && rg.parent === scene) { ringI.setMatrixAt(nr, rg.matrixWorld); ringI.setColorAt(nr, rg.material.color); nr++; }
+          if (rg.visible && rg.material.visible && rg.parent === scene) { const k = Math.max(0, RING_GEO.indexOf(rg.geometry)); ringI[k].setMatrixAt(nr[k], rg.matrixWorld); ringI[k].setColorAt(nr[k], rg.material.color); nr[k]++; }
         }
       }
       if (typeof viruses !== 'undefined') {
@@ -118,9 +118,8 @@
           if (off) { sp.layers.set(0); continue; } sp.layers.set(GLOW_LAYER); if (sp.visible && viruses[i].mesh.visible && viruses[i].mesh.parent === scene) virI.setMatrixAt(nv++, sp.matrixWorld); }
         virI.count = off ? 0 : nv; virI.visible = virI.count > 0; virI.instanceMatrix.needsUpdate = true;
       }
-      eyesI.count = off ? 0 : ne; ringI.count = off ? 0 : nr;
-      eyesI.visible = eyesI.count > 0; ringI.visible = ringI.count > 0;
-      eyesI.instanceMatrix.needsUpdate = ringI.instanceMatrix.needsUpdate = ringI.instanceColor.needsUpdate = true;
+      eyesI.count = off ? 0 : ne; eyesI.visible = eyesI.count > 0; eyesI.instanceMatrix.needsUpdate = true;
+      ringI.forEach((m, k) => { m.count = off ? 0 : nr[k]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; });
       try { hbSync(off); } catch (e) { if (TEST_MODE && HB_READY) console.warn(e); }
       if (off) mesh.visible = false;
     }
@@ -557,6 +556,15 @@ void main() { vec2 p = vW.xz; vec3 V = cameraPosition - vW; vec2 par = V.xz / ma
   const eyesGeo = mergeGeo([-0.35, 0.35].flatMap(x => [[eyeGeo, new THREE.Matrix4().makeTranslation(x, .35, .86), '#ffffff'], [pupilGeo, new THREE.Matrix4().makeTranslation(x, .35, .95), '#14102a']]));
   const eyesMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   const ringGeo = new THREE.RingGeometry(1.08, 1.22, 48);
+  // the ring tells by its shape too, not only by its colour: 0 smooth (food, ally, you), 1 teeth (it can eat you), 2 dashes (nobody can eat now)
+  const ringShape = (bands, fill, teeth) => {
+    const a = [], P = (t, r) => a.push(Math.cos(t) * r, Math.sin(t) * r, 0), T = Math.PI * 2, n = Math.max(2, Math.round(48 / bands));
+    for (let i = 0; i < bands; i++) for (let j = 0; j < n; j++) { const s = (i + fill * j / n) / bands * T, e = (i + fill * (j + 1) / n) / bands * T; P(s, 1.08); P(s, 1.22); P(e, 1.22); P(s, 1.08); P(e, 1.22); P(e, 1.08); }
+    for (let i = 0; i < teeth; i++) { P(i / teeth * T, 1.22); P((i + .5) / teeth * T, 1.44); P((i + 1) / teeth * T, 1.22); }
+    for (let i = 0; i < a.length; i += 9) { const x = (a[i + 3] - a[i]) * (a[i + 7] - a[i + 1]) - (a[i + 4] - a[i + 1]) * (a[i + 6] - a[i]); if (x < 0) for (let k = 0; k < 3; k++) { const q = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = q; } }   // every triangle looks up
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); return g;
+  };
+  const RING_GEO = [ringGeo, ringShape(1, 1, 18), ringShape(14, .56, 0)];
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: .3, roughness: .35, emissive: 0xc08a10, emissiveIntensity: .8, side: THREE.DoubleSide });
   const radius = m => 0.38 * Math.sqrt(m);
   const cellR = c => 0.38 * Math.sqrt(c.mass > PLAYER_VISUAL_MASS_CAP ? PLAYER_VISUAL_MASS_CAP * Math.pow(c.mass / PLAYER_VISUAL_MASS_CAP, PLAYER_VISUAL_GROW) : c.mass) * (c.owner && c.owner.rs || 1);   // physical radius: collision and gameplay

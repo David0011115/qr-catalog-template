@@ -57,6 +57,14 @@
   const tutHeavy = m => { const c = mainOf(player); if (c && c.mass < m) c.mass = m; };
   // three drops to eat: 45% of the biggest part, so at least that part can swallow them
   function tutPrey() { const m = Math.max(3, mainOf(player).mass * .45), a = Math.random() * 6.283; [12, 16, 20].forEach((d, i) => tutBot(i, m, d, a + i * 2.1)); }
+  // two drops that cannot be eaten: one under a shield, one almost as big as you
+  function tutGuard() { const m = mainOf(player).mass, a = Math.random() * 6.283; for (let i = 0; i < 3; i++) { [...bots[i].cells].forEach(removeCell); } tutBot(1, Math.max(3, m * .5), 15, a); tutBot(2, m * .95, 19, a + 2.4); rebuildCells(); tutGuardKeep(); }
+  function tutGuardKeep() {
+    const m = mainOf(player), s = bots[1], e = bots[2]; if (!m || !s.cells[0] || !e.cells[0]) { tutGuard(); return false; }
+    s.abT = s.abT || {}; s.abT.shield = 2; e.cells[0].mass = m.mass * .95;
+    if (![s, e].some(o => hyp(o.cells[0].x - m.x, o.cells[0].z - m.z) < 50)) { tutGuard(); return false; }
+    return [s, e].some(o => { const c = o.cells[0]; return hyp(c.x - m.x, c.z - m.z) < cellR(c) + cellR(m); });
+  }
   function tutBonus() {
     bonuses.forEach(b => scene.remove(b.mesh)); bonuses = [];
     const [px, pz] = pCenter(), a = Math.random() * 6.283;
@@ -74,19 +82,22 @@
       tick: t => { const d = tutPath(t); if (tutSteers(t)) t.way += d; }, prog: t => t.way / 30 },
     { title: 'Крошки', text: () => 'Светящиеся точки на полу — крошки. Каждая делает тебя чуть тяжелее. Съешь 15 крошек.',
       init: t => { t.c0 = stats.crumbs; }, prog: t => (stats.crumbs - t.c0) / 15 },
-    { title: 'Съешь каплю', text: () => 'Рядом появились маленькие капли. Зелёное кольцо — можно съесть: ты тяжелее хотя бы на 25%. Подплыви и накрой любую.',
+    { title: 'Съешь каплю', text: () => 'Рядом появились маленькие капли. Ровное зелёное кольцо — можно съесть: ты тяжелее хотя бы на 25%. Подплыви и накрой любую.',
       init: t => { t.k0 = stats.kills; tutPrey(); }, prog: t => stats.kills - t.k0,
       tick: t => { if (stats.kills > t.k0) return; const m = mainOf(player); if (!bots.some(o => o.cells.some(c => canEat(m, c) && hyp(c.x - m.x, c.z - m.z) < 50))) tutPrey(); } },   // none left within reach: bring new ones
+    { title: 'Пока нельзя', text: () => 'Пунктирное кольцо — съесть пока нельзя. Одна капля под щитом, он виден как пузырь. Другая почти твоего размера. Подплыви к любой вплотную.',
+      init: t => { t.touch = 0; tutGuard(); }, prog: t => t.touch / .6,
+      tick: (t, dt) => { const near = tutGuardKeep(); if (near) t.touch += dt; } },
     { title: 'Рывок', use: 'dash', text: () => `Рывок даёт короткое ускорение — чтобы догнать или убежать. Нажми ${finePointer ? 'Пробел' : 'кнопку «Рывок»'}.`,
-      init: t => { t.d0 = stats.dashes || 0; }, prog: t => (stats.dashes || 0) - t.d0 },
+      init: t => { t.d0 = stats.dashes || 0; if (bots[1].abT) bots[1].abT.shield = 0; }, prog: t => (stats.dashes || 0) - t.d0 },
     { title: 'Деление', use: 'split', text: () => `Деление разбивает каплю на две и бросает половину вперёд — так ловят убегающих. Части потом сольются обратно. Нажми ${finePointer ? 'E' : 'кнопку «Деление»'}.`,
       init: t => { t.s0 = stats.splits; tutHeavy(30); }, tick: t => { if (stats.splits === t.s0) tutHeavy(24); }, prog: t => stats.splits - t.s0 },   // a split needs a mass of 20
     { title: 'Бонусы', text: () => 'Яркие кристаллы в кольце — бонусы: ускорение, неуязвимость, магнит, двойная еда. Действуют несколько секунд. Подбери любой.',
       init: t => { t.b0 = stats.bonuses; tutBonus(); }, prog: t => stats.bonuses - t.b0,
       tick: t => { const [x, z] = pCenter(); if (stats.bonuses === t.b0 && !bonuses.some(b => hyp(b.x - x, b.z - z) < 50)) tutBonus(); } },
     { title: 'Опасность!', use: 'dash', text: t => t.prep > 0
-        ? (t.deaths ? `Тебя съели, но капля вернулась. Держись дальше от красного кольца и жми «Рывок». Ещё раз через ${Math.ceil(t.prep)} с.`
-          : `Красное кольцо — эта капля больше и может тебя съесть. Она нападёт через ${Math.ceil(t.prep)} с. Приготовься убегать.`)
+        ? (t.deaths ? `Тебя съели, но капля вернулась. Держись дальше от красного кольца с зубцами и жми «Рывок». Ещё раз через ${Math.ceil(t.prep)} с.`
+          : `Красное кольцо с зубцами — эта капля больше и может тебя съесть. Она нападёт через ${Math.ceil(t.prep)} с. Приготовься убегать.`)
         : `Она гонится за тобой! Плыви прочь и жми «Рывок». Продержись ${Math.max(0, Math.ceil(t.run - t.surv))} с.`,
       init: t => { t.deaths = 0; t.lives0 = lives; bonuses.forEach(b => scene.remove(b.mesh)); bonuses = []; for (const k in effects) effects[k] = 0; tutHunter(t, TUT_READ); },
       prog: t => t.surv / t.run,

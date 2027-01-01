@@ -493,6 +493,8 @@
   const eatRatio = c => c.owner.isPlayer ? (1.25 + 0.01 * U.guard) * ModeX.hcK('skin') * (charIs('tank') ? 1.12 : 1) : 1.25;
   const canEat = (a, b) => !(b.owner.spawnSh > 0) && !(abOn('shrink', a.owner) || abOn('x_ghost', a.owner)) && !((b.owner.isPlayer && effects.shield > 0) || abOn('shield', b.owner) || abOn('x_ghost', b.owner)) && !(a.owner.team && a.owner.team === b.owner.team) && a.mass > b.mass * (a.owner.cloakBonus && abOn('cloak', a.owner) ? 1.1 : eatRatio(b)) && !DuoM.eatBlock(a, b);   // 2.7 «Засада»: the first bite needs only ×1.1
 
+  // what keeps a drop from being eaten, whatever your mass is: [the reason, seconds left]
+  const guardOf = o => abOn('shield', o) ? ['shield', o.abT.shield] : abOn('x_ghost', o) ? ['ghost', o.abT.x_ghost] : o.spawnSh > 0 ? ['new', o.spawnSh] : null;
   let mode = save.mode;
   const splitRules = () => dailyIs('splitonly');
   const playerMaxParts = () => splitRules() ? 10 : Math.min(10, 4 + U.splitmax);

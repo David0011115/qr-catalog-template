@@ -612,6 +612,8 @@ background: repeating-conic-gradient(from 0deg, var(--rc, hsl(46,80%,62.4%)) 0 7
 .chest-list .ci { box-shadow: 0 0 10px var(--cl1); }
 .chest-list small { color: var(--muted); }
 .odds li { color: var(--muted); }
+.fight-tip { color: hsl(28,30%,14.8%); background: hsla(38,60%,93.5%,0.72); border: 1px solid hsla(36,38%,60%,0.55); }
+.fight-tip.shield, .fight-tip.new, .fight-tip.ghost, .fight-tip.slow { border-color: hsla(174,28%,50%,0.7); }
 .chaos-banner {
 background: hsla(38,60%,93.1%,0.92); border: 1px solid hsl(16,45%,58%); box-shadow: 0 0 24px hsla(26,50%,50%,0.113), 0 0 12px hsla(26,50%,50%,0.087) inset; }
 .chaos-banner > small { color: hsl(28,30%,31.3%); } .chaos-banner i { color: color-mix(in srgb, var(--ac) 42%, #2e1f12); } .chaos-banner span small { color: var(--muted); }

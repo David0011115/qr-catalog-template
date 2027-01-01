@@ -468,7 +468,7 @@
       v.ring.position.set(c.x, 0.03, c.z);
       v.ring.scale.setScalar(r);
       if (c.owner.isPlayer) {
-        v.shield.visible = shieldOn;
+        v.shield.visible = shieldOn || (!DuoM.mode && player.spawnSh > 0);   // the untouchable seconds after a split or a return are seen too
         const mergeTone = player.freezeT > 0 || player.slowT > 0 ? 2 : c.mergeT > 0 ? 1 : 0;   // 2.7: an icy ring while slowed
         if (v._mergeTone !== mergeTone) {
           v.ring.material.color.set(mergeTone === 2 ? '#7fdcff' : mergeTone ? BONUS.shield.color : '#ffffff');
@@ -488,7 +488,9 @@
           if (tone === 1) v.ring.material.color.set(ALLY_COLOR);
           else v.ring.material.color.copy(tone === 2 ? THREAT : tone === 3 ? PREY : NEUTRAL);
           v._ringTone = tone;
+          v.ring.geometry = RING_GEO[DuoM.mode ? 0 : tone === 2 ? 1 : tone === 0 ? 2 : 0];
         }
+        v.shield.visible = !DuoM.mode && running && !!guardOf(c.owner); if (v.shield.visible) v.shield.material.opacity = .34;   // the shield of another drop: it was never drawn, and nobody knew why the drop cannot be eaten
       }
       // 2.7: in the modes for two the ring of a drop you can eat (green) or that can eat you (red) pulses and stands out past the edge
       if (DuoM.mode && !c.owner.isPlayer && (v._ringTone === 2 || v._ringTone === 3)) v.ring.scale.setScalar(r * (1.1 + .07 * Math.sin(now / 170)));
@@ -683,7 +685,7 @@
       const T1 = TEST_MODE ? performance.now() : 0;
       if (!mb) draw(now);
       const T2 = TEST_MODE ? performance.now() : 0;
-      updateHud(now);
+      updateHud(now); FightTip.draw(now);
       if (TEST_MODE) { const T3 = performance.now(); framePrev[0] = T1 - T0; framePrev[1] = T2 - T1; framePrev[2] = T3 - T2; }
       if (frameErrs) frameErrs = Math.max(0, frameErrs - .02);
     } catch (e) { onFrameError(e, now); }

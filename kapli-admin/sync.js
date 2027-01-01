@@ -5,7 +5,7 @@
 // Two devices are put together path by path: the later change wins. The keys below are open ones (the same as in the panel): without his own sign-in they show nothing.
 window.SYNC = (() => {
   const X = window.STATE, URL0 = 'https://kccwtpveezsrgwfnflhf.supabase.co', KEY = 'sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf', AUTH = 'kapliadmin:shared-auth', PANEL = 'kapli-admin-test-auth', MEM = 'kapliadmin:shared';
-  const U = X.K.u, P = X.K.p, KEYS = [U, P, X.K.seen, X.K.after, X.K.drop, X.K.r, 'kapliadmin:audit', 'kapliadmin:pick', 'kapliadmin:picked'], IDEAS = '@';
+  const U = X.K.u, P = X.K.p, KEYS = [U, P, X.K.seen, X.K.after, X.K.drop, X.K.r, 'kapliadmin:audit', 'kapliadmin:give', 'kapliadmin:pick', 'kapliadmin:picked'], IDEAS = '@';
   // belongs to this device only: how the lists are opened and sorted, an unfinished idea, sound and vibration
   const HERE = { [U]: ['view'], [P]: ['at', 'o', 'f', 'draft'], [X.K.drop]: ['snd', 'vib'] };
   // goes as a whole, its parts mean nothing apart

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2c2836">
+<script>/* the look chosen on the main screen, else the phone's */
+function kitTheme() { let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} const calm = t ? t !== 'dark' : !matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.classList.toggle('calm', calm); document.querySelector('meta[name=theme-color]').content = calm ? '#f6f2ea' : '#2c2836'; }
+kitTheme();</script>
+<meta name="robots" content="noindex,nofollow">
+<title>Тестер · HUGIN ID</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="tester.css">
+</head>
+<body>
+<!-- HUGIN ID as a tester sees it (tester.js). None of the owner's pages is loaded or linked here, only the strip «Ты смотришь как тестер» leads back -->
+<div id="peek" data-under></div>
+<main id="app" data-under></main>
+<template id="home">
+  <div class="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><div class="g"><h1>HUGIN ID</h1><div class="me"><span class="role">Тестер</span></div></div></div>
+  <section id="next" class="hero top1" aria-label="Что проверить"></section>
+  <div class="six">
+    <a class="app" href="#upd"><span class="ic i-upd"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><rect x="15" y="13" width="34" height="41" rx="6" fill="currentColor"/><rect x="24" y="9" width="16" height="9" rx="4" fill="#f3cf8c"/><path d="M22 36l7.5 7.500L43 29" fill="none" stroke="#2f2743" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Обновления</b><span class="v" id="v-upd"></span></a>
+    <a class="app" href="#sos"><span class="ic i-urg"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><path d="M28.3 13.500a4.3 4.3 0 0 1 7.4 0l16.6 30.500a4.3 4.3 0 0 1-3.7 6.500H15.400a4.3 4.3 0 0 1-3.7-6.500z" fill="currentColor"/><path d="M32 25v11" stroke="#2f2743" stroke-width="5.5" stroke-linecap="round"/><circle cx="32" cy="43.5" r="3.2" fill="#2f2743"/></g></svg></span><b>Срочно</b><span class="v" id="v-sos"></span></a>
+    <a class="app" href="#duty"><span class="ic i-rul"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><rect x="16" y="10" width="32" height="44" rx="6" fill="currentColor"/><path d="M23 22h18M23 32h18M23 42h11" stroke="#2f2743" stroke-width="4" stroke-linecap="round"/></g></svg></span><b>Обязанности</b><span class="v" id="v-duty"></span></a>
+    <a class="app" href="#mine"><span class="ic i-test"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><path d="M25 11h14v4h-2v11l11.5 19.500A5.5 5.5 0 0 1 43.7 54H20.300a5.5 5.5 0 0 1-4.8-8.500L27 26V15h-2z" fill="currentColor"/><path d="M21.5 38h21l5 8.500A4 4 0 0 1 44 51.500H20a4 4 0 0 1-3.5-5z" fill="#f3cf8c"/><circle cx="25.2" cy="43.5" r="4.2" fill="#fff"/><circle cx="38.8" cy="43.5" r="4.2" fill="#fff"/><circle cx="26.2" cy="44.3" r="2.1" fill="#2a2430"/><circle cx="39.8" cy="44.3" r="2.1" fill="#2a2430"/></g></svg></span><b>Тестирование</b><span class="v" id="v-mine"></span></a>
+    <a class="app" href="#news"><span class="ic i-tg"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><rect x="10" y="16" width="44" height="32" rx="6" fill="currentColor"/><path d="M12 20l20 16 20-16" fill="none" stroke="#2f2743" stroke-width="4"/></g></svg></span><b>Объявления</b><span class="v" id="v-news"></span></a>
+    <a class="app" href="#me"><span class="ic i-plan"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><circle cx="24" cy="23" r="9" fill="currentColor"/><path d="M8 50c0-20 32-20 32 0z" fill="currentColor"/><circle cx="44" cy="26" r="7" fill="#f3cf8c"/><path d="M43 50h13c0-12-8-15-14-13z" fill="#f3cf8c"/></g></svg></span><b>Мой профиль</b><span class="v" id="v-me"></span></a>
+  </div>
+</template>
+<script src="help.js"></script>
+<script src="kit.js"></script>
+<script src="seasons.js"></script>
+<script src="updates-data.js"></script>
+<script src="tester-data.js"></script>
+<script src="team.js"></script>
+<script src="tester.js"></script>
+<script src="fresh.js"></script>
+</body>
+</html>

@@ -4,8 +4,11 @@
 window.WAITS = (() => {
   const X = window.STATE, U = window.UPDATES, P = window.PLANS, sec = n => X.n3(n, 'раздел', 'раздела', 'разделов'), fine = () => matchMedia('(pointer: fine)').matches;
   let red = 0, soft = 0, chat = [];
+  // testers.js counts what waits there; nobody is in the role: the base is not asked
+  const TW = 'kapliadmin:testers', crew = () => { try { return JSON.parse(localStorage.getItem(TW)) || {}; } catch (e) { return {}; } };
   // the automatic checks are here only when something is wrong; what Claude asks for in the chat comes from the list of «Задачи»
-  const load = then => { const C = window.CHECKS; C.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) then(); }).catch(() => {}); C.load('work').then(w => { chat = w && w.list ? w.list.filter(q => q.s === 'you') : []; if (chat.length) then(); }).catch(() => {}); };
+  const load = then => { const C = window.CHECKS; C.state().then(v => { const on = ['bad', 'part', 'note'].includes(v.k); red = on ? v.bad.length : 0; soft = on ? v.soft.filter(q => q.ok === false).length : 0; if (red || soft) then(); }).catch(() => {}); crewLook(then); C.load('work').then(w => { chat = w && w.list ? w.list.filter(q => q.s === 'you') : []; if (chat.length) then(); }).catch(() => {}); };
+  const crewLook = then => { const G = window.TAPI, c = crew(); if (!G || !(c.p || c.w) || Date.now() - c.at < 6e5) return; const a = G.make('own', 'm'); if (!a.signed()) return; a.rpc('admin_list').then(d => { const P = d.people.filter(p => p.state !== 'ended'), w = P.reduce((n, p) => n + p.devices.filter(q => q.status === 'wait').length, 0) + d.reports.filter(r => r.status === 'new').length + d.people.filter(p => p.state === 'ended' && p.appeal && !p.reply).length; G.write(TW, { p: P.length, w, at: Date.now() }); if (w !== c.w) then(); }).catch(() => {}); };
   // a file that the reminder about the main base already names is not said twice
   const inDue = (D, q) => !!D && D.out && q[6] === 'runm' && D.l.some(s => s.f && String(q[3]).startsWith('sql:' + s.f.slice(0, 3)));
   // the steps that can be done now, one line for a thing: the next step comes when this one is done
@@ -19,6 +22,7 @@ window.WAITS = (() => {
     if (u.pair) add('pair', `Решить: «${u.pair[0].t}»`, 'Эти разделы выходят только вместе', 'updates.html#solve');
     { const r = X.release(), last = X.get(X.K.u).last; if (r.b && r.a === r.b && r.c === r.d && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length && !(last && Date.now() - last.at < 1728e5)) add('go', 'Выпуск готов', 'Открой итог и запусти его', 'updates.html#sum'); }
     if (u.sent.length) add('fixed', 'Проверить исправленное', u.sent.map(x => x.t).slice(0, 2).join(', '), 'updates.html#fixed');
+    if (crew().w) add('crew', 'Тестеры', `Телефон, поломка или обжалование: ${crew().w}`, 'testers.html');
     if (D && D.out) add('due', 'SQL за ПК', `Основная база, по одному, осталось ${D.left.length}`, 'updates.html#sql', { pc: 1 });
     if (n) add('send', 'Отправить Claude', X.what(v).replace(/^./, c => c.toUpperCase()), './#send', { f: () => X.send() });
     if (u.check.length) add('check', 'Проверить в тестовой игре', `${sec(u.check.length)} ближайшего выпуска`, 'updates.html#check');

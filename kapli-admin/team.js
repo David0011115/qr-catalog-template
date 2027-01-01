@@ -132,8 +132,8 @@ window.TEAM = {
   },
   sig: x => [x.t, x.d].join('|'),
   // what the owner has approved in writing («Команда»: мои ответы), so it is not asked again on another device. A clause whose words change leaves this list until he answers anew
-  yes: 'К2 К3 К4 К5 К6 К7 К8 К9 К10 К11 Р1 Р4 Р5 1.5 2.1 2.3 2.4 2.5 2.6 3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 4.5 4.6 4.7 4.8 4.9 5.1 5.2 5.3 5.4 5.5 5.6 6.1 6.2 6.3 6.4 7.1 7.2 7.3 7.4 7.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4 9.5'.split(' '),
-  said(a, x) { const q = (a || {})['t' + x.no]; return q && q.v === this.sig(x) ? q : !q && this.yes.includes(x.no) ? { k: 'y', sent: 1 } : null; },
+  yes: 'К1 К12 Р2 Р3 1.1 1.2 1.3 1.4 1.6 2.2 К2 К3 К4 К5 К6 К7 К8 К9 К10 К11 Р1 Р4 Р5 1.5 2.1 2.3 2.4 2.5 2.6 3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 4.5 4.6 4.7 4.8 4.9 5.1 5.2 5.3 5.4 5.5 5.6 6.1 6.2 6.3 6.4 7.1 7.2 7.3 7.4 7.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4 9.5'.split(' '),
+  said(a, x) { const q = (a || {})['t' + x.no]; return q && q.v === this.sig(x) ? q : this.yes.includes(x.no) ? { k: 'y', sent: 1 } : null; },
   wait(a) { return this.all().filter(x => !this.said(a, x)); },
   agree: ['Я прочитал обязанности и правила', 'Увиденное не выношу', 'Понимаю, за что могут снять с роли'],
 };

@@ -6,7 +6,7 @@ window.TAPI = (() => {
   const B = { m: ['https://kprkslsptcnxajdllwje.supabase.co', 'sb_publishable_C6dIYs3B1t1tkMYl4AgzzA_hVtZLBaj', 'kapli-admin-main-auth'], t: ['https://kccwtpveezsrgwfnflhf.supabase.co', 'sb_publishable_oyO2ubBpXo3h1IBB-DPdsQ_gnYaO0Mf', 'kapli-admin-test-auth'] };
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
   const WORDS = { net: 'Нет интернета. Попробуй ещё раз.', sleep: 'База не отвечает. Попробуй через минуту.', login: 'Войди ещё раз.', pass: 'Почта или пароль не подошли.', many: 'Слишком много попыток. Подожди немного.', full: 'Браузер не дал сохранить вход.', none: 'В этой базе ещё нет файла 072.', admin_only: 'Этот экран открывает только аккаунт владельца.',
-    not_tester: 'Роли тестера больше нет.', device: 'Этот телефон ещё не подтверждён.', duties: 'Сначала прими обязанности.', bad_picture: 'Снимок не подошёл. Выбери другой.', odd: 'Не получилось. Попробуй ещё раз.' };
+    not_tester: 'Роли тестировщика больше нет.', device: 'Этот телефон ещё не подтверждён.', duties: 'Сначала прими обязанности.', bad_picture: 'Снимок не подошёл. Выбери другой.', odd: 'Не получилось. Попробуй ещё раз.' };
   // who: 'own' the owner (the same sign-in as in his panel), 'me' the tester; base: 'm' or 't'
   return { WORDS, say: e => WORDS[e && e.k] || WORDS.odd, read, write, drop, make(who, base) {
     const [url, key, panel] = B[base], AUTH = who === 'own' ? panel : 'kapliadmin:tester-auth' + (base === 't' ? '-t' : ''), LOCK = who === 'own' ? 'lock:' + panel : AUTH;

@@ -209,6 +209,7 @@
     if (b.id === 'beta') body = `<path d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z" fill="url(#${id})" stroke="${b.c}" stroke-width="2"/><path d="M50 13 L82 31 V69 L50 87 L18 69 V31 Z" fill="none" stroke="#fff" stroke-opacity=".5"/>` +
       `<g stroke="#0a2a6e" stroke-width="1.6" fill="none" opacity=".55"><path d="M20 40 H34 L40 34 M80 40 H66 L60 34 M20 62 H32 L38 68 M80 62 H68 L62 68"/></g><g fill="#0a2a6e" opacity=".6"><circle cx="40" cy="34" r="2"/><circle cx="60" cy="34" r="2"/><circle cx="38" cy="68" r="2"/><circle cx="62" cy="68" r="2"/></g>` +
       `<text x="50" y="64" text-anchor="middle" font-family="Russo One, Arial Black, sans-serif" font-size="38" fill="#fff" stroke="#0a2a6e" stroke-width="3" style="paint-order:stroke">β</text>`;
+    else if (b.id === 'tester') body = `<path d="M50 5 L84 17 V46 C84 68 67 80 50 88 C33 80 16 68 16 46 V17 Z" fill="url(#${id})" stroke="#ffb347" stroke-width="2"/><path d="M50 12 L77 22 V46 C77 64 63 74 50 80.5 C37 74 23 64 23 46 V22 Z" fill="#2a1200" opacity=".55"/><path d="M58 55 L72 69" stroke="#fff1d0" stroke-width="8" stroke-linecap="round"/><path d="M58 55 L72 69" stroke="#c46a10" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="42" r="18" fill="#3b1d00" stroke="#fff1d0" stroke-width="5"/><path d="M46 31 C51 38 54 41 54 45.5 A8 8 0 0 1 38 45.5 C38 41 41 38 46 31 Z" fill="#22e6ff"/><circle cx="43" cy="46" r="1.4" fill="#04202a"/><circle cx="49" cy="46" r="1.4" fill="#04202a"/><path d="M34 34 A15 15 0 0 1 43 28" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/>`;
     else if (b.id === 'creator') body = `<path d="M50 3 L60 30 L89 27 L66 46 L78 74 L50 59 L22 74 L34 46 L11 27 L40 30 Z" fill="url(#${id})" stroke="${b.c}" stroke-width="2"/><circle cx="50" cy="45" r="17" fill="#5a2a00" stroke="#fff6c8" stroke-width="2"/>` +
       `<path d="M38 50 L38 40 L44 45 L50 36 L56 45 L62 40 L62 50 Z" fill="#ffd23f" stroke="#fff6c8" stroke-width="1"/><circle cx="50" cy="35" r="2.2" fill="#fff"/>` +
       `<path d="M30 80 Q50 92 70 80 L66 96 Q50 88 34 96 Z" fill="${b.c}" opacity=".9"/>`;
@@ -237,6 +238,7 @@
   // exclusive badges from promo codes: shown in the profile only once received
   const PROMO_BADGES = [
     { id: 'beta', src: 'промокод', name: 'Бета-тестер', label: 'БЕТА', c: '#22e6ff', c2: '#0a2a6e', glyph: 'β', sc: '#7cf3ff', frame: 'fr_beta', title: 'tt_beta' },
+    { id: 'tester', src: 'роль в команде игры', name: 'Тестировщик', label: 'ТЕСТИРОВЩИК', c: '#ffb347', c2: '#6a2f00', glyph: '⌕', sc: '#fff1d0', frame: 'fr_tester', title: 'tt_tester' },
     { id: 'creator', src: 'промокод', name: 'Создатель', label: 'СОЗДАТЕЛЬ', c: '#ffd23f', c2: '#5a2a00', glyph: '✦', sc: '#ffe98a', frame: 'fr_creator', title: 'tt_creator', skin: 'cr_architect', bgs: ['bg_cr_plan'] },
     { id: 'vet', src: 'промокод', name: 'Ветврач', label: 'ВЕТВРАЧ', c: '#3dffa2', c2: '#0b5e36', glyph: '✚', sc: '#a6ffd4', frame: 'fr_vet', title: 'tt_vet' },
     // holiday gift boxes (one edition a year): badge + frame

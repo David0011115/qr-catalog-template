@@ -27,6 +27,7 @@
     { id: 'bg_creator',  name: 'Мастерская создателя', rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_cr_plan',  name: 'Чертёж мира',         rar: 'legendary', promo: true, src: 'промокод «Создатель»',            test: () => !!(save.badges || {}).creator },
     { id: 'bg_beta',     name: 'Голограмма',          rar: 'legendary', promo: true, src: 'промокод «Бета-тестер»',           test: () => !!(save.badges || {}).beta },
+    { id: 'bg_tester',   name: 'Фонарик',             rar: 'legendary', promo: true, src: 'роль «Тестировщик»',               test: () => !!(save.badges || {}).tester },
     { id: 'bg_ps_const', name: 'Карта созвездий',           rar: 'legendary', src: 'престиж ★18',  test: () => psReached(prestigeOf(save.xp), 1, 18) },
     { id: 'bg_ps_nova',  name: 'Вспышка сверхновой',  rar: 'legendary', src: 'престиж ✦20',  test: () => psReached(prestigeOf(save.xp), 2, 20) },
     { id: 'bg_ps_gal',   name: 'Галактика',           rar: 'legendary', src: 'престиж ✦25',  old: true, test: () => false },   // 2.8: retired — owners keep it
@@ -522,6 +523,15 @@
           x.strokeStyle = '#ffd23f'; x.lineWidth = 3; x.beginPath(); x.moveTo(hx, hy - 5); x.lineTo(hx, hy - 15); x.stroke(); x.lineCap = 'butt';
           x.globalCompositeOperation = 'lighter'; glow(px, py, 10, 'rgba(255,240,180,.9)'); x.globalAlpha = 1; }
         stars(22, 41, .6, '#9fd8ff'); x.globalCompositeOperation = 'source-over'; break; }
+      case 'bg_tester': {   // a torch in the dark: its beam finds wet tracks and a hiding drop
+        x.fillStyle = lin([[0, '#170b06'], [1, '#0a0610']]); x.fillRect(0, 0, w, h);
+        const sx = w * .42, sy = h * 1.12, an = -.82 + Math.sin(t * .55) * .2, L = w * .8, sp = .24, tip = (a, r) => [sx + Math.cos(a) * r, sy + Math.sin(a) * r];
+        const drop = (dx, dy, r, c) => { x.beginPath(); x.moveTo(dx, dy - r * 1.5); x.bezierCurveTo(dx + r * .7, dy - r * .5, dx + r, dy - r * .1, dx + r, dy + r * .3); x.arc(dx, dy + r * .3, r, 0, Math.PI); x.bezierCurveTo(dx - r, dy - r * .1, dx - r * .7, dy - r * .5, dx, dy - r * 1.5); x.fillStyle = c; x.fill(); };
+        const scene = lit => { for (let i = 0; i < 11; i++) { const q = i / 10, px = w * (.44 + q * .32), py = h * (.92 - q * .46 + Math.sin(q * 7) * .07) + (i % 2 ? 7 : -7); x.save(); x.translate(px, py); x.rotate(-.5); drop(0, 0, U * .028, lit ? '#ffcf7a' : 'rgba(255,190,110,.13)'); x.restore(); }
+          const hx = w * .72, hy = h * .34, r = U * .15; if (lit) glow(hx, hy, r * 3, 'rgba(34,230,255,.45)'); drop(hx, hy, r, lit ? '#22e6ff' : 'rgba(255,190,110,.12)'); if (lit) { const bl = Math.sin(t * 1.3) > .96 ? .15 : 1; x.fillStyle = '#04202a'; [-.34, .34].forEach(k => { x.beginPath(); x.ellipse(hx + r * k, hy + r * .2, r * .15, r * .2 * bl, 0, 0, 7); x.fill(); }); } };
+        scene(0); x.save(); x.beginPath(); x.moveTo(sx, sy); x.lineTo(...tip(an - sp, L)); x.lineTo(...tip(an + sp, L)); x.closePath(); x.clip();
+        const gr = x.createRadialGradient(sx, sy, 0, sx, sy, L); gr.addColorStop(0, 'rgba(255,214,140,.75)'); gr.addColorStop(.55, 'rgba(255,179,71,.34)'); gr.addColorStop(1, 'rgba(255,179,71,.06)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); scene(1);
+        for (const p of pbgPts('td', 34, 77)) { x.globalAlpha = .25 + .5 * p.q; x.fillStyle = '#fff1d0'; x.beginPath(); x.arc((p.x + t * .012 * (p.s + .3)) % 1 * w, (p.y + Math.sin(t * .4 + p.p * 6) * .03) * h, .6 + p.s, 0, 7); x.fill(); } x.globalAlpha = 1; x.restore(); break; }
       case 'bg_beta': {
         x.fillStyle = lin([[0, '#001a24'], [1, '#04061e']]); x.fillRect(0, 0, w, h);
         x.strokeStyle = 'rgba(34,230,255,.14)'; const s = 18; for (let yy = 0, r = 0; yy < h + s; yy += s * .86, r++) for (let xx = (r % 2) * s * .75; xx < w + s; xx += s * 1.5) { x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(xx + Math.cos(k * 1.047) * s * .5, yy + Math.sin(k * 1.047) * s * .5); x.closePath(); x.stroke(); }
@@ -1093,10 +1103,10 @@
   const FRAME_STYLE = { fr_cyan: 'line', fr_glow: 'glowrun', fr_shoulder: 'halves', fr_tempered: 'forge', fr_lv20: 'tech', fr_calendar: 'segments', fr_fire: 'flame', fr_lg3: 'shield', fr_sh1: 'petal', fr_sh2: 'petal',
     fr_cq1: 'glitch', fr_cq2: 'shards', fr_cq3: 'shards', fr_cq4: 'shards', fr_q1: 'stars', fr_q2: 'stars', fr_arsenal: 'gear', fr_finish: 'checker', fr_dark: 'thorns',
     fr_ps_orbit: 'psorbit', fr_rainbow: 'prism', fr_lg4: 'crystal', fr_lg5: 'crown', fr_cvet: 'void', fr_sing: 'orbit', fr_lv40: 'star', fr_legend: 'laurel', fr_star: 'starburst',
-    fr_platinum: 'ornate', fr_modes: 'medal', fr_master: 'wings', fr_xarsenal: 'horizon', fr_beta: 'holo', fr_creator: 'creatorA', fr_vet: 'pulse', fr_bday2026: 'bday',
+    fr_platinum: 'ornate', fr_modes: 'medal', fr_master: 'wings', fr_xarsenal: 'horizon', fr_beta: 'holo', fr_tester: 'lens', fr_creator: 'creatorA', fr_vet: 'pulse', fr_bday2026: 'bday',
     fr_cr_dial: 'crdial', fr_cr_roman: 'crroman', fr_cr_pend: 'crpend', fr_cr_gyro: 'crgyro', fr_cr_tourb: 'crtourb' };
   const FRAME_GLYPH = { glitch: '◈', halves: '⚭', forge: '♨', flame: '♨', shield: '◆', petal: '✿', shards: '◈', stars: '✦', gear: '⚙', checker: '⚑', thorns: '✶', prism: '✧', crystal: '◆', crown: '♛', void: '◉', orbit: '◌',
-    star: '✦', laurel: '❦', starburst: '✺', ornate: '❖', medal: '✪', wings: '❮❯', horizon: '◎', holo: 'β', creator: '♛', creatorA: '♛', pulse: '✚', bday: '✦', crdial: '◷', crroman: 'Ⅻ', crpend: '⧖', crgyro: '⊛', crtourb: '⚙' };
+    star: '✦', laurel: '❦', starburst: '✺', ornate: '❖', medal: '✪', wings: '❮❯', horizon: '◎', holo: 'β', lens: '⌕', creator: '♛', creatorA: '♛', pulse: '✚', bday: '✦', crdial: '◷', crroman: 'Ⅻ', crpend: '⧖', crgyro: '⊛', crtourb: '⚙' };
   let foUid = 0;
   function frameOrnSVG(d) {
     if (!d) return '';
@@ -1158,6 +1168,7 @@
       case 'medal': o = `<path d="M-14,44 L-22,68 L-14,63 L-9,70 L-4,48 Z M14,44 L22,68 L14,63 L9,70 L4,48 Z" fill="${G}" stroke="#fff" stroke-width=".6" stroke-opacity=".6"/>` + ring(53.5, 4.5) + n(10, (i, g) => at(g, 53.5, `<circle r="1.5" fill="#fff"/>`)); break;
       case 'wings': o = ring(52.5, 2.8) + n(2, (i) => { const sg = i ? 1 : -1; return `<g transform="scale(${sg * 1.25},1.35) translate(-10,0)">` + [0, 1, 2, 3].map(k => `<path d="M52,${-6 + k * 5} C${62 + k * 2},${-18 + k * 7} ${70 - k * 3},${-10 + k * 6} ${68 - k * 4},${-2 + k * 6} C${62},${-1 + k * 5} 58,${1 + k * 4} 52,${2 + k * 5} Z" fill="${G}" opacity="${1 - k * .15}" stroke="#fff" stroke-width=".4" stroke-opacity=".5"/>`).join('') + '</g>'; }); break;
       case 'horizon': o = ring(53, 5, `url(#${id}h)`) + spin(9, arc(58, 200, 330, 1.6, b, .9)) + spin(14, arc(62, 20, 120, 1.2, a, .7), true) + spin(6, arc(56, 90, 150, 2, '#fff', .8)); break;
+      case 'lens': o = ring(51, 3.6) + ring(55, 1, b, .6) + n(36, (i, g) => at(g, 58.5, `<path d="M0,${i % 3 ? -1 : -2.6} V1.4" stroke="${i % 3 ? a : b}" stroke-width="1.1"/>`)) + arc(51, 285, 335, 2, '#fff', .9) + at(135, 64, `<path d="M0,10 V-9" stroke="#7a3c05" stroke-width="9" stroke-linecap="round"/><path d="M0,10 V-9" stroke="${G}" stroke-width="5.4" stroke-linecap="round"/>`) + spin(5, arc(51, 0, 30, 3.6, '#fff', .55)); break;
       case 'holo': o = ring(51, 1, a, .7) + n(18, (i, g) => at(g, 57, `<path d="M0,-3.4 L2.9,-1.7 L2.9,1.7 L0,3.4 L-2.9,1.7 L-2.9,-1.7 Z" fill="none" stroke="${i % 3 ? a : b}" stroke-width=".9">${blink(1.2 + (i % 4) * .3, (i * .09).toFixed(2), '.3;1;.3')}</path>`)); break;
       case 'bday': o = ring(52.5, 3) + spin(30, n(14, (i, g) => { const [x, y] = P(58, g); const c = ['#22e6ff', '#ffd23f', '#3dffa2', '#ff4fd8', '#b26bff'][i % 5];
           return i % 2 ? `<rect x="${(+x - 1.8).toFixed(2)}" y="${(+y - .9).toFixed(2)}" width="3.6" height="1.8" rx=".8" fill="${c}" transform="rotate(${g + 30} ${x} ${y})"/>` : `<circle cx="${x}" cy="${y}" r="1.5" fill="${c}">${blink(1.8, (i * .12).toFixed(2))}</circle>`; }))
@@ -1204,8 +1215,8 @@
   function paintProfileRole(nick, role) {
     const el = [...document.querySelectorAll('.pc-role-badge[data-role-nick]')].find(x => x.dataset.roleNick === nick);
     if (!el) return;
-    el.textContent = role === 'admin' ? '👑 Администратор' : role === 'moderator' ? '🛡️ Модератор' : '';
-    el.hidden = !role;
+    el.textContent = role === 'admin' ? '👑 Администратор' : role === 'moderator' ? '🛡️ Модератор' : role === 'tester' && !(el.parentNode.querySelector('.tt-lens')) ? '🔍 Тестировщик' : '';   // the title says the same: one of them is enough
+    role = el.textContent ? role : ''; el.hidden = !role;
     el.style.cssText = role ? 'display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 7px;border:1px solid rgba(255,210,63,.45);border-radius:20px;font-size:11px;line-height:1.4;color:#ffe59a;width:max-content' : 'display:none';
   }
   function pcardHTML(d, nick, opt = {}) {

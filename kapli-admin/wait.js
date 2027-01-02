@@ -22,7 +22,7 @@ window.WAITS = (() => {
     if (u.pair) add('pair', `Решить: «${u.pair[0].t}»`, 'Эти разделы выходят только вместе', 'updates.html#solve');
     { const r = X.release(), last = X.get(X.K.u).last; if (r.b && r.a === r.b && r.c === r.d && !u.pair && !u.sent.length && !u.wait.length && !u.fresh.length && !(last && Date.now() - last.at < 1728e5)) add('go', 'Выпуск готов', 'Открой итог и запусти его', 'updates.html#sum'); }
     if (u.sent.length) add('fixed', 'Проверить исправленное', u.sent.map(x => x.t).slice(0, 2).join(', '), 'updates.html#fixed');
-    if (crew().w) add('crew', 'Тестеры', `Телефон, поломка или обжалование: ${crew().w}`, 'testers.html');
+    if (crew().w) add('crew', 'Тестировщики', `Телефон, поломка или обжалование: ${crew().w}`, 'testers.html');
     if (D && D.out) add('due', 'SQL за ПК', `Основная база, по одному, осталось ${D.left.length}`, 'updates.html#sql', { pc: 1 });
     if (n) add('send', 'Отправить Claude', X.what(v).replace(/^./, c => c.toUpperCase()), './#send', { f: () => X.send() });
     if (u.check.length) add('check', 'Проверить в тестовой игре', `${sec(u.check.length)} ближайшего выпуска`, 'updates.html#check');

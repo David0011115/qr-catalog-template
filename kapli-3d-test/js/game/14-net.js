@@ -1021,12 +1021,13 @@
         try { await ensureClient(); const { error } = await withTimeout(sb.rpc('kapli_set_showcase', { p: d }), 9000); if (!error) scLast = js; } catch (e) {} }, 1500);
     }
     // a small avatar + title next to a nickname; tapping opens the player's card
-    const roleBadge = role => role === 'admin' ? '<small class="kapli-role-badge admin" title="Администратор" aria-label="Администратор">👑</small>' : role === 'moderator' ? '<small class="kapli-role-badge moderator" title="Модератор" aria-label="Модератор">🛡️</small>' : '';
+    const LENS = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 10 L14 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    const roleBadge = (role, title) => role === 'tester' ? `<small class="kapli-role-badge tester" title="Тестировщик" aria-label="Тестировщик">${LENS}${title === 'tt_tester' ? '' : 'Тестировщик'}</small>` : role === 'admin' ? '<small class="kapli-role-badge admin" title="Администратор" aria-label="Администратор">👑</small>' : role === 'moderator' ? '<small class="kapli-role-badge moderator" title="Модератор" aria-label="Модератор">🛡️</small>' : '';
     const whoHTML = (nick, d, role) => {
       const ps = d && d.ps && (d.ps.n || d.ps.s >= 10) ? `<small class="ps-nick${d.ps.n ? ' nova' : ''}">${psLabel(d.ps)}</small>` : '';
       const tt = d && d.title && decorById(d.title) ? `<small class="rk-t">${titleTag(d.title)}</small>` : '';
       // line 1: emblem, name, role; line 2: prestige and title
-      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined && !ONLINE_SOON ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(keepN(nick))}</span>${roleBadge(role)}</span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
+      return `<span class="rk-av">${d ? pcAvatar(d, 34) : ''}</span><span class="rk-n"><span class="rk-l1">${d && d.league !== undefined && !ONLINE_SOON ? rankEmblem(d.league, 18, { still: true }) : ''}<span class="rk-nm">${escHtml(keepN(nick))}</span>${roleBadge(role, d && d.title)}</span>${ps || tt ? `<span class="rk-l2">${ps}${tt}</span>` : ''}</span>`;
     };
     async function decorateWho(root) {
       const els = [...root.querySelectorAll('[data-who]')]; if (!els.length) return;
@@ -2073,7 +2074,7 @@
     }
     // the exclusive badges the server granted: the ones it does not know are removed from this save (with their frame,
     // title and background), the granted ones come back on a new phone
-    const EXCL = ['creator', 'beta', 'vet'];
+    const EXCL = ['creator', 'beta', 'vet', 'tester'];
     async function syncBadges() {
       if (!sess || privacyPending) return;
       let mine; try { const { data, error } = await withTimeout(sb.rpc('kapli_my_badges'), 9000); if (error || !Array.isArray(data)) return; mine = data; } catch (e) { return; }

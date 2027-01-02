@@ -874,6 +874,8 @@
     { id: 'fr_creator', kind: 'frame', name: 'Создатель', css: 'border:2px solid #ffd23f', cls: 'fr-creator', promo: true, crown: true },
     { id: 'fr_vet', kind: 'frame', name: 'Ветврач', css: 'border:2px solid #3dffa2', cls: 'fr-vet', promo: true },
     { id: 'fr_bday2026', kind: 'frame', name: 'Именинник 2026', css: 'border:2px solid #ff4fd8', cls: 'fr-vet', a: '#ff4fd8', b: '#ffd23f', promo: true, gift: 'bday2026' },
+    { id: 'fr_tester', kind: 'frame', name: 'Тестировщик', a: '#ffb347', b: '#fff1d0', css: 'border:2px solid #ffb347', cls: 'fr-l', promo: true, staff: true },   // the look of a role: the server gives it and takes it back with the role (sql/073)
+    { id: 'tt_tester', kind: 'title', name: 'Тестировщик', color: '#ffc266', b: '#fff1d0', cls: 'tt-lens', ico: '⌕', promo: true, staff: true },
     { id: 'tt_beta', kind: 'title', name: 'Бета-тестер', color: '#7cf3ff', cls: 'tt-holo', ico: 'β', promo: true },
     { id: 'tt_cr_master', kind: 'title', name: 'Часовых дел мастер', color: '#ffd27a', cls: 'tt-brass', ico: '⚙', rar: 'legendary', series: 'chronos' },
     { id: 'tt_ps5', kind: 'title', name: 'Неутомимый', color: '#ffd23f', cls: 'tt-gold', ico: '✦', rar: 'epic', prestige: '★5' },

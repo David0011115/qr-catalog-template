@@ -8,7 +8,7 @@
 function kitTheme() { let t = null; try { t = localStorage.getItem('kapliadmin:theme'); } catch (e) {} const calm = t ? t !== 'dark' : !matchMedia('(prefers-color-scheme: dark)').matches; document.documentElement.classList.toggle('calm', calm); document.querySelector('meta[name=theme-color]').content = calm ? '#f6f2ea' : '#2c2836'; }
 kitTheme();</script>
 <meta name="robots" content="noindex,nofollow">
-<title>Тестер · HUGIN ID</title>
+<title>Тестировщик · HUGIN ID</title>
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="app.css">
@@ -16,11 +16,11 @@ kitTheme();</script>
 <link rel="stylesheet" href="tester.css">
 </head>
 <body>
-<!-- HUGIN ID as a tester sees it (tester.js). None of the owner's pages is loaded or linked here; with ?look the strip «Ты смотришь как тестер» leads back -->
+<!-- HUGIN ID as a tester sees it (tester.js). None of the owner's pages is loaded or linked here; with ?look the strip «Вид: тестировщик» leads back -->
 <div id="peek" data-under></div>
 <main id="app" data-under></main>
 <template id="home">
-  <div class="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><div class="g"><h1>HUGIN ID</h1><div class="me"><span class="role">Тестер</span></div></div></div>
+  <div class="top"><img id="logo" src="icon-192.png" alt="" width="42" height="42"><div class="g"><h1>HUGIN ID</h1><div class="me"><span class="role">Тестировщик</span></div></div></div>
   <section id="next" class="hero top1" aria-label="Что проверить"></section>
   <div class="six">
     <a class="app" href="#upd"><span class="ic i-upd"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="ring" d="M43.8 5.5A29 29 0 0 1 43.8 58.5M20.2 58.5A29 29 0 0 1 20.2 5.5"/><g transform="translate(9.5 9.5) scale(.7)"><rect x="15" y="13" width="34" height="41" rx="6" fill="currentColor"/><rect x="24" y="9" width="16" height="9" rx="4" fill="#f3cf8c"/><path d="M22 36l7.5 7.500L43 29" fill="none" stroke="#2f2743" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Обновления</b><span class="v" id="v-upd"></span></a>

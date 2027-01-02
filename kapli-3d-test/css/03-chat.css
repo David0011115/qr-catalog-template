@@ -180,4 +180,5 @@
 /* TEST staff role badges */
 .kapli-role-badge{display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:0 3px;border-radius:6px;font-size:12px;line-height:1.25;vertical-align:middle;white-space:nowrap}
 .kapli-role-badge.admin{background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.35)}
+.kapli-role-badge.tester{gap:3px;padding:1px 5px;font-size:10.5px;font-weight:700;color:#ffc266;background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.4)}.kapli-role-badge.tester svg{width:11px;height:11px;flex:none}
 .kapli-role-badge.moderator{background:rgba(90,190,255,.10);border:1px solid rgba(90,190,255,.32)}

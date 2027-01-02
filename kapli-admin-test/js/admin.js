@@ -38,6 +38,7 @@
     pad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5v.1M18 14v.1"/>', shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.8-8 9-4.7-1.2-8-4.4-8-9V6z"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M18.4 5.600l-2.2 2.200M7.8 16.200l-2.2 2.2"/>',
     out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', down: '<path d="M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14"/>',    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>', hand: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', mute: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 8l5 5M14.5 8l-5 5"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="M5.8 5.800l12.4 12.4"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     said: '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.300v.1"/>', doubt: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10.200 8.900a1.900 1.900 0 112.700 1.800c-.6.3-.9.600-.9 1.200M12 13.800v.1"/>', scales: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-2.500 6a2.700 2.700 0 005 0zM19 7l-2.500 6a2.700 2.700 0 005 0z"/>', study: '<path d="M12 5L2.500 9.500 12 14l9.500-4.500z"/><path d="M6.500 11.700V16c1.600 1.500 3.400 2.200 5.500 2.200s3.900-.7 5.500-2.200v-4.300M21.500 9.500V15"/>', key: '<circle cx="8" cy="8" r="4"/><path d="M11 11l8.500 8.500M16 16l2.500-2.500M13.500 13.500l2-2"/>', badge: '<path d="M12 3l7.500 2.700v5.600c0 4.700-3.100 8-7.500 9.700-4.400-1.700-7.500-5-7.500-9.700V5.700z"/><circle cx="12" cy="10" r="2.300"/><path d="M8.300 16c.6-1.800 2-2.700 3.700-2.700s3.100.9 3.700 2.700"/>', bug: '<rect x="7.500" y="8" width="9" height="12" rx="4.500"/><path d="M9.500 8a2.500 2.500 0 015 0M12 12v8M7.500 12L4 10M7.500 16L4 18M16.500 12l3.500-2M16.500 16l3.500 2"/>', gift: '<path d="M5 11h14v9H5zM4 7.500h16V11H4zM12 7.500V20M12 7.500C9 7.500 7.500 6 8.500 4.500S12 5 12 7.500c0-2.500 2.500-4.500 3.500-3s-.5 3-3.500 3z"/>', crown: '<path d="M4 18h16M4.500 15L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8z"/>', up: '<path d="M6 15l6-6 6 6"/>', dn: '<path d="M6 9l6 6 6-6"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     send: '<path d="M4 12h13M12 6l6 6-6 6"/>', bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21.5h4"/>', chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/>' };
   const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
   // a medallion with the raven's broken ring, as in HUGIN ID: here the ring only decorates. The colour: how urgent a case is, elsewhere what the line is about (css: .tile.k-…)
@@ -68,6 +69,11 @@
     if (has('player_not_found')) return 'Игрок удалил аккаунт.';
     if (has('staff_only')) return 'У этого аккаунта нет доступа к модерации. Попроси администратора назначить тебя.';
     if (has('admin_ban_only') || has('admin_only')) return 'Это может сделать только администратор.';
+    if (has('ban_locked')) return 'Бан закрыт: для этого случая он слишком строгий.';
+    if (has('ban_text_required')) return 'Напиши, почему бан: хотя бы 3 знака.';
+    if (has('too_strict')) return 'По памятке это слишком строго. Передай дело администратору.';
+    if (has('too_soft')) return 'По памятке это слишком мягко: можно только на одну ступень мягче.';
+    if (has('owner_decides')) return 'Тяжёлое нарушение решает администратор.';
     if (has('reason_required') || has('unban_reason_required')) return 'Напиши причину: от 3 до 500 знаков.';
     if (has('admin_role_protected')) return 'Роль администратора здесь изменить нельзя.';
     if (/invalid login credentials/i.test(m)) return 'Неверная почта или пароль.';
@@ -513,9 +519,10 @@
 
   // ---------- sanctions ----------
   const active = s => !s.revoked_at && (s.kind === 'ban' || new Date(s.ends_at) > new Date());
-  const reasonOf = s => (T.reasonMatch.find(([, re]) => re.test(s.reason || '')) || T.reasonMatch.find(([, , v]) => (Array.isArray(s.evidence) ? s.evidence : []).some(e => e.violation_type === v)) || [''])[0];
-  // earlier sanctions that count as a repeat: not cancelled, not too old; with a reason, only the same one
-  const repeats = (L, reason) => L.filter(s => !s.revoked_at && Date.now() - new Date(s.created_at) < T.repeatDays * 864e5 && (!reason || reasonOf(s) === reason));
+  // the level of a reason; earlier sanctions that count: not cancelled, not by the program, not too old. Advertising and links are counted together
+  const levelOf = r => { const k = String(r || '').split(':')[0].trim().toLowerCase(); return (T.causes.find(c => c[0].toLowerCase() === k) || [])[1] || T.oldCauses[k] || 0; };
+  const before = (L, lv) => L.filter(s => !s.revoked_at && s.source !== 'automatic' && Math.min(levelOf(s.cause || s.reason), 5) === Math.min(lv, 5) && Date.now() - new Date(s.created_at) < T.levels[lv].days * 864e5).length;
+  const repeats = L => L.filter(s => !s.revoked_at && Date.now() - new Date(s.created_at) < T.repeatDays * 864e5);
   const byWhom = s => s.issuer_role === 'arbiter' || s.source === 'automatic' ? 'Арбитр чата, автоматически' : s.issuer_nickname ? esc(s.issuer_nickname) : s.source === 'admin' ? 'Сотрудник' : 'Система';
   const until = s => s.revoked_at ? 'снят' : s.kind === 'ban' ? 'навсегда' : active(s) ? 'до ' + date(s.ends_at) : 'срок прошёл';
   const nowTill = s => s.kind === 'ban' ? T.kinds.ban : `${T.kinds[s.kind]} ${until(s)}`; // «Бан навсегда» says its term itself
@@ -539,7 +546,7 @@
     const from = document.activeElement, s = { el, on: {}, open: true, from };
     s.draw = () => {
       if (!s.open) return; const v = make(s), top = el.querySelector('.in')?.scrollTop || 0, a = document.activeElement, key = el.contains(a) && a.dataset ? [a.dataset.do, a.dataset.v] : null, typing = el.contains(a) && a.name ? [a.name, a.selectionStart] : null;
-      el.innerHTML = `<header><button class="icon" data-do="back" aria-label="Назад">${I('back')}</button><h2 tabindex="-1">${v.title}</h2>${BASE.live ? WHERE : ''}</header><div class="in">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}`;
+      el.classList.toggle('low', !!v.low); el.innerHTML = `<header><button class="icon" data-do="back" aria-label="Назад">${I('back')}</button><h2 tabindex="-1">${v.title}</h2>${BASE.live ? WHERE : ''}</header><div class="in">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}`;
       s.on = v.on || {}; el.setAttribute('aria-label', el.querySelector('h2').textContent); el.querySelector('.in').scrollTop = top;
       if (typing) { const n = el.querySelector(`[name="${typing[0]}"]`); if (n) { n.focus(); try { n.setSelectionRange(typing[1], typing[1]); } catch (_) {} } }
       else if (key) [...el.querySelectorAll('[data-do]')].find(b => b.dataset.do === key[0] && b.dataset.v === key[1])?.focus();
@@ -582,11 +589,21 @@
   }
   async function stillMine(c) { if (await openMine(c)) return true; closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return false; }
   const finish = async t => { closeAll(); if (t) toast(t); done = null; await refreshAll(); };
-  function decide(c, status) {   // close a complaint without a sanction
-    const yes = status === 'resolved';
-    ask({ title: yes ? 'Нарушение без наказания' : 'Нарушения нет', field: c.hasReporter ? 'Комментарий для того, кто пожаловался' : 'Заметка для коллег', max: 600, tpl: c.hasReporter ? (yes ? 'soft' : 'no') : yes ? '' : 'staff', ok: 'Закрыть дело',
-      text: (c.hasReporter ? `${c.reports.length > 1 ? 'Все, кто пожаловался, получат' : 'Игрок, который пожаловался, получит'} в игре ответ: «Жалоба ${yes ? 'удовлетворена' : 'отклонена'}». ` : 'Дело создала автоматическая проверка, поэтому уведомлений никто не получит. ') + `${esc(c.nick)} ничего не узнает и наказан не будет.`,
-      go: async note => { if (!await stillMine(c)) return; const ok = await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: status, p_note: note }); if (ok === false) throw new Error('дело уже закрыто'); await finish('Дело закрыто'); } });
+  // the end of a complaint: what was decided about each one, an answer to those who complained
+  async function closeCase(c, L) {
+    if (job && job.q === c.key) await sendJob();
+    const V = verdicts(c.key), got = L.filter(p => V[p.uid]), bad = got.some(p => V[p.uid].x != null), rest = L.length - got.length;
+    ask({ title: 'Закрыть дело', field: c.hasReporter ? 'Ответ тому, кто пожаловался' : 'Заметка для коллег', max: 600, tpl: c.hasReporter ? (bad ? 'punish' : 'no') : bad ? '' : 'staff', ok: 'Закрыть дело',
+      text: got.map(p => `<b>${esc(p.nick)}</b>: ${low(V[p.uid].t)}.`).join('<br>') + (rest ? `<br>Без решения: ${rest}. Они останутся без наказания.` : '') + `<br>${c.hasReporter ? `${c.reports.length > 1 ? 'Все, кто пожаловался, получат' : 'Игрок, который пожаловался, получит'} в игре ответ: «Жалоба ${bad ? 'удовлетворена' : 'отклонена'}».` : 'Дело создала автоматическая проверка, поэтому ответа никто не ждёт.'}`,
+      go: async note => { if (!await stillMine(c)) return; const ok = await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: bad ? 'resolved' : 'dismissed', p_note: note }); if (ok === false) throw new Error('дело уже закрыто'); setVerdict(c.key); await finish('Дело закрыто'); } });
+  }
+  // decisions of an open case, kept on this device until it is closed: { case: { player: { t: words, x: step or null for «Не виноват», at } } }
+  const VK = BASE.job + 'Verdicts', allVerdicts = () => { try { return JSON.parse(localStorage.getItem(VK)) || {}; } catch (_) { return {}; } }, verdicts = k => allVerdicts()[k] || {};
+  { const A = allVerdicts(); let cut = false; for (const k of Object.keys(A)) for (const u of Object.keys(A[k])) if (A[k][u].wait) { delete A[k][u]; cut = true; } if (cut) try { localStorage.setItem(VK, JSON.stringify(A)); } catch (_) {} }   // the page was closed before the ten seconds passed
+  function setVerdict(k, uid, v) {
+    const A = allVerdicts(); for (const n of Object.keys(A)) if (!Object.values(A[n]).some(x => Date.now() - x.at < 6048e5)) delete A[n];
+    if (!uid) delete A[k]; else { A[k] = A[k] || {}; if (v) A[k][uid] = { ...v, at: Date.now() }; else delete A[k][uid]; if (!Object.keys(A[k]).length) delete A[k]; }
+    try { localStorage.setItem(VK, JSON.stringify(A)); } catch (_) {}
   }
   function decideAppeal(c, yes) {
     const mute = c.raw.sanction_kind === 'mute';
@@ -606,7 +623,7 @@
   }
   // what was said in the common chat around a message; the server shows the chat of the last three days, private messages stay private
   function chatAround(c, redraw) {
-    const ev = c.ev || {}, x = c.raw, ok = c.src === 'q' && x.source === 'chat' && (c.chat || c.doubt); let rows = null, err = '', n = 4, all = false;
+    const ev = c.ev || {}, x = c.raw, ok = c.src === 'q' && x.source === 'chat' && (c.chat || c.doubt); let rows = null, err = '', n = 6, all = false;
     const id = Number(ev.message_id || (c.chat ? x.source_id : 0)) || 0, at = ev.message_created_at || ev.submitted_at || x.created_at;
     const load = async () => {
       try {
@@ -616,27 +633,50 @@
       redraw();
     };
     if (ok) load();
-    return { more: () => { n = 20; return load(); }, html: () => !ok ? (x.source === 'dm' ? '<small>Переписка вокруг личного сообщения не показывается: она видна только её участникам.</small>' : '') : err ? `<small>Переписку загрузить не вышло. ${esc(err)}</small>` : !rows ? '<small>Загружаем переписку вокруг…</small>' : !rows.some(r => r.id !== id) ? `<small>${Date.now() - new Date(at) > 2592e5 ? 'Переписки вокруг уже нет: чат хранится 3 дня.' : 'Рядом в чате никто не писал.'}</small>` :
-      `<h3 class="sub-h">Что писали рядом</h3><div class="talk">${rows.map(r => `<p class="${r.id === id ? 'it' : r.user_id && r.user_id === c.uid ? 'his' : ''}"><small>${esc(r.nickname)} · ${new Date(r.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small><span>${esc(r.body)}</span></p>`).join('')}</div>${n < 20 && !all ? '<button class="link" data-do="more">Показать больше</button>' : ''}` };
+    return { ok, id, rows: () => rows || [], ready: () => !ok || rows || err, more: () => { n = 20; return load(); }, html: (L, can) => !ok ? (x.source === 'dm' ? '<small>Переписка вокруг личного сообщения не показывается: она видна только её участникам.</small>' : '') : err ? `<small>Переписку загрузить не вышло. ${esc(err)}</small>` : !rows ? '<small>Загружаем разговор…</small>' : !rows.some(r => r.id !== id) ? `<small>${Date.now() - new Date(at) > 2592e5 ? 'Разговора вокруг уже нет: чат хранится 3 дня.' : 'Рядом в чате никто не писал.'}</small>` :
+      `<div class="tk">${rows.map(r => { const i = L.findIndex(p => p.uid === r.user_id), hit = r.id === id, t = new Date(r.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); return i < 0 ? `<p class="o"><small>${esc(r.nickname)} · ${t}, писал рядом</small><span>${esc(r.body)}</span></p>` : `<${can ? `button data-do="who" data-v="${esc(r.user_id)}"` : 'p'} class="p${i % 6}${i % 2 ? ' r' : ''}${hit ? ' hit' : ''}"><small><b>${esc(r.nickname)}</b> · ${t}${hit ? ` · <b>${c.doubt ? 'это сообщение на проверке' : 'на это пожаловались'}</b>` : ''}</small><span>${esc(r.body)}</span></${can ? 'button' : 'p'}>`; }).join('')}</div>${n < 20 && !all ? '<button class="link" data-do="more">Показать больше</button>' : ''}` };
   }
+  // who takes part in a complaint: the one it is about, those who complained and wrote there, and those added by hand; the rest only wrote nearby
+  function people(c, talk, added) {
+    const L = [{ uid: c.uid, nick: c.nick, why: c.doubt ? 'Автор сообщения' : 'На это сообщение жалоба' }], R = talk.rows(), x = c.raw, ev = c.ev, names = new Set([...c.reports.map(r => r.reporter_nickname), ev.first_reporter_nickname, ev.reporter_nickname].filter(Boolean));
+    if (c.match) L[0].why = 'Жалоба на этого игрока';
+    const put = (uid, nick, why) => { if (uid && !L.some(p => p.uid === uid)) L.push({ uid, nick: nick || 'Игрок', why }); };
+    if (!talk.ok) put(x.reporter_user_id, ev.reporter_nickname || ev.first_reporter_nickname || c.reports[0]?.reporter_nickname, 'Автор жалобы');
+    R.forEach(r => { if (r.user_id && (r.user_id === x.reporter_user_id || names.has(r.nickname))) put(r.user_id, r.nickname, 'Автор жалобы'); });
+    R.forEach(r => { if (added.has(r.user_id)) put(r.user_id, r.nickname, 'Участвует в ссоре'); });
+    const near = []; R.forEach(r => { if (r.user_id && !L.some(p => p.uid === r.user_id) && !near.some(p => p.uid === r.user_id)) near.push({ uid: r.user_id, nick: r.nickname }); });
+    return { L: L.filter(p => p.uid), near };
+  }
+  // sanctions, warnings and the number of a player, asked once for an open case
+  const dossier = async uid => { const [s, w, p] = await Promise.all([rpc('kapli_mod_admin_sanctions', { p_user_id: uid }).catch(() => null), rpc('kapli_mod_admin_warnings', { p_user_id: uid }).catch(() => []), rpc('kapli_mod_admin_find_players', { p_query: uid }).catch(() => [])]); return { s, w: w || [], no: (p || [])[0]?.public_id }; };
+  const pastText = (d, skip) => { if (!d) return 'смотрим…'; if (!d.s) return 'история недоступна'; const L = d.s.filter(x => x.id !== skip), a = history1(L), w = d.w.length ? cnt(d.w.length, 'письмо', 'письма', 'писем') : ''; return L.length ? [a, w].filter(Boolean).join(', ') : w || 'чисто'; };
   const loadNotes = uid => uid ? rpc('kapli_mod_admin_notes', { p_user_id: uid }).catch(() => null) : Promise.resolve(null);
+  const handOver = c => { const kind = c.src === 'q' ? 'queue' : 'appeal'; return to => async note => { const ok = await rpc('kapli_mod_admin_release_case', { p_kind: kind, p_id: c.id, p_to_admin: to, p_note: note }); if (ok === false) { closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return; } await finish(to ? 'Дело передано администратору' : 'Дело снова в «Новых»'); }; };
+  const passUp = c => ask({ title: 'Передать администратору', text: 'Дело уйдёт от тебя. Взять его сможет только администратор, он увидит твоё пояснение.', field: 'Почему передаёшь', need: true, tpl: 'handover', ok: 'Передать', go: handOver(c)(true) });
   function release(c) {
-    const mine = isMine(c), kind = c.src === 'q' ? 'queue' : 'appeal';
-    const go = to => async note => { const ok = await rpc('kapli_mod_admin_release_case', { p_kind: kind, p_id: c.id, p_to_admin: to, p_note: note }); if (ok === false) { closeAll(); await loadCases(); toast('Дело уже закрыто или его ведёт коллега', true); return; } await finish(to ? 'Дело передано администратору' : 'Дело снова в «Новых»'); };
+    const mine = isMine(c), go = handOver(c);
     const back = () => ask({ title: 'Вернуть в новые?', text: mine ? 'Дело сможет взять любой сотрудник. Игроки об этом не узнают.' : `Дело сейчас ведёт ${esc(c.whoNick || 'коллега')}. Оно вернётся в «Новые», и его сможет взять любой.`, field: 'Что важно знать следующему', ok: 'Вернуть в новые', go: go(false) });
     if (admin) { back(); return; }
     sheet(() => ({ title: 'Передать или вернуть', body: `<button class="li" data-do="up">${tile('badge', 'k-look')}<span class="g"><b>Передать администратору</b><small>Нужен бан, срок больше дня или случай спорный</small></span><span class="go">${I('go')}</span></button><button class="li" data-do="down">${tile('cases', 'k-ease')}<span class="g"><b>Вернуть в новые</b><small>Нет времени или дело о твоём друге</small></span><span class="go">${I('go')}</span></button>`,
-      on: { up: () => ask({ title: 'Передать администратору', text: 'Дело уйдёт от тебя. Взять его сможет только администратор, он увидит твоё пояснение.', field: 'Почему передаёшь', need: true, tpl: 'handover', ok: 'Передать', go: go(true) }), down: back } }));
+      on: { up: () => passUp(c), down: back } }));
   }
   function caseSheet(key) {
     if (/^[rg]/.test(key)) { const c = findCase(key); if (c) recSheet(c); return; }
     if (job?.c?.key === key) { toast('По этому делу уже отправляется наказание'); return; }
-    let past = null, notes = []; const c0 = findCase(key); if (!c0) return; if (stack.at(-2)?.key === key) { closeSheet(); return; }   // we came to the player from this very case
+    let past = null, notes = []; const added = new Set(), files = new Map(), c0 = findCase(key); if (!c0) return; if (stack.at(-2)?.key === key) { closeSheet(); return; }   // we came to the player from this very case
     const talk = chatAround(c0, () => s.draw()), box = admin && c0.src === 'a' && c0.status === 'accepted' ? coinBox('appeal', c0.id, () => { if (s.open) s.draw(); }) : null;
+    const need = L => L.forEach(p => { if (!files.has(p.uid)) { files.set(p.uid, null); dossier(p.uid).then(d => { files.set(p.uid, d); if (s.open) { s.draw(); stack.forEach(z => z.q === key && z.draw()); } }); } });
+    const chipOf = p => { const v = verdicts(key)[p.uid]; return v ? pill(v.t, v.x == null ? 'good' : 'bad') : pill('Решить', 'warn'); };
+    const who = uid => { const c = findCase(key) || c0, P = people(c, talk, added), p = P.L.find(z => z.uid === uid) || P.near.find(z => z.uid === uid); if (!p) return; if (uid === me.id) { toast('Это ты. Решать по себе нельзя: передай дело коллеге', true); return; } if (!P.L.includes(p)) added.add(uid);
+      const code = c.ev.reason_category || c.reports[0]?.reason_category; judge(uid, p.nick, { q: c, file: files.get(uid), cause: uid === c.uid ? T.causeOf[code] : '', i: P.L.includes(p) ? P.L.indexOf(p) : P.L.length, redraw: () => { if (s.open) s.draw(); } }); };
+    // more than two: a low sheet with everybody
+    const crowd = () => { const z = sheet(() => { const P = people(findCase(key) || c0, talk, added); need(P.L); return { low: true, title: 'Участники: ' + P.L.length, body: P.L.map((p, i) => `<button class="row p${i % 6}" data-do="who" data-v="${esc(p.uid)}">${ava(p.nick)}<span class="g"><b>${esc(p.nick)}</b><small>${p.why}. Раньше: ${pastText(files.get(p.uid))}</small></span>${chipOf(p)}</button>`).join('') + P.near.map(p => `<button class="row o" data-do="add" data-v="${esc(p.uid)}"><span class="g"><b>${esc(p.nick)}</b><small>Писал рядом, в ссоре не участвует</small></span><span class="link">Добавить</span></button>`).join(''), on: { who, add: v => { added.add(v); z.draw(); s.draw(); } } }; }); z.q = key; };
     const s = sheet(() => {
-      const c = findCase(key) || c0, mine = isMine(c), own = c.uid === me.id, x = c.raw;
-      let body = `<button class="li" data-do="player" data-v="${esc(c.uid || '')}" ${c.uid ? '' : 'disabled'}>${ava(c.nick)}<span class="g"><b>${esc(c.nick)}</b><small>${past ? 'Раньше: ' + history1(past.filter(p => !(c.src === 'a' && p.id === x.sanction_id))) : past === null ? 'Смотрим историю…' : 'История недоступна'}</small></span><span class="go">${I('go')}</span></button>`;
-      const rp = past && c.src !== 'a' && !c.result ? repeats(past) : [];
+      const c = findCase(key) || c0, mine = isMine(c), own = c.uid === me.id, x = c.raw, can = mine && !own && !c.result, P = c.src === 'q' ? people(c, talk, added) : null;
+      if (P) need(P.L);
+      let body = P && P.L.length ? (P.L.length > 2 ? `<button class="bar8" data-do="crowd"><span class="st">${P.L.slice(0, 4).map(p => ava(p.nick)).join('')}</span><span class="g"><b>Участники: ${P.L.length}</b><small>${can ? `Решено по ${P.L.filter(p => verdicts(key)[p.uid]).length} из ${P.L.length}` : P.L.map(p => esc(p.nick)).join(', ')}</small></span><span class="go">${I('go')}</span></button>` :
+        `<div class="pp${P.L.length > 1 ? ' two' : ''}">${P.L.map((p, i) => `<button class="pc p${i}" data-do="${can ? 'who' : 'player'}" data-v="${esc(p.uid)}"><span class="r">${ava(p.nick)}<b>${esc(p.nick)}</b></span><small>${p.why}</small><small>Раньше: ${pastText(files.get(p.uid))}</small>${can ? chipOf(p) : ''}</button>`).join('')}</div>`) + (P.near.length && P.L.length < 3 ? `<button class="link" data-do="crowd">Рядом писали ещё ${P.near.length}. Добавить в дело</button>` : '') : `<button class="li" data-do="player" data-v="${esc(c.uid || '')}" ${c.uid ? '' : 'disabled'}>${ava(c.nick)}<span class="g"><b>${esc(c.nick)}</b><small>${past ? 'Раньше: ' + history1(past.filter(p => !(c.src === 'a' && p.id === x.sanction_id))) : past === null ? 'Смотрим историю…' : 'История недоступна'}</small></span><span class="go">${I('go')}</span></button>`;
+      const rp = past && c.src === 'e' && !c.result ? repeats(past) : [];
       if (rp.length) body += `<p class="note rep">${I('log')}<span><b>Уже наказывали.</b> За ${T.repeatDays} дней: ${history1(rp)}. Последнее: ${esc(rp[0].reason)}, ${ago(rp[0].created_at)}.</span></p>`;
       const mark = c.result ? null : markOf(c);
       if (mark && (mark.note || mark.for_admin)) body += `<p class="note adv">${I('send')}<span><b>${esc(mark.by_nickname || 'Сотрудник')} ${mark.for_admin ? 'передаёт администратору' : 'вернул(а) дело'}.</b> ${esc(mark.note)}</span></p>`;
@@ -644,7 +684,8 @@
       if (own) body += `<p class="card err">Это дело о тебе. Его должен решить коллега.</p>`;
       if (c.src === 'q') {
         const ev = c.ev;
-        if (c.chat || c.doubt || c.dm) body += `<div class="block"><h3>${c.chat ? 'Сообщение в общем чате' : x.source === 'dm' ? 'Личное сообщение' + (ev.recipient_nickname ? ' для ' + esc(ev.recipient_nickname) : '') : 'Сообщение в общем чате'}, ${date(ev.message_created_at || ev.submitted_at || x.created_at)}</h3><p class="quote">${esc(c.said)}</p>${(Array.isArray(ev.more) ? ev.more : []).map(m => `<p class="quote">${esc(m.body)}</p>`).join('')}${talk.html()}</div>`;
+        const inTalk = talk.rows().some(r => r.id === talk.id);
+        if (c.chat || c.doubt || c.dm) body += `<div class="block"><h3>${inTalk ? 'Разговор' : c.chat ? 'Сообщение в общем чате' : x.source === 'dm' ? 'Личное сообщение' + (ev.recipient_nickname ? ' для ' + esc(ev.recipient_nickname) : '') : 'Сообщение в общем чате'}, ${date(ev.message_created_at || ev.submitted_at || x.created_at)}</h3>${inTalk ? '' : `<p class="quote">${esc(c.said)}</p>`}${(Array.isArray(ev.more) ? ev.more : []).map(m => `<p class="quote">${esc(m.body)}</p>`).join('')}${talk.html(P.L, can)}${can ? `<p class="note adv">${I('scales')}<span><b>${talk.ok && P.L.length > 1 ? 'Посмотри, кто начал.' : P.L.length > 1 ? 'Реши по каждому.' : 'Прочитай и реши.'}</b> Нажми на ник, чтобы решить.</span></p>` : ''}</div>`;
         else if (c.said) body += `<div class="block"><h3>В чём дело</h3><p class="quote">${esc(c.said)}</p></div>`;
         if (c.doubt) body += after('Никто не жаловался. Автоматическая проверка нашла похожую на нарушение фразу' + (ev.matched_phrase ? ` «${esc(ev.matched_phrase)}»` : '') + '. Реши, было ли это нарушением по смыслу.');
         if (c.reports.length) body += `<div class="block"><h3>Кто и почему пожаловался</h3>${c.reports.map(r => `<div class="card"><span class="row"><b class="g">${esc(r.reporter_nickname || 'Игрок')}</b><small>${ago(r.reported_at)}</small></span><span>${esc(T.reasons[r.reason_category] || T.reasons.other)}${r.reason_details ? ': ' + esc(r.reason_details) : ''}</span></div>`).join('')}</div>`;
@@ -670,64 +711,75 @@
       const lock = c.src === 'a' && !admin && (c.ban || (past || []).some(p => p.id === x.sanction_id && !mayLift(p)));
       let foot = '';
       if (!own && isNew(c)) foot = '<button class="b main wide" data-do="take">Взять в работу</button>';
-      else if (!own && mine) foot = c.src === 'q' ? `<button class="b bad wide" data-do="punish">${I('ban')}Наказать</button><div class="two"><button class="b" data-do="soft">Нарушение без наказания</button><button class="b" data-do="no">Нарушения нет</button></div>`
+      else if (!own && mine) foot = c.src === 'q' ? `<button class="b main wide" data-do="close">Закрыть дело</button>`
         : c.src === 'a' ? (lock ? after(c.ban ? 'Снять бан может только администратор. Ты можешь оставить его в силе.' : 'Этот мут выдал администратор, снять его может только он. Ты можешь оставить мут в силе.') : '') + `<div class="${lock ? '' : 'two'}">${lock ? '' : '<button class="b good" data-do="free">Снять наказание</button>'}<button class="b ${lock ? 'wide' : ''}" data-do="keep">Оставить в силе</button></div>`
         : '<div class="two"><button class="b bad" data-do="punish">Подтвердилось</button><button class="b" data-do="clear">Не подтвердилось</button></div>';
       if (hand && c.src !== 'e' && c.status === 'in_review' && !own && (mine || admin)) foot += `<button class="link center" data-do="release">${I('send')}${mine ? (admin ? 'Вернуть в новые' : 'Передать или вернуть') : 'Забрать у коллеги и вернуть в новые'}</button>`;
-      return { title: esc(c.kind), body, foot, on: { coins: () => box.give(), release: () => release(c), more: () => talk.more(), player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, soft: () => decide(c, 'resolved'), no: () => decide(c, 'dismissed'), free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
-        punish: () => punish(c.uid, c.nick, { c, past, reason: c.src === 'e' ? 'Нечестная игра' : ({ insult: 'Оскорбления', harassment: 'Угрозы или травля', cheating: 'Нечестная игра' })[c.ev.reason_category || c.reports[0]?.reason_category] || T.reasons[c.ev.reason_category || c.reports[0]?.reason_category] || '' }) } };
+      return { title: esc(c.kind), body, foot, on: { coins: () => box.give(), release: () => release(c), more: () => talk.more(), player: v => playerSheet(v, c.nick), match: v => matchSheet(v), take: async () => { closeSheet(); await take(c); }, who, crowd, close: () => { if (!verdicts(key)[c.uid] && c.uid) { toast(`Сначала реши по игроку ${c.nick}`, true); who(c.uid); return; } return closeCase(c, P.L); }, free: () => decideAppeal(c, true), keep: () => decideAppeal(c, false), clear: () => clearEvent(c),
+        punish: () => judge(c.uid, c.nick, { c, cause: 'Читы доказаны' }) } };
     });
-    s.key = key; if (box) box.load();
+    s.key = key; s.fresh = uid => files.delete(uid); if (box) box.load();
     if (c0.uid) loadNotes(c0.uid).then(x => { notes = x || []; if (notes.length) s.draw(); });
     if (c0.uid) rpc('kapli_mod_admin_sanctions', { p_user_id: c0.uid }).then(r => { past = r || []; }, () => { past = undefined; }).then(() => s.draw());
     else past = [];
   }
 
   // ---------- a sanction ----------
-  function punish(uid, nick, o = {}) {
+  const stepName = x => x === 0 ? 'Письмо' : x === -1 ? 'Бан навсегда' : (x > 0 ? 'Мут на ' : 'Бан на ') + dur(Math.abs(x));
+  // one decision about one player: the reason first, then one big button with the term by the memo, the rest beside it. x is a step: see T.levels
+  function judge(uid, nick, o = {}) {
     if (!uid) { toast('Профиль игрока не найден, наказать нельзя', true); return; }
     if (uid === me.id) { toast('Наказать самого себя нельзя', true); return; }
-    const R = T.punishReasons, st = { kind: 'mute', min: 60, reason: R.includes(o.reason) ? o.reason : '', text: '', note: '', sure: false, own: false, num: '30', unit: '1', hand: false }, c = o.c; let past = o.past || null;
-    const adv = () => { const A = T.advice[st.reason]; if (!A || !past) return null; const n = repeats(past, st.reason).length; return { n, v: A[Math.min(n, 2)] }; };
-    const suggest = () => { const a = adv(); if (a && !st.hand && st.kind === 'mute' && typeof a.v === 'number') { st.min = a.v; st.own = false; } };   // never over a term picked by hand
-    const minutes = () => st.kind === 'ban' ? null : st.own && st.kind === 'mute' ? (/^\d+$/.test(st.num.trim()) ? Number(st.num) * Number(st.unit) : 0) : st.min;
-    const top = admin ? 43200 : 1440, topText = admin ? '30 дней' : '1 дня';
-    const good = () => { const m = minutes(); return st.kind === 'ban' || (m >= 1 && m <= top); };
-    const word = () => st.kind === 'ban' ? 'навсегда' : 'на ' + dur(minutes());
-    const okText = () => !good() ? 'Укажи срок до ' + topText : st.kind === 'ban' ? (st.sure ? 'Точно забанить навсегда' : 'Забанить навсегда') : (st.kind === 'mute' ? 'Выдать мут ' : 'Забанить ') + word();
-    const what = () => !good() ? `Мут может длиться от 1 минуты до ${topText}.` : (st.kind === 'mute' ? `<b>${esc(nick)}</b> не сможет писать в общий чат и личные сообщения ${dur(minutes())}. Играть сможет.` : `<b>${esc(nick)}</b> не сможет войти в игру${st.kind === 'ban' ? ', пока администратор не снимет бан' : ' ' + dur(minutes())}.`) +
-      (c ? ' Дело закроется' + (c.src === 'q' && c.hasReporter ? `, а ${c.reports.length > 1 ? 'все, кто пожаловался, получат' : 'игрок, который пожаловался, получит'} ответ «Жалоба удовлетворена».` : '.') : '');
-    const advText = () => {
-      const a = adv(); if (!a) return '';
-      const before = a.n ? `За ${T.repeatDays} дней уже наказан за это: ${cnt(a.n, 'раз', 'раза', 'раз')}.` : `За ${T.repeatDays} дней за это не наказан.`;
-      return `<p class="note ${a.n ? 'rep' : 'adv'}">${I(a.n ? 'log' : 'book')}<span>${before} ${a.v === 'admin' ? (admin ? 'По памятке срок или бан выбираешь ты.' : 'По памятке решает администратор. ' + (hand && c ? 'Вернись в дело и передай ему.' : 'Покажи дело ему.')) : `По памятке: <b>мут на ${dur(a.v)}</b>.`}</span></p>`;
+    const c = o.c || o.q, st = { cause: o.cause || '', more: false, other: false, lock: false, open: false, ban: 0, text: '' }; let file = o.file || null;
+    if (st.cause && !T.causes.find(z => z[0] === st.cause)[2]) st.more = true;
+    const calc = () => {
+      const lv = levelOf(st.cause); if (!lv || !file?.s) return null;
+      const S = T.levels[lv].s, n = before([...file.s, ...file.w], lv), i = Math.min(n, 2), step = S[i], top = admin ? 43200 : 1440;
+      const soft = admin ? 0 : i ? S[i - 1] : lv < 3 ? 0 : step;   // one step softer at most; the administrator is free
+      return { lv, n, step, soft, top, may: admin || (step >= 0 && step <= 1440), warn: lv !== 4 && step !== 0 && soft === 0, terms: lv === 4 && !admin || soft < 0 ? [] : T.terms.filter(m => m !== step && m >= soft && m <= top && (admin || step < 0 || m < step)) };
     };
+    const act = async x => {
+      const text = st.text.trim(), k = calc(); if (x < 0 && text.length < 3) { st.ban = x; s.draw(); toast('Напиши, почему бан: хотя бы 3 знака', true); s.el.querySelector('[name=text]')?.focus(); return; }
+      if (c && !await stillMine(c)) return;
+      const name = low(stepName(x)), j = { uid, nick, name, x, c: o.c, q: o.q?.key, qc: o.q, cause: st.cause, text, reason: [st.cause, text].filter(Boolean).join(': '), kind: x === 0 ? 'warn' : x === -1 ? 'ban' : x > 0 ? 'mute' : 'temp_ban', min: x > 0 || x < -1 ? Math.abs(x) : null, open: x < 0 && (k.step >= 0 || (x === -1 && k.step !== -1)), done: o.done };
+      if (o.q) { if (job) await sendJob(); setVerdict(o.q.key, uid, { t: stepName(x), x, wait: true }); }
+      if (o.c) closeAll(); else closeSheet();
+      await queueJob(j); stack.forEach(z => z.draw());
+    };
+    const B = (x, t, sub, cls = '') => `<button class="${cls}" data-do="act" data-v="${x}">${t}${sub ? `<small>${sub}</small>` : ''}</button>`;
     const s = sheet(() => {
-      const times = st.kind === 'mute' ? T.muteTimes.filter(t => t[1] <= top) : T.banTimes, a = adv(), now = (past || []).filter(active);
-      const chip = (g, v, t, on, tip) => `<button data-do="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}${tip ? '<small>по памятке</small>' : ''}</button>`;
-      return { title: 'Наказать ' + esc(nick),
-        body: idleNote() + (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => `${low(nowTill(n))}`).join(', ')}. Сроки не складываются: новый отсчёт пойдёт с этой минуты.</span></p>` : '') +
-          `<div class="block"><h3 class="n"><i>1</i>За что</h3><div class="chips half">${R.map(r => chip('reason', r, r, st.reason === r)).join('')}</div><label class="f">Пояснение, его увидит игрок (можно не писать)<input name="text" maxlength="300" value="${esc(st.text)}"></label></div>` +
-          `<div class="block"><h3 class="n"><i>2</i>Наказание</h3>${advText()}${admin ? `<div class="seg" style="margin:0">${[['mute', 'Мут'], ['temp_ban', 'Бан на срок'], ['ban', 'Навсегда']].map(([k, t]) => chip('kind', k, t, st.kind === k)).join('')}</div>` : '<p class="small">Тебе доступен мут до 1 дня. Дольше или бан — решает администратор.</p>'}` +
-          (st.kind === 'ban' ? '' : `<div class="chips third">${times.map(([t, m]) => chip('min', m, t, !(st.own && st.kind === 'mute') && st.min === m, st.kind === 'mute' && a && a.v === m)).join('')}${st.kind === 'mute' ? chip('own', '1', 'Свой срок', st.own) : ''}</div>`) +
-          (st.own && st.kind === 'mute' ? `<div class="own"><input name="num" inputmode="numeric" maxlength="5" aria-label="Сколько" value="${esc(st.num)}"><div class="seg" style="margin:0">${[['1', 'минут'], ['60', 'часов'], ...(admin ? [['1440', 'дней']] : [])].map(([k, t]) => chip('unit', k, t, st.unit === k)).join('')}</div></div>` : '') + '</div>' +
-          (c && c.src === 'q' && c.hasReporter ? `<div class="block"><h3 class="n"><i>3</i>Ответ тому, кто пожаловался</h3><label class="f">Можно не писать<input name="note" maxlength="600" value="${esc(st.note)}"></label>${tplChips('punish', 'note', st.note)}</div>` : '') +
-          `<p class="after">${I('info')}<span data-live="what">${what()}</span></p>`,
-        foot: `<button class="b bad wide" data-do="ok"><span data-live="ok">${okText()}</span></button>`,
-        on: { tpl: v => { setTpl(st, v); s.draw(); }, kind: v => { st.kind = v; st.hand = st.own = false; st.min = v === 'mute' ? 60 : 4320; st.sure = false; suggest(); s.draw(); }, min: v => { st.min = Number(v); st.own = false; st.hand = true; s.draw(); }, reason: v => { st.reason = v; suggest(); s.draw(); },
-          own: () => { st.own = st.hand = true; s.draw(); const n = s.el.querySelector('[name=num]'); n.focus(); n.select(); }, unit: v => { st.unit = v; s.draw(); },
-          ok: async () => {
-            const reason = [st.reason, st.text.trim()].filter(Boolean).join(': '); if (reason.length < 3) { toast('Выбери, за что наказываешь', true); s.el.querySelector('.in').scrollTop = 0; return; }
-            if (!good()) { toast(`Мут может длиться от 1 минуты до ${topText}`, true); s.el.querySelector('[name=num]')?.focus(); return; }
-            if (st.kind === 'ban' && !st.sure) { st.sure = true; s.draw(); return; }
-            const name = `${st.kind === 'mute' ? 'мут' : 'бан'} ${word()}`, j = { uid, nick, name, c, reason, kind: st.kind, min: minutes(), note: st.note.trim(), done: o.done };
-            if (c) { if (!await stillMine(c)) return; closeAll(); } else closeSheet();
-            await queueJob(j);
-          } } };
+      const k = calc(), now = (file?.s || []).filter(active), C = T.causes.filter(z => z[2] || st.more), v = o.q && verdicts(o.q.key)[uid], up = hand && c && c.src !== 'e' && !admin;
+      const pass = (t, sub) => up ? `<button class="m" data-do="up">${t}<small>${sub}</small></button>` : `<button class="m" disabled>${t}<small>${sub}</small></button>`;
+      let act2 = '';
+      if (!st.cause) act2 = '<button class="m" disabled>Сначала выбери причину</button>';
+      else if (!file) act2 = '<button class="m" disabled>Смотрим историю…</button>';
+      else if (!k) act2 = '<button class="m" disabled>История не загрузилась<small>закрой окно и открой снова</small></button>';
+      else {
+        const ban = k.step < 0, free = admin && (ban || st.open), B7 = ban ? k.step : -10080;
+        act2 = k.may ? B(k.step, k.step === 0 ? 'Предупредить письмом' : stepName(k.step), 'по памятке', ban ? 'm red' : 'm') : pass('Передать администратору', `по памятке: ${low(stepName(k.step))}`);
+        if (k.warn) act2 += B(0, 'Предупредить', 'только письмо');
+        if (k.terms.length) act2 += `<button class="${k.warn ? '' : 'all'}" data-do="other" aria-expanded="${st.other}">Другой срок<small>${admin ? 'до 30 дней' : 'мягче на ступень'}</small></button>`;
+        if (st.other) act2 += `<div class="chips third all">${k.terms.map(m => `<button data-do="act" data-v="${m}">${dur(m)}</button>`).join('')}</div>`;
+        if (!ban) act2 += `<button class="k" data-do="lock" aria-expanded="${st.lock}">${I(st.open ? 'ban' : 'lock')}Бан<small>${st.open ? 'замок открыт' : 'закрыт для этого случая'}</small></button>`;
+        if (st.lock && !st.open) act2 += `<div class="ti"><b>Почему бан закрыт.</b> ${esc(st.cause)}, ${k.n + 1}-й раз: бан здесь слишком строгий. ${admin ? '<button data-do="open">Открыть замок</button>' : up ? 'Думаешь иначе? <button data-do="up">Передать администратору</button>' : ''}</div>`;
+        if (free && (st.open || k.step === -10080)) act2 += `<div class="chips half all">${[1440, 4320, 10080].filter(m => -m !== k.step).map(m => `<button data-do="act" data-v="${-m}">Бан на ${dur(m)}</button>`).join('')}${st.open ? '<button data-do="act" data-v="-1">Навсегда</button>' : ''}</div>`;
+        if (free && k.step === -10080 && !st.open) act2 += `<button class="k" data-do="open">${I('lock')}Бан навсегда<small>закрыт, нажми, чтобы открыть</small></button>`;
+      }
+      const wantBan = k && admin && (k.step < 0 || st.open);
+      return { low: true, title: esc(nick),
+        body: `<p class="small">${file?.no ? `№ ${esc(file.no)} <button class="link in1" data-do="copy">скопировать</button> ` : ''}Раньше: ${pastText(file)}. <button class="link in1" data-do="card">Карточка</button></p>` + idleNote() +
+          (now.length ? `<p class="note info">${I('info')}<span>Уже действует: ${now.map(n => low(nowTill(n))).join(', ')}. Новый срок пойдёт с этой минуты.</span></p>` : '') +
+          (v ? `<p class="note good">${I('ok')}<span>Уже решено: ${low(v.t)}. ${v.x == null ? 'Можно передумать.' : 'Второе наказание добавится к первому.'}</span></p>` : '') +
+          `<h3 class="n"><i>1</i>За что</h3><div class="chips">${C.map(([t]) => `<button data-do="cause" data-v="${t}" aria-pressed="${st.cause === t}">${t}</button>`).join('')}${st.more ? '' : '<button data-do="more">Ещё…</button>'}</div>` +
+          (k ? `<div class="lv l${Math.min(k.lv, 5)}"><b>${k.lv < 5 ? T.levels[k.lv].n + ' нарушение' : T.levels[k.lv].n}, ${k.n + 1}-й раз${k.n ? ` за ${T.levels[k.lv].days} дней` : ''}</b></div>` : '') +
+          (st.cause ? `<label class="f">${wantBan ? '<b>Напиши, почему бан</b>' : 'Пояснение, его увидит игрок (можно не писать)'}<input name="text" maxlength="300" value="${esc(st.text)}"></label>` : '') +
+          `<h3 class="n"><i>2</i>Что делаем</h3><div class="ac">${act2}${o.q && !(v && v.x != null && !v.wait) ? '<button class="all" data-do="clean">Не виноват<small>причина не нужна</small></button>' : ''}</div><small>После нажатия есть 10 секунд, чтобы отменить.</small>`,
+        on: { act: x => act(Number(x)), cause: x => { st.cause = x; st.other = st.lock = st.open = false; s.draw(); }, more: () => { st.more = true; s.draw(); }, other: () => { st.other = !st.other; s.draw(); }, lock: () => { st.lock = !st.lock; s.draw(); }, open: () => { st.open = true; s.draw(); s.el.querySelector('[name=text]').focus(); },
+          up: () => passUp(c), card: () => playerSheet(uid, nick), copy: async () => { try { await navigator.clipboard.writeText(String(file.no)); toast('Номер скопирован'); } catch (_) { toast('Не получилось скопировать', true); } },
+          clean: async () => { if (job?.q === o.q.key && job.uid === uid) { dropJob(); keepJob(''); } setVerdict(o.q.key, uid, { t: 'Не виноват', x: null }); closeSheet(); stack.forEach(z => z.draw()); } } };
     });
-    s.input = (n, v) => { st[n] = v; const q = k => s.el.querySelector(`[data-live=${k}]`); q('what').innerHTML = what(); q('ok').textContent = okText(); };
-    suggest(); s.draw();
-    if (!past) rpc('kapli_mod_admin_sanctions', { p_user_id: uid }).then(x => { past = x || []; suggest(); s.draw(); }, () => {});
+    s.input = (n, v) => { st[n] = v; }; if (o.q) s.q = o.q.key;
+    if (!file) dossier(uid).then(d => { file = d; if (s.open) s.draw(); });
   }
   // A sanction waits here for ten seconds before it goes to the server: the game asks for sanctions every ten seconds,
   // so one taken back later would already have been seen by the player and written to the log.
@@ -742,15 +794,18 @@
     draw();
   }
   const dropJob = () => { clearInterval(jobTimer); const j = job; job = null; jobBox(''); return j; };
-  function undoJob() { const j = dropJob(); if (!j) return; keepJob(''); draw(); toast('Отменено. Игрок ничего не узнает'); if (j.c && !stack.length) caseSheet(j.c.key); }
+  function undoJob() { const j = dropJob(); if (!j) return; keepJob(''); if (j.q) setVerdict(j.q, j.uid); draw(); stack.forEach(z => z.draw()); toast('Отменено. Игрок ничего не узнает'); if (j.c && !stack.length) caseSheet(j.c.key); }
   async function sendJob() {
-    const j = dropJob(); if (!j) return; const c = j.c, fail = t => { draw(); toast(`${j.nick}: ${t}`, true); };
+    const j = dropJob(); if (!j) return; let letter = true; const c = j.c, fail = t => { if (j.q) setVerdict(j.q, j.uid); draw(); stack.forEach(z => z.q && z.draw()); stack[0]?.draw(); toast(`${j.nick}: ${t}`, true); };
     try {
-      if (c && !await openMine(c)) { keepJob(''); await loadCases(); fail('наказание не отправлено. Дело уже закрыто или его ведёт коллега'); return; }
-      await rpc('kapli_mod_admin_set_sanction', { p_user_id: j.uid, p_kind: j.kind, p_minutes: j.min, p_reason: j.reason }); keepJob('');
+      if ((c || j.qc) && !await openMine(c || j.qc)) { keepJob(''); await loadCases(); fail('наказание не отправлено. Дело уже закрыто или его ведёт коллега'); return; }
+      try { await rpc('kapli_mod_admin_judge', { p_user_id: j.uid, p_kind: j.kind, p_minutes: j.min, p_cause: j.cause, p_text: j.text, p_open: j.open }); }
+      catch (e) { if (!missing(e)) throw e; if (j.kind === 'warn') letter = false; else await rpc('kapli_mod_admin_set_sanction', { p_user_id: j.uid, p_kind: j.kind, p_minutes: j.min, p_reason: j.reason }); }   // before file 075
+      keepJob('');
     } catch (e) { keepJob(''); fail('наказание не отправлено. ' + errText(e)); return; }
+    if (j.q) { setVerdict(j.q, j.uid, { t: letter ? stepName(j.x) : 'Без письма', x: j.x }); stack.forEach(z => z.fresh?.(j.uid)); stack.forEach(z => z.draw()); toast(letter ? `${j.nick}: ${j.name}. Отправлено` : `${j.nick}: нарушение отмечено, но письмо не ушло. Письма заработают после файла 075`, !letter); return; }
     let closed = true;
-    if (c) try { const ok = c.src === 'q' ? await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: 'resolved', p_note: j.note }) : await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'confirmed', p_note: j.reason }); closed = ok !== false; } catch (_) { closed = false; }
+    if (c) try { const ok = c.src === 'q' ? await rpc('kapli_mod_admin_resolve_queue', { p_queue_id: c.id, p_status: 'resolved', p_note: j.text }) : await rpc('kapli_mod_admin_review_event', { p_event_id: c.id, p_status: 'confirmed', p_note: j.reason }); closed = ok !== false; } catch (_) { closed = false; }
     if (!me) return; await refreshAll(); if (j.done) j.done();
     closed ? toast(`${j.nick}: ${j.name}. ${c ? 'Дело закрыто' : 'Отправлено'}`) : toast(`${j.nick}: ${j.name}, но дело не закрылось. Закрой его как «Нарушение без наказания»: второй раз наказывать не нужно`, true);
   }
@@ -785,7 +840,7 @@
       return { title: 'Карточка игрока', body, foot: d.ok && !self ? '<button class="b bad wide" data-do="punish">Наказать</button>' : '',
         on: { moreChat: () => words.more(), addNote: () => ask({ title: 'Заметка об игроке', text: 'Заметку видят только сотрудники. Пиши факты, без личных оценок.', field: 'Что запомнить', need: true, tpl: 'note', ok: 'Сохранить', go: async t => { await rpc('kapli_mod_admin_add_note', { p_user_id: uid, p_body: t }); toast('Заметка сохранена'); load(); } }),
           delNote: v => ask({ title: 'Удалить заметку?', text: 'Её больше никто не увидит, вернуть будет нельзя.', ok: 'Удалить', cls: 'bad', go: async () => { const ok = await rpc('kapli_mod_admin_delete_note', { p_id: Number(v) }); toast(ok ? 'Заметка удалена' : 'Заметки уже нет'); load(); } }),
-          punish: () => punish(uid, name, { past: d.s, done: load }), sanction: v => { const x = d.s.find(y => String(y.id) === v); if (x) sanctionSheet(x, name, load); }, role: () => role(uid, name, !d.mod, load) } };
+          punish: () => judge(uid, name, { done: load }), sanction: v => { const x = d.s.find(y => String(y.id) === v); if (x) sanctionSheet(x, name, load); }, role: () => role(uid, name, !d.mod, load) } };
     });
     load();
   }
@@ -815,10 +870,10 @@
   // ---------- section «Журнал» ----------
   async function loadLog() { try { const [a, b] = await Promise.all([rpc('kapli_mod_admin_actions'), rpc('kapli_mod_admin_sanctions', { p_user_id: null }).catch(() => [])]); log = a || []; const by = new Map((b || []).map(s => [String(s.id), s])), seen = new Set(); log.forEach(x => { const k = String(x.sanction_id), s = by.get(k); if (!s || /revoked/.test(x.action) || seen.has(k)) return; seen.add(k); x.term = term(s, x.created_at); }); } catch (e) { log = []; toast(errText(e), true); } if (tab === 'log') draw(); }
   // the days are folded, the same punishments of one player by one person are one line; a number above is a filter
-  const LK = { mute: ['Муты', 'mute', 'k-high', 'мут', 'мута', 'мутов'], ban: ['Баны', 'ban', 'k-critical', 'бан', 'бана', 'банов'], off: ['Снято', 'yes', 'k-good', 'снято', 'снято', 'снято'], coin: ['Монеты', 'coin', 'k-prize', 'выдача монет', 'выдачи монет', 'выдач монет'], talk: ['Общение', 'chat', 'k-good', 'правка', 'правки', 'правок'] };
-  const logOf = x => x.action === 'coins_given' ? 'coin' : /^talk_/.test(x.action) ? 'talk' : /revoked/.test(x.action) ? 'off' : x.sanction_kind === 'mute' ? 'mute' : 'ban', logFrom = () => (log || []).filter(x => logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')), logFull = () => (log || []).length >= 200;
+  const LK = { mute: ['Муты', 'mute', 'k-high', 'мут', 'мута', 'мутов'], ban: ['Баны', 'ban', 'k-critical', 'бан', 'бана', 'банов'], warn: ['Письма', 'hand', 'k-good', 'письмо', 'письма', 'писем'], off: ['Снято', 'yes', 'k-good', 'снято', 'снято', 'снято'], coin: ['Монеты', 'coin', 'k-prize', 'выдача монет', 'выдачи монет', 'выдач монет'], talk: ['Общение', 'chat', 'k-good', 'правка', 'правки', 'правок'] };
+  const logOf = x => x.action === 'warned' ? 'warn' : x.action === 'coins_given' ? 'coin' : /^talk_/.test(x.action) ? 'talk' : /revoked/.test(x.action) ? 'off' : x.sanction_kind === 'mute' ? 'mute' : 'ban', logFrom = () => (log || []).filter(x => logView === 'all' || (logView === 'arbiter') === (x.actor_role === 'arbiter')), logFull = () => (log || []).length >= 200;
   const logWho = x => x.actor_role === 'arbiter' ? 'Арбитр чата' : x.actor_nickname || 'Сотрудник', logDay = v => new Date(v).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' г.', ''), logTime = v => new Date(v).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const logVerb = x => { const k = logOf(x), n = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return k === 'coin' ? 'Выданы монеты' : k === 'talk' ? (x.action === 'talk_opened' ? 'Общение открыто' : 'Общение закрыто') : k === 'off' ? `Снят ${n}${x.action === 'appeal_sanction_revoked' ? ' по апелляции' : ''}` : x.term ? `${x.sanction_kind === 'mute' ? 'Мут' : 'Бан'} на ${x.term}` : n[0].toUpperCase() + n.slice(1); };
+  const logVerb = x => { const k = logOf(x), n = { mute: 'мут', temp_ban: 'бан на срок', ban: 'бан навсегда' }[x.sanction_kind] || 'наказание'; return k === 'warn' ? 'Предупреждение письмом' : k === 'coin' ? 'Выданы монеты' : k === 'talk' ? (x.action === 'talk_opened' ? 'Общение открыто' : 'Общение закрыто') : k === 'off' ? `Снят ${n}${x.action === 'appeal_sanction_revoked' ? ' по апелляции' : ''}` : x.term ? `${x.sanction_kind === 'mute' ? 'Мут' : 'Бан'} на ${x.term}` : n[0].toUpperCase() + n.slice(1); };
   const logSum = l => Object.keys(LK).map(k => [k, l.filter(x => logOf(x) === k).length]).filter(a => a[1]).map(([k, n]) => cnt(n, ...LK[k].slice(3))).join(', ');
   const low = t => /^[А-ЯЁ][а-яё]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
   function logRows(day, l, all) {
@@ -853,7 +908,8 @@
       '</div><h3 class="day">Приложение</h3><div class="group">' + li('bell', 'alerts', 'Уведомления', 'Звук, вибрация, сообщения на телефон', 'high') + (installEvent ? li('down', 'install', 'Установить на телефон', 'Панель откроется как приложение', 'ease') : '') + li('out', 'logout', 'Выйти', 'Игра останется открытой в своём аккаунте') + '</div><h3 class="day" id="lookh">Оформление</h3><div class="seg look" role="group" aria-labelledby="lookh">' +
       [['dark', 'Тёмная'], ['calm', 'Светлая']].map(([k, t]) => `<button data-do="look" data-v="${k}" aria-pressed="${(k === 'calm') === document.documentElement.classList.contains('calm')}">${t}</button>`).join('') + '</div>';
   }
-  const memoBody = () => `<div class="block">${T.memo.steps.map(([a, b], i) => `<div class="step"><i>${i + 1}</i><div><b>${a}</b><p class="small">${b}</p></div></div>`).join('')}</div><div class="block"><h2>Какой срок выбрать</h2><p class="small">Это ориентир. Смотри на смысл и на прошлые наказания.</p><table><tr><th>Нарушение</th><th>Первый раз</th><th>Снова</th></tr>${T.memo.table.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>` +
+  const memoLevels = () => `<div class="mt">${Object.entries(T.levels).map(([k, l]) => `<div class="lv l${Math.min(k, 5)}"><b>${l.n}</b><small>${l.t}</small><small><b>${l.s.filter((x, i) => !i || x !== l.s[i - 1]).map((x, i) => i ? low(stepName(x)) : stepName(x)).join(' → ')}</b></small></div>`).join('')}</div>`;
+  const memoBody = () => `<div class="block">${T.memo.steps.map(([a, b], i) => `<div class="step"><i>${i + 1}</i><div><b>${a}</b><p class="small">${b}</p></div></div>`).join('')}</div><div class="block"><h2>Что за что</h2>${memoLevels()}<p class="small">Стрелка: первый, второй и третий раз. Лёгкие и средние помним 30 дней, остальные 90. Короткие муты Арбитра чата не считаются. Смягчить можно на одну ступень, строже решает администратор.</p></div>` +
     after('Мат и флуд ловит Арбитр чата: он сам выдаёт короткий мут, и с каждым нарушением за день срок растёт.') + `<div class="block"><h2>Чего не делать</h2>${T.memo.never.map(x => `<p class="card">${x}</p>`).join('')}</div>`;
   const memoSheet = first => sheet(() => ({ title: 'Памятка модератора', body: (first ? '<p>Прочитай перед первым делом. Потом памятка всегда лежит в разделе «Ещё».</p>' : '') + memoBody(), foot: '<button class="b main wide" data-do="back">Понятно</button>' }));
   const duties = (h, L) => `<table class="rights"><tr><th>${h}</th><th>Модератор</th><th>Админ</th></tr>${L.map(([t, a, b]) => `<tr><td>${t}</td>${[a, b].map(v => `<td class="${v ? 'y' : 'n'}">${I(v ? 'yes' : 'nope')}<span class="sr">${v ? 'Да' : 'Нет'}</span></td>`).join('')}</tr>`).join('')}</table>`;
@@ -866,15 +922,15 @@
   // ---------- «Учебные дела»: nothing here reaches the server ----------
   // «Обучение»: the made-up complaints for everybody, the made-up requests only for the administrator, as the real ones
   function trainSheet() {
-    const s = sheet(() => ({ title: 'Обучение', body: `<p class="small">Игроки выдуманы, в базу ничего не уходит. Нажимай любые кнопки.</p><h3 class="day">Жалобы</h3><button class="li" data-do="school">${tile('study', 'k-good')}<span class="g"><b>Учебные дела</b><small>Пять выдуманных жалоб</small></span>${schoolDone() ? pill('Пройдены', 'good') : ''}<span class="go">${I('go')}</span></button><h3 class="day">Обращения</h3><div class="list">${askCard(demoSup = demoSup || newDemoSup()) + askCard(demo = demo || newDemo())}</div>` }));
+    const s = sheet(() => ({ title: 'Обучение', body: `<p class="small">Игроки выдуманы, в базу ничего не уходит. Нажимай любые кнопки.</p><h3 class="day">Жалобы</h3><button class="li" data-do="school">${tile('study', 'k-good')}<span class="g"><b>Учебные дела</b><small>${cnt(T.school.length, 'выдуманная жалоба', 'выдуманные жалобы', 'выдуманных жалоб')}</small></span>${schoolDone() ? pill('Пройдены', 'good') : ''}<span class="go">${I('go')}</span></button><h3 class="day">Обращения</h3><div class="list">${askCard(demoSup = demoSup || newDemoSup()) + askCard(demo = demo || newDemo())}</div>` }));
     s.demo = true;
   }
   const schoolDone = () => { try { return !!localStorage.kapliAdminSchool; } catch (_) { return false; } };
   function schoolSheet() {
-    const L = T.school, names = { punish: 'Наказать', soft: 'Нарушение без наказания', no: 'Нарушения нет', admin: 'Передать администратору' }; let i = 0, picked = '', right = 0;
+    const L = T.school, base = { punish: 'Наказать', soft: 'Предупредить письмом', no: 'Нарушения нет', admin: 'Передать администратору' }; let i = 0, picked = '', right = 0;
     const s = sheet(() => {
       if (i >= L.length) return { title: 'Учебные дела', body: `<div class="empty">${I('ok')}<b>Верно ${right} из ${L.length}</b><span>${right === L.length ? 'Всё верно. Можно браться за настоящие дела.' : 'Перечитай памятку и попробуй ещё раз.'}</span></div>`, foot: `<button class="b main wide" data-do="${right === L.length ? 'back' : 'again'}">${right === L.length ? 'Готово' : 'Пройти ещё раз'}</button>${right === L.length ? '' : '<button class="b wide" data-do="memo">Открыть памятку</button>'}`, on: { again: () => { i = right = 0; s.draw(); } } };
-      const q = L[i], ok = q.right.includes(picked);
+      const q = L[i], ok = q.right.includes(picked), names = q.names || base;
       return { title: `Учебное дело ${i + 1} из ${L.length}`,
         body: `<p class="small">Игроки выдуманы. Никто не получит ни уведомлений, ни наказаний.</p><div class="li">${ava(q.nick)}<span class="g"><b>${esc(q.nick)}</b><small>${esc(q.past)}</small></span></div><div class="block"><h3>${esc(q.why)}</h3><div class="talk">${q.talk.map(([n, t, it]) => `<p class="${it ? 'it' : n === q.nick ? 'his' : ''}"><small>${esc(n)}</small><span>${esc(t)}</span></p>`).join('')}</div></div>` +
           (picked ? `<p class="note ${ok ? 'good' : 'rep'}" id="verdict">${I(ok ? 'ok' : 'info')}<span><b>${ok ? 'Верно.' : 'Лучше иначе: ' + names[q.right[0]].toLowerCase() + '.'}</b> ${esc(q.say)}</span></p>` : ''),
@@ -1009,6 +1065,7 @@
   };
   addEventListener('look', () => tab === 'more' && draw());
   document.addEventListener('click', async e => {
+    if (e.target === stack.at(-1)?.el && e.target.classList.contains('low')) { closeSheet(); return; }   // a tap beside a low sheet
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
     const top = stack.at(-1), f = (top && top.el.contains(b) && top.on[b.dataset.do]) || ON[b.dataset.do]; if (!f) return;
     let r; try { r = f(b.dataset.v, b); if (r && r.then) { b.disabled = true; await r; } } catch (err) { toast(errText(err), true); } finally { if (r && r.then) b.disabled = false; }

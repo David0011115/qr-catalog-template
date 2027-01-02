@@ -54,3 +54,9 @@ html.prod.calm body::before { background: linear-gradient(90deg, #6a3fc0, #9470d
 .calm .cols { border-top-color: #ebe4d8; } .calm .cols i, .calm .bar i { background: #2f6fb8; } .calm .cols [aria-pressed=true] { background: #f1ebdf; }
 @media (min-width: 900px) { .calm .nav button[aria-current] { background: #e9e3f0; } .calm .sheet { box-shadow: 0 0 0 100vmax #26203373; } .calm .sheet ~ .sheet { box-shadow: none; } }
 .calm .letters .msg.ours { background: #dcebe4; border-color: #b5d3c5; }
+
+/* a complaint: people, the talk, the levels */
+.calm .p0 { --k: #b8402a; } .calm .p1 { --k: #2f65a3; } .calm .p2 { --k: #805f0c; } .calm .p3 { --k: #7447a3; } .calm .p4 { --k: #27706a; } .calm .p5 { --k: #a33a72; }
+.calm .tk > :not(.o) { background: color-mix(in srgb, var(--k) 10%, #fff); } .calm .sheet.low { background: #1d172b88; } .calm .ac button { background: #fff; } .calm .ac .m { background: var(--main); } .calm .ac .m.red { background: #a5301d; } .calm .ac .k { background: #ece6da; } .calm .ac .ti button { background: none; }
+.calm .l1 { background: #e3f1e8; color: #1c5b3c; } .calm .l2 { background: #fbe9bd; color: #5c4100; } .calm .l3 { background: #ffdcc0; color: #7a3500; } .calm .l4 { background: #f8d0c9; color: #7d1c0e; } .calm .l5 { background: #e6dcf6; color: #4b2a96; }
+@media (min-width: 900px) { .calm .sheet.low { background: none; box-shadow: none; } }

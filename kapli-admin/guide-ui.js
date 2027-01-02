@@ -72,15 +72,16 @@
     }; fill();
   }
   // the drop's own sheet: what matters now, the search, the screens
-  function guide(m = {}, tab = 'g') {
-    sheet('Капля', s => {
-      const news0 = gifts().length, seg = el('div', 'seg', ...[['g', 'Гид'], ['my', 'Моя капля']].map(([k, t]) => { const b = btn('', () => { if (tab !== k) { tab = k; s.draw(); } }, t, k === 'my' && news0 && tab !== 'my' ? el('i', 'new', 'Новое') : ''); b.setAttribute('aria-pressed', String(tab === k)); return b; })); s.body.append(seg);
+  function guide(m = {}, tab = 'g', seek) {
+    sheet(seek ? 'Найти' : 'Капля', s => {
+      const news0 = gifts().length, seg = el('div', 'seg', ...[['g', 'Гид'], ['my', 'Моя капля']].map(([k, t]) => { const b = btn('', () => { if (tab !== k) { tab = k; s.draw(); } }, t, k === 'my' && news0 && tab !== 'my' ? el('i', 'new', 'Новое') : ''); b.setAttribute('aria-pressed', String(tab === k)); return b; })); if (!seek) s.body.append(seg);
       if (tab === 'my') { mine(s.body, m); if (news0) { my({ seen: [...DR.stickers().map(r => r.ver), ...DR.SKINS.filter(DR.has).map(k => k.id)] }); redraw(); } return; }
       const nu = fresh(), q = el('input'), out = el('div', 'found'), rest = el('div', 'found'), c = figure(m.mood || 'smile', m.pct ?? 60, hop); c.setAttribute('aria-label', 'Капля'); q.type = 'search'; q.id = 'find'; q.placeholder = 'Например: канал, кандидат, жёлтая'; q.setAttribute('aria-label', 'Найти в приложении'); q.enterKeyHint = 'search'; out.setAttribute('aria-live', 'polite');
       const words = ['Канал', 'Кандидат', 'Цвета меток', 'Копия', 'SQL'].map(w => btn('', () => { q.value = w; q.oninput(); }, w));
       q.oninput = () => { const v = q.value.trim(), l = find(v); rest.hidden = !!v; out.replaceChildren(...(v ? l.length ? l.map(card) : [el('p', 'note', I('info'), el('span', '', 'Такого не нашёл. Попробуй другое слово или спроси в чате: Claude добавит ответ сюда.'))] : [])); };
-      const news1 = btn('open', () => swap(news), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', `Версия ${G.news[0][0]}, ${G.news[0][1]}`)), nu.length ? el('i', 'new', 'Новое') : '', I('next'));
+      const all = window.NEWS ? NEWS.count() : nu.length, news1 = btn('open', () => swap(window.NEWS && all ? () => NEWS.open({}, redraw) : news), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', all ? 'В приложении, «Обновлениях» и «Планах»' : `Версия ${G.news[0][0]}, ${G.news[0][1]}`)), all ? pill(String(all), '') : '', I('next'));
       rest.append(el('div', 'chips wrap', ...words), el('div', 'group', el('div', 'rw c-g', news1)), block('Показать экран', el('div', 'group', ...Object.entries(SCR).map(([k, [t, , i]]) => { const l = route(k).length; return el('div', 'rw c-b', btn('open', () => show(k), tile(i), el('span', 'g', el('b', '', t), el('small', '', k === here() ? 'Ты сейчас здесь' : `Подсказок: ${l}`)), I('next'))); }))));
+      if (seek) { s.body.append(q, out, rest); setTimeout(() => q.focus({ preventScroll: true }), 320); return; }
       s.body.append(el('div', 'talk', c, el('p', 'bub', (season() || {}).line ? el('b', 'fest', season().line) : '', m.say || 'Спроси, где что лежит, или выбери экран: проведу по нему.')), q, out, rest);
     });
   }

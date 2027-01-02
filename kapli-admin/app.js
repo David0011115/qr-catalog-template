@@ -19,15 +19,15 @@
   // the word at the right of a drawer: what is inside waits for something
   const note = (id, t, c) => { const e = $('n-' + id); e.className = c ? 'pill ' + c : 'nt'; e.textContent = t; };
   const notes = () => {
-    note('game', vers.filter(Boolean).join(' · ')); const dot = (id, on, t) => $(id).replaceChildren(t, on ? ' ' : '', on ? NEWS.dot() : ''), u = window.UPDATES.items.some(x => X.fresh('u:', x)), p = X.all.some(x => X.fresh('p:', x)); note('job', ''); if (u || p) $('n-job').append(NEWS.dot()); note('team', ''); note('hand', '');
-    dot('vUpd', u, 'Выпуски'); dot('vPlans', p, 'Дела, идеи'); $('vDuty').textContent = 'Роли, правила'; $('vRules').textContent = 'Как работаем';
+    note('game', vers.filter(Boolean).join(' · ')); note('job', ''); note('team', ''); note('hand', ''); // no dots for what is only new: it is all in «Что нового» of the drop
+    $('vUpd').textContent = 'Выпуски'; $('vPlans').textContent = 'Дела, идеи'; $('vDuty').textContent = 'Роли, правила'; $('vRules').textContent = 'Как работаем';
     for (const k of ['vExam', 'vJoin']) $(k).textContent = 'Скоро'; $('vCrew').textContent = 'Тестировщики';
   };
   const versions = () => {
     read('../kapli-3d/js/app.js', /APP_LABEL\s*=\s*'([^']+)'/).then(v => { if (v) $('vMain').textContent = 'Версия ' + v; vers[0] = v.split(' ')[0]; notes(); });
     read('../kapli-3d-test/sw.js', /CACHE\s*=\s*"kapli3dtest-v(\d+)"/).then(v => { if (v) $('vTest').textContent = 'Сборка ' + v; vers[1] = v; notes(); });
   };
-  $('top').append(ask('home'));
+  $('top').append(ask('home')); $('seek').onclick = () => window.GUIDE.open({}, 'g', 1);
 
   // ---------- the first thing to do and one line for the rest; the list itself is in wait.js and opens on plans.html#me ----------
   let was = null;
@@ -41,7 +41,7 @@
     let act = ''; if (f) { const t = f.k === 'send' ? 'Отправить' : 'Открыть'; act = f.f ? btn('b main wide', async () => { await f.f(); draw(); }, t) : el('a', 'b main wide', t); if (!f.f) act.href = f.to; act.id = 'first'; act.setAttribute('aria-label', `${t}: ${f.t}`); }
     const more = rest.length ? el('a', 'more1', el('b', 'g', 'Ждёт тебя ещё'), KIT.pill(String(rest.length), rest.some(q => q.c === 'r') ? 'bad' : 'warn'), I('next')) : ''; if (more) { more.href = 'plans.html#me'; more.id = 'more1'; }
     const t = stuck() || (awake && awake.late && Y.state().k !== 'off' ? ['', 'Расписание проверок встало'] : null), one = t ? btn('more1 red', sync, I('cloud'), el('b', 'g', t[1]), I('next')) : ''; if (one) { one.id = 'one1'; one.setAttribute('aria-label', 'Общие отметки: ' + t[1]); }
-    $('next').className = 'hero top1' + (f && f.c === 'r' ? ' red' : ''); $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', G.season() ? el('small', 'fest', G.season().line) : '', f ? el('small', '', 'Начни с этого') : '', el('b', 'big', f ? f.t : 'Всё сделано'), el('small', 'why', f ? f.d : 'Новых дел нет'))), act ? el('div', 'act1', act) : '', more, one);
+    $('next').className = 'hero top1' + (f && f.c === 'r' ? ' red' : ''); $('next').replaceChildren(el('div', 'next', drop, el('div', 'g', f ? el('small', '', 'Начни с этого') : '', el('b', 'big', f ? f.t : 'Всё сделано'), el('small', 'why', f ? f.d : 'Новых дел нет'), G.season() ? el('small', 'fest', G.season().line) : '')), act ? el('div', 'act1', act) : '', more, one);
     if (all && was === false) KIT.cheer(22); was = all;
   }
 
@@ -86,12 +86,15 @@
     s.foot.append(KIT.link('Открыть в «Планах»', 'plans.html#p-modmain', 'main wide'));
   });
   { const m = $('modmain'); m.onclick = () => { if (modMain) location.href = modMain; else mainMod(); }; $('vModMain').replaceChildren(modMain ? 'Живые игроки' : KIT.pill('Ждёт базу', 'warn')); }
+  // «Аккаунт и отметки»: whether he is in, whether the marks are saved, the copy; one line in the settings
+  const kept = () => { const s = Y.state(), c = X.copied(), t = TROUBLE[s.k]; return s.k === 'off' || s.k === 'join' ? ['o', 'Отметки только на этом устройстве', 'Войди, и они будут на телефоне и на ПК'] : t ? ['o', t[1], 'Отметки целы'] : c.due && !s.at ? ['o', 'Пора сохранить копию', c.tell] : ['t', 'Всё сохранено', 'Отметки общие для всех твоих устройств']; };
   function enter() {
-    return sheet('Вход', s => {
-      const y = Y.state().k, on = !['off', 'login'].includes(y), one = (c, i, t, d, p, f) => el('div', 'rw c-' + c, btn('open', f, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), p, I('next')));
-      s.body.append(block('Тест', el('div', 'group', one('t', 'cloud', 'Общие отметки', 'Тестовый аккаунт', syncPill(), () => later(sync)), one('t', 'shield', 'Тестовая модерация', 'Тот же тестовый аккаунт', Y.inPanel() ? KIT.pill('Вход есть', 'good') : KIT.pill('Нужен вход', 'warn'), () => { if (Y.inPanel() || on) location.href = '../kapli-admin-test/'; else later(sync); }))),
-        block('Основная', el('div', 'group', one('v', 'shield', 'Модерация живых игроков', 'Твой настоящий аккаунт из игры', modMain ? KIT.pill('Свой вход', '') : KIT.pill('Ждёт базу', 'warn'), () => { if (modMain) location.href = modMain; else later(mainMod); }))),
-        el('p', 'note', I('shield'), el('span', '', 'Это два разных аккаунта, и работают они одновременно. Роли, баны и сохранения из теста в основную игру не попадают.')));
+    return sheet('Аккаунт и отметки', s => {
+      const y = Y.state().k, on = !['off', 'login'].includes(y), one = (c, i, t, d, p, f, id) => { const r = btn('open', f, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), p, I('next')); if (id) r.id = id; return el('div', 'rw c-' + c, r); }, [c, t, d] = kept();
+      s.body.append(el('div', 'who c-' + c, tile('cloud', 1), el('div', 'g', el('b', '', t), el('small', '', d))),
+        block('Отметки', el('div', 'group', one('b', 'cloud', 'Общие отметки', 'Для телефона и ПК, вход владельца', syncPill(), () => later(sync), 'one'), one('v', 'save', 'Копия отметок', 'Хранилище и файл', copyPill(), () => later(copies), 'marks'))),
+        block('Вход в модерацию', el('div', 'group', one('v', 'shield', 'Основная', 'Твой настоящий аккаунт из игры', modMain ? KIT.pill('Свой вход', '') : KIT.pill('Ждёт базу', 'warn'), () => { if (modMain) location.href = modMain; else later(mainMod); }), one('t', 'shield', 'Тестовая', 'Тот же аккаунт, что у общих отметок', Y.inPanel() ? KIT.pill('Вход есть', 'good') : KIT.pill('Нужен вход', 'warn'), () => { if (Y.inPanel() || on) location.href = '../kapli-admin-test/'; else later(sync); }))),
+        el('p', 'note', I('shield'), el('span', '', 'Основной и тестовый аккаунты разные и работают одновременно. Роли, баны и сохранения из теста в основную игру не попадают.')));
     });
   }
   const syncPill = () => { const s = Y.state(); return s.k === 'off' || s.k === 'join' ? KIT.pill('Нужен вход', 'warn') : TROUBLE[s.k] ? KIT.pill(TROUBLE[s.k][0], s.k === 'net' ? '' : 'warn') : KIT.pill('Включены', 'good'); };
@@ -124,7 +127,8 @@
   addEventListener('shared', () => { shared?.(); if (!KIT.busy()) draw(); }); wake();
   // settings: what is touched once a month lives here, not on the main screen
   const pane = $('look'), later = f => { addEventListener('popstate', () => setTimeout(f, 30), { once: true }); history.back(); };
-  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const copy = btn('open', () => later(copies), tile('save'), el('span', 'g', el('b', '', 'Копия отметок'), el('small', '', 'Хранилище и файл')), copyPill(), I('next')); copy.id = 'marks'; const one = btn('open', () => later(sync), tile('cloud'), el('span', 'g', el('b', '', 'Общие отметки'), el('small', '', 'Для телефона и ПК')), syncPill(), I('next')); one.id = 'one'; const door = btn('open', () => later(enter), tile('shield'), el('span', 'g', el('b', '', 'Вход'), el('small', '', 'Тест и основная')), I('next')); door.id = 'door'; const news = btn('open', () => later(() => NEWS.open({}, draw)), tile('star'), el('span', 'g', el('b', '', 'Что нового'), el('small', '', 'Что Claude добавил и изменил')), NEWS.count() ? NEWS.dot() : '', I('next')); news.id = 'news1'; s.body.append(el('div', 'group', el('div', 'rw c-t', door), el('div', 'rw c-b', one), el('div', 'rw c-v', copy), el('div', 'rw c-o', btn('open', () => later(() => window.GUIDE.open({}, 'my')), tile('drop'), el('span', 'g', el('b', '', 'Капля'), el('small', '', 'Вибрация, звук, праздник, скины')), I('next'))), el('div', 'rw c-g', news)), block('Оформление и логотип', pane)); });
+  $('cog').onclick = () => sheet('Настройки', s => { pane.hidden = false; mark(); const k = kept(), c = copyPill(), row = (id, f, i, t, d, p) => { const r = btn('open', () => later(f), tile(i), el('span', 'g', el('b', '', t), el('small', '', d)), p || '', I('next')); r.id = id; return r; };
+    s.body.append(el('div', 'group', el('div', 'rw c-' + k[0], row('door', enter, 'cloud', 'Аккаунт и отметки', k[1], k[0] === 'o' ? KIT.pill('Посмотри', 'warn') : typeof c === 'string' ? KIT.pill('Включены', 'good') : c)), el('div', 'rw c-o', row('mydrop', () => window.GUIDE.open({}, 'my'), 'drop', 'Капля', 'Вибрация, звук, праздник, скины')), el('div', 'rw c-g', row('news1', () => NEWS.open({}, draw), 'star', 'Что нового', 'Что Claude добавил и изменил', NEWS.count() ? KIT.pill(String(NEWS.count()), '') : ''))), block('Оформление и логотип', pane)); });
   X.stash();
   // ---------- the channel and the services: only links and states, no keys here ----------
   const POST = window.UPDATES.post, CH = 'https://t.me/Kapli_3D';
@@ -158,6 +162,7 @@
   // a phone may count the height together with its status bar: what does not fit is taken from the rows of tiles
   const fit = () => { const a = $('app'), d = document.documentElement; if (innerWidth > innerHeight || innerWidth > 599) { a.style.minHeight = ''; a.classList.remove('nocap'); a.style.removeProperty('--ic'); return; }
     for (const ic of ['', '42px', '40px', '34px', '28px']) { a.style.minHeight = ''; a.classList.toggle('nocap', !!ic && ic !== '42px'); ic ? a.style.setProperty('--ic', ic) : a.style.removeProperty('--ic'); const over = d.scrollHeight - d.clientHeight; if (over <= 0) return; a.style.minHeight = a.offsetHeight - over + 'px'; if (d.scrollHeight <= d.clientHeight) return; } };
-  new ResizeObserver(fit).observe($('next')); new MutationObserver(fit).observe($('app'), { childList: true, characterData: true, subtree: true }); // a label or a reminder that came later addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('load', fit);
+  new ResizeObserver(fit).observe($('next')); new MutationObserver(fit).observe($('app'), { childList: true, characterData: true, subtree: true }); // a label or a reminder that came later
+  addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('load', fit);
   shelves(); draw(); versions(); addEventListener('pageshow', e => { if (e.persisted) { versions(); if (!KIT.busy()) look(); } }); addEventListener('storage', () => { if (!KIT.busy()) look(); });
 }

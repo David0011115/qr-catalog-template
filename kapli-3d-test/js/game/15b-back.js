@@ -17,6 +17,7 @@
     }
     function back() {   // true: something was closed (or the press was used up); false: the free main menu
       const sp = $('splash'); if (document.querySelector('.lang-pick') || (sp && !sp.hidden && !sp.classList.contains('out'))) return true;
+      if (window.kapliPickShut()) return true;
       if (tourI >= 0) { endTour(true); return true; }
       const t = tops(); if (t.length) { closeTop(t[0]); return true; }
       const pick = document.querySelector('.build-picker-menu:not([hidden])'); if (pick && seen(pick)) { pick.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true; }

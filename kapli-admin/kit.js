@@ -64,7 +64,14 @@ window.KIT = (() => {
   function over(title, fill) {
     const from = document.activeElement, back = btn('icon', () => history.back(), I('back')), h = el('h2', '', title), body = el('div', 'in'), foot = el('footer'), w = el('section', 'sheet over', el('header', '', back, h), body, foot); back.setAttribute('aria-label', 'Назад'); h.tabIndex = -1; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', title); let act = null;
     fill({ body, foot, leave: f => { act = f; history.back(); } }); const under = [...document.querySelectorAll('[data-under], .sheet')].filter(e => !e.inert); under.forEach(e => { e.inert = true; }); document.body.append(w);
-    dlg = () => { dlg = null; w.remove(); under.forEach(e => { e.inert = false; }); if (from && from.isConnected) from.focus({ preventScroll: true }); if (act) act(); }; history.pushState({ dlg: 1 }, ''); h.focus();
+    const was = dlg; dlg = () => { dlg = was; w.remove(); under.forEach(e => { e.inert = false; }); if (from && from.isConnected) from.focus({ preventScroll: true }); if (act) act(); }; history.pushState({ dlg: 1 }, ''); h.focus();
+  }
+  // our own choice instead of the system list of a <select>: a field with .value, groups [[caption, [[value, text, a number before it]]]], opened over anything
+  function field(title, hint, groups) {
+    const t = el('span', 'g', hint), b = btn('pickf', () => over(title, o => {
+      o.body.append(...groups.flatMap(([h, l]) => [el('b', 'pickh', h), el('div', 'group', ...l.map(([v, x, n]) => { const on = b.value === v, r = btn('open', () => o.leave(() => set(v, (n ? n + '. ' : '') + x)), n ? el('span', 'pill', n) : '', el('span', 'g', x), on ? I('yes') : ''); r.setAttribute('aria-pressed', String(on)); return el('div', 'rw', r); }))]));
+      setTimeout(() => { const on = o.body.querySelector('[aria-pressed=true]'); if (on) on.scrollIntoView({ block: 'center' }); });
+    }), t, I('next')), set = (v, x) => { b.value = v; t.textContent = x; b.classList.add('on'); }; b.value = ''; b.setAttribute('aria-haspopup', 'dialog'); return b;
   }
   // «Подробнее» (about.js): x is a section or a plan. foot fills the footer, else there is one button «Понятно»
   function about(x, c, sub, foot) {
@@ -159,5 +166,5 @@ window.KIT = (() => {
     w.onclick = e => { if (e.target === w || e.target === lit) close(); }; w.onkeydown = e => { if (e.key === 'Escape') close(); }; under.forEach(e => { e.inert = true; }); document.body.append(w); document.body.style.overflow = 'hidden'; history.pushState({ tour: 1 }, ''); addEventListener('popstate', done); addEventListener('resize', put); stop = done; show();
   }
   const ask = k => { const b = btn('icon', () => memo(k), I('ask')); b.setAttribute('aria-label', window.HELP[k].t); return b; };
-  return { tour, touring: () => !!stop, brief, med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, about, nd, steps, picks, hint, choose, refresh, undock, busy: () => !!(cur || dlg) };
+  return { tour, touring: () => !!stop, brief, med, cheer, memo, ask, press, copy, chat, toChat, toast, resumed, $, el, I, btn, pill, tile, block, link, sheet, over, field, about, nd, steps, picks, hint, choose, refresh, undock, busy: () => !!(cur || dlg) };
 })();

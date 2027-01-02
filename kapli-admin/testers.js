@@ -77,7 +77,7 @@
   // removal: away from the other buttons, with a clause and a reason, and one more question
   function remove(p, s) {
     KIT.over('Снять с роли', o => {
-      const q = el('select'), t = el('textarea'); q.append(new Option('Выбери пункт', ''), ...parts.flatMap(x => x.l.map(c => new Option(`${c[0]}. ${c[1]}`, c[0])))); t.maxLength = 500; t.rows = 3;
+      const q = KIT.field('Пункт правил', 'Выбери пункт', parts.map(x => [x.t, x.l.map(c => [String(c[0]), c[1], String(c[0])])])), t = el('textarea'); t.maxLength = 500; t.rows = 3;
       o.body.append(el('div', 'card', el('b', 'big', p.nick || ''), el('p', 'small', 'Закроются проверки, «Срочно» и его телефоны. Ответы останутся у тебя 90 дней. Купленное и заработанное в игре не тронем.')), el('label', 'f', 'Пункт правил', q), el('label', 'f', 'Причина, её увидит человек', t));
       o.foot.append(btn('b no wide', async e => { const b = e.currentTarget, w = t.value.trim(); if (!q.value || !w) { toast('Выбери пункт и напиши причину.'); return; } if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Точно снять ${p.nick}?`; return; } if (await act(b, 'act', { p_user: p.id, p_act: 'off', p_text: w, p_point: q.value }, 'Роль снята.')) o.leave(() => s.draw()); }, 'Снять с роли'));
     });

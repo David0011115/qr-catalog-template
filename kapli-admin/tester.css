@@ -20,7 +20,7 @@
 .login { display: grid; gap: 12px; margin: 4px 0 12px; } .login > * { margin: 0; } .gate .card p { margin: 8px 0 0; } .gate .who { align-items: center; } .gate .who .drop { width: 54px; flex: none; } .gate > .b, .gate > .link { margin-top: 10px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; } .shots img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 12px; background: var(--line); display: block; }
 .sw { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 650; } .sw input { width: 24px; min-height: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--main); }
-select { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); color: var(--fg); } select option { background: var(--card); color: var(--fg); } .rw > .pad { padding: 10px 0 10px 14px; display: grid; gap: 3px; justify-items: start; } .rw > .pad + .b { margin-right: 12px; }
+.rw > .pad { padding: 10px 0 10px 14px; display: grid; gap: 3px; justify-items: start; } .rw > .pad + .b { margin-right: 12px; }
 button.link { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--mut); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; } button.link.no { color: var(--bad); }
 #app > .card + .two, #app > .group + .two, .tail { margin-top: 12px; } .tail { display: grid; gap: 10px; } .cap2 + .card { margin-top: 0; }
 .learn { display: grid; gap: 10px; border-color: var(--num); } .learn .bars, .learn p { margin: 0; } .learn .row { align-items: flex-start; } .tail1 { margin-top: 10px; } .seg button { min-width: 0; padding-inline: 6px; }

@@ -1143,3 +1143,16 @@ ui-i svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-w
 .nw-names i { font: 700 .9rem/1 var(--body); color: #ffd23f; } .nw-names b { font-size: .84rem; } .nw-names small { display: block; margin-top: 2px; font: 500 .7rem/1.2 var(--body); color: #b8afe0; } .nw-names em { font: 700 .82rem/1 var(--body); color: #22e6ff; } .nw-fixes i { color: #3dff9a; }
 .nw-few .nw-minis:has(.nw-mini:nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr) !important; }   /* six tiles: two even rows */
 @media (orientation: landscape) and (max-width: 760px) { #tutModal.nw-wide .nw-few .nw-mini { height: 56px; } #tutModal.nw-wide .nw-few .nw-mini > b { white-space: normal; grid-row: 1 / 3; } #tutModal.nw-wide .nw-few .nw-mini > span { display: none; } }   /* a small phone: whole names, the line is in the card */
+/* our own window of a choice instead of the system list (08h-pick.js) */
+.picks select:not(#a#b) { pointer-events: none; appearance: none; -webkit-appearance: none; padding-right: 28px !important; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239182c8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 8px center !important; background-size: 14px !important; }
+.picks label:has(select) { cursor: pointer; }
+.pick-box { box-sizing: border-box; width: min(360px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 16px); margin: auto; padding: 14px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r-lg); background: #120c30; color: var(--fg); font-family: var(--body); box-shadow: 0 0 34px rgba(110, 70, 255, .28); }
+.pick-box::backdrop { background: rgba(5, 4, 15, .72); }
+.pick-box h2 { margin: 2px 44px 12px 4px; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.pick-box.wide { width: min(520px, calc(100% - 24px)); } .pick-box.many { width: min(680px, calc(100% - 24px)); }
+.pick-list { display: grid; gap: 7px; } .pick-box.wide .pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick-opt { position: relative; min-height: 44px; padding: 6px 34px 6px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--row); color: var(--fg); font: 600 .92rem/1.2 var(--body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.pick-opt[aria-selected="true"] { border-color: var(--food); color: var(--food); } .pick-opt[aria-selected="true"]::after { content: '✓'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 800; }
+.pick-opt:focus-visible { outline: 2px solid var(--food); outline-offset: 2px; } .pick-opt:disabled { opacity: .4; }
+@media (min-width: 560px) { .pick-box.many .pick-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-height: 420px) { .pick-box { padding: 10px 12px 12px; } .pick-box h2 { margin-bottom: 9px; } .pick-box .modal-x { top: 5px; } .pick-box.many .pick-opt { min-height: 42px; } }

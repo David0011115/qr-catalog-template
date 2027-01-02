@@ -18,7 +18,7 @@ window.UPDATES = {
   // сборка тестовой игры, которую описывает список: то же число, что CACHE в kapli-3d-test/sw.js (сверяет tools/release/gates.mjs)
   build: 559,
   // сборка этого приложения, то же число, что CACHE в sw.js: по нему видно, что результат проверок старше последней заливки
-  hub: 152,
+  hub: 153,
   // the panel of the main game: '' until the main base has moderation, then its address
   modMain: '../kapli-admin-main/',
   // files of the application itself, tied to no section of the game
@@ -35,7 +35,7 @@ window.UPDATES = {
   after: ['Версия в настройках новая', 'Вход в аккаунт работает, монеты, скины и питомцы на месте', 'Бой начинается, после него видны итоги', 'Новость об обновлении открывается', 'Чат и рейтинг открываются', 'Режимы «Вдвоём»: показывается заглушка «скоро»'], now: 3, door: 1, // door: the entrance, it is looked at after a small repair too
   // пост для Telegram, готовит Claude вместе с новостью: rel выпуск, ver версия, pic картинка (jpg в папке post, не webp: Telegram сделает из неё стикер), text до 1024 знаков.
   // out дата, когда пост вышел в официальном канале. До выхода выпуска виден на вкладке «Новость», после выхода в «Архиве», пока out пусто. Отправляет tools/release/post.mjs, только после «публикуй»
-  post: { rel: 'r5', ver: '2.12.0', pic: 'post/2.12.0.jpg', out: '', text: `🎯 Капли 3D 2.12.0: бой стал понятнее
+  post: { rel: 'r5', ver: '2.12.0', pic: 'post/2.12.0.jpg', out: '2 января', text: `🎯 Капли 3D 2.12.0: бой стал понятнее
 
 Сразу видно, кого можно съесть, кто опасен и почему не получается. Правила и баланс прежние.
 

@@ -655,7 +655,7 @@
     if (mode === 'classic') save.best = Math.max(save.best, best);
     // 2.3: three daily goals done within one day bring a shard chest, once a day
     let shardGoalLine = '';
-    { const qd = save.qDay && save.qDay.d === today ? save.qDay : (save.qDay = { d: today, n: 0, sh: false }); qd.n += doneQuests.size;
+    { const qd = save.qDay && save.qDay.d >= today ? save.qDay : (save.qDay = { d: today, n: 0, sh: false }); qd.n += doneQuests.size;
       if (qd.n >= 3 && !qd.sh) { qd.sh = true; save.shardChests++; shardGoalLine = '<li class="done"><span>🎯 Три цели за день</span><span class="rw">сундук осколков</span></li>'; } }
     save.quests = save.quests.filter(id => !doneQuests.has(id));
     fillQuests();

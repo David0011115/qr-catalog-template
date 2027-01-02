@@ -406,8 +406,8 @@
     o.src = c.kind === 'league' ? 'league' : /^Уровень /.test(c.title) ? 'level' : c.title === 'Неделя' ? 'week' : c.title === 'Рейд' ? 'raid' : 'challenge'; return o; };
   function chestRows() {
     const rows = [];
-    const daily = save.dailyChestDay !== today;
-    const left = (() => { const t = new Date(); t.setHours(24, 0, 0, 0); const m = Math.ceil((t - Date.now()) / 60000); return `${Math.floor(m / 60)} ч ${m % 60} мин`; })();
+    const daily = !dayUsed(save.dailyChestDay);
+    const left = (() => { const m = Math.ceil(dayLeft() / 60000); return `${Math.floor(m / 60)} ч ${m % 60} мин`; })();
     rows.push({ key: 'daily', look: chestLook('daily'), title: 'Ежедневный сундук', sub: daily ? 'Случайная редкость, раз в сутки' : `Следующий через ${left}`, btn: daily ? 'Забрать' : 'Завтра', dis: !daily });
     if (save.shardChests) rows.push({ key: 'shard', look: chestLook('shard'), title: `Сундук осколков ×${save.shardChests}`, sub: '20–30 осколков', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.shardChests) });
     if (save.chests) rows.push({ key: 'normal', look: chestLook('normal'), title: `Сундук за раунды ×${save.chests}`, sub: 'Обычные шансы редкости', btn: 'Открыть', multi: Math.min(CHEST_MULTI, save.chests) });
@@ -433,7 +433,7 @@
     $('legPityNote').textContent = `Гарантия легендарного: если ${LEG_PITY} сундуков за раунды и ежедневных подряд без легендарного, следующий — легендарный. Без легендарного уже: ${save.legPity || 0} из ${LEG_PITY}.`;
     $('lgOdds').innerHTML = '<tr><th>Лига</th>' + Object.values(RARITY).map(r => `<th style="color:${r.color}" title="${r.name}">${r.name}</th>`).join('') + '</tr>' +
       [1, 2, 3, 4, 5].map(k => { const v = lgView(k, holidayOf(save.season.id)); return `<tr><td style="color:${v.color}">${v.name}</td>` + LEAGUE_CHEST_W[k].map(x => `<td>${x ? x + '%' : '—'}</td>`).join('') + '</tr>'; }).join('');
-    $('chestBox').classList.toggle('empty', !chestTotal() && save.dailyChestDay === today); pgDraw('chestCard');
+    $('chestBox').classList.toggle('empty', !chestTotal() && dayUsed(save.dailyChestDay)); pgDraw('chestCard');
     { const gb = (save.giftBoxes || [])[0], ev = gb && GIFT_EVENTS.find(e => e.id === gb), box = $('chestBox'); if (ev && !chestBusy && $('reveal').hidden) { box.classList.add('gift'); box.setAttribute('style', chestLook('gift', null, ev)); } }
   }
   let chestBusy = false;
@@ -475,7 +475,7 @@
     if (key.startsWith('gift')) return openGiftBox(key.slice(4));
     $('chestBox').classList.remove('gift');
     let opts, look;
-    if (key === 'daily') { if (save.dailyChestDay === today) return; save.dailyChestDay = today; opts = {}; look = chestLook('daily'); }
+    if (key === 'daily') { if (dayUsed(save.dailyChestDay)) return; save.dailyChestDay = today; opts = {}; look = chestLook('daily'); }
     else if (key === 'normal') { if (!save.chests) return; save.chests--; opts = {}; look = chestLook('normal'); }
     else if (key === 'shard') { if (!save.shardChests) return; save.shardChests--; opts = { shards: true }; look = chestLook('shard'); }
     else {

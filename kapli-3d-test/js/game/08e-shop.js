@@ -17,11 +17,12 @@
     return [['skin', SKINS], ['fx', FX], ['pet', PETS], ['deco', DECOR.filter(d => !d.old)]].some(([t, L]) => L.some(x => x.chest && (legOk || x.chest !== 'legendary') && !wshOwned(t, x.id) && !on.includes(x.id))); };
   function wshState() {
     const week = raidWeek();
+    if (save.wshow && save.wshow.week > week) save.wshow.week = week;
     if (!save.wshow || save.wshow.week !== week) { save.wshow = { week, items: wshMake(), re: false }; persist(); }
     return save.wshow;
   }
   function wshHtml() {
-    const W = wshState(), days = Math.max(1, Math.ceil((W.week + 1) * 7 - 3 - Date.now() / 864e5));
+    const W = wshState(), days = Math.max(1, Math.ceil((W.week + 1) * 7 - 3 - gameNow() / 864e5));
     const card = (o, i) => { const x = wshItem(o.t, o.id); if (!x) return ''; const rar = x.chest, own = wshOwned(o.t, o.id), price = WSH_PRICE[rar];
       const ico = o.t === 'skin' ? `<span class="${swClass(x)}" style="${swatch(x)};width:52px;height:52px">${headIcon(x)}</span>` : o.t === 'deco' ? (x.kind === 'frame' ? pcAvatar({ skin: save.skin, frame: o.id }, 48) : `<span class="tt-ico ttl ${x.cls || ''}" style="color:${x.color};border-color:${x.color};--a:${x.a};--b:${x.b}">${x.ico || 'Аа'}</span>`) : thumbImg(o.t, o.id);
       const kind = o.t === 'skin' ? 'скин' : o.t === 'fx' ? 'эффект' : o.t === 'pet' ? 'питомец' : (x.kind === 'frame' ? 'рамка' : x.kind === 'title' ? 'титул' : 'украшение');
@@ -180,7 +181,7 @@
       } else if (!seasonStarted || seasonNow === 1) {
         $('shop').innerHTML = `<p class="empty-note">Архив пока пуст: у тебя ещё не закончился ни один сезон. Здесь будут награды прошедших сезонов, которые ты не успел получить в лиге.</p>` + (nOffers.length ? preview : '');   // 2.7: an empty archive no longer also says «у тебя есть все награды»
       } else {
-        const all = archiveOffers(), show = archiveShowcase(), days = Math.max(1, Math.ceil(((raidWeek() + 1) * 7 - 3) - Date.now() / 864e5));
+        const all = archiveOffers(), show = archiveShowcase(), days = Math.max(1, Math.ceil(((raidWeek() + 1) * 7 - 3) - gameNow() / 864e5));
         const left = archBuysLeft(), tok = save.archTok || 0;
         const card = o => { const own = ownsOffer(o), t = ARCH_TOK[o.rar], can = save.coins >= o.price && tok >= t && left > 0;
           return `<div class="fxrow ex"><span class="ico thumb">${icon(o)}</span><span class="name">${offerName(o)} <span class="badge-ex">${offerKind(o)}</span> <span class="badge-r" style="color:${RARITY[archRarity(o)].color}">${RARITY[archRarity(o)].name}</span></span><span class="desc">из сезона «${o.from}»</span>` +
@@ -192,7 +193,7 @@
           : `<p class="empty-note">🎉 Ты собрал весь архив: у тебя есть все награды прошедших сезонов.</p>` + preview;
       }
     } else if (shopTab === 'week') {
-      const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - Date.now() / 864e5));
+      const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - gameNow() / 864e5));
       const TIER = { easy: 'Лёгкое', mid: 'Среднее', hard: 'Сложное' };
       $('shop').innerHTML = `<p class="empty-note">До обновления: ${days} дн.</p>` +
         weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];

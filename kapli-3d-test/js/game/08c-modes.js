@@ -12,7 +12,7 @@
     $('infoBots').innerHTML = dl(Object.entries(PERSONA).filter(([k]) => k !== 'boss').map(([k, pp]) => [pp.tag || 'обычный', BOT_TXT[k] || '']));
     $('infoLeagues').innerHTML = dl(LEAGUES.map(l => [`<i class="dot" style="background:${l.color}"></i>${l.name}`, `от ${l.pts} очков · ${l.coins} ◆ в конце сезона`]));
     const tot = Object.values(RARITY).reduce((a, r) => a + r.w, 0);
-    $('infoOdds').innerHTML = dl(Object.values(RARITY).map(r => [`<i class="dot" style="background:${r.color}"></i>${r.name}`, `${Math.round(r.w / tot * 100)}% в обычном сундуке · повтор (кроме скинов) = ${r.dup} ◆`]));
+    $('infoOdds').innerHTML = dl(Object.entries(RARITY).map(([k, r]) => [`<i class="dot" style="background:${r.color}"></i>${r.name}`, `${Math.round(r.w / tot * 100)}% в обычном сундуке · повтор (кроме скинов): ${Math.round(r.dup / 2)} ◆ и ${DUP_SHARD[k]} осколков`]));
     $('infoPets').innerHTML = dl(Object.values(PET_BONUS).map(b => [b.name, b.text(1) + ' (сильнее у редких)']));
   }
   // The moderation entry and its notification badge are shown only after server-side access is confirmed.

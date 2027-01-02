@@ -375,7 +375,7 @@
     function schedulePush(ms) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, ms); }
     async function pushNow() {
       clearTimeout(pushTimer);
-      if (!sb || !sess || privacyPending || !canPush || pushing) return;
+      if (!sb || !sess || privacyPending || !canPush || pushing || tabLost) return;
       const json = localJson(); if (!json) return;
       const h = hashStr(json); if (h === meta.hash) { setSync('ok'); return; }
       pushing = true; setSync('busy');
@@ -399,7 +399,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden && sess && canPush) pushNow(); else if (!document.hidden) recheckCloud(); });
     let recheckAt = 0;
     async function recheckCloud() {
-      if (!sess || !canPush || pushing || running || splashOn || Date.now() - recheckAt < 20000) return;
+      if (!sess || !canPush || pushing || running || splashOn || tabLost || Date.now() - recheckAt < 20000) return;
       recheckAt = Date.now();
       try { const row = await fetchCloud(); if (!row || row.updated_at === meta.cloudAt) return;
         const r = await resolveCloud(); if (r === 'choice') showChoice(); } catch (e) { KapliErr.log(e, 'cloud-recheck'); }
@@ -1938,11 +1938,23 @@
       b.innerHTML = `<span>💰 Начислено <b>${f(got)}</b> из ${f(all)} ◆. Дневной лимит ${f(WAL_DAY)} ◆ исчерпан — остальное не засчитано. Лимит обновится в ${walResetAt()}.</span><button type="button" data-walx aria-label="Закрыть">×</button>`;
       b.hidden = false;
     }
+    // what of the queue goes to the server now. Coins earned on other days without a network do not all fit into one day of the server: what does not fit waits
+    // for the next day instead of being refused. `t`: how much the server has already counted today. A purchase made with the waiting coins waits with them.
+    const walPick = W => {
+      const day = utcDay(), wd = save.walDay && save.walDay.d === day ? save.walDay : null, out = [];
+      let room = WAL_DAY - (wd ? wd.t ?? wd.e : 0), bal = save.coins + invPend() - qSum(W.q), held = false;
+      for (const o of W.q) { if (out.length >= 200) break;
+        if (o.k === 's') { if (held && bal < o.n) continue; bal -= o.n; }
+        else if (!o.x) { if (o.n > room) { held = true; continue; } room -= o.n; bal += o.n; }
+        out.push(o); }
+      return out;
+    };
+    const walDue = () => !!(save.wal && Array.isArray(save.wal.q) && save.wal.q.length && walPick(save.wal).length);
     const qSum = q => q.reduce((t, o) => t + (o.k === 's' ? -o.n : o.n), 0);
     function walletSoon(ms) { clearTimeout(walTimer); walTimer = setTimeout(walletSync, ms || 6000); }
     async function walletSync() {
       if (walBusy) { walAgain = true; return; }
-      if (!sb || !sess || privacyPending || walOff) return;
+      if (!sb || !sess || privacyPending || walOff || tabLost) return;
       if (!canPush || pending) { walletSoon(15000); return; }   // canPush: the save on this phone is the account's one (no «which save?» question open)
       if (KAPLI_PLACE.own) KAPLI_PLACE.own(save, sess.user.id);   // a copy kept by the place has only a print of the account
       const uid = sess.user.id, W = save.wal && save.wal.uid === uid && Array.isArray(save.wal.q) ? save.wal : null;
@@ -1957,22 +1969,23 @@
           if (d > 0) coinsAdd(d, 'late'); else if (d < 0) coinsSpend(-d, 'late');
         } else {
           for (let i = 0; i < 5 && W.q.length; i++) {
-            const batch = W.q.slice(0, 200);
+            const batch = walPick(W); if (!batch.length) break;
             const { data, error } = await withTimeout(sb.rpc('kapli_wallet_sync', { p_init: 0, p_ops: batch }), 10000); if (error) throw error;
             if (!data || data.err || typeof data.coins !== 'number') return;
             const gone = new Set([...(data.done || []), ...(data.bad || [])]);
             { // 2.7.4: what the server counted today, and a clear line when the day limit cut an earning («начислено X из Y»)
               const day = utcDay(), sum = a => a.reduce((t, o) => t + o.n, 0), done = new Set(data.done || []), bad = new Set(data.bad || []);
               const acc = batch.filter(o => o.k === 'e' && done.has(o.id)), ref = batch.filter(o => o.k === 'e' && bad.has(o.id));
-              if (!save.walDay || save.walDay.d !== day) save.walDay = { d: day, e: 0 };
+              if (!save.walDay || save.walDay.d !== day) save.walDay = { d: day, e: 0, t: 0 };
+              save.walDay.t = Math.min(WAL_DAY, (save.walDay.t ?? save.walDay.e) + sum(acc));
               save.walDay.e = Math.min(WAL_DAY, save.walDay.e + sum(acc.filter(o => !o.d || o.d === day)));
-              if (ref.length) { if (ref.some(o => !o.d || o.d === day)) save.walDay.e = WAL_DAY; walNotice(sum(acc), sum(acc) + sum(ref)); } }
+              if (ref.length) { save.walDay.t = WAL_DAY; if (ref.some(o => !o.d || o.d === day)) save.walDay.e = WAL_DAY; walNotice(sum(acc), sum(acc) + sum(ref)); } }
             if ((data.bad || []).length) KapliErr.log(new Error(`wallet refused ${data.bad.length}: ${batch.filter(o => data.bad.includes(o.id)).map(o => o.k + o.n + ':' + o.s).join(',').slice(0, 200)}`), 'wallet');
             W.q = W.q.filter(o => !gone.has(o.id));
             save.coins = Math.max(0, data.coins + qSum(W.q) - invPend());
             if (!gone.size) break;
           }
-          if (!W.q.length && !walAgain) {   // nothing to send: just take the balance (promo, gifts, the other phone)
+          if (!walPick(W).length && !walAgain) {   // nothing to send: just take the balance (promo, gifts, the other phone)
             const { data, error } = await withTimeout(sb.rpc('kapli_wallet_sync', { p_init: 0, p_ops: [] }), 10000); if (error) throw error;
             if (data && typeof data.coins === 'number') save.coins = Math.max(0, data.coins + qSum(W.q) - invPend());
           }
@@ -1985,8 +1998,8 @@
         walletSoon(60000);
       } finally { walBusy = false; if (walAgain) walletSoon(1500); }
     }
-    setInterval(() => { if (save.wal && save.wal.q && save.wal.q.length) walletSync(); }, 90000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && save.wal && save.wal.q && save.wal.q.length) walletSync(); });
+    setInterval(() => { if (walDue()) walletSync(); }, 90000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden && walDue()) walletSync(); });
 
     // ---------- the records of round rewards (sql/053): «due» is written before the reward, «paid» after the save. Unpaid = the proof of a lost reward ----------
     const RWD_KEY = 'kapli3d-rounds'; let rwdTimer = null, rwdOff = false, rwdBusy = null;

@@ -22,7 +22,7 @@
   const coinOpId = () => `${coinDev}-${Date.now().toString(36)}${(coinSeq++ % 1296).toString(36)}`;   // the id of one operation: counted once by the server
   // 2.7.4: the server takes at most 20 000 in one earning and 250 000 a day (UTC day; 100 000 before 2.7.5). It refuses a whole piece that goes over the day,
   // so the game cuts the piece at what is left of the day: everything that fits is counted, only the rest is refused
-  const WAL_DAY = 250000, utcDay = () => new Date().toISOString().slice(0, 10);
+  const WAL_DAY = 250000, utcDay = gameDay;
   function walDayUsed() {   // earned today on this account as far as this phone knows: confirmed by the server + still in the queue
     const d = utcDay(), W = save.wal, done = save.walDay && save.walDay.d === d ? save.walDay.e : 0;
     return done + (W && Array.isArray(W.q) ? W.q.filter(o => o.k === 'e' && (!o.d || o.d === d)).reduce((t, o) => t + o.n, 0) : 0);
@@ -32,10 +32,10 @@
     n = Math.round(+n || 0); if (!(n > 0)) return;
     save.coins = Math.max(0, (save.coins || 0) + (k === 's' ? -n : n));
     const W = save.wal; if (!W || !W.uid || !Array.isArray(W.q)) return;
-    const push = m => W.q.push({ id: key ? `${key}-${part++}` : coinOpId(), k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}) });
+    const push = (m, x) => W.q.push({ id: key ? `${key}-${part++}` : coinOpId(), k, n: m, s: src, ...(k === 'e' ? { d: utcDay() } : {}), ...(x ? { x: 1 } : {}) });   // x: over the limit of its own day, the server is to refuse it
     if (k === 's') push(n);
     else { let room = Math.max(0, WAL_DAY - walDayUsed());
-      for (let left = n; left > 0;) { const m = Math.min(left, 20000, room > 0 ? room : 20000); push(m); left -= m; room = Math.max(0, room - m); } }
+      for (let left = n; left > 0;) { const m = Math.min(left, 20000, room > 0 ? room : 20000); push(m, !(room > 0)); left -= m; room = Math.max(0, room - m); } }
     try { Net.walletSoon(); } catch (e) {}   // Net is made a little below; refunds at start only queue
   }
   // the time the day limit starts again, in the player's own clock (the server's day is UTC)
@@ -123,8 +123,30 @@
   let persistHook = null;   // cloud sync: told about every local save
   // every save also refreshes a safe copy (at most once a minute); a full storage is reported once instead of failing silently
   let safeAt = 0, storageWarned = false;
+  // one game at a time: the tab opened last owns the save. An older tab keeps its old numbers in memory and would write them over the new ones,
+  // so it writes nothing any more and stops with a window (tabCheck)
+  const TAB_KEY = SAVE_KEY + '-tab', TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let tabLost = false;
+  try { localStorage.setItem(TAB_KEY, TAB_ID); } catch (e) {}
+  function tabCheck() {
+    if (tabLost || KAPLI_PLACE.leaving) return tabLost;
+    let id = TAB_ID; try { id = localStorage.getItem(TAB_KEY) || TAB_ID; } catch (e) {}
+    if (id === TAB_ID) return false;
+    tabLost = true; setTimeout(tabStop, 0);
+    return true;
+  }
+  function tabStop() {
+    try { RoundKeep.note(); if (running && !paused && !dying) setPause(true); } catch (e) {}   // the battle is written down: it counts as cut off at the next start
+    const m = document.createElement('div'); m.id = 'tabM'; m.className = 'modal'; m.style.zIndex = 9999;   // above every other window
+    m.innerHTML = `<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="tabMH"><h2 id="tabMH">Игра открыта в другой вкладке</h2><p>Играй там. Здесь всё остановлено, чтобы прогресс не потерялся.</p><div class="tm-acts"><button type="button" class="btn" id="tabMGo">Играть здесь</button></div></div>`;
+    document.body.appendChild(m); $('tabMGo').addEventListener('click', () => kapliReload()); $('tabMGo').focus();
+  }
+  addEventListener('storage', e => { if (e.key && e.key.endsWith(TAB_KEY)) tabCheck(); });   // endsWith: the test version puts its own beginning before the key
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tabCheck(); });
+  addEventListener('pageshow', tabCheck);
   const persist = () => {
     if (KAPLI_PLACE.leaving) return;   // another save has just been put in place, the page is reloading
+    if (tabCheck()) return;
     try {
       const json = JSON.stringify(save); localStorage.setItem(SAVE_KEY, json);
       if (Date.now() - safeAt > 60000) { safeAt = Date.now(); localStorage.setItem(SAVE_KEY + '-safe', JSON.stringify({ at: new Date().toISOString(), save })); }
@@ -188,6 +210,7 @@
   save.legend = save.legend || { since: today };   // counters start the day the legendary achievements appeared
   function weeklyState() {
     const w = raidWeek();
+    if (save.weekly && save.weekly.week > w) save.weekly.week = w;   // the clock was ahead: what is done stays done
     if (!save.weekly || save.weekly.week !== w) save.weekly = { week: w, prog: {}, modes: [], done: [], bonus: false };
     return save.weekly;
   }
@@ -196,6 +219,9 @@
   save.raid = save.raid || { week: 0, dmg: 0, done: false, day: '', tries: 0 };
   function raidState() {
     const r = save.raid, w = raidWeek();
+    if (r.week > w) r.week = w;
+    if (r.day > today) r.day = today;
+    if (r.newDay > today) r.newDay = today;
     if (r.week !== w) Object.assign(r, { week: w, dmg: 0, done: false, cleared: [], newDay: '', full: false });
     if (!Array.isArray(r.cleared)) r.cleared = r.done ? [1, 2, 3] : [];   // 2.7: the weekly pool became a ladder of 5 steps; an old win counts as steps I–III
     if (r.day !== today) Object.assign(r, { day: today, tries: 0 });

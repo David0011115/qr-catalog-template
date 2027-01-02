@@ -20,6 +20,29 @@
   requestAnimationFrame(frame);
   try { evoCheck(true); } catch (e) { KapliErr.log(e, "evo"); }
   Net.boot();
+  // ---- a new day without a restart, and the real time instead of the phone's clock ----
+  function dayTick() {
+    if (running || tabLost) return;   // a battle ends on the day it began
+    const d = gameDay(), fresh = d !== today;
+    if (!fresh && !(save.dailyChestDay > today || save.qSwapDay > today)) return;
+    today = d; dailyMod = dailyModOf();
+    for (const k of ['dailyChestDay', 'qSwapDay']) if (save[k] > today) save[k] = today;   // taken «tomorrow» with the clock ahead: today's one is used, the next comes tomorrow
+    if (save.qDay && save.qDay.d > today) save.qDay.d = today;
+    persist(); renderAll(); if (!chestBusy) renderChest();
+  }
+  let clockAt = -1e9;
+  async function clockSync() {
+    if (performance.now() - clockAt < 6e5) return; clockAt = performance.now();
+    try {
+      const t0 = performance.now(), r = await fetch('manifest.json?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      const at = Date.parse(r.headers.get('date') || ''), half = (performance.now() - t0) / 2;
+      if (r.ok && at > 0 && half < 5000 && !(+r.headers.get('age') > 60)) { const off = at + half - Date.now(); clockOff = Math.abs(off) > 12e4 ? off : 0; }   // up to two minutes is not worth a correction
+    } catch (e) {}   // no network: the phone's clock stays
+    dayTick();
+  }
+  clockSync(); setInterval(dayTick, 20000);
+  setInterval(() => { if (!chestBusy && !$('chestCard').hidden && !$('overlay').hidden && $('reveal').hidden && dayUsed(save.dailyChestDay)) renderChest(); }, 60000);   // the time left on the daily chest goes on
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { clockSync(); dayTick(); } });
   // 2.7: a new version is applied only in the main menu with no window open — never in a round, a pause, a death or the result screen
   // `dying` is not asked: it stays set after a round until the next one starts (2.8.1: because of it the new version waited for the game to be closed)
   window.kapliBusy = () => { try { return running || paused || $('menuCard').hidden || !$('tour').hidden || !!document.querySelector('.modal:not([hidden])'); } catch (e) { return false; } };

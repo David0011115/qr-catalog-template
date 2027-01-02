@@ -165,7 +165,13 @@
     { id: 'feast',    name: 'Пир',          desc: 'Крошки дают вдвое больше массы' },
     { id: 'speedy',   name: 'Турбо',        desc: 'Все капли на 30% быстрее' },
   ];
-  const today = new Date().toISOString().slice(0, 10);
+  // the day of the game: UTC, the same for everyone (the server counts the day limit by it too). clockOff: how far the phone's clock is from the real time,
+  // asked from the site at start (15-boot.js); without a network the phone's clock is used. `today` moves to the next day without a restart (dayTick).
+  let clockOff = 0;
+  const gameNow = () => Date.now() + clockOff, gameDay = () => new Date(gameNow()).toISOString().slice(0, 10);
+  let today = gameDay();
+  const dayLeft = () => 864e5 - gameNow() % 864e5;   // till the next day, ms
+  const dayUsed = d => !!d && d >= today;   // once a day: a date ahead of today (the clock was moved back) is used as well
   // level L → L+1 needs 100 + 75·(L−1) XP; from level 30 on the step doubles: + another 75·(L−29). 50 is the top
   const MAX_LEVEL = 50, LEVEL_STEP = 75, LEVEL_HARD_FROM = 30, LEVEL_HARD_STEP = 75;
   const levelNeed = L => 100 + LEVEL_STEP * (L - 1) + (L >= LEVEL_HARD_FROM ? LEVEL_HARD_STEP * (L - LEVEL_HARD_FROM + 1) : 0);
@@ -192,7 +198,8 @@
   // level hexagon outline by prestige: none → cyan/pink, ★1 silver, ★10 gold, ✦25 rainbow
   const psStops = p => !p || (!p.s && !p.n) ? ['#22e6ff', '#ff4fd8'] : p.n >= 25 ? ['#ff4fd8', '#ffd23f', '#3dffa2', '#22e6ff', '#b26bff'] : p.s >= 10 ? ['#fff6a0', '#ffd23f', '#ff9a3d'] : ['#ffffff', '#c0c8e0', '#7d86a6'];
   const xpForLevel = L => { let t = 0; for (let k = 1; k < L; k++) t += levelNeed(k); return t; };
-  const dailyMod = DAILY[[...today].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % DAILY.length];
+  const dailyModOf = () => DAILY[[...today].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % DAILY.length];
+  let dailyMod = dailyModOf();
   const EJECT_COST = 10, EJECT_MASS = 8, EJECT_MIN = 25, MAX_EJECTS = 60;
   const BASE_ABIL_N = 10, BASE_ABIL_IDS = () => BASE_ABIL.map(a => a.id);
   const duoBestWave = () => { const d = save.duo && save.duo.duoback; return d ? Math.max(0, ...Object.values(d.best || {})) : 0; };   // «Спина к спине»: best wave on any difficulty
@@ -767,7 +774,7 @@
   const ARCH_TOK_LEAGUE = [1, 1, 2, 2, 3, 4];   // per finished league season you played, by final league
   const ARCH_TOK_CHAOS = 1, ARCH_TOK_WEEK = 1, ARCH_TOK_CAP = 20, ARCH_WEEK_LIMIT = 2;
   const archTokAdd = n => { const before = save.archTok || 0; save.archTok = Math.min(ARCH_TOK_CAP, before + n); return save.archTok - before; };
-  const archBuysLeft = () => { const w = raidWeek(); if (!save.archBuys || save.archBuys.week !== w) save.archBuys = { week: w, n: 0 }; return Math.max(0, ARCH_WEEK_LIMIT - save.archBuys.n); };
+  const archBuysLeft = () => { const w = raidWeek(); if (!save.archBuys || save.archBuys.week < w) save.archBuys = { week: w, n: 0 }; return Math.max(0, ARCH_WEEK_LIMIT - save.archBuys.n); };
   const HOLIDAY_RAR = ['common', 'common', 'rare', 'rare', 'epic', 'legendary'];   // holiday item for Бронза … Неон
   const offer = (kind, id, rar, from) => ({ kind, id, rar, price: ARCH_PRICE[rar], from });
   function seasonOffers(id) {
@@ -976,7 +983,7 @@
   const RAID_LEN = 240;   // 2.7: one fight of a ladder step (the steps and their damage are RAID_TIERS in 14f-modes)
   const RAID_NAMES = ['Пожиратель', 'Тёмная медуза', 'Кристальный голем', 'Неоновый кракен', 'Звёздный червь', 'Ледяной титан', 'Магматический страж', 'Призрачный левиафан'];
   const RAID_HEADS = ['horns', 'gem', 'flame', 'antenna', 'halo', 'star', 'wings'];
-  const raidWeek = () => Math.floor((Date.now() / 864e5 + 3) / 7);   // weeks start on Monday
+  const raidWeek = () => Math.floor((gameNow() / 864e5 + 3) / 7);   // weeks start on Monday
   const raidBoss = w => {
     const h = (w * .618034) % 1, col = '#' + new THREE.Color().setHSL(h, .9, .55).getHexString(), acc = '#' + new THREE.Color().setHSL((h + .5) % 1, 1, .6).getHexString();
     const mon = new Date((w * 7 - 3) * 864e5), dd = n => String(n).padStart(2, '0');

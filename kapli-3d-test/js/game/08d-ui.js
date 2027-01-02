@@ -146,8 +146,8 @@
     $('lvlFill').classList.toggle('ps', !!pst && pst.tier === 1); $('lvlFill').classList.toggle('nova', !!pst && pst.tier === 2);
     { // «Цели»: two compact tabs — today's 3 round goals and this week's 3 tasks
       const TIER = { easy: 'Лёгкое', mid: 'Среднее', hard: 'Сложное' };
-      const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - Date.now() / 864e5)), tab = save.settings.goalTab === 'week' ? 'week' : 'day';
-      const qd = save.qDay && save.qDay.d === today ? save.qDay : null, dn = qd ? Math.min(3, qd.n) : 0, wn = W.done.length;
+      const W = weeklyState(), days = Math.max(1, Math.ceil(((W.week + 1) * 7 - 3) - gameNow() / 864e5)), tab = save.settings.goalTab === 'week' ? 'week' : 'day';
+      const qd = save.qDay && save.qDay.d >= today ? save.qDay : null, dn = qd ? Math.min(3, qd.n) : 0, wn = W.done.length;
       $('gtDay').textContent = `${dn}/3`; $('gtWeek').textContent = `${wn}/3`;
       $('gbDay').textContent = `${dn} из 3`; $('gbWeek').textContent = `${wn} из 3`; $('gbDayBar').style.width = dn / 3 * 100 + '%'; $('gbWeekBar').style.width = wn / 3 * 100 + '%';
       $('gbNote').textContent = qd && qd.sh ? 'Сундук осколков сегодня получен' : 'За три цели — сундук осколков';
@@ -157,7 +157,7 @@
             (sw ? `<button type="button" class="g-swap" data-qswap="${q.id}" title="Заменить эту цель (раз в день)" aria-label="Заменить цель «${q.text}»">↻</button>` : '') +
             `<span class="g-rw"><b>+${qCoins(q)} ◆</b><small>+${qXpGot(q)} оп.</small></span></li>`).join('') +
           `<li class="g-note">За один раунд · ${sw ? 'неудобную цель можно заменить ↻ раз в день' : 'замена цели уже использована сегодня'}</li>` +
-          `<li class="g-note">${(q => q && q.sh ? 'Сундук осколков за три цели сегодня получен' : `Три цели за день — сундук осколков: ${q ? Math.min(3, q.n) : 0}/3`)(save.qDay && save.qDay.d === today ? save.qDay : null)}</li>`)(save.qSwapDay !== today)
+          `<li class="g-note">${(q => q && q.sh ? 'Сундук осколков за три цели сегодня получен' : `Три цели за день — сундук осколков: ${q ? Math.min(3, q.n) : 0}/3`)(save.qDay && save.qDay.d >= today ? save.qDay : null)}</li>`)(!dayUsed(save.qSwapDay))
         : weeklyTasks(W.week).map(t => { const v = Math.min(t.n, W.prog[t.id] || 0), ok = W.done.includes(t.id), R = RARITY[WEEK_RAR[t.tier]];
             return `<li class="${ok ? 'done' : ''}"><span class="g-txt">${ok ? '✓ ' : ''}${t.text(t.n)}<span class="g-bar"><i style="width:${(v / t.n * 100).toFixed(0)}%;background:${R.color}"></i></span></span>` +
               `<span class="g-rw"><b style="color:${R.color}">${TIER[t.tier]}</b><small>${v.toLocaleString(KAPLI_LOC)}/${t.n.toLocaleString(KAPLI_LOC)}</small></span></li>`; }).join('') +
@@ -194,7 +194,7 @@
       seasonTimerTick();
       const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;
       $('hubColSub').textContent = ready ? `можно забрать: ${ready}` : `коллекций ${save.colDone.length}/${colsNow().length}`;
-      const ch = chestTotal() + (save.dailyChestDay !== today ? 1 : 0);
+      const ch = chestTotal() + (!dayUsed(save.dailyChestDay) ? 1 : 0);
       $('hubRewSub').textContent = ch ? `сундуков: ${ch}` : `достижений ${save.ach.length}/${achNowN()}`;
       { const sh = RAR_KEYS.reduce((a, k) => a + (save.shards[k] || 0), 0), can = Object.keys(CR_PRICE).filter(id => canPay(id) && !wsOwned(id)).length;
         const goal = save.wsPin && CR_PRICE[save.wsPin] && !wsOwned(save.wsPin) ? save.wsPin : null;
@@ -207,7 +207,7 @@
       $('hubColBtn').classList.toggle('pulse', ready > 0); $('hubColX').innerHTML = ready ? `<b class="hb-cnt">${ready}</b>` : '';
       $('hubRewBtn').classList.toggle('pulse', ch > 0); $('hubRewX').innerHTML = ch ? `<b class="hb-cnt">${ch}</b>` : '';
       const nw = shopNewCount(); $('hubShopX').innerHTML = nw ? `<b class="hb-new">новое · ${nw}</b>` : ''; }
-    $('chestCountBtn').textContent = chestTotal() + (save.dailyChestDay !== today ? ' +1' : '');
+    $('chestCountBtn').textContent = chestTotal() + (!dayUsed(save.dailyChestDay) ? ' +1' : '');
     $('petCount').textContent = `${save.pets.length}/${nowN('pet', PETS, save.pets)}`;
     try { hubCardsInfo(); } catch (e) {}
     { const ready = COLLECTIONS.filter(c => !save.colDone.includes(c.id) && colOwned(c) === colItems(c).length).length;

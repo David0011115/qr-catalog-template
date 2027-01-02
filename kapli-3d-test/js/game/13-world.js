@@ -780,7 +780,7 @@
   }
   // 2.2: one daily goal may be swapped once a day
   $('menuQuests').addEventListener('click', e => {
-    const b = e.target.closest('[data-qswap]'); if (!b || save.qSwapDay === today) return;
+    const b = e.target.closest('[data-qswap]'); if (!b || dayUsed(save.qSwapDay)) return;
     const id = b.dataset.qswap, i = save.quests.indexOf(id); if (i < 0) return;
     save.quests.splice(i, 1); fillQuests([id]);
     const nu = save.quests.pop(); save.quests.splice(i, 0, nu);   // the new goal takes the old one's place
@@ -835,7 +835,7 @@
     const bd = (save.build || []).filter(Boolean).map(id => (abilById(id) || {}).sh).filter(Boolean); $('abilInfo').textContent = bd.length ? ` · в бою: ${bd.join(' · ')}` : '';
     const lines = linesNow(), m = [3, 2, 1].map(k => lines.filter(a => achMetal(a, achTier(a)) === k).length);
     $('achInfo').textContent = m.some(Boolean) ? `золото ${m[0]} · серебро ${m[1]} · бронза ${m[2]}` : 'испытания, мастерские и легендарные цели';
-    $('chestInfo').textContent = save.dailyChestDay !== today ? 'ежедневный сундук уже ждёт' : 'ежедневный сундук — завтра';
+    $('chestInfo').textContent = !dayUsed(save.dailyChestDay) ? 'ежедневный сундук уже ждёт' : 'ежедневный сундук — завтра';
   }
   // 2.2: league logos for the «Лиги» window — a gold crest for the League, the Chaos mark in a neon ring for the Chaos League
   function leagueLogoSVG(size = 56) {

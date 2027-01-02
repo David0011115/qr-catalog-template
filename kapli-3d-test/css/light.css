@@ -691,6 +691,7 @@ box-shadow: 0 0 0 1px hsla(26,50%,50%,0.02), 0 0 28px hsla(30,45%,34%,0.11), ins
 .stat b { text-shadow: 0 0 10px currentColor; }
 .btn { background: linear-gradient(90deg, hsl(14,42%,50%), hsl(30,48%,43%)); color: #fff; box-shadow: 0 0 18px var(--neon-m); text-shadow: 0 0 8px hsla(30,45%,34%,0.105); }
 .btn.ghost { background: hsla(38,60%,92.4%,0.7); border: 1px solid var(--neon-c); box-shadow: 0 0 12px hsla(26,50%,50%,0.063); text-shadow: none; }
+#startBtn { background: linear-gradient(90deg, #ff1fae, #a31fff); box-shadow: inset 0 0 0 2px hsla(252,50%,60%,0.115), 0 0 26px hsla(318,90%,59.2%,0.345); }
 .buy { box-shadow: 0 0 12px hsla(46,90%,60%,0.175); }
 .buy:disabled { box-shadow: none; }
 .mode[aria-checked="true"] { border-color: var(--me); box-shadow: 0 0 14px var(--neon-m); }
@@ -1377,3 +1378,5 @@ ui-i, .dr-ic, .ic:not(#menuCard .ic), [style^="color:#"], [style*=";color:#"] { 
 #hubLeague .chaos-btn .lg-ttl { background: none; color: #8a3a5c; }
 .modes-tabs button[aria-selected="true"] :is(ui-i, .ic, svg) { color: #fff !important; stroke: #fff; filter: none !important; }
 .card > .chat-tip { background: hsl(46,80%,62.4%) !important; color: hsl(28,30%,15%) !important; }
+/* «Играть»: bright in the calm theme too */
+#startBtn { background: linear-gradient(90deg, #ff3d2e, #ff7a00); box-shadow: inset 0 0 0 2px rgba(255,255,255,.33), 0 6px 20px rgba(255,90,31,.5); color: #fff; }

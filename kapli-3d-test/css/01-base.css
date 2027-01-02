@@ -1882,6 +1882,9 @@ body.menu-bg .menu-backdrop { display: block; }
 .stat b { font-weight: 400; text-shadow: 0 0 10px currentColor; }
 .btn { background: linear-gradient(90deg, #ff4fd8, #9b5cff); color: #fff; box-shadow: 0 0 18px var(--neon-m); text-shadow: 0 0 8px rgba(0,0,0,.35); }
 .btn.ghost { background: rgba(20, 14, 50, .7); border: 1px solid var(--neon-c); box-shadow: 0 0 12px rgba(34, 230, 255, .25); text-shadow: none; }
+/* «Играть»: the main button of the menu, brighter than every other one */
+#startBtn { background: linear-gradient(90deg, #ff1fae, #a31fff); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .33), 0 0 26px rgba(255, 47, 192, .69); font-weight: 800; letter-spacing: .02em; }
+#startBtn::before { content: '▶\FE0E'; margin-right: .35em; }
 .buy { box-shadow: 0 0 12px rgba(255, 210, 63, .35); }
 .buy:disabled { box-shadow: none; }
 .mode[aria-checked="true"] { border-color: var(--me); box-shadow: 0 0 14px var(--neon-m); }

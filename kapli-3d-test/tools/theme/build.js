@@ -107,7 +107,7 @@ const warm = (c, kind, sel) => {
 };
 const done = postcss.parse(css);
 done.walkDecls(d => {
-  const sel = d.parent.selector || ''; if (sel && KEEP.test(sel)) return;
+  const sel = d.parent.selector || ''; if (sel && (KEEP.test(sel) || /#startBtn$/.test(sel))) return; // «Играть» keeps its exact colours from light-fix.css
   const isVar = d.prop.startsWith('--'); if (isVar ? d.prop === '--ic' : !PROP.test(d.prop)) return;
   const k = isVar ? (/^--(bg|panel|row|solid)$/.test(d.prop) ? 'bg' : d.prop === '--line' ? 'border' : /neon|shadow/.test(d.prop) ? 'shadow' : 'text') : kindOf(d.prop);
   d.value = d.value.replace(COL, m => /^url/i.test(m) ? m : warm(m, k, sel));

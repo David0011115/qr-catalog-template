@@ -131,7 +131,7 @@
       Net.uid = user ? user.id : null; Net.nick = user ? (nick || meta.nick || null) : null;
       Net.shortId = user && publicId != null ? String(publicId).padStart(6, '0') : '';
       Net.email = user ? user.email : '';
-      if (user) { setTimeout(() => giftCheck(true), 500); setTimeout(() => syncBadges(), 2500); walletSoon(4000); rwdSoon(6000); setTimeout(coinStart, 4000); }
+      if (user) { setTimeout(() => giftCheck(true), 500); setTimeout(() => syncBadges(), 2500); walletSoon(4000); rwdSoon(6000); setTimeout(coinStart, 4000); setTimeout(roleStart, 5000); }
       if (!user) { canPush = false; setSync('guest'); frStop(); } else { if (!privacyPending) setTimeout(() => pushShowcase(), 3000); if (!privacyPending && Net.uid !== frStart.uid) frStart(); }
       frStart.uid = Net.uid;
       renderChip();
@@ -895,6 +895,33 @@
       if (!coinList.length) return;
       for (let i = 0; i < 40; i++) { if (!splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) return coinDraw(); await sleep(1500); }
     }
+    // ---------- «Куратор команды»: letters about a role (sql/074). Written by the server when the role changes, seen only by its owner ----------
+    const ROLE_N = { tester: 'Тестировщик' }, ROLE_T = { appoint: 'Ты назначен', off: 'Ты снят с роли', left: 'Ты ушёл с роли' };
+    const ROLE_KIT = { tester: { frame: 'fr_tester', title: 'tt_tester', bg: 'bg_tester', t: ['Рамка «Лупа»', 'Фон «Фонарик»'] } };
+    let roleList = [];
+    async function roleLoad() {
+      if (!sess || roleLoad.off) { roleList = []; return; } const uid = sess.user.id;
+      try { const l = await recvRpc('kapli_role_letters', {}) || []; if (sess && sess.user.id === uid) roleList = l.filter(x => ROLE_N[x.role] && ROLE_T[x.kind]); }
+      catch (e) { if (!supOff(e)) throw e; roleLoad.off = true; }   // its SQL is not on the server yet
+    }
+    function roleOne(l) {
+      const k = ROLE_KIT[l.role], on = l.kind === 'appoint', tt = decorById(k.title) || {}, face = f => pcAvatar({ skin: save.skin, ...(f ? { frame: k.frame } : {}) }, f === 2 ? 50 : 64);
+      if (l.fresh) { roleList.forEach(x => { if (x.id <= l.id) x.fresh = false; }); recvRpc('kapli_role_letter_seen', { p_id: l.id }).catch(() => {}); frBadge(); }
+      if (on) syncBadges();   // the role came while the game is open: the look is here at once
+      supShow(`<div class="rl-h"><b class="ct-h"><ui-i n="friends"></ui-i> <span>Куратор команды</span></b><i class="recv-sys">Система</i></div>
+        <div class="rl-me"><span class="rl-av">${face(on ? 1 : 0)}</span><div><h2><span>${ROLE_T[l.kind]}</span>: <span>${ROLE_N[l.role]}</span></h2>${on ? '<p>Тебе выдано оформление роли. Спасибо, что помогаешь игре!</p>' : l.kind === 'left' ? '<p>Спасибо за помощь!</p>' : `<p><b>Причина:</b> <span>${`пункт ${escHtml(l.point)}`}</span>. <span translate="no">${escHtml(l.why)}</span></p>`}</div></div>
+        <div class="rl-kit${on ? '' : ' rl-off'}"><div><i class="rl-lens">${LENS}</i><small>Метка</small></div><div>${face(2)}<small>${k.t[0]}</small></div><div><b class="rl-tt">${tt.name || ''}</b><small>Титул</small></div><div><img src="${pbgThumb(k.bg)}" alt=""><small>${k.t[1]}</small></div></div>
+        ${on ? '' : `<p><span>Оформление роли убрано. Купленное и заработанное осталось у тебя.</span>${l.kind === 'off' ? ' <span>Не согласен? Кнопка «Обжаловать» в HUGIN ID.</span>' : ''}</p>`}
+        <div class="recv-links">${on ? '<button class="btn" id="rlProf" type="button">Посмотреть профиль</button>' : ''}<button class="btn${on ? ' ghost' : ''}" id="rlOk" type="button">Понятно</button></div>`);
+      if (on) $('rlProf').addEventListener('click', () => { supClose(); chatStop(); openProfile(); });
+      $('rlOk').addEventListener('click', supClose); $('rlOk').focus({ preventScroll: true });
+    }
+    async function roleStart() {   // once for a sign-in: a new letter opens by itself
+      const uid = sess && sess.user.id; if (!uid || roleStart.uid === uid) return; roleStart.uid = uid;
+      try { await roleLoad(); } catch (e) { if (netErr(e)) roleStart.uid = null; return; }
+      frBadge(); const l = roleList.find(x => x.fresh); if (!l) return;
+      for (let i = 0; i < 40; i++) { if (!sess || sess.user.id !== uid || !l.fresh) return; if (!splashOn && !running && !$('menuCard').hidden && !document.querySelector('.modal:not([hidden])')) return roleOne(l); await sleep(1500); }
+    }
     // the start of the game: a new answer opens by itself, once
     async function supStart() {
       const o = supGet(); if (!o || !o.wait) return;
@@ -1100,7 +1127,7 @@
       (newer ? data : data.reverse()).forEach(m => chatAdd(m));
     }
     // the four tabs: everybody, private, letters of the system (only to this player), the clan
-    const CT_LIST = ['all', 'dm', 'sys', 'clan'], sysThread = () => FR.threads.find(x => x.system), sysNew = () => (sysThread()?.unread || 0) + supList.filter(x => x.fresh).length + (sysKeep && sysKeep.fresh ? 1 : 0);
+    const CT_LIST = ['all', 'dm', 'sys', 'clan'], sysThread = () => FR.threads.find(x => x.system), sysNew = () => (sysThread()?.unread || 0) + supList.filter(x => x.fresh).length + (sysKeep && sysKeep.fresh ? 1 : 0) + roleList.filter(x => x.fresh).length;
     const dmNew = () => Math.max(0, FR.counts.unread - (sysThread()?.unread || 0));
     async function openChat(tab) {
       let t = CT_LIST.includes(tab) ? tab : dmNew() ? 'dm' : sysNew() ? 'sys' : 'all'; if (t === 'clan' && ONLINE_SOON) t = 'all';
@@ -1130,7 +1157,7 @@
     async function sysMore() {
       await Promise.allSettled([
         sysMore.off || !(sess || supGet()) ? null : supLoad().catch(e => { if (supOff(e)) sysMore.off = true; }),
-        recvPeek()]);
+        recvPeek(), roleLoad()]);
     }
     // the last letter about the request sent from this browser. The one who has remembered the password and signed in sees it too, but only about the own account: a browser may be shared
     async function recvPeek() {
@@ -1152,6 +1179,7 @@
         const t = sysThread(), out = [];
         if (t) { const c = courtRead(t.last_body); out.push([t.last_at, row('data-dmo="__kapli_arbiter__"', 'system-thread', sysHead('court', 'Арбитр Суда'), t.last_at, c.k ? `<span>${courtNo(c)}</span>: <span>${COURT_T[c.k][0]}</span>` : escHtml(courtLines(t.last_body)), t.unread, !c.k)]); }
         if (sysKeep) { const m = sysKeep.m; out.push([m.at, row('data-sysk', 'system-thread', sysHead('lock', m.by === 'keeper' ? 'Хранитель аккаунтов' : 'Поддержка HUGIN', m.by !== 'keeper'), m.at, m.code ? RECV_TXT[m.code] || '' : escHtml(m.text || ''), sysKeep.fresh ? 1 : 0, !m.code)]); }
+        for (const l of roleList) out.push([l.at, row(`data-sysr="${l.id}"`, 'system-thread', sysHead('friends', 'Куратор команды'), l.at, `<b>${ROLE_T[l.kind]}</b>: <span>${ROLE_N[l.role]}</span>`, l.fresh ? 1 : 0)]);
         for (const q of supList) { const m = q.messages.filter(x => x.by !== 'player').at(-1); if (m) out.push([m.at, row(`data-sysq="${q.id}"`, 'system-thread', sysHead('mail', m.by === 'helper' ? 'Помощник поддержки' : 'Поддержка HUGIN', m.by !== 'helper'), m.at, m.code ? SUP_TXT[m.code] || '' : escHtml(m.text || ''), q.fresh ? 1 : 0, !m.code)]); }
         html = out.length ? out.sort((a, b) => new Date(b[0]) - new Date(a[0])).map(x => x[1]).join('') : FR.sysErr && netErr(FR.sysErr) ? emptyHTML(frErr(FR.sysErr), 'sad') : emptyHTML('Системных сообщений нет. Сюда приходят ответы на жалобы, заявки и обращения.', 'sleep');
       }
@@ -1289,7 +1317,7 @@
     $('chatTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-ct]'); if (b && b.dataset.ct !== ctTab) openChat(b.dataset.ct);
     });
-    const ctOpen = li => { const d = li.dataset; if (d.dmo === '__kapli_arbiter__') openDm(d.dmo); else if (d.dmo) frAct('dm', d.dmo); else if (d.sysq) supOne(+d.sysq); else recvOpen();
+    const ctOpen = li => { const d = li.dataset; if (d.dmo === '__kapli_arbiter__') openDm(d.dmo); else if (d.dmo) frAct('dm', d.dmo); else if (d.sysq) supOne(+d.sysq); else if (d.sysr) { const l = roleList.find(x => x.id === +d.sysr); if (l) roleOne(l); } else recvOpen();
       if (d.sysk !== undefined && sysKeep) sysKeep.fresh = false; if (!d.dmo) { ctDraw(); frBadge(); } };
     $('chatRows').addEventListener('click', e => { const li = e.target.closest('li[role="button"]'); if (li) ctOpen(li); });
     $('chatRows').addEventListener('keydown', e => { const li = e.target.closest('li[role="button"]'); if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ctOpen(li); } });
@@ -1375,7 +1403,7 @@
         }).subscribe();
       }).catch(() => {});
     }
-    function frStop() { clearInterval(FR.timer); FR.timer = null; if (FR.ch && sb) { sb.removeChannel(FR.ch); FR.ch = null; } FR.counts = { requests: 0, unread: 0, gifts: 0 }; FR.list = []; FR.threads = []; supList = []; sysKeep = null; sysMore.off = false; frBadge(); }
+    function frStop() { clearInterval(FR.timer); FR.timer = null; if (FR.ch && sb) { sb.removeChannel(FR.ch); FR.ch = null; } FR.counts = { requests: 0, unread: 0, gifts: 0 }; FR.list = []; FR.threads = []; supList = []; roleList = []; roleLoad.off = false; sysKeep = null; sysMore.off = false; frBadge(); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && sess && FR.timer) frPing(); });
 
     // ---- the friends window ----

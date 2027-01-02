@@ -2,12 +2,12 @@
 // «Команда»: the owner reads the roles and duties and marks each: approve, rework, decline, with a comment. The words are in team.js.
 // The answers lie beside those of «Правила» (ids 't' + number), so the copy of the marks and the common marks take them as well. They leave as one short text.
 {
-  const { $, el, I, btn, pill, block, sheet, ask, toast } = KIT, T = window.TEAM, X = window.STATE, L = T.all();
+  const { $, el, I, btn, pill, tile, block, sheet, ask, toast } = KIT, T = window.TEAM, X = window.STATE, L = T.all();
   const M = { y: ['Одобрено', 'good'], f: ['Доработать', 'warn'], n: ['Отклонено', 'bad'] };
   let S = X.get(X.K.r), pick = 'a'; const A = () => (S.a && typeof S.a === 'object' ? S.a : (S.a = {})), save = () => { if (!X.put(X.K.r, S)) toast('Браузер не дал сохранить ответ.'); draw(); };
   const said = x => T.said(A(), x), old = x => A()['t' + x.no], fresh = () => L.filter(x => { const q = said(x); return q && !q.sent; });
   const put = (x, k, c) => { if (k) A()['t' + x.no] = { k, ...(c && { c }), v: T.sig(x) }; else delete A()['t' + x.no]; };
-  const state = x => { const q = said(x), w = el('span', 'mk1 in'); w.append(q ? pill(M[q.k][0], M[q.k][1]) : old(x) ? pill('Изменилось, посмотри', 'warn') : pill('Ждёт тебя', 'warn')); if (q && q.sent) w.append(el('small', '', 'отправлено')); if (x.q && !q) w.append(el('small', '', 'предложил Claude')); return w; };
+  const state = x => { const q = said(x); if (q && q.sent && q.k === 'y') return ''; const w = el('span', 'mk1 in'); w.append(q ? pill(M[q.k][0], M[q.k][1]) : old(x) ? pill('Изменилось, посмотри', 'warn') : pill('Ждёт тебя', 'warn')); if (x.q && !q) w.append(el('small', '', 'предложил Claude')); return w; };
 
   // one card after another: an answer opens the next unanswered one of the same list
   function show(x, list) {
@@ -19,7 +19,7 @@
       if (!q && was) s.body.append(el('p', 'note rep', I('info'), el('span', '', 'Текст изменился после твоего ответа. Прочитай ещё раз.')));
       s.body.append(el('label', 'f', 'Комментарий', t));
       const b = (k, c, n) => { const e = btn('b ' + c, () => set(k), n); e.setAttribute('aria-pressed', String(!!q && q.k === k)); return e; };
-      s.foot.append(b('y', 'main wide', q && q.k === 'y' ? 'Одобрено, дальше' : 'Одобряю'), el('div', 'two', b('f', '', 'Доработать'), b('n', 'no', 'Отклоняю')));
+      s.foot.append(b('y', 'main wide', q && q.k === 'y' ? 'Дальше' : 'Одобряю'), el('div', 'two', b('f', '', 'Доработать'), b('n', 'no', 'Отклоняю')));
       if (q) s.foot.append(btn('link', () => { put(x); save(); s.draw(); }, 'Убрать ответ'));
     });
     return s;
@@ -36,12 +36,14 @@
   const seg = el('nav', 'seg two2'); [['rules.html', 'Проект и новости'], ['team.html', 'Команда']].forEach(([h, t]) => { const a = el('a', '', t); a.href = h; if (h === 'team.html') a.setAttribute('aria-current', 'page'); seg.append(a); });
   const q = el('input'), chips = el('div', 'chips wrap'), out = el('div', 'sqout'), bar = el('div', 'launch'); q.type = 'search'; q.id = 'q'; q.placeholder = 'Найти: экзамен, данные, 7.1'; q.setAttribute('aria-label', 'Найти пункт'); q.enterKeyHint = 'search'; chips.id = 'picks'; out.setAttribute('aria-live', 'polite'); bar.setAttribute('data-under', '');
   const row = (x, list) => { const b = btn('open sq1', () => show(x, list), el('span', 'no', x.no), el('span', 'g', el('b', '', x.t), el('small', '', x.d), state(x)), I('next')); b.dataset.t = x.no; return el('div', 'rw c-' + x.c, b); };
+  const opened = new Set();
   function draw() {
     const wait = T.wait(A()), v = q.value.trim().toLowerCase(), F = { a: () => true, w: x => !said(x), f: x => said(x) && said(x).k !== 'y' };
     chips.replaceChildren(...[['a', `Все ${L.length}`], ['w', `Ждут тебя ${wait.length}`], ['f', `С правкой ${L.filter(F.f).length}`]].map(([k, t]) => { const b = btn('', () => { pick = k; q.value = ''; draw(); }, t); b.setAttribute('aria-pressed', String(pick === k && !v)); return b; }));
     const l = v ? /^[\dрк.]+$/i.test(v) && /\d/.test(v) ? L.filter(x => x.no.toLowerCase().startsWith(v)) : window.GUIDE.match(v, L.map(x => ({ x, t: x.t, w: x.g, d: x.d }))).map(y => y.x) : L.filter(F[pick]), gs = [...new Set(l.map(x => x.g))];
-    out.replaceChildren(...(!v && pick === 'a' ? [el('p', 'small', 'Черновик. В панель модерации попадёт только то, что ты одобришь.')] : []), ...(l.length ? gs.map(g => {
-      const a = l.filter(x => x.g === g), rest = L.filter(x => x.g === g && !said(x)), b = block(g, el('div', 'group', ...a.map(x => row(x, l))));
+    chips.hidden = !wait.length && !L.some(F.f); if (chips.hidden) pick = 'a';
+    out.replaceChildren(...(!v && pick === 'a' && T.date && !wait.length ? [el('p', 'note', I('yes'), el('span', '', `Действует с ${T.date}. Одобрены все ${L.length}.`))] : []), ...(l.length ? gs.map(g => {
+      const a = l.filter(x => x.g === g), rest = L.filter(x => x.g === g && !said(x)), box = el('div', 'group', ...a.map(x => row(x, l))); let b; if (v || pick !== 'a') b = block(g, box); else { box.classList.add('in'); b = el('details', 'card fold c-' + a[0].c, el('summary', '', tile(a[0].i), el('span', 'g', el('b', '', g.replace(/^\d+\. /, '')), el('small', '', X.n3(a.length, 'пункт', 'пункта', 'пунктов'))), rest.length ? pill('Ждёт тебя: ' + rest.length, 'warn') : ''), box); b.dataset.g = g; b.open = opened.has(g); b.addEventListener('toggle', () => b.open ? opened.add(g) : opened.delete(g)); }
       if (!v && pick !== 'f' && rest.length) b.append(btn('b wide', () => { rest.forEach(x => put(x, 'y')); save(); toast(`Одобрено: ${rest.length}`, 'Вернуть', () => { rest.forEach(x => put(x)); save(); }); }, rest.length === L.filter(x => x.g === g).length ? 'Одобрить весь раздел' : `Одобрить остальные: ${rest.length}`));
       return b;
     }) : [el('p', 'note', I(v || pick === 'f' ? 'info' : 'yes'), el('span', '', v ? 'Такого пункта нет. Попробуй другое слово.' : pick === 'f' ? 'Правок пока нет.' : 'Ты ответил на всё.'))]));

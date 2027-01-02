@@ -3,7 +3,7 @@
 // A row opens the thing itself; when it is closed the row in the list of the page lights up for a moment. «Очистить всё» puts the marks out at once and can be taken back.
 window.NEWS = (() => {
   const { el, I, btn, tile, sheet, toast, $ } = KIT, X = window.STATE, U = window.UPDATES, P = window.PLANS, G = window.GUIDE;
-  const rel = x => { const s = X.get(X.K.u), l = U.rels(s), i = l.findIndex(r => r.id === U.relOf(s, x)); return i < 0 ? 'На потом' : i ? l[i].t || (i === 1 ? 'Следующий' : `Выпуск ${i + 1}`) : 'Ближайший выпуск'; };
+  const rel = x => { const s = X.get(X.K.u), l = U.rels(s), i = l.findIndex(r => r.id === U.relOf(s, x)); return i < 0 ? 'Выйдет позже' : i ? l[i].t || (i === 1 ? 'Следующий' : `Выпуск ${i + 1}`) : 'Ближайший выпуск'; };
   const at = x => P.busy(P.mine(), x) ? ['В работе'] : ['В планах', window.KINDS.where(x)[0].t];
   const list = () => [...U.items.filter(x => X.fresh('u:', x)).map(x => ({ w: 'u:', x, c: x.c, to: 'updates.html#s-' + x.id, at: ['Обновления', rel(x)] })), ...X.all.filter(x => X.fresh('p:', x)).map(x => ({ w: 'p:', x, c: x.g[2], to: 'plans.html#p-' + x.id, at: ['Планы', ...at(x)] }))];
   const count = () => list().length + (G.fresh().length ? 1 : 0);

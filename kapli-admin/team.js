@@ -1,9 +1,9 @@
-// «Команда»: roles, duties and rules of the staff. Words only. ЧЕРНОВИК: the owner reads and marks it on team.html («Правила» → «Команда»); the moderation panel gets it after his word.
+// «Команда»: roles, duties and rules of the staff. Words only. In force since 2 January 2027: the owner approved all the clauses. He reads them on team.html («Правила» → «Команда»); a changed clause waits for his word again.
 // The number of a clause is its address: a warning and a removal from a role name it, so it never changes and never passes to another clause.
 // A clause changed or appeared: raise v of its part, write what changed in was; those who have the part accept it within `days` days.
 // The game badge «Бета-тестер» (promo code) is not a role and gives none: the owner gives a role by hand and it works only after the person has accepted the duties.
 window.TEAM = {
-  date: '', days: 3,
+  date: '2 января', days: 3,
   was: [],   // [part, version, date, what changed]
   // a role is a set of rights; test = an extra right that any role may have or that stands alone («Тестировщик»): it opens «Тестирование» in HUGIN ID, not the panel
   roles: [
@@ -42,7 +42,9 @@ window.TEAM = {
   card: ['Ник и номер', 'Роль и состояние', 'С какого дня', 'Кто предложил', 'Кто одобрил', 'Экзамен: балл и попытки', 'Какие обязанности приняты и когда', 'Испытательный срок', 'Предупреждения', 'Сколько дел решено', 'Когда заходил', 'Telegram и Discord', 'Прежние роли'],
   // v: version of the part. Only those who have the part accept its new version, so a change for testers does not stop the moderators
   // who: roles that have the part or the clause, empty = everybody. A senior has the moderator's part too; two roles = both sets
-  parts: [
+// the five that matter most, in plain words: a person sees them first, the whole list is below. It adds nothing: every line stands on a clause
+  top: { tester: [['Проверяй после выхода', 'Открой задание и пройди его шаги в обычной игре.', '9.1'], ['Отвечай честно', 'Не получилось проверить: жми «Не смог», а не «Работает».', '9.1'], ['Нашёл поломку, расскажи', 'Что нажал, что ждал и что вышло. Снимок помогает.', '9.2'], ['Увиденное не выноси', 'До выхода никому ни снимков, ни рассказов.', '3.1'], ['Нашёл лишние монеты, скажи сразу', 'И не пользуйся ими.', '9.4']] },
+    parts: [
     { id: 1, v: 1, t: 'Общие обязанности', i: 'book', s: 'Для всех ролей', l: [
       ['1.1', 'Участие добровольное', 'Оплаты и нормы по часам нет. Помогаете, когда есть время. Позже может появиться благодарность в игре: боевой пропуск или особая валюта. Это не обещание, о ней сообщим отдельно.'],
       ['1.2', 'Взялись, доведите до конца', 'Не успеваете: передайте другому или скажите, чтобы вас не ждали. Позже для сложных дел могут появиться сроки.'],
@@ -128,7 +130,7 @@ window.TEAM = {
     const W = { trainee: 'стажёр', mod: 'модератор', senior: 'старший', tester: 'тестировщик' }, who = c => c[3] ? 'Кому: ' + c[3].split(' ').map(k => W[k]).join(', ') : '';
     return [...this.how.map(([n, t, d]) => ({ no: n.replace('?', ''), t, d, g: 'Как всё устроено', c: 'v', i: 'info', q: n.endsWith('?') })),
       ...this.roles.map((r, i) => ({ no: 'Р' + (i + 1), t: r.t, d: `Может: ${r.can.join('; ')}.${r.no.length ? ` Не может: ${r.no.join('; ')}.` : ''}`, g: 'Роли', c: 'b', i: 'user' })),
-      ...this.parts.flatMap((p, i) => p.l.map(c => ({ no: c[0], t: c[1], d: c[2], w: who(c) || (p.who ? p.s : ''), g: `${p.id}. ${p.t}`, c: 'gtrok'[i % 5], i: 'book' })))];
+      ...this.parts.flatMap((p, i) => p.l.map(c => ({ no: c[0], t: c[1], d: c[2], w: who(c) || (p.who ? p.s : ''), g: `${p.id}. ${p.t}`, c: 'gtrok'[i % 5], i: p.i })))];
   },
   sig: x => [x.t, x.d].join('|'),
   // what the owner has approved in writing («Команда»: мои ответы), so it is not asked again on another device. A clause whose words change leaves this list until he answers anew

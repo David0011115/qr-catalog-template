@@ -118,6 +118,7 @@
   function duty() {
     const l = T.of('tester'), n = left(), at0 = get().on;
     A.append(el('p', 'note', I('info'), el('span', '', late() ? `Обязанности изменились. Прочитай и прими до ${day(me.freeze_at)}.` : n.length ? 'Участие добровольное, оплаты нет. Прочитай и прими, тогда откроются проверки.' : `Ты принял обязанности${at0 ? ' ' + day(at0) : ''}. Перечитать можно в любой день.`)),
+      el('h2', 'cap2', 'Главное'), el('div', 'group top5', ...T.top.tester.map(([t, d], i) => el('div', 'rw c-v', el('span', 'num', String(i + 1)), el('span', 'g', el('b', '', t), el('small', '', d))))), el('h2', 'cap2', 'Все обязанности'),
       el('div', 'group', ...l.map(p => row('v', p.i === 'pad' ? 'phoneplay' : p.i, p.t, `${n3(p.l.length, 'пункт', 'пункта', 'пунктов')}. ${p.s}`, () => sheet(p.t, s => s.body.append(...p.l.map(c => el('div', 'card', el('small', '', 'Пункт ' + c[0]), el('b', '', c[1]), el('p', 'small', c[2])))))))),
       n.length || (!LOOK && (!ready() || late())) ? el('div', 'ans', btn('b good', async e => { const v = Object.fromEntries(l.map(p => [p.id, p.v])); if (LOOK) { put(s => { s.acc = v; s.on = Date.now(); }); return go(''); } if (await send(e.currentTarget, 'accept', { p_parts: v })) { await load(); go(''); } }, 'Прочитано, принимаю')) : '');
   }

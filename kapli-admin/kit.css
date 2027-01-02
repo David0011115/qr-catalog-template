@@ -174,7 +174,7 @@ input { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; 
 .aul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; } .aul li { display: flex; align-items: center; gap: 8px; font-size: .9rem; } .aul i { width: 10px; height: 10px; border-radius: 3px; } .aul span { flex: 1; }
 .auf { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; } .auf dt { color: var(--mut); } .auf dd { margin: 0; } details > .auf { padding: 0 14px 12px; } .aur { padding-left: 24px; } .aur li { margin-bottom: 12px; } .aur p { margin: 2px 0 0; color: var(--mut); }
 details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; background: none; } .group.in .rw:last-child { border-bottom: 0; } #run { margin: 12px 0; } a.open { text-decoration: none; }
-.apl { border-top: 1px solid var(--line2); } .apl summary { padding: 11px 0; } .apl summary small { display: block; color: var(--mut); font-weight: 400; } .apt { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line2); } .apt { padding-right: 0; } .apt .open { min-height: 0; padding: 10px 0; align-items: flex-start; } .apt .pill { flex: none; font-size: .73rem; padding: 1px 8px; } .apg { margin: 0; padding: 4px 0 12px; } .auk { padding: 0 14px 12px; }
+.apl { border-top: 1px solid var(--line2); } .apl summary { padding: 11px 0; } .apl summary small { display: block; color: var(--mut); font-weight: 400; } .apt { align-items: flex-start; border-bottom: 0; border-top: 1px solid var(--line2); } .apt { padding-right: 0; } .apt .open { min-height: 0; padding: 10px 0; align-items: flex-start; } .apt .pill { flex: none; font-size: .8rem; padding: 1px 8px; } .apg { margin: 0; padding: 4px 0 12px; } .auk { padding: 0 14px 12px; }
 @media (max-width: 379px) { .seg:has(> :nth-child(4)) button { font-size: .82rem; } }
 
 /* «Новое»: the line at the top of a page, the row it leads to */
@@ -243,3 +243,10 @@ details > .group.in { margin: 0; border-width: 1px 0 0; border-radius: 0; backgr
 /* our own choice instead of the system list (KIT.field) */
 .pickf { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); font-weight: 400; text-align: left; color: var(--mut); } .pickf.on { color: var(--fg); } .pickf .g { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .pickf svg { flex: none; transform: rotate(90deg); }
 .pickh { font-size: .92rem; font-weight: 650; color: var(--mut); } .pickh + .group { margin-top: -8px; } .pickh + .group .open { min-height: 52px; line-height: 1.3; } .pickh + .group .pill { flex: none; min-width: 42px; text-align: center; } .pickh + .group [aria-pressed=true] { background: var(--soft); font-weight: 650; }
+
+/* three doors under the last release; the line about waiting files with nothing to do is calm */
+.jump { margin: 12px 0; } .jump button { font-weight: 650; } .hero.none { border-color: var(--line); } #sqlWait { display: grid; gap: 4px; padding: 14px 16px; } #sqlWait p { margin: 0; }
+details > .auc { border: 0; }
+.hero.goal1 { display: flex; align-items: center; gap: 12px; padding: 12px 14px; } .goal1 .g { flex: 1; min-width: 0; } .goal1 b, .goal1 small { display: block; } .goal1 .b { flex: none; width: auto; margin: 0; }
+.card.fold > .group.in { padding: 0; } .wg { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 1rem; } .wg svg { width: 20px; height: 20px; flex: none; } .wg .g { flex: 1; } .wg small { font-weight: 400; color: var(--mut); }
+.top5 .rw { gap: 12px; padding: 10px 14px; } .top5 .num { flex: none; }

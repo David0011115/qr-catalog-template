@@ -189,3 +189,12 @@ summary { display: flex; align-items: center; gap: 10px; list-style: none; } sum
 #wait { min-height: 100dvh; max-width: 420px; margin: 0 auto; padding: 20px 18px; display: grid; align-content: center; justify-items: center; gap: 16px; text-align: center; } #wait img { border-radius: 22px; } #login:not([hidden]) ~ #wait, #app:not([hidden]) ~ #wait { display: none; }
 #newver button { flex: none; white-space: nowrap; }
 .offline { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; border-color: var(--gold); } .offline svg { flex: none; } .offline b, .offline small { display: block; }
+
+/* a record on review: the figures, the course of the round. Everything on one screen */
+.sheet.rec .in { gap: 9px; row-gap: 9px; } .sheet.rec h3.day { margin: 2px 0 -3px; } .sheet.rec .card { padding-block: 9px; } .sheet.rec .checks { padding-block: 3px; } .sheet.rec .checks .chk { padding: 7px 0; }
+.big { font-size: 1.5rem; line-height: 1.15; display: block; } .list + .after { margin-top: 12px; } .evs { gap: 6px; } .evs p { margin: 0; }
+.rc { width: 100%; max-height: 120px; display: block; } .rc .ax { stroke: var(--line2); } .rc .ln { fill: none; stroke: var(--cyan); stroke-width: 2.4; stroke-linejoin: round; } .rc .ar { fill: var(--cyan); opacity: .13; } .rc .jump { fill: none; stroke: var(--red); stroke-width: 3.4; } .rc .bs { fill: var(--gold); } .rc text { fill: var(--dim); font-size: 11px; }
+.lg { display: flex; gap: 14px; font-size: .8rem; color: var(--dim); } .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 9px; margin-right: 5px; } .lg .bs { background: var(--gold); } .lg .jump { background: var(--red); }
+.xn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .xn div { display: grid; justify-items: center; padding: 5px 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); } .xn b { color: var(--orange); } .xn small { color: var(--dim); font-size: .8rem; }
+@media (max-height: 850px) { .rc { max-height: 64px; } .sheet.rec .lg, .sheet.rec .in:has(.chk.bad, .chk.warn) .chk.good, .sheet.rec .only { display: none; } .sheet.rec .in { gap: 7px; row-gap: 7px; } .sheet.rec .checks .chk { padding: 5px 0; } .sheet.rec .card { padding-block: 7px; } .sheet.rec .li { min-height: 50px; padding-block: 6px; } .sheet.rec .big { font-size: 1.3rem; } .xn div { padding: 3px; } }
+.sheet.rec .quote { padding: 7px 12px; } @media (max-height: 850px) { .sheet.rec:has(.quote) .rc { max-height: 46px; } .sheet.rec .li small { display: none; } .sheet.rec .li { min-height: 44px; } }

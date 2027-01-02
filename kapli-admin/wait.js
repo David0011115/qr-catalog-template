@@ -1,6 +1,6 @@
 'use strict';
 // «Ждёт тебя»: the one list of what waits for the owner. The main screen shows its first line, plans.html#me the whole. Nothing else counts his things.
-// rows() → [{k, t, d, to, c: 'r' when something is broken, pc: at the computer, step: the step of «Планы» with its own answers, f: what to do at once}]
+// rows() → [{k, t, d, to, c: 'r' when something is broken, pc: at the computer, step: the step of «Планы» with its own answers, f: what to do at once, g: 'look' | 'pick' | 'pc', m: about how many minutes}]
 window.WAITS = (() => {
   const X = window.STATE, U = window.UPDATES, P = window.PLANS, sec = n => X.n3(n, 'раздел', 'раздела', 'разделов'), fine = () => matchMedia('(pointer: fine)').matches;
   let red = 0, soft = 0;
@@ -29,7 +29,9 @@ window.WAITS = (() => {
     { const t = window.TEAM ? window.TEAM.wait(A).length : 0, r = window.RULES.wait(A).length; if (t) add('team', 'Правила команды', `Отметить, осталось ${t}`, 'team.html'); if (r) add('rules', 'Правила проекта', `Нужен твой ответ: ${r}`, 'rules.html'); }
     steps(true).forEach(s => add('step', KIT.brief(s.q[0]), `«${s.x.t}»${s.more ? `, и ещё ${s.more}` : ''}`, `plans.html#do-${s.x.id}-${s.i + 1}`, { step: s, pc: s.who === 'pc' ? 1 : 0 }));
     if (soft) add('soft', 'Записи разошлись', 'Claude поправит, запуску не мешает', 'updates.html#sum');
+    l.forEach(r => { const s = r.step; r.g = r.pc ? 'pc' : LOOK.includes(r.k) || s && /^(Провер|Посмотр|Глян|Пройти)/.test(s.q[0]) ? 'look' : 'pick'; r.m = Math.min(60, r.k === 'after' ? a.bad ? 1 : a.list.length - a.ok.length : r.k === 'fixed' ? 2 * u.sent.length : r.k === 'check' ? 4 * u.check.length : r.k === 'due' ? 5 * D.left.length : r.pc ? 10 : ['red', 'soft', 'send'].includes(r.k) ? 1 : 3) || 1; });
     const at = r => r.c === 'r' ? 0 : fine() ? r.pc ? 1 : 2 : r.k === 'step' && r.pc ? 2 : 1; return l.map((r, i) => [r, i]).sort((p, q) => at(p[0]) - at(q[0]) || p[1] - q[1]).map(p => p[0]);
   }
-  return { rows, load, later: () => steps(false) };
+  const LOOK = ['after', 'red', 'fixed', 'check', 'soft'], GR = [['look', 'Проверить', 'eye', 'b'], ['pick', 'Решить', 'pick', 'v'], ['pc', 'За компьютером', 'screen', 'o']];
+  return { GR, rows, load, later: () => steps(false) };
 })();

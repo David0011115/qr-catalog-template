@@ -4,7 +4,9 @@
 {
   const { $, el, I, btn, pill, tile, sheet, ask, toast, choose, copy, chat } = KIT, G = window.TAPI, X = window.STATE, U = window.UPDATES, T = window.TEAM, D = window.TESTER, A = $('app'), WAIT = 'kapliadmin:testers';
   // «Тренировка» (testers-learn.js): the same screens with an invented person, without any base
-  let base = /[?&]proba\b/.test(location.search) ? 't' : /[?&]learn\b/.test(location.search) ? 'd' : 'm', R = null, d = null, wrong = ''; const server = () => base === 'd' ? R = window.TLEARN.make(D.tasks) : G.make('own', base); let api = server();
+  // file 072 is not in the base yet: nothing to sign in to, so the training comes first. The record: «По записи» of the SQL cards
+  const ran = k => { const q = [...U.items, U].flatMap(x => x.sqls || []).find(x => (x.f || '').startsWith('072')); return !q || q[k] === 'ok'; };
+  let base = /[?&]proba\b/.test(location.search) ? 't' : /[?&]learn\b/.test(location.search) || !ran('m') ? 'd' : 'm', R = null, d = null, wrong = ''; const server = () => base === 'd' ? R = window.TLEARN.make(D.tasks) : G.make('own', base); let api = server();
   const given = () => base === 'd' ? R.L.give : D.given(), give = (k, on) => { if (base !== 'd') return D.give(k, on); R.L.give = R.L.give.filter(v => v !== k).concat(on ? [k] : []); return true; };
   // inside an opened screen of the training: what to press here
   const tip = s => { const q = base === 'd' && R.steps[R.at()]; if (q && q[3]) s.body.append(el('p', 'note', I('ask'), el('span', '', q[3]))); };
@@ -103,6 +105,7 @@
     const seg = el('div', 'seg', ...[['m', 'Основная'], ['t', 'Проба'], ['d', 'Тренировка']].map(([k, t]) => KIT.press(btn('', () => { if (base === k) return; base = k; api = server(); d = null; wrong = ''; history.replaceState(history.state, '', k === 't' ? '?proba' : k === 'd' ? '?learn' : location.pathname); draw(); load(); }, t), String(base === k)))); A.append(seg);
     if (base === 't') A.append(el('p', 'note', I('info'), el('span', '', 'Тестовая база: здесь пробуем весь путь со вторым аккаунтом.')));
     if (base === 'd') A.append(learn());
+    if (base !== 'd' && !ran(base)) return A.append(el('div', 'card', el('b', '', 'Заработает после файла 072'), el('p', 'small', base === 'm' ? 'В основную базу он пойдёт после пробы и новой политики. Пока можно пройти «Тренировку».' : 'Запусти его в тестовой базе за компьютером, он первый в «SQL за ПК».')), btn('b main wide tail1', () => seg.lastChild.click(), 'Открыть «Тренировку»'));
     if (!api.signed()) return A.append(el('div', 'card', el('b', '', 'Вход владельца'), G.form(api, `Аккаунт ${base === 't' ? 'тестовой панели' : 'панели модерации'}. Вход общий с ней.`, () => { draw(); load(); })));
     if (!d) { A.append(el('div', 'card', el('b', '', wrong ? 'Не получилось открыть' : 'Открываю…'), wrong ? el('p', 'small', G.say({ k: wrong })) : ''), wrong ? btn('b wide', () => { wrong = ''; draw(); load(); }, 'Ещё раз') : ''); if (wrong === 'admin_only' || wrong === 'login') A.append(btn('link', () => { api.leave(); draw(); }, 'Войти другим аккаунтом')); return; }
     if (wrong) A.append(el('p', 'note bad', I('info'), el('span', '', G.say({ k: wrong }) + ' Показано прежнее.')));

@@ -3,7 +3,7 @@
 window.KIT = (() => {
   const P = {
     moon: '<path d="M19 14.5A7.5 7.5 0 019.5 5 7.5 7.5 0 1019 14.5z"/>', lang: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>', star: '<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5L12 16.3 7 19l1.1-5.5L4 9.7 9.6 9z"/>', play: '<path d="M8 5l11 7-11 7z"/>',
-    book: '<path d="M5 5h5a2 2 0 012 2v12a2 2 0 00-2-2H5zM19 5h-5a2 2 0 00-2 2v12a2 2 0 012-2h5z"/>', pin: '<path d="M12 21c4-5 6-8 6-11a6 6 0 00-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>', bulb: '<path d="M9 17h6M10 20h4M8.5 14a5.5 5.5 0 117 0c-.8.7-1 1.5-1 3h-5c0-1.5-.2-2.3-1-3z"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8zM8 8v.1"/>',
+    find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/>', book: '<path d="M5 5h5a2 2 0 012 2v12a2 2 0 00-2-2H5zM19 5h-5a2 2 0 00-2 2v12a2 2 0 012-2h5z"/>', pin: '<path d="M12 21c4-5 6-8 6-11a6 6 0 00-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>', bulb: '<path d="M9 17h6M10 20h4M8.5 14a5.5 5.5 0 117 0c-.8.7-1 1.5-1 3h-5c0-1.5-.2-2.3-1-3z"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8zM8 8v.1"/>',
     drop: '<path d="M12 4c4 5 6 8 6 10.5a6 6 0 01-12 0C6 12 8 9 12 4z"/>', wind: '<path d="M4 9h10a2.5 2.5 0 10-2.5-2.5M4 13h14a2.5 2.5 0 11-2.5 2.5M4 17h6"/>', chest: '<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M4 12h16M12 10v4"/>', shield: '<path d="M12 4l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V7z"/>', mail: '<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',
     cart: '<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="9" cy="19" r="1"/><circle cx="16" cy="19" r="1"/>', grid: '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>', tool: '<path d="M14.5 6.5a4 4 0 00-5 5L4 17l3 3 5.5-5.5a4 4 0 005-5L15 12l-3-3z"/>', chat: '<path d="M5 5h14v10H10l-5 4z"/>', filter: '<path d="M4 6h16l-6 7v5l-4 2v-7z"/>', user: '<circle cx="12" cy="9" r="4"/><path d="M5 20c1-4 4-5 7-5s6 1 7 5"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
     bag: '<path d="M6 8h12l1 12H5zM9 10V7a3 3 0 016 0v3"/>', purse: '<path d="M4 8h15v11H4zM4 8l11-4v4M19 11.500h-4a2 2 0 000 4h4"/>', phoneplay: '<rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M10.500 9l4 3-4 3z"/>', phonedown: '<rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M12 8v6M9.500 11.500L12 14l2.500-2.500M10.500 17.500h3"/>', joy: '<path d="M5 15h14v5H5zM12 15V9"/><circle cx="12" cy="6.500" r="2.500"/>', code: '<path d="M4 5h16v14H4zM9.500 9L7 12l2.500 3M14.500 9l2.500 3-2.500 3"/>', smile: '<circle cx="12" cy="12" r="8"/><path d="M8.500 14c1.800 2.500 5.200 2.500 7 0M9.300 9.500v.1M14.700 9.500v.1"/>', webplay: '<path d="M4 5h16v14H4zM4 8.500h16M10.500 11l4 2.500-4 2.500z"/>', screen: '<path d="M4 5h16v11H4zM12 16v4M8 20h8"/>',
@@ -145,10 +145,14 @@ window.KIT = (() => {
   // the «?» of a tab: the same memo as in the moderation panel
   const step = ([a, b], i) => el('div', 'step', el('i', '', String(i + 1)), el('div', '', el('b', '', a), el('p', 'small', b)));
   const memo = k => { const h = window.HELP[k]; sheet(h.t, s => {
-    s.body.append(el('p', '', h.lead), h.flow ? block('Путь каждого дела', el('ol', 'flow', ...h.flow.map(([i, c, t, d]) => el('li', 'c-' + c, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)))))) : '', el('div', 'block steps', ...h.steps.map(step)));
-    if (h.warn) s.body.append(el('p', 'note rep', I('shield'), el('span', '', h.warn)));
-    if (h.tags) { const u = el('ul', 'rows tagrows'); h.tags.forEach(([t, c, d]) => u.append(el('li', '', pill(t, c), el('span', 'small', d)))); s.body.append(block('Что значат метки', u)); }
-    if (h.more) s.body.append(block('Коротко о другом', ...h.more.map(([q, a]) => el('div', '', el('b', '', q), el('p', 'small', a)))));
+    // three first steps are enough to begin; the rest is under «Подробнее»
+    const more = el('details', 'hero q', el('summary', 'h', el('span', 'g', el('b', '', 'Подробнее')))), put = (...a) => more.append(...a.filter(Boolean));
+    s.body.append(el('p', '', h.lead), el('div', 'block steps', ...h.steps.slice(0, 3).map(step)));
+    put(h.steps.length > 3 ? el('div', 'block steps', ...h.steps.slice(3).map((x, i) => step(x, i + 3))) : '', h.flow ? block('Путь каждого дела', el('ol', 'flow', ...h.flow.map(([i, c, t, d]) => el('li', 'c-' + c, tile(i), el('span', 'g', el('b', '', t), el('small', '', d)))))) : '');
+    if (h.warn) put(el('p', 'note rep', I('shield'), el('span', '', h.warn)));
+    if (h.tags) { const u = el('ul', 'rows tagrows'); h.tags.forEach(([t, c, d]) => u.append(el('li', '', pill(t, c), el('span', 'small', d)))); put(block('Что значат метки', u)); }
+    if (h.more) put(block('Коротко о другом', ...h.more.map(([q, a]) => el('div', '', el('b', '', q), el('p', 'small', a)))));
+    if (more.children.length > 1) s.body.append(more);
     if (window.GUIDE) s.foot.append(btn('b wide', () => window.GUIDE.tour(), 'Показать на экране')); s.foot.append(btn('b main wide', () => history.back(), 'Понятно'));
   }); };
   try { localStorage['kapliadmin:here'] = '1'; } catch (e) {} // the test game shows its check button only on such a device

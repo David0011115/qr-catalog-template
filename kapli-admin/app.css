@@ -81,3 +81,13 @@
 /* the first thing to do: one wide button, one line for the rest */
 .home .top1 { border-color: var(--line2); } .home .top1.red { border-color: var(--p-badf); } .home .top1 .next { padding: 12px 14px 8px 8px; } .home .top1 .next .big { font-size: 1.12rem; line-height: 1.25; } .act1 { padding: 4px 14px 14px; } .act1 .b { text-decoration: none; } .more1 { min-height: 50px; border-top: 1px solid var(--line); } .more1.red { color: var(--p-badf); background: var(--p-bad); } .more1.red > svg { color: inherit; } .withpin { position: relative; } .withpin > .dotn { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border: 2px solid var(--bg); }
 @media (max-height: 760px) and (orientation: portrait) { .home .top1 .next { padding-block: 8px 5px; } .act1 { padding-bottom: 10px; } .more1 { min-height: 44px; padding-block: 5px; } } @media (max-height: 660px) and (orientation: portrait) { .act1 { padding-bottom: 8px; } .act1 .b { min-height: 44px; } }
+/* «Игра» in two halves: the main one and the test one (index.html, .half) */
+.half { display: none; } .home:not(.few) .dw.on .half { display: block; } .half { grid-column: span 2; align-self: start; padding: 3px 6px; border-radius: 9px; background: color-mix(in srgb, #8d6be0 24%, transparent); color: var(--fg); font-size: .8rem; text-align: center; } .half.t { background: color-mix(in srgb, #2aa79b 26%, transparent); } .half ~ .app .tag { display: none; } .few .half ~ .app .tag { display: block; }
+/* a computer: the two names stand in the line of the title, so the row of pictures keeps its height */
+@media (min-width: 1000px) and (min-height: 560px) { .home:not(.few) .half { display: block; justify-self: center; margin-top: -35px; padding: 3px 18px; font-size: .9rem; } .home:not(.few) .dg:has(> .half) { grid-template-rows: auto 1fr; row-gap: 0; } }
+/* four round buttons above leave less room: the role keeps its crown, the word goes */
+@media (max-width: 599px) { .home .me:has(#ver:not(:empty)) .role { font-size: 0; gap: 0; } }
+/* a low computer window: the words under the names go first, otherwise they ran over the next group */
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 719px) { .home:not(.few) .dw .app .v { display: none; } .home:not(.few) .dw { margin-bottom: 8px; } .home:not(.few) .dh { min-height: 32px; } .home:not(.few) .half { margin-top: -30px; } .home .dw .app { padding: 0; } .home .dw .app b { margin-top: 3px; } }
+/* a small phone: the long name of the version does not touch its neighbour */
+@media (max-width: 379px) { .home .dw .app .v { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }

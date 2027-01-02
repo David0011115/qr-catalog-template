@@ -173,15 +173,13 @@
         ...p.ok && w ? [btn('b s main', () => moveTo(w, r.id, () => s.draw()), 'Добавить в выпуск'), btn('b s', () => { history.back(); setTimeout(() => openItem(w), 250); }, 'Открыть раздел')] : [ btn('b s', () => toChat(`Сделай до выпуска «${relName(i)}» [${r.id}] пункт аудита ${p.no}: ${p.t}. Он связан с разделом «${by(p.x).t}» [${p.x}]. Сначала в тестовой игре, не заливай без моего «заливай».`), 'Сделать до выпуска')],
         btn('b s', () => { S.aud = { ...S.aud, [`${p.key}:${r.id}`]: 1 }; save(); s.draw(); toast('В этом выпуске больше не напомню', 'Вернуть', () => { const a = { ...S.aud }; delete a[`${p.key}:${r.id}`]; S.aud = a; save(); if (KIT.busy()) s.draw(); else draw(); }); }, 'Не в этом выпуске')))); }); }, draw);
   }
-  // a closed release says that there is something new inside
-  const headNew = (xs, ...a) => { const h = head(...a), n = xs.filter(x => X.fresh('u:', x)).length; if (n) h[1].firstChild.append(' ', NEWS.dot()); return h; };
   // how ready a waiting release is: checked, or what has to be made first
   function ready(xs) { const raw = xs.filter(x => !inTest(x)), t = xs.filter(inTest), a = add(t, lookOk), b = add(t, lookN); return raw.length ? pill('Не готов', 'warn') : pill(`${a} из ${b}`, a === b ? 'good' : ''); }
   function relCard(r, i) {
     const xs = i === 99 ? items.filter(x => pos(x) === 99) : inRel(r), k = kindOf(xs), raw = xs.filter(x => !inTest(x)); if (i === 99 && !xs.length) return '';
     const say = !xs.length ? ['Пока пусто'] : i === 99 ? [count(xs.length) + ' без выпуска'] : [dot(k), raw.length ? `Сначала сделать: ${names(raw)}` : `${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(i)}`];
-    if (!i) return el('div', 'hero q now', el('div', 'h', ...headNew(xs, '1', relName(0), [dot(k), `${r.t ? r.t + '. ' : ''}${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(0)}`])), el('div', 'group', ...sorted(xs).map(x => row(x))), nearRow(0));
-    const id = i === 99 ? 'off' : r.id, d = el('details', 'hero q', el('summary', 'h', ...headNew(xs, i === 99 ? I('box') : i + 1, relName(i), say, i === 99 || !xs.length ? '' : ready(xs))), xs.length ? el('div', 'group', ...sorted(xs).map(x => row(x))) : '', i === 99 ? '' : nearRow(i), i === 99 ? '' : el('div', 'ed', btn('b s', () => editRel(r.id), I('edit'), 'Изменить выпуск'))); d.dataset.rel = id;
+    if (!i) return el('div', 'hero q now', el('div', 'h', ...head('1', relName(0), [dot(k), `${r.t ? r.t + '. ' : ''}${KINDS[rank(k)][2]}, ${count(xs.length)}, примерно ${guess(0)}`])), el('div', 'group', ...sorted(xs).map(x => row(x))), nearRow(0));
+    const id = i === 99 ? 'off' : r.id, d = el('details', 'hero q', el('summary', 'h', ...head(i === 99 ? I('box') : i + 1, relName(i), say, i === 99 || !xs.length ? '' : ready(xs))), xs.length ? el('div', 'group', ...sorted(xs).map(x => row(x))) : '', i === 99 ? '' : nearRow(i), i === 99 ? '' : el('div', 'ed', btn('b s', () => editRel(r.id), I('edit'), 'Изменить выпуск'))); d.dataset.rel = id;
     d.open = (S.view.o || {})[id] ?? i === 1; d.querySelector('summary').onclick = () => { S.view.o = { ...(S.view.o || {}), [id]: !d.open }; save(); }; return d;
   }
   // the name, the place in the queue, and removal: its sections stay, without a release
@@ -202,7 +200,7 @@
     A.append(el('div', 'hero q now', el('div', 'h', el('span', 'g', el('b', 'big', `${r.t || KINDS[rank(kindOf(xs))][2]}, примерно ${guess(0)}`), el('small', '', dot(kindOf(xs)), `Ближайший выпуск, ${count(xs.length)}`))), way(1)));
     A.append(xs.length ? el('div', 'group', ...l.slice(0, cut).map(x => row(x, 1)), more) : el('p', 'note', I('info'), el('span', '', 'Пока пусто. Добавь разделы в «Изменить состав».')), step(), said1());
     const q0 = sqlOf(chosen()).filter(v => !has(v, 'm')), q = q0.filter(v => v.p), D = U.dues(), near = nearOf(0).filter(p => p.soon).length;
-    A.append(el('div', 'lines', line1('queue', 'sort', 'Изменить состав', 'Что входит и порядок выпусков', () => goTo('queue')), near ? line1('nearB', 'link', 'Из аудита желательно', 'Чтобы вышло полноценно', () => nearSheet(0), pill(String(near), 'warn')) : '', line1('sqlB', 'db', 'SQL за ПК', D ? 'Осталось с прошлого выпуска' : q.length ? `Для выпуска: ${files(q.length)}` : q0.length ? 'Файл для выпуска ещё пишется' : 'Запускать сейчас нечего', () => goTo('sql'), D ? pill(String(D.left.length), D.out ? 'warn' : '') : ''), jobsNow().length ? line1('cloudB', 'cloud', 'Cloudflare', 'Сервер игры вдвоём', () => goTo('cloud')) : '', NEWS.bar({ 'u:': x => openItem(x) }, draw)));
+    A.append(el('div', 'lines', line1('queue', 'sort', 'Изменить состав', 'Что входит и порядок выпусков', () => goTo('queue')), near ? line1('nearB', 'link', 'Из аудита желательно', 'Чтобы вышло полноценно', () => nearSheet(0), pill(String(near), 'warn')) : '', line1('sqlB', 'db', 'SQL за ПК', D ? 'Осталось с прошлого выпуска' : q.length ? `Для выпуска: ${files(q.length)}` : q0.length ? 'Файл для выпуска ещё пишется' : 'Запускать сейчас нечего', () => goTo('sql'), D ? pill(String(D.left.length), D.out ? 'warn' : '') : ''), jobsNow().length ? line1('cloudB', 'cloud', 'Cloudflare', 'Сервер игры вдвоём', () => goTo('cloud')) : ''));
     if (lost) A.append(el('p', 'small foot-note', 'Очередь не сохраняется: браузер запретил хранение на этом устройстве.'));
   }
   function queuePage(A) {

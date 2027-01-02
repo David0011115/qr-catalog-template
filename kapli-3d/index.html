@@ -75,6 +75,7 @@
 
 <aside class="board" id="board"><h2>Лидеры</h2><ol id="leaders"></ol></aside>
 <div class="effects" id="effects"></div>
+<div class="fight-tip" id="fightTip" hidden aria-hidden="true"></div>
 <div class="mode-timer" id="modeTimer" hidden aria-live="off"></div>
 <div class="mini-wrap" id="miniWrap">
   <canvas id="minimap" width="140" height="140" aria-label="Мини-карта"></canvas>
@@ -612,9 +613,9 @@
     </details>
     <details><summary>Цвета колец</summary>
       <dl class="keys">
-        <dt><i class="dot" style="background:var(--prey)"></i>Зелёное кольцо</dt><dd>каплю можно съесть</dd>
-        <dt><i class="dot" style="background:var(--threat)"></i>Красное кольцо</dt><dd>капля опасна, съест тебя</dd>
-        <dt><i class="dot" style="background:#8088c0"></i>Серое кольцо</dt><dd>примерно равны — никто никого не съест</dd>
+        <dt><i class="dot" style="background:var(--prey)"></i>Ровное зелёное кольцо</dt><dd>каплю можно съесть</dd>
+        <dt><i class="dot" style="background:var(--threat)"></i>Красное кольцо с зубцами</dt><dd>капля опасна, съест тебя</dd>
+        <dt><i class="dot" style="background:#8088c0"></i>Пунктирное кольцо</dt><dd>съесть пока нельзя: капля под щитом или почти твоего размера</dd>
         <dt><i class="dot" style="background:var(--food)"></i>Голубое кольцо у тебя</dt><dd>части ещё не готовы слиться</dd>
       </dl>
     </details>

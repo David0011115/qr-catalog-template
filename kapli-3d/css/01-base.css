@@ -1730,6 +1730,10 @@ body.menu-bg .menu-backdrop { display: block; }
 .odds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; font-size: .8rem; }
 .odds li { display: flex; justify-content: space-between; color: var(--muted); }
 .odds li b { font-weight: 600; }
+/* a short reason next to the drop in a battle (FightTip): small, never catches a finger */
+.fight-tip { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; white-space: nowrap; font: 600 .72rem var(--body); color: #e6e9ff; background: rgba(10, 8, 32, .72); border: 1px solid rgba(170, 176, 232, .55); border-radius: 8px; padding: 2px 7px; }
+.fight-tip[hidden] { display: none; }
+.fight-tip.shield, .fight-tip.new, .fight-tip.ghost, .fight-tip.slow { border-color: rgba(127, 220, 255, .7); }
 .chaos-banner { position: fixed; z-index: 4; left: 50%; top: 22%; transform: translateX(-50%); width: min(calc(100% - 24px), 460px); box-sizing: border-box; text-align: center;
   background: rgba(20, 8, 40, .92); border: 1px solid #ff4fd8; border-radius: 16px; padding: 12px; box-shadow: 0 0 24px rgba(255, 79, 216, .45), 0 0 12px rgba(34, 230, 255, .35) inset; pointer-events: none; }
 .chaos-banner[hidden] { display: none; }

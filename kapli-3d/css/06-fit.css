@@ -328,7 +328,7 @@
 
 /* 2.10.2: ready phrases, the button that turns the chat, and the chat above the keyboard (js/game/14h-chat-kb.js) */
 .chat-say { display: none; flex: 0 0 auto; gap: 7px; overflow-x: auto; scrollbar-width: none; } .chat-say::-webkit-scrollbar { display: none; }
-.chat-says .chat-say { display: flex; } .chat-say:has(+ .chat-tip + .chat-form input:disabled), .chat-say:has(+ .chat-form input:disabled), .chat-say:has(+ .chat-form[hidden]) { display: none; }
+.chat-says .chat-say { display: flex; } .chat-say:has(~ .chat-form input:disabled), .chat-say:has(~ .chat-form[hidden]), #chatCard.pl-guest .chat-say { display: none; }
 .chat-say button { flex: none; min-height: 34px; padding: 5px 14px; border-radius: 17px; border: 1px solid #6b57c4; background: #1d1348; color: #f4f1ff; font: inherit; font-size: .84rem; cursor: pointer; }
 .chat-say button:active { background: #33227a; }
 .card > .chat-tip { flex: none; margin: 0; padding: 7px 12px; border-radius: 10px; background: #ffd23f; color: #1a1030; font-size: .84rem; line-height: 1.3; text-align: center; } .card > .chat-tip[hidden] { display: none; }

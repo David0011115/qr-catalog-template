@@ -637,6 +637,48 @@
   const trV = s => (window.T ? window.T(s) : s);
   const setText = (id, t) => { const el = $(id); if (el.textContent !== trV(t)) el.textContent = t; };
   let boardOpen = false;   // in-battle leaderboard: top 3 + you, «ещё N» shows the top 6
+  // ---- a short reason next to the drop: why it cannot be eaten, why you are slower. Small, rare, one at a time; each reason is shown a few times ever, then the rings speak alone ----
+  const FightTip = (() => {
+    const MAX = 4, KEY = 'kapli3d-tips', el = $('fightTip'), v = new THREE.Vector3();
+    let seen = {}, cur = null, touch = 0, last = 0, rest = 0, slow = false, fast = false;
+    try { seen = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    const may = k => stats && stats.tutorial || (seen[k] || 0) < MAX;
+    function show(k, text, at, ms) { if (cur || !may(k)) return; cur = { k, text, at, ms, t: 0 }; if (!(stats && stats.tutorial)) { seen[k] = (seen[k] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) {} } }
+    function hide() { if (!cur && el.hidden) return; cur = null; el.hidden = true; }
+    const S = s => Math.max(1, Math.ceil(s));
+    // the drop you press against and cannot eat, and why
+    function why() {
+      const own = abOn('shrink') ? ['mine', () => 'Сжатие: сейчас есть нельзя'] : abOn('x_ghost') ? ['mine', () => 'Фантом: сейчас есть нельзя'] : null;
+      for (const p of player.cells) for (const c of cells) {
+        if (c.owner.isPlayer || c.gone || (c.owner.bossType === 'chameleon' && !c.seen) || (c.owner.team && c.owner.team === player.team)) continue;
+        const dx = c.x - p.x, dz = c.z - p.z, r = cellR(c) + cellR(p); if (dx * dx + dz * dz > r * r || canEat(c, p) || canEat(p, c)) continue;
+        const g = guardOf(c.owner), need = () => Math.ceil(c.mass * eatRatio(c) - p.mass);
+        if (own && need() < 0) return [own[0], own[1], c];
+        if (g) return [g[0], () => { const q = guardOf(c.owner), n = q ? S(q[1]) : 1; return q && q[0] === 'ghost' ? `Фантом ${n} с` : q && q[0] === 'new' ? `Только появился, ${n} с` : `Под щитом ${n} с`; }, c];
+        if (need() > 0) return ['mass', () => `Почти равны, ещё +${fmtN(Math.max(1, need()))}`, c];
+      }
+      return null;
+    }
+    function draw(now) {
+      const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+      if (!running || paused || dying || DuoM.mode || !player.cells.length) { hide(); touch = 0; slow = fast = false; return; }
+      rest = Math.max(0, rest - dt);
+      const isSlow = player.freezeT > 0 || player.slowT > 0, isFast = effects.speed > 0;
+      if (isSlow && !slow) show('slow', () => player.freezeT > 0 ? `Оглушение ${S(player.freezeT)} с` : `Замедление ${S(player.slowT)} с`, null, 1400);
+      else if (fast && !isFast) show('fast', () => 'Ускорение закончилось', null, 1400);
+      slow = isSlow; fast = isFast;
+      if (!cur && !rest) { const w = why(); touch = w ? touch + dt : 0; if (w && touch > .3) { show(w[0], w[1], w[2], 1400); touch = 0; rest = 3; } }
+      if (!cur) return;
+      cur.t += dt * 1000; const c = cur.at || mainOf(player);
+      if (cur.t > cur.ms || c.gone) { hide(); return; }
+      const r = cellR(c); v.set(c.x, 0, c.z + r * 1.35).project(camera);
+      if (v.z > 1) { hide(); return; }
+      setText('fightTip', cur.text()); el.className = 'fight-tip ' + cur.k; el.hidden = false;
+      const w = el.offsetWidth / 2 + 6, x = Math.max(w, Math.min(innerWidth - w, (v.x + 1) / 2 * innerWidth)), y = Math.max(70, Math.min(innerHeight - 34, (1 - v.y) / 2 * innerHeight + 4));
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`; el.style.opacity = Math.min(1, cur.t / 120, (cur.ms - cur.t) / 250).toFixed(2);
+    }
+    return { draw };
+  })();
   const meName = () => DuoM.on && Net.nick ? escHtml(keepN(Net.nick)) : 'Ты';   // matches for two: your nickname, like the other player sees it
   function updateHud(now) {
     setText('mass', fmtN(total(player)));   // 2.7 FPS: the HUD is written only when it changes (it was rewritten every frame)

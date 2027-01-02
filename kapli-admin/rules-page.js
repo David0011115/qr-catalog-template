@@ -5,6 +5,7 @@
   let S = X.get(X.K.r), pick = 'a', then = null; const A = () => (S.a && typeof S.a === 'object' ? S.a : (S.a = {})), save = () => { if (!X.put(X.K.r, S)) toast('Браузер не дал сохранить ответ.'); draw(); };
   const grp = x => R.groups.find(g => g[0] === x.g), said = x => R.said(A(), x), fresh = () => R.list.filter(x => { const q = said(x); return q && !q.sent; });
   const state = x => { const q = said(x); return q ? pill(q.sent ? 'Отправлено' : q.y ? 'Принято' : q.n ? 'Отказ' : 'Твоя правка', q.sent ? '' : 'good') : x.st === 'you' ? pill('Решить', 'warn') : x.st === 'ask' ? pill('Ждёт слова', 'warn') : x.add ? pill('Есть дополнение', 'warn') : null; };
+  const text = d => { const l = d.split('\n'); return l.length > 1 ? el('ol', 'rule', ...l.map(t => el('li', '', t))) : el('p', 'rule', d); }; // several points: a numbered list
   const answer = (x, q) => { if (q) A()[x.id] = { ...q, v: R.sig(x) }; else delete A()[x.id]; save(); };
   function edit(x) {
     over(`Правило ${x.id}`, s => {
@@ -22,7 +23,8 @@
   function show(x) {
     sheet(`Правило ${x.id}`, s => {
       const [, gt, i, c] = grp(x), q = said(x), wait = R.open(x), redo = () => s.draw(); then = redo;
-      s.body.append(el('div', 'who c-' + c, tile(i, 1), el('div', 'g', el('b', '', x.t), el('small', '', gt))), el('div', 'row', el('small', 'g', x.st === 'own' ? `Твоё слово, ${x.on}` : x.st === 'ask' ? 'Предложил Claude. До твоего ответа не действует' : 'Ты обещал ответить отдельно'), state(x) || ''), el('p', 'rule', x.d));
+      s.body.append(el('div', 'who c-' + c, tile(i, 1), el('div', 'g', el('b', '', x.t), el('small', '', gt))), el('div', 'row', el('small', 'g', x.st === 'own' ? `Твоё слово, ${x.on}` : x.st === 'ask' ? 'Предложил Claude. До твоего ответа не действует' : 'Ты обещал ответить отдельно'), state(x) || ''), text(x.d));
+      if (x.say) s.body.append(block('Как сказал владелец', el('p', 'quote c-' + c, x.say)));
       if (x.add) s.body.append(block('Предлагаю дополнить', el('p', 'note rep', I('chat'), el('span', '', x.add))));
       if (x.cols) s.body.append(block('Цвет рамки по группе', el('div', 'cols', ...x.cols.map(([t, h]) => { const e = el('span', '', el('i'), t); e.style.setProperty('--h', h); return e; })), el('p', 'small', x.colsOn)));
       if (x.ps) s.body.append(block('Наблюдение', el('p', 'note', I('info'), el('span', '', x.ps))));
@@ -48,7 +50,7 @@
       if (!x) { s.h.textContent = 'Предложения'; const l = R.wait(A()).length; s.body.append(el('div', 'end c-g', tile('yes', 1), el('h2', '', n ? `Ответов: ${n}` : 'Это всё'), el('p', 'small', l ? `Без ответа осталось ${l}. Вернёшься, когда захочешь.` : 'Больше ничего не ждёт твоего слова.'))); s.foot.append(btn('b main wide', () => s.leave(() => { if (fresh().length) send(); }), fresh().length ? 'Отправить Claude' : 'Готово')); return; }
       s.h.textContent = `${i + 1} из ${list.length}`; const c = grp(x)[3];
       s.body.append(el('div', 'who c-' + c, tile(grp(x)[2], 1), el('div', 'g', el('b', '', x.t), el('small', '', `Правило ${x.id}, ${grp(x)[1]}`))));
-      if (x.st === 'own') s.body.append(el('p', 'small', 'Правило уже действует. Предлагаю добавить:')); s.body.append(el('p', 'rule', x.add || x.d));
+      if (x.st === 'own') s.body.append(el('p', 'small', 'Правило уже действует. Предлагаю добавить:')); s.body.append(text(x.add || x.d));
       if (x.st === 'you') s.foot.append(btn('b main wide', () => edit(x), 'Написать решение'), btn('b wide', step, 'Дальше'));
       else s.foot.append(el('div', 'two', btn('b main', () => put({ y: 1 }), 'Да'), btn('b', () => put({ n: 1 }), 'Нет')), el('div', 'two', btn('b', () => edit(x), 'Написать'), btn('b', step, 'Дальше')));
       then = () => { if (said(x)) { n++; step(); } else s.draw(); };
@@ -61,7 +63,7 @@
   function draw() {
     const wait = R.wait(A()), v = q.value.trim(), side = k => x => grp(x)[4] === k;
     chips.replaceChildren(...[['a', `Все ${R.list.length}`], ['p', 'Проект'], ['n', 'Новости']].map(([k, t]) => { const b = btn('', () => { pick = k; q.value = ''; draw(); }, t); b.setAttribute('aria-pressed', String(pick === k && !v)); return b; }));
-    const l = v ? /^\d+$/.test(v) ? R.list.filter(x => String(x.id).startsWith(v)) : window.GUIDE.match(v, R.list.map(x => ({ x, t: x.t, w: grp(x)[1], d: [x.d, x.add, x.ps].filter(Boolean).join(' ') }))).map(y => y.x) : pick === 'w' ? wait : pick === 'a' ? R.list : R.list.filter(side(pick));
+    const l = v ? /^\d+$/.test(v) ? R.list.filter(x => String(x.id).startsWith(v)) : window.GUIDE.match(v, R.list.map(x => ({ x, t: x.t, w: grp(x)[1], d: [x.d, x.say, x.add, x.ps].filter(Boolean).join(' ') }))).map(y => y.x) : pick === 'w' ? wait : pick === 'a' ? R.list : R.list.filter(side(pick));
     const now = !v && (pick === 'p' || pick === 'a') ? [block('Что сейчас', el('div', 'group', ...R.now.map(([t, d]) => el('div', 'rw hist', el('span', 'g', el('b', '', t), el('small', '', d))))), el('p', 'small', 'Это не правила, а то, как дела обстоят сегодня.'))] : [];
     const gs = R.groups.map(g => [g, l.filter(x => x.g === g[0])]).filter(p => p[1].length), fold = !v && pick !== 'w';
     const sec = ([g, a]) => { if (!fold) return block(g[1], el('div', 'group', ...a.map(row))); const w = a.filter(x => wait.includes(x)).length, e = el('details', 'card fold c-' + g[3], el('summary', '', tile(g[2]), el('span', 'g', el('b', '', g[1]), el('small', '', X.n3(a.length, 'правило', 'правила', 'правил'))), w ? pill('Ждёт слова: ' + w, 'warn') : ''), el('div', 'group in', ...a.map(row))); e.dataset.g = g[0]; e.open = opened.has(g[0]); e.addEventListener('toggle', () => e.open ? opened.add(g[0]) : opened.delete(g[0])); return e; };

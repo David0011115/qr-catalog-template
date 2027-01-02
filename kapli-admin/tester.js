@@ -1,6 +1,6 @@
 'use strict';
 // HUGIN ID as a tester sees it: six applications and one check at a time. tester.html is the real one: sign-in, role and answers on the server (tester-api.js, 072-testers.sql).
-// tester.html?look is a look for the owner («Настройки» → «Смотреть как тестировщик»): the same screens, nothing is sent, the answers stay on this device. ?proba works with the test base.
+// tester.html?look is a look for the owner («Команда» → «Состав» → «Смотреть как тестировщик»): the same screens, nothing is sent, the answers stay on this device. ?proba works with the test base.
 {
   const { $, el, I, btn, pill, tile, sheet, ask, toast, choose } = KIT, U = window.UPDATES, D = window.TESTER, T = window.TEAM, A = $('app'), MY = 'kapliadmin:trial';
   const LOOK = /[?&]look\b/.test(location.search), BASE = /[?&]proba\b/.test(location.search) ? 't' : 'm', G = window.TAPI, api = LOOK ? null : G.make('me', BASE), SAVED = 'kapliadmin:tester' + (BASE === 't' ? '-t' : ''), DEV = 'kapliadmin:tester-dev';

@@ -42,6 +42,7 @@
     if (e.code === 'Escape' && !$('shopCard').hidden) closeShop();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // another window took the keyboard: its keyup never comes here, and the drop swam on by itself
   const setPointer = e => pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   // touch: a floating joystick appears wherever the finger lands; mouse: blob follows the cursor
   let JOY_R = 60;
@@ -726,7 +727,7 @@
     let modeChip = '', timer = '';
     const T = (left, total) => ({ left: Math.max(0, left), total });
     if (running) {
-      const lim = { timed: TIMED_LEN, team: TEAM_LEN, raid: RAID_LEN }[mode];
+      const lim = { timed: TIMED_LEN, team: TEAM_LEN, raid: RAID_LEN + raidPerk().time }[mode];
       if (lim) timer = `⏱ ${fmtTime(Math.max(0, lim - stats.time))}`;
       else if (['survival', 'classic', 'rbuild', 'hardcore', 'royale', 'crown'].includes(mode)) timer = `⏱ ${fmtTime(stats.time)}`;
       if (mode === 'royale') modeChip = `${ModeX.zoneChip()} · в живых ${bots.filter(b => b.cells.length).length + (player.cells.length ? 1 : 0)}/13`;

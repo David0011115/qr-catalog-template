@@ -112,64 +112,64 @@
 /* Dense league layout: keep the important status and actions visible on phone screens. */
 #leagueCard.league-screen{gap:6px!important;padding:9px!important;max-height:calc(100dvh - 10px)!important}
 #leagueCard .league-screen-head{padding-bottom:5px;min-height:34px}
-#leagueCard .league-eyebrow{font-size:.55rem;margin-bottom:1px}
+#leagueCard .league-eyebrow{font-size:.64rem;margin-bottom:1px}
 #leagueCard .league-screen-head h1{font-size:1.25rem}
 #leagueCard .league-screen-head .tab-info-btn{padding:5px 8px;font-size:.68rem}
 #leagueCard .league-main{gap:5px}
 #leagueCard .league-current{gap:5px;padding:8px 10px;border-radius:15px}
-#leagueCard .league-current-copy small{font-size:.53rem}
+#leagueCard .league-current-copy small{font-size:.64rem}
 #leagueCard .league-current-copy>span{font-size:.66rem}
 #leagueCard .league-points{padding:4px 0 5px;gap:5px}
 #leagueCard .league-points strong{font-size:1.65rem}
-#leagueCard .league-points span{font-size:.58rem}
+#leagueCard .league-points span{font-size:.64rem}
 #leagueCard .league-progress-area{gap:4px}
 #leagueCard .league-progress-title{font-size:.7rem}
 #leagueCard .league-progress-track{height:7px}
-#leagueCard .league-progress-labels{font-size:.58rem}
-#leagueCard .league-path-label{font-size:.52rem;margin:0}
+#leagueCard .league-progress-labels{font-size:.64rem}
+#leagueCard .league-path-label{font-size:.64rem;margin:0}
 #leagueCard .league-steps{padding:3px 0 0;gap:2px}
 #leagueCard .league-step{gap:1px}
 #leagueCard .league-step svg{width:21px;height:21px}
-#leagueCard .league-step span{font-size:.48rem}
+#leagueCard .league-step span{font-size:.64rem}
 #leagueCard .league-to-go{padding:4px 7px;font-size:.68rem}
-#leagueCard .league-season-line{font-size:.59rem;line-height:1.2;padding:0}
+#leagueCard .league-season-line{font-size:.64rem;line-height:1.2;padding:0}
 #leagueCard .lg-last{padding:5px 8px;border-radius:9px}
 #leagueCard .lg-last b{font-size:.69rem}
 #leagueCard .lg-last b strong{font-size:.78rem}
-#leagueCard .lg-last small{font-size:.59rem;line-height:1.2;margin-top:1px}
+#leagueCard .lg-last small{font-size:.64rem;line-height:1.2;margin-top:1px}
 #leagueCard .league-play-block{gap:3px}
 #leagueCard #leaguePlay{min-height:39px;padding:8px 12px;font-size:.88rem}
-#leagueCard #leaguePlayNote{font-size:.63rem;line-height:1.2}
+#leagueCard #leaguePlayNote{font-size:.64rem;line-height:1.2}
 #leagueCard .league-rules-note{display:none}
 #leagueCard .league-season-block{gap:4px;padding:6px 8px;border-radius:12px}
-#leagueCard .league-section-kicker{font-size:.55rem}
+#leagueCard .league-section-kicker{font-size:.64rem}
 #leagueCard .season-skin{gap:7px}
 #leagueCard .season-skin .sw{width:38px;height:38px;flex:none}
 #leagueCard .season-skin b{font-size:.72rem}
-#leagueCard .season-skin small{font-size:.61rem;line-height:1.2}
+#leagueCard .season-skin small{font-size:.64rem;line-height:1.2}
 #leagueCard .badge-info{gap:6px;padding-top:3px}
 #leagueCard .badge-info svg{width:38px;height:38px}
 #leagueCard .badge-info b{font-size:.68rem}
-#leagueCard .badge-info p,#leagueCard .badge-info small{font-size:.59rem;line-height:1.2}
+#leagueCard .badge-info p,#leagueCard .badge-info small{font-size:.64rem;line-height:1.2}
 #leagueCard .league-more{gap:4px}
 #leagueCard .lg-fold>summary{padding:6px 9px}
 #leagueCard .lg-fold>summary span{font-size:.75rem}
-#leagueCard .lg-fold>summary small{font-size:.61rem}
+#leagueCard .lg-fold>summary small{font-size:.64rem}
 #leagueCard .lg-fold .lg-table>li{padding:5px 7px;gap:3px}
 #leagueCard .lg-rank-line .rk-name{font-size:.72rem}
 #leagueCard .lg-rank-line .rk-name svg{width:21px;height:21px}
-#leagueCard .lg-rank-line>span{font-size:.59rem}
+#leagueCard .lg-rank-line>span{font-size:.64rem}
 #leagueCard .lg-reward-chips{gap:4px}
-#leagueCard .lg-reward-chip{padding:4px 7px;font-size:.62rem;cursor:pointer}
-#leagueCard .lg-reward-chip:after{content:" ›";font-size:.55rem;opacity:.68}
+#leagueCard .lg-reward-chip{padding:4px 7px;font-size:.64rem;cursor:pointer}
+#leagueCard .lg-reward-chip:after{content:" ›";font-size:.64rem;opacity:.68}
 #leagueCard #leagueBack{min-height:34px;padding:6px 10px;font-size:.78rem}
 @media(max-width:420px){
  #leagueCard.league-screen{gap:5px!important;padding:7px!important;max-height:calc(100dvh - 8px)!important}
  #leagueCard .league-current{padding:7px 8px;gap:4px}
- #leagueCard .league-step span{font-size:.43rem}
+ #leagueCard .league-step span{font-size:.64rem}
  #leagueCard .league-step svg{width:19px;height:19px}
  #leagueCard .league-season-block{padding:5px 7px}
- #leagueCard .lg-reward-chip:after{content:" ◉";font-size:.58rem;opacity:.75}
+ #leagueCard .lg-reward-chip:after{content:" ◉";font-size:.64rem;opacity:.75}
 }
 
 /* ---- league-layout-preview-fix-v1 ---- */
@@ -271,66 +271,66 @@
 /* Dense league layout: keep the important status and actions visible on phone screens. */
 #chaosCard.league-screen{gap:6px!important;padding:9px!important;max-height:calc(100dvh - 10px)!important}
 #chaosCard .league-screen-head{padding-bottom:5px;min-height:34px}
-#chaosCard .league-eyebrow{font-size:.55rem;margin-bottom:1px}
+#chaosCard .league-eyebrow{font-size:.64rem;margin-bottom:1px}
 #chaosCard .league-screen-head h1{font-size:1.25rem}
 #chaosCard .league-screen-head .tab-info-btn{padding:5px 8px;font-size:.68rem}
 #chaosCard .league-main{gap:5px}
 #chaosCard .league-current{gap:5px;padding:8px 10px;border-radius:15px}
-#chaosCard .league-current-copy small{font-size:.53rem}
+#chaosCard .league-current-copy small{font-size:.64rem}
 #chaosCard .league-current-copy>span{font-size:.66rem}
 #chaosCard .league-points{padding:4px 0 5px;gap:5px}
 #chaosCard .league-points strong{font-size:1.65rem}
-#chaosCard .league-points span{font-size:.58rem}
+#chaosCard .league-points span{font-size:.64rem}
 #chaosCard .league-progress-area{gap:4px}
 #chaosCard .league-progress-title{font-size:.7rem}
 #chaosCard .league-progress-track{height:7px}
-#chaosCard .league-progress-labels{font-size:.58rem}
-#chaosCard .league-path-label{font-size:.52rem;margin:0}
+#chaosCard .league-progress-labels{font-size:.64rem}
+#chaosCard .league-path-label{font-size:.64rem;margin:0}
 #chaosCard .league-steps{padding:3px 0 0;gap:2px}
 #chaosCard .league-step{gap:1px}
 #chaosCard .league-step svg{width:21px;height:21px}
-#chaosCard .league-step span{font-size:.48rem}
+#chaosCard .league-step span{font-size:.64rem}
 #chaosCard .league-to-go{padding:4px 7px;font-size:.68rem}
-#chaosCard .league-season-line{font-size:.59rem;line-height:1.2;padding:0}
+#chaosCard .league-season-line{font-size:.64rem;line-height:1.2;padding:0}
 #chaosCard .lg-last{padding:5px 8px;border-radius:9px}
 #chaosCard .lg-last b{font-size:.69rem}
 #chaosCard .lg-last b strong{font-size:.78rem}
-#chaosCard .lg-last small{font-size:.59rem;line-height:1.2;margin-top:1px}
+#chaosCard .lg-last small{font-size:.64rem;line-height:1.2;margin-top:1px}
 #chaosCard .league-play-block{gap:3px}
 #chaosCard #chaosPlay{min-height:39px;padding:8px 12px;font-size:.88rem}
-#chaosCard #chaosNote{font-size:.63rem;line-height:1.2}
+#chaosCard #chaosNote{font-size:.64rem;line-height:1.2}
 #chaosCard .league-rules-note{display:none}
 #chaosCard .league-season-block{gap:4px;padding:6px 8px;border-radius:12px}
-#chaosCard .league-section-kicker{font-size:.55rem}
+#chaosCard .league-section-kicker{font-size:.64rem}
 #chaosCard .season-skin{gap:7px}
 #chaosCard .season-skin .sw{width:38px;height:38px;flex:none}
 #chaosCard .season-skin b{font-size:.72rem}
-#chaosCard .season-skin small{font-size:.61rem;line-height:1.2}
+#chaosCard .season-skin small{font-size:.64rem;line-height:1.2}
 #chaosCard .badge-info{gap:6px;padding-top:3px}
 #chaosCard .badge-info svg{width:38px;height:38px}
 #chaosCard .badge-info b{font-size:.68rem}
-#chaosCard .badge-info p,#chaosCard .badge-info small{font-size:.59rem;line-height:1.2}
+#chaosCard .badge-info p,#chaosCard .badge-info small{font-size:.64rem;line-height:1.2}
 #chaosCard .league-more{gap:4px}
 #chaosCard .lg-fold>summary{padding:6px 9px}
 #chaosCard .lg-fold>summary span{font-size:.75rem}
-#chaosCard .lg-fold>summary small{font-size:.61rem}
+#chaosCard .lg-fold>summary small{font-size:.64rem}
 #chaosCard .lg-fold .lg-table>li{padding:5px 7px;gap:3px}
 #chaosCard .lg-rank-line .rk-name{font-size:.72rem}
 #chaosCard .lg-rank-line .rk-name svg{width:21px;height:21px}
-#chaosCard .lg-rank-line>span{font-size:.59rem}
+#chaosCard .lg-rank-line>span{font-size:.64rem}
 #chaosCard .lg-reward-chips{gap:4px}
-#chaosCard .lg-reward-chip{padding:4px 7px;font-size:.62rem;cursor:pointer}
-#chaosCard .lg-reward-chip:after{content:" ›";font-size:.55rem;opacity:.68}
+#chaosCard .lg-reward-chip{padding:4px 7px;font-size:.64rem;cursor:pointer}
+#chaosCard .lg-reward-chip:after{content:" ›";font-size:.64rem;opacity:.68}
 #chaosCard #chaosBack{min-height:34px;padding:6px 10px;font-size:.78rem}
 #leagueRewardPreview .lrp-visual{height:150px}
 #leagueRewardPreview .lrp-card{max-height:calc(100dvh - 36px);overflow-y:auto}
 @media(max-width:420px){
  #chaosCard.league-screen{gap:5px!important;padding:7px!important;max-height:calc(100dvh - 8px)!important}
  #chaosCard .league-current{padding:7px 8px;gap:4px}
- #chaosCard .league-step span{font-size:.43rem}
+ #chaosCard .league-step span{font-size:.64rem}
  #chaosCard .league-step svg{width:19px;height:19px}
  #chaosCard .league-season-block{padding:5px 7px}
- #chaosCard .lg-reward-chip:after{content:" ◉";font-size:.58rem;opacity:.75}
+ #chaosCard .lg-reward-chip:after{content:" ◉";font-size:.64rem;opacity:.75}
 }
 
 /* ---- chaos-league-tiers-fix-v1 ---- */

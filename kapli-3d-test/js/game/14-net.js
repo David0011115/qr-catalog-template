@@ -1068,7 +1068,9 @@
     }
 
     // ---------- chat ----------
-    let chatCh = null, chatPoll = null, chatLast = 0; const chatIds = new Set();
+    let chatCh = null, chatPoll = null, chatLast = 0, chatRun = 0; const chatIds = new Set();
+    // the messages are kept for three days: an older one shows its day too
+    const msgTime = t => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? hhmm(t) : `<span>${thrTime(t)}</span> ${hhmm(t)}`; };
     const hhmm = t => new Date(t).toLocaleTimeString(KAPLI_LOC, { hour: '2-digit', minute: '2-digit' });
     // chat emotes: glossy drops (KapliEmo); a fresh message plays its emote once, older ones stay still; tap replays
     const EMO_RE = /:[a-z]+:/g;
@@ -1109,13 +1111,14 @@
     function emoUsed(k) { try { const rec = JSON.parse(localStorage.getItem(EMO_RECENT) || '[]').filter(x => x !== k); rec.unshift(k); localStorage.setItem(EMO_RECENT, JSON.stringify(rec.slice(0, 4))); } catch (e) {} }
     renderEmojiPicker();
     function chatAdd(m, atEnd = true) {
-      if (chatIds.has(m.id)) return; chatIds.add(m.id); chatLast = Math.max(chatLast, m.id);
+      if (chatIds.has(m.id)) return; chatIds.add(m.id);   // chatLast moves only in chatFetch: a live message must not hide the ones missed without a connection
       const list = $('chatList'); list.querySelectorAll('.empty-box, .empty-note, .skel, .sr-only').forEach(x => x.remove());
       const me = Net.nick && m.nickname === Net.nick, near = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-      const li = document.createElement('li'); if (me) li.className = 'me';
-      li.innerHTML = `<button type="button" class="ch-who" data-pc="${escHtml(keepN(m.nickname))}" data-who="${escHtml(keepN(m.nickname))}" aria-label="Профиль игрока ${escHtml(keepN(m.nickname))}"><b>${escHtml(keepN(m.nickname))}</b></button><time>${hhmm(m.created_at)}</time>${!me && sess ? `<button class="rep" data-rep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : ''}<p translate="no">${chatBodyHtml(m.body, emoFresh(m))}</p>`;
+      const li = document.createElement('li'); li.dataset.m = m.id; if (me) li.className = 'me';
+      li.innerHTML = `<button type="button" class="ch-who" data-pc="${escHtml(keepN(m.nickname))}" data-who="${escHtml(keepN(m.nickname))}" aria-label="Профиль игрока ${escHtml(keepN(m.nickname))}"><b>${escHtml(keepN(m.nickname))}</b></button><time>${msgTime(m.created_at)}</time>${!me && sess ? `<button class="rep" data-rep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : ''}<p translate="no">${chatBodyHtml(m.body, emoFresh(m))}</p>`;
       if (emoOnly(m.body)) li.classList.add('emo-only');
-      if (atEnd) list.appendChild(li); else list.prepend(li);
+      let at = atEnd ? list.lastElementChild : null; while (at && +at.dataset.m > m.id) at = at.previousElementSibling;   // what was missed stands in its place, not at the end
+      if (at) at.after(li); else list.prepend(li);
       while (list.children.length > 120) list.firstChild.remove();
       if (near || me) list.scrollTop = list.scrollHeight;
       clearTimeout(chatAdd.t); chatAdd.t = setTimeout(() => decorateWho($('chatList')).then(() => { if (near || me) list.scrollTop = list.scrollHeight; }), 300);   // the faces make the rows taller: the last message stays whole
@@ -1124,7 +1127,7 @@
       let q = sb.from('kapli_chat').select('id, nickname, body, created_at');
       q = newer ? q.gt('id', chatLast).order('id', { ascending: true }).limit(50) : q.order('id', { ascending: false }).limit(60);
       const { data, error } = await withTimeout(q, 9000); if (error) throw error;
-      (newer ? data : data.reverse()).forEach(m => chatAdd(m));
+      (newer ? data : data.reverse()).forEach(m => { chatAdd(m); chatLast = Math.max(chatLast, m.id); });
     }
     // the four tabs: everybody, private, letters of the system (only to this player), the clan
     const CT_LIST = ['all', 'dm', 'sys', 'clan'], sysThread = () => FR.threads.find(x => x.system), sysNew = () => (sysThread()?.unread || 0) + supList.filter(x => x.fresh).length + (sysKeep && sysKeep.fresh ? 1 : 0) + roleList.filter(x => x.fresh).length;
@@ -1189,7 +1192,7 @@
     }
     async function chatLoad() {
       if (ageShut()) { $('chatBack').focus(); return; } if (chatOn) { $('chatList').scrollTop = $('chatList').scrollHeight; return; }
-      chatStop(); chatOn = true; const list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
+      chatStop(); chatOn = true; const run = ++chatRun, list = $('chatList'); list.innerHTML = skelHTML(6); chatIds.clear(); chatLast = 0;
       $('chatCard').classList.toggle('pl-guest', !sess);
       if (sess) $('chatNote').textContent = 'Не больше одного сообщения в 3 секунды. Будь вежлив: ⚑ — пожаловаться.'; else $('chatNote').innerHTML = placeLine(KAPLI_PLACE.t.chat, 'acct');
       $('chatIn').disabled = $('chatSend').disabled = $('chatEmojiBtn').disabled = !sess; $('chatEmojiPicker').hidden = true; $('chatIn').placeholder = sess ? 'Сообщение…' : 'Войди в аккаунт, чтобы писать';
@@ -1197,11 +1200,11 @@
         await ensureClient(); await refreshModerationStatus(); await chatFetch(false); list.querySelectorAll('.skel, .sr-only').forEach(x => x.remove());
         if (!list.children.length) list.innerHTML = emptyHTML('Сообщений пока нет — напиши первым!', 'sleep');
         list.scrollTop = list.scrollHeight;
-        if (!chatOn) return;   // left the window while it was loading
+        if (!chatOn || run !== chatRun) return;   // left the window while it was loading (and perhaps opened it again)
         chatCh = sb.channel('kapli-chat').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kapli_chat' }, p => { if (p.new && p.new.id) chatAdd(p.new); }).subscribe();
-        chatPoll = setInterval(() => chatFetch(true).catch(() => {}), 7000);
+        chatPoll = setInterval(() => { if (!document.hidden) chatFetch(true).catch(() => {}); }, 7000);
       } catch (e) {
-        chatOn = false; list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
+        if (run !== chatRun) return; chatOn = false; list.innerHTML = emptyHTML(netErr(e) ? 'Нет связи с сервером чата.' : /kapli_chat|relation|PGRST20/i.test(String(e.message || e.code)) ? 'Чат ещё не включён на сервере.' : 'Чат сейчас недоступен.', 'sad', 'chat');
       }
     }
     function chatStop() { chatOn = false; clearInterval(chatPoll); chatPoll = null; if (chatCh && sb) { sb.removeChannel(chatCh); chatCh = null; } }
@@ -1287,7 +1290,7 @@
         p_reason_details: details || null
       }).then(r => r, er => ({ error: er }));
       chatReportBusy = false; submit.disabled = false;
-      if (error) { toast('Жалоба не отправлена'); return; }
+      if (error) { toast(netErr(error) ? 'Нет связи с сервером' : 'Жалоба не отправлена'); return; }
       if (data === 'already') toast('Ты уже пожаловался на это сообщение');
       else if (data === 'none') toast('Это сообщение больше нельзя отправить на проверку');
       else toast('Жалоба отправлена, спасибо');
@@ -1606,18 +1609,19 @@
 
     // ---- one private conversation ----
     function dmAdd(m) {
-      const list = $('dmList'); if (list.querySelector(`[data-dm="${m.id}"]`)) return;
+      const list = $('dmList'), old = list.querySelector(`[data-dm="${m.id}"]`);
+      if (old) { const rd = m.mine && m.read_at && old.querySelector('.dm-rd'); if (rd) { rd.title = 'Прочитано'; rd.textContent = '✓✓'; } return; }
       list.querySelectorAll('.empty-box, .empty-note, .skel, .sr-only').forEach(x => x.remove());
       FR.dmLast = Math.max(FR.dmLast, m.id);
       const near = list.scrollHeight - list.scrollTop - list.clientHeight < 60, li = document.createElement('li');
       li.dataset.dm = m.id; if (m.system && m.expires_at) li.dataset.expires = String(new Date(m.expires_at).getTime()); if (m.mine) li.className = 'me';
-      if (m.system) { li.className = 'court'; li.innerHTML = courtHtml(m); } else li.innerHTML = `<b>${m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${hhmm(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
+      if (m.system) { li.className = 'court'; li.innerHTML = courtHtml(m); } else li.innerHTML = `<b>${m.mine ? 'Ты' : escHtml(keepN(FR.dm))}</b><time>${msgTime(m.created_at)}${m.mine ? ` <span class="dm-rd" title="${m.read_at ? 'Прочитано' : 'Доставлено'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</time>` +
         (!m.mine ? `<button class="rep" data-dmrep="${m.id}" title="Пожаловаться" aria-label="Пожаловаться на сообщение">⚑</button>` : '') + `<p translate="no">${chatBodyHtml(m.body, emoFresh(m))}</p>`; if (emoOnly(m.body)) li.classList.add('emo-only');
       list.appendChild(li); while (list.children.length > 200) list.firstChild.remove();
       if (near || m.mine) list.scrollTop = list.scrollHeight;
     }
-    async function dmFetch(newer) {
-      const nick = FR.dm, system = nick === '__kapli_arbiter__';
+    async function dmFetch(newer, poll) {
+      const nick = FR.dm, system = nick === '__kapli_arbiter__', before = FR.dmLast;
       const rows = system ? await frRpc('kapli_mod_my_system_messages', { p_after: newer ? FR.dmLast : null, p_limit: 60 })
         : await frRpc('kapli_dm_history', { p_nick: nick, p_after: newer ? FR.dmLast : null, p_limit: 60 });
       if (FR.dm !== nick) return;
@@ -1628,8 +1632,8 @@
         if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML('Новых сообщений нет.', 'sleep');
       }
       if (system && (rows || []).length) { frRpc('kapli_mod_my_system_read').then(() => { const t = FR.threads.find(x => x.system); if (t) { FR.counts.unread = Math.max(0, FR.counts.unread - (t.unread || 0)); t.unread = 0; } frBadge(); if (!$('chatCard').hidden && ctTab === 'sys') ctDraw(); }).catch(() => {}); }
-      else if ((rows || []).some(r => !r.mine)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
-      if (!newer) $('dmList').scrollTop = $('dmList').scrollHeight;
+      else if ((rows || []).some(r => !r.mine && r.id > before)) { frRpc('kapli_dm_read', { p_nick: nick }).then(() => { frPing(); FR.threads.forEach(t => { if (t.nickname === nick) t.unread = 0; }); }).catch(() => {}); }
+      if (!newer && !poll) $('dmList').scrollTop = $('dmList').scrollHeight;
     }
     function dmInfo() {
       try { if (localStorage.getItem('kapli3d-dm-info') === '1.1') return false; localStorage.setItem('kapli3d-dm-info', '1.1'); } catch (e) { if (FR.dmInfo) return false; FR.dmInfo = true; }
@@ -1657,8 +1661,10 @@
       renderModStatus();
       if (!system && dmInfo()) { /* the first private chat on this device: how messages are checked */ } else if (canWrite && !matchMedia('(hover: none) and (pointer: coarse)').matches) $('dmIn').focus(); else $('dmBack').focus();
       try { await refreshModerationStatus(); await dmFetch(false); $('dmList').querySelectorAll('.skel, .sr-only').forEach(x => x.remove()); if (!$('dmList').querySelector('li')) $('dmList').innerHTML = emptyHTML(system ? 'Новых сообщений нет.' : 'Сообщений пока нет — напиши первым!', 'sleep'); }
-      catch (e) { $('dmList').innerHTML = emptyHTML(frErr(e)); }
-      clearInterval(FR.dmPoll); FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden) dmFetch(true).catch(() => {}); }, 6000);
+      catch (e) { if (FR.dm === nick) $('dmList').innerHTML = emptyHTML(frErr(e)); }
+      if (FR.dm !== nick) return;   // another conversation was opened while this one was loading
+      clearInterval(FR.dmPoll); // every fifth time the whole page of messages: «прочитано» changes in the old ones too
+      let turn = 0; FR.dmPoll = setInterval(() => { if (!$('dmCard').hidden && !document.hidden) dmFetch(system || !!(++turn % 5), true).catch(() => {}); }, 6000);
     }
     function closeDm() { clearInterval(FR.dmPoll); FR.dmPoll = null; const sys = FR.dm === '__kapli_arbiter__'; FR.dm = null; if (ctFrom === 'friends') openFriends(true); else openChat(sys ? 'sys' : 'dm'); }
     const DM_ERR = { not_friends: 'Писать можно только друзьям', too_fast: 'Отправлять сообщения можно не чаще одного раза в 3 секунды', daily_limit: 'На сегодня лимит сообщений исчерпан', muted: '', banned: '', empty: '', age_closed: AGE_SHUT, peer_closed: 'Этому игроку сейчас нельзя написать' };
@@ -1679,6 +1685,7 @@
     $('dmList').addEventListener('click', async e => {
       { const emo = e.target.closest('.chat-inline-emoji'); if (emo) { emoReplay(emo); return; } }
       const b = e.target.closest('[data-dmrep]'); if (!b) return;
+      if (!await askBox('Пожаловаться на сообщение?', '<p>Это сообщение увидит модератор. Остальную переписку он не увидит.</p>', 'Пожаловаться', 'Отмена')) return;   // one wrong tap must not send a complaint
       b.disabled = true;
       try { await frRpc('kapli_dm_report', { p_message: +b.dataset.dmrep }); toast('Жалоба отправлена, спасибо. Игрока можно заблокировать в его профиле.'); b.remove(); }
       catch (er) { b.disabled = false; toast(frErr(er)); }
@@ -1763,11 +1770,12 @@
           : emptyHTML('В этом режиме пока нет рекордов — стань первым!', 'search');
         decorateWho(list);
         if (!sess) { $('rankMe').innerHTML = placeLine(KAPLI_PLACE.t.rank, 'rank'); return; }
-        const [me, hd] = await Promise.all([sb.rpc('kapli_my_place', { p_mode: m }), sb.rpc('kapli_my_held').then(r => r, () => ({}))]);
+        const [me, hd] = await Promise.all([sb.rpc('kapli_my_place', { p_mode: m }), sb.rpc('kapli_my_held').then(r => r, () => ({}))]); if (rankMode !== m) return;
         const row = me.data && me.data[0], held = Array.isArray(hd.data) && hd.data.includes(m);
         if (held) { const li = list.querySelector('li.me .sc'); if (li) li.insertAdjacentHTML('beforeend', '<small class="rk-held">⏳ на проверке</small>'); }
         $('rankMe').textContent = row ? `Твоё место: ${row.place}${mvTxt(rankMoves(m + ':me', [['me', row.place]]).get('me'))} из ${row.total} · ${fmtBest(m, row.score)}${held ? ' · ⏳ рекорд на проверке: другие увидят его после одобрения' : ''}` : 'У тебя пока нет рекорда в этом режиме — сыграй раунд.';
       } catch (e) {
+        if (rankMode !== m) return;   // the answer of a rating that is no longer open
         list.innerHTML = (rankMode === 'coins' && rankWeek ? weekHead() : '') + `<li class="rk-empty">` + emptyHTML(netErr(e) ? 'Нет связи с сервером.' : /kapli_|function|PGRST20/i.test(String(e.message || e.code)) ? 'Рейтинг ещё не включён на сервере.' : 'Рейтинг сейчас недоступен.', 'sad', 'rank') + '</li>';
       }
     }

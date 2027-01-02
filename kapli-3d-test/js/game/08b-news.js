@@ -357,6 +357,14 @@
     ov.hidden = false; $('nwBig').scrollTop = 0; $('nwBig').querySelector('[data-nwx]').focus();
     { const cvs = $('nwBig').querySelector('.nw-scene canvas'); if (cvs) NewsScene.start(cvs, c.v); else NewsScene.stop(); }
   }
+  // the pictures of the newest update are saved quietly once, so the news opens without a connection too (sw.js keeps whatever was fetched)
+  setTimeout(async () => {
+    try {
+      if (!navigator.serviceWorker || !navigator.serviceWorker.controller || (navigator.connection || {}).saveData) return;
+      const n = NEWS[0], s = n.tall && matchMedia('(orientation: landscape) and (max-width: 760px)').matches ? '_s' : '';
+      for (const f of [n.hero.pic, ...n.cards.map(c => c.pic)].filter(Boolean)) { const u = `news/${f}${s}.webp`; if (!await caches.match(u)) await fetch(u); }
+    } catch (e) {}   // no network: next time
+  }, 15000);
   const newsBigClose = () => { NewsScene.stop(); const ov = $('nwOv'); if (ov) ov.hidden = true; if (nwBack) nwBack.focus(); };
   const newsStep = d => { const N = nwCur.cards.length; newsBig(nwI < 0 ? (d > 0 ? 0 : N - 1) : (nwI + d + N) % N); };
   document.addEventListener('click', e => {

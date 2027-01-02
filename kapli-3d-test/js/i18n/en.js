@@ -4512,6 +4512,7 @@
   "Реклама или мошенничество": "Advertising or fraud",
   "Другая причина": "Other reason",
   "Пожаловаться на сообщение": "Report a message",
+  "Это сообщение увидит модератор. Остальную переписку он не увидит.": "A moderator will see this message. The rest of the conversation stays private.",
   "Выбери причину. Пояснение необязательно, но поможет модератору разобраться.": "Choose a reason. An explanation is optional, but it will help the moderator.",
   "Причина": "Reason",
   "Пояснение (необязательно)": "Explanation (optional)",

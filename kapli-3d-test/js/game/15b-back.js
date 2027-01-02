@@ -9,7 +9,7 @@
     const atMenu = () => { const c = card(); return !!c && c.id === 'menuCard' && !tops().length; };
     const push = () => { try { H.pushState({ kapliBack: at + 1 }, ''); at++; } catch (e) {} };
     function closeTop(el) {
-      const open = () => el.isConnected && seen(el), x = [...el.querySelectorAll('.modal-x, [data-rt-x]')].find(seen);
+      const open = () => el.isConnected && seen(el), x = [...el.querySelectorAll('.modal-x, [data-rt-x], #newsOk')].find(seen);   // #newsOk: the news has a button on every tile, so «one button» below never met it
       if (x) { x.click(); return; }
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); if (!open()) return;
       el.click(); if (!open()) return;   // a tap beside the window
@@ -28,6 +28,18 @@
       const b = c.id === 'resultCard' ? $('menuBtn') : c.querySelector(':scope > .card-back, .card-foot-back'); if (b) b.click();
       return true;
     }
+    // Esc on a computer closes the top window too, also the ones that never listened to it. It waits until their own handlers are done and steps in only if nothing has closed.
+    // The pause and the results stay: a battle is not resumed and a result is not skipped by accident.
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !e.isTrusted || e.repeat) return;
+      if (tourI >= 0 || document.querySelector('dialog[open], .lang-pick, .build-picker-menu:not([hidden])')) return;
+      const t = tops()[0], c = card();
+      setTimeout(() => {
+        if (t) { if (seen(t) && tops()[0] === t) closeTop(t); return; }
+        if (!c || !seen(c) || tops().length || ['menuCard', 'pauseCard', 'resultCard'].includes(c.id)) return;
+        const b = c.querySelector(':scope > .card-back, .card-foot-back'); if (b) b.click();
+      }, 0);
+    }, true);
     addEventListener('popstate', e => {
       at = (e.state && e.state.kapliBack) || 0;
       if (quiet) { quiet--; return; }

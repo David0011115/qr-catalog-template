@@ -12,7 +12,7 @@
   const key = () => { let k = G.read(DEV); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''); if (!G.write(DEV, k)) throw { k: 'full' }; } return k; };
   async function load() { if (LOOK || busy || !api.signed()) return; busy = true; try { const r = await api.rpc('me', { p_key: key(), p_name: G.device() }); if (!api.signed()) return; me = obj(r); wrong = ''; G.write(SAVED, me); } catch (e) { wrong = e.k || 'odd'; if (wrong === 'login') forget(); } finally { busy = false; } if (!typing()) draw(); }
   // coming back from the gallery must not wipe what is being written
-  const typing = () => KIT.busy() || location.hash === '#sos' || [...A.querySelectorAll('textarea, input')].some(e => e.value);
+  const typing = () => KIT.busy() || KIT.touring() || location.hash === '#sos' || [...A.querySelectorAll('textarea, input')].some(e => e.value);
   const forget = () => { me = {}; G.drop(SAVED); }, quit = () => { api.leave(); forget(); location.hash = ''; draw(); };
   // one request at a press: the button waits, a failure leaves everything that was written
   async function send(b, n, body) { if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); } try { const r = await api.rpc(n, { p_key: key(), ...body }); if (r === 'ok' || r === true) return true; toast({ old: 'Обнови приложение: закрой и открой снова.', gone: 'Это задание уже убрано.', limit: 'На сегодня хватит: 20 сообщений за день.' }[r] || G.WORDS.odd); if (r === 'gone') load(); } catch (e) { toast(G.say(e)); if (['not_tester', 'device', 'duties', 'login'].includes(e.k)) load(); } finally { if (b) { b.disabled = false; b.removeAttribute('aria-busy'); } } return false; }
@@ -33,6 +33,18 @@
     const b = el('span', 'drop ' + mood, t.content); b.setAttribute('aria-hidden', 'true'); return b;
   };
 
+  // ---------- the drop teaches: each screen once, by itself; again from «?» ----------
+  const SEEN = 'kapliadmin:tester-seen', seen = () => LOOK ? obj(trial().seen) : obj(G.read(SEEN)), LESSON = {
+    duty: [['#next', 'Начни с обязанностей', 'Здесь коротко, что ты делаешь и чего не делаешь. Примешь, и откроется остальное.']],
+    home: [['#next', 'Начинай отсюда', 'Здесь всегда самое нужное дело. Одна кнопка, и ты уже в нём.'], ['[href="#upd"]', 'Обновления', 'Что вышло в игре и что желательно проверить.'], ['[href="#mine"]', 'Тестирование', 'Твои ответы. Ошибся, открой и ответь заново.'], ['[href="#sos"]', 'Срочно', 'Нашёл поломку не из задания? Пиши сюда, можно приложить до трёх снимков.'], ['.top .icon', 'Забыл, как тут всё', 'Нажми «?», и я покажу ещё раз.']],
+    check: [['.stepq dl', 'Один шаг за раз', 'Написано, куда нажать и что должно получиться.'], ['.stepq .b', 'Сделай это в игре', 'Игра откроется рядом. Потом вернись сюда.'], ['.ans', 'Ответь честно', 'Не получилось проверить? «Не смог» тоже нормальный ответ.']],
+  };
+  const lesson = () => /^#t-/.test(location.hash) ? 'check' : ready() ? 'home' : 'duty', teach = (k, again) => { if (KIT.busy() || KIT.touring() || lesson() !== k || (!again && seen()[k])) return; if (k !== 'check' && location.hash.length > 1) return;
+    KIT.tour(LESSON[k].map(([on, t, d]) => ({ on: ['', on], t, d })), { face: () => face('smile').firstChild }); if (LOOK) put(s => { s.seen = { ...obj(s.seen), [k]: 1 }; }); else G.write(SEEN, { ...seen(), [k]: 1 }); };
+  const soon = k => setTimeout(() => teach(k), 450);
+  // «Показать на экране» in the memo behind «?»
+  window.GUIDE = { tour: () => back(() => { const k = lesson(); if (k !== 'check' && location.hash.length > 1) go(''); setTimeout(() => teach(k, 1), 300); }) };
+
   // ---------- the main screen ----------
   function home() {
     A.className = 'home'; A.replaceChildren($('home').content.cloneNode(true)); A.querySelector('.top').append(ask('tester'));
@@ -44,7 +56,7 @@
     const more = ok && l.length > 1 ? el('a', 'more1', el('b', 'g', 'Ещё на проверку'), pill(String(l.length - 1), 'warn'), I('next')) : ''; if (more) more.href = '#upd';
     $('next').append(el('div', 'next', face(t === 'Всё проверено' ? 'joy' : 'smile'), el('div', 'g', b ? el('small', '', 'Начни с этого') : '', el('b', 'big', t), el('small', 'why', d))), b ? el('div', 'act1', btn('b main wide', () => go(h), b)) : '', more);
     v('upd', ok && l.length ? pill('Проверь ' + l.length, 'warn') : 'Что вышло'); v('sos', 'Нашёл ошибку'); v('duty', ok && !late() ? 'Приняты' : pill('Прочитай', 'warn')); v('mine', 'Мои ответы'); v('news', 'Новых нет'); v('me', 'Роль, итоги');
-    A.querySelectorAll('.six .app').forEach(a => { if (ok || a.hash === '#duty') return; a.setAttribute('aria-disabled', 'true'); a.onclick = e => { e.preventDefault(); toast('Сначала прими обязанности.', 'Открыть', () => go('duty')); }; });
+    A.querySelectorAll('.six .app').forEach(a => { if (ok || a.hash === '#duty') return; a.setAttribute('aria-disabled', 'true'); a.onclick = e => { e.preventDefault(); toast('Сначала прими обязанности.', 'Открыть', () => go('duty')); }; }); soon(ok ? 'home' : 'duty');
   }
 
   // ---------- «Обновления»: what to check and what came out ----------
@@ -68,7 +80,7 @@
     const play = el('a', 'b wide', I('play'), 'Открыть игру'); play.href = '../kapli-3d/'; play.target = '_blank'; play.rel = 'noopener';
     A.append(el('div', 'card stepq', el('small', '', [`${j.t}, ${k}`, need(j)].filter(Boolean).join(', ')), line, el('h2', '', `Шаг ${i + 1} из ${n}. ${t}`), el('dl', '', el('div', '', el('dt', '', 'Куда нажать'), el('dd', '', where)), el('div', '', el('dt', '', 'Что должно получиться'), el('dd', '', must))), play),
       el('p', 'asks', 'Что вышло у тебя?'), el('div', 'ans', btn('b good', e => say('y', '', e.currentTarget), I('yes'), 'Работает'), btn('b nope', () => report('Не работает', `${j.t}: ${t}`, (x, sent) => say('n', x, sent), { p_ver: k, p_step: i }), 'Не работает'), btn('b', () => sheet('Не смог проверить', s => { const e = area('why', 'Что помешало', 'Например: нет второго телефона'); s.body.classList.add('form'); s.body.append(el('p', 'small', 'Это нормально. Проверку увидит владелец.'), e.l, e.t); s.foot.append(btn('b main wide', async q => { const x = e.t.value.trim(); if (LOOK) return back(() => say('s', x)); if (await say('s', x, q.currentTarget)) back(draw); }, 'Готово')); }), 'Не смог')),
-      a[i] ? el('p', 'note', I('info'), el('span', '', `Твой ответ: «${W[a[i].k][0]}»${a[i].t ? '. ' + a[i].t : ''}. Можно выбрать другой.`)) : '');
+      a[i] ? el('p', 'note', I('info'), el('span', '', `Твой ответ: «${W[a[i].k][0]}»${a[i].t ? '. ' + a[i].t : ''}. Можно выбрать другой.`)) : ''); soon('check');
   }
   // a screen closes first, then the page changes: the history stays clean
   const back = f => { addEventListener('popstate', () => setTimeout(f), { once: true }); history.back(); };

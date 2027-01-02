@@ -33,16 +33,7 @@
   const hop = b => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); };
 
   // ---------- «Показать»: the rest goes dark, one thing is lit, the drop says what it is ----------
-  let stop = null;
-  function tour(list) {
-    list = list.map(x => [x, [...document.querySelectorAll(x.on[1])].find(e => e.getClientRects().length || (e.closest('.home:not(.few) .dw') && !e.hidden && !e.closest('.dw').hidden))]).filter(p => p[1]); if (!list.length) return KIT.toast('Сейчас этого на экране нет: появится, когда понадобится.');
-    if (stop) stop(true); let k = 0; const from = document.activeElement, lit = el('div', 'lit'), say = el('div', 'tell'), w = el('div', 'tour', lit, say), under = [...document.querySelectorAll('[data-under]')]; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Показ экрана'); w.tabIndex = -1;
-    const put = () => { const r = list[k][1].getBoundingClientRect(), p = 6, H = innerHeight, x = Math.max(4, r.left - p), y = Math.max(4, r.top - p), h = Math.min(r.bottom + p, H - 4) - y; lit.style.cssText = `left:${x}px;top:${y}px;width:${Math.min(r.right + p, innerWidth - 4) - x}px;height:${h}px`; const s = say.offsetHeight, below = y + h + 12; say.style.top = (below + s < H - 8 ? below : y - s - 12 > 8 ? y - s - 12 : H - s - 12) + 'px'; };
-    const show = () => { const [x, e] = list[k], one = list.length === 1, end = k === list.length - 1; let q = e; while ((q = q.parentElement)) if (q.tagName === 'DETAILS' && !(e.tagName === 'SUMMARY' && e.parentElement === q)) q.open = true; G.unfold?.(e); e.scrollIntoView({ block: 'center', behavior: 'instant' });
-      const next = btn('b main s', () => { if (end) close(); else { k++; show(); } }, end ? 'Понятно' : 'Дальше'), out = btn('x', close, '×'), f = el('span', 'drop smile mini', face('smile', 60)); say.replaceChildren(el('div', 'row', f, el('div', 'g', el('b', '', x.t), el('p', '', x.d)), one ? '' : out), el('div', 'row', one ? '' : el('small', 'g', `${k + 1} из ${list.length}`), k ? btn('b s', () => { k--; show(); }, 'Назад') : '', next)); out.setAttribute('aria-label', 'Закрыть показ'); say.setAttribute('aria-live', 'polite'); put(); next.focus({ preventScroll: true }); };
-    const done = () => { removeEventListener('popstate', done); removeEventListener('resize', put); w.remove(); under.forEach(e => { e.inert = false; }); document.body.style.overflow = ''; stop = null; if (from && from.isConnected) from.focus({ preventScroll: true }); }, close = () => history.back();
-    w.onclick = e => { if (e.target === w || e.target === lit) close(); }; w.onkeydown = e => { if (e.key === 'Escape') close(); }; under.forEach(e => { e.inert = true; }); document.body.append(w); document.body.style.overflow = 'hidden'; history.pushState({ tour: 1 }, ''); addEventListener('popstate', done); addEventListener('resize', put); stop = done; show();
-  }
+  const tour = list => KIT.tour(list, { face: () => face('smile', 60), unfold: e => G.unfold?.(e) });
   // the main screen is shown short: only the places with m, by their number
   const route = p => { const l = G.list.filter(x => x.on && x.on[0] === p), s = l.filter(x => x.m); return s.length ? s.sort((a, b) => a.m - b.m) : l; };
   const run = v => { const [p, id] = v.split(':'); setTimeout(() => tour(route(p).filter(x => !id || x.id === id).concat(id ? G.list.filter(x => x.id === id && !x.m && x.on) : []).filter((x, i, l) => l.indexOf(x) === i)), 260); };

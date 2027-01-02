@@ -23,3 +23,4 @@
 select { width: 100%; min-height: 50px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--field); color: var(--fg); } select option { background: var(--card); color: var(--fg); } .rw > .pad { padding: 10px 0 10px 14px; display: grid; gap: 3px; justify-items: start; } .rw > .pad + .b { margin-right: 12px; }
 button.link { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--mut); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; } button.link.no { color: var(--bad); }
 #app > .card + .two, #app > .group + .two, .tail { margin-top: 12px; } .tail { display: grid; gap: 10px; } .cap2 + .card { margin-top: 0; }
+.learn { display: grid; gap: 10px; border-color: var(--num); } .learn .bars, .learn p { margin: 0; } .learn .row { align-items: flex-start; } .tail1 { margin-top: 10px; } .seg button { min-width: 0; padding-inline: 6px; }

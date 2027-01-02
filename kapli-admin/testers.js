@@ -3,13 +3,17 @@
 // The sign-in is the one of the panel of the same base. «Проба» is the test base, to try the way with a second account.
 {
   const { $, el, I, btn, pill, tile, sheet, ask, toast, choose, copy, chat } = KIT, G = window.TAPI, X = window.STATE, U = window.UPDATES, T = window.TEAM, D = window.TESTER, A = $('app'), WAIT = 'kapliadmin:testers';
-  let base = /[?&]proba\b/.test(location.search) ? 't' : 'm', api = G.make('own', base), d = null, wrong = '';
+  // «Тренировка» (testers-learn.js): the same screens with an invented person, without any base
+  let base = /[?&]proba\b/.test(location.search) ? 't' : /[?&]learn\b/.test(location.search) ? 'd' : 'm', R = null, d = null, wrong = ''; const server = () => base === 'd' ? R = window.TLEARN.make(D.tasks) : G.make('own', base); let api = server();
+  const given = () => base === 'd' ? R.L.give : D.given(), give = (k, on) => { if (base !== 'd') return D.give(k, on); R.L.give = R.L.give.filter(v => v !== k).concat(on ? [k] : []); return true; };
+  // inside an opened screen of the training: what to press here
+  const tip = s => { const q = base === 'd' && R.steps[R.at()]; if (q && q[3]) s.body.append(el('p', 'note', I('ask'), el('span', '', q[3]))); };
   const day = t => new Date(t).toLocaleDateString('ru', { day: 'numeric', month: 'long' }), cap = t => el('h2', 'cap2', t), n3 = X.n3, cut = t => t.length > 60 ? t.slice(0, 58) + '…' : t;
   const row = (c, i, t, s, f, ...x) => el('div', 'rw c-' + c, btn('open', f, tile(i), el('span', 'g', el('b', '', t), s ? el('small', '', s) : '', ...x), I('next')));
   const ST = { new: ['Не принял обязанности', 'warn'], ok: ['Работает', 'good'], old: ['Обязанности изменились', 'warn'], frozen: ['Заморожен', 'bad'], ended: ['Не в роли', ''] }, RS = { new: ['Новая', 'bad'], work: ['Исправляет Claude', ''], fixed: ['Исправлено', 'good'], no: ['Не подтвердилось', ''] }, KS = { y: ['Работает', 'good'], n: ['Не работает', 'bad'], s: ['Не смог', 'warn'] };
   // the duties go to a tester only after the owner has approved every clause of them
   const parts = T.of('tester'), unread = () => { const a = X.get(X.K.r).a, no = new Set(parts.flatMap(p => p.l.map(c => c[0]))); return T.all().filter(x => no.has(x.no) && (T.said(a, x) || {}).k !== 'y').length; };
-  const jobs = () => Object.fromEntries(D.given().filter(k => D.tasks[k]).map(k => [k, D.tasks[k].s.length])), need = () => Object.fromEntries(parts.map(p => [p.id, p.v]));
+  const jobs = () => Object.fromEntries(given().filter(k => D.tasks[k]).map(k => [k, D.tasks[k].s.length])), need = () => Object.fromEntries(parts.map(p => [p.id, p.v]));
   const people = () => d.people.filter(p => p.state !== 'ended'), waits = p => p.devices.filter(q => q.status === 'wait'), appeals = () => d.people.filter(p => p.state === 'ended' && p.appeal && !p.reply), fresh = () => d.reports.filter(r => r.status === 'new');
   const where = r => r.ver && D.tasks[r.ver] ? `${D.tasks[r.ver].t}${D.tasks[r.ver].s[r.step] ? ': ' + D.tasks[r.ver].s[r.step][0] : ''}` : r.ver ? 'Версия ' + r.ver : '«Срочно»';
 
@@ -32,20 +36,21 @@
   function appoint() {
     sheet('Назначить тестировщика', s => {
       const n = el('input'), t = el('input'), l = el('label', 'sw', t, el('span', '', 'Испытательный срок 14 дней')); n.maxLength = 30; n.autocomplete = 'off'; t.type = 'checkbox'; t.checked = true;
-      s.body.append(el('label', 'f', 'Ник в игре', n), l, el('p', 'small', 'Человек входит аккаунтом из игры, ты подтверждаешь его телефон, потом он принимает обязанности. До этого ничего не открыто.'));
+      if (base === 'd') n.value = 'Капитоша'; tip(s); s.body.append(el('label', 'f', 'Ник в игре', n), l, el('p', 'small', 'Человек входит аккаунтом из игры, ты подтверждаешь его телефон, потом он принимает обязанности. До этого ничего не открыто.'));
       s.foot.append(btn('b main wide', async e => { const b = e.currentTarget, v = n.value.trim(); if (!v) { toast('Напиши ник.'); n.focus(); return; } const r = await act(b, 'grant', { p_nick: v, p_trial: t.checked ? 14 : 0 }); if (r === 'ok') return close(() => { draw(); toast(`${v} теперь тестировщик. Отправь ссылку для входа.`, 'Скопировать', link); }); if (r) { toast({ nobody: 'Такого ника нет в игре.', many: 'Нашлось несколько таких ников.', already: 'Уже тестировщик.' }[r]); b.disabled = false; } }, 'Назначить'));
     }, draw);
   }
-  const link = async () => { const t = new URL(base === 't' ? 'tester.html?proba' : 'tester.html', location.href).href; toast(await copy(t) ? 'Ссылка для тестировщика скопирована.' : t); };
+  const link = async () => { if (base === 'd') { if (R.link()) { toast('Тренировка: ссылка никуда не ушла.'); return load(); } return toast('Сначала назначь человека.'); } const t = new URL(base === 't' ? 'tester.html?proba' : 'tester.html', location.href).href; toast(await copy(t) ? 'Ссылка для тестировщика скопирована.' : t); };
 
   function report(id) {
     sheet('Поломка № Т' + id, s => {
-      const r = d && d.reports.find(q => q.id === id); if (!r) return s.body.append(el('p', '', 'Этой записи больше нет.')); const box = el('div', 'shots'), name = r.nick || 'Тестировщик';
+      const r = d && d.reports.find(q => q.id === id); if (!r) return s.body.append(el('p', '', 'Этой записи больше нет.')); tip(s); const box = el('div', 'shots'), name = r.nick || 'Тестировщик';
       s.body.append(el('div', 'row', el('small', 'g', `${name}, ${day(r.at)}`), pill(...RS[r.status])), el('div', 'card', el('small', '', where(r)), el('b', '', r.text), r.how ? el('p', 'small', 'Как повторить: ' + r.how) : '', el('p', 'small', r.info)));
       if (r.pics) { s.body.append(box); box.append(el('small', '', 'Загружаю снимки…')); const a = api; a.rpc('admin_pics', { p_id: id }).then(l => box.replaceChildren(...l.filter(p => /^data:image\/(webp|jpeg);base64,/.test(p)).map((p, i) => { const m = el('img'), w = el('a', '', m); m.src = p; m.alt = `Снимок ${i + 1}`; w.href = p; w.download = `T${id}-${i + 1}.${p.startsWith('data:image/webp') ? 'webp' : 'jpg'}`; return w; }))).catch(e => box.replaceChildren(el('small', '', G.say(e)))); s.body.append(el('p', 'small', 'Нажми на снимок, чтобы сохранить и приложить в чат.')); }
       if (r.reply) s.body.append(el('p', 'note', I('info'), el('span', '', 'Ответ тестировщику: ' + r.reply)));
       const set = (k, w) => async e => { if (await act(e.currentTarget, 'report', { p_id: id, p_status: k }, w)) s.draw(); };
-      if (['new', 'work'].includes(r.status)) s.foot.append(btn('b main wide', async () => {
+      if (['new', 'work'].includes(r.status)) s.foot.append(btn('b main wide', async e => {
+        if (base === 'd') { if (await act(e.currentTarget, 'report', { p_id: id, p_status: 'work' }, 'Тренировка: в чат ничего не ушло.')) s.draw(); return; }
         const ok = await copy(`Поломка от тестировщика № Т${id}${base === 't' ? ' (проба, тестовая база)' : ''}. Основная игра.\nГде: ${where(r)}\nЧто случилось: ${r.text}\n${r.how ? `Как повторить: ${r.how}\n` : ''}Устройство: ${r.info}\n${r.pics ? `Снимков: ${r.pics}, приложу.\n` : ''}Разберись и скажи, что нашлось. Исправил: запиши номер в fixed (tester-data.js). Ничего не заливай. Сначала ответь: «Принял № Т${id}».`);
         if (!ok) return toast('Не скопировалось.'); if (r.status === 'new') { await act(null, 'report', { p_id: id, p_status: 'work' }); s.draw(); } toast('Скопировано. Вставь в чат.', 'Открыть чат', chat); }, I('send'), 'Передать Claude'), el('div', 'two', btn('b', set('fixed', 'Снимки удалены, тестировщик увидит «Исправлено».'), 'Исправлено'), btn('b', set('no', 'Тестировщик увидит «Не подтвердилось».'), 'Не поломка')));
     }, draw);
@@ -53,7 +58,7 @@
 
   function person(id) {
     sheet('Тестировщик', s => {
-      const p = d && d.people.find(q => q.id === id); if (!p) return s.body.append(el('p', '', 'Этой записи больше нет.')); s.h.textContent = p.nick || 'Тестировщик'; const li = (t, v) => el('li', '', el('span', 'small', t), el('b', '', v));
+      const p = d && d.people.find(q => q.id === id); if (!p) return s.body.append(el('p', '', 'Этой записи больше нет.')); s.h.textContent = p.nick || 'Тестировщик'; const li = (t, v) => el('li', '', el('span', 'small', t), el('b', '', v)); tip(s); if (base === 'd' && p.answers.length) R.L.read = true;
       s.body.append(el('div', 'row', el('small', 'g', `Назначен ${day(p.granted_at)}${p.by ? ', ' + p.by : ''}`), pill(...ST[p.state])));
       if (p.state === 'ended') {
         s.body.append(el('div', 'card', el('b', '', p.how === 'left' ? 'Ушёл сам' : 'Снят, пункт ' + p.point), el('small', '', day(p.ended_at)), p.why ? el('p', 'small', p.why) : ''));
@@ -78,10 +83,26 @@
     });
   }
 
+  // the tasks: the steps are written by Claude (tester-data.js), the owner gives and takes back
+  function gives() {
+    sheet('Дать задания', s => {
+      tip(s); s.body.append(el('p', 'small', 'Тестировщик увидит только то, что дано. Нажми на название, чтобы прочитать шаги.'), el('div', 'group', ...U.archive.filter(r => D.tasks[r.ver]).map(r => { const j = D.tasks[r.ver], on = given().includes(r.ver);
+        return el('div', 'rw c-' + j.c, btn('open', () => KIT.over(j.t, o => o.body.append(...j.s.map((q, i) => el('div', 'card', el('small', '', 'Шаг ' + (i + 1)), el('b', '', q[0]), el('p', 'small', `${q[1]}. ${q[2]}.`))))), tile(j.i), el('span', 'g', el('b', '', j.t), el('small', '', `${r.ver}, ${n3(j.s.length, 'шаг', 'шага', 'шагов')}`))), KIT.press(btn('b s' + (on ? ' main' : ''), () => { if (give(r.ver, !on)) s.draw(); else toast('Браузер не дал сохранить.'); }, on ? 'Дано' : 'Дать'), String(on))); })));
+      s.foot.append(btn('b main wide', async e => { const J = jobs(); if (base === 'd' && !Object.keys(J).length) return toast('Сначала нажми «Дать» у любого задания.'); if (await act(e.currentTarget, 'set', { p_jobs: J }, Object.keys(J).length ? 'Тестировщики видят новый список.' : 'Все задания убраны.')) close(draw); }, I('send'), 'Отправить'));
+    }, draw);
+  }
+  // the training: one step at a time, the next opens by itself
+  function learn() {
+    const n = R.steps.length, i = R.at(), q = R.steps[i], line = el('div', 'bars', ...R.steps.map((_, k) => el('i', k < i ? 'y' : k === i ? 'at' : ''))), again = () => { api = server(); d = null; draw(); load(); }; line.setAttribute('role', 'img'); line.setAttribute('aria-label', `пройдено ${i} из ${n}`);
+    if (!q) { if (!R.over) { R.over = 1; KIT.cheer(); } return el('section', 'card learn', line, el('b', 'big', 'Готово, ты всё умеешь'), el('p', 'small', 'С настоящим человеком порядок тот же. Сначала попробуй «Пробу» со вторым аккаунтом: для неё нужен файл 072 в тестовой базе.'), btn('b wide', again, 'Пройти ещё раз')); }
+    const c = el('section', 'card learn', el('small', '', `Шаг ${i + 1} из ${n}. Всё здесь выдуманное`), line, el('div', 'row', tile(q[0]), el('div', 'g', el('b', 'big', q[1]), el('p', 'small', q[2])))); c.setAttribute('aria-live', 'polite'); return c;
+  }
+
   function draw() {
     const b = el('a', 'icon', I('back')); b.href = './'; b.setAttribute('aria-label', 'Назад'); A.replaceChildren(el('div', 'top', b, el('h1', 'g', 'Тестировщики'), ask('testers')));
-    const seg = el('div', 'seg', ...[['m', 'Основная'], ['t', 'Проба']].map(([k, t]) => KIT.press(btn('', () => { if (base === k) return; base = k; api = G.make('own', k); d = null; wrong = ''; history.replaceState(history.state, '', k === 't' ? '?proba' : location.pathname); draw(); load(); }, t), String(base === k)))); A.append(seg);
+    const seg = el('div', 'seg', ...[['m', 'Основная'], ['t', 'Проба'], ['d', 'Тренировка']].map(([k, t]) => KIT.press(btn('', () => { if (base === k) return; base = k; api = server(); d = null; wrong = ''; history.replaceState(history.state, '', k === 't' ? '?proba' : k === 'd' ? '?learn' : location.pathname); draw(); load(); }, t), String(base === k)))); A.append(seg);
     if (base === 't') A.append(el('p', 'note', I('info'), el('span', '', 'Тестовая база: здесь пробуем весь путь со вторым аккаунтом.')));
+    if (base === 'd') A.append(learn());
     if (!api.signed()) return A.append(el('div', 'card', el('b', '', 'Вход владельца'), G.form(api, `Аккаунт ${base === 't' ? 'тестовой панели' : 'панели модерации'}. Вход общий с ней.`, () => { draw(); load(); })));
     if (!d) { A.append(el('div', 'card', el('b', '', wrong ? 'Не получилось открыть' : 'Открываю…'), wrong ? el('p', 'small', G.say({ k: wrong })) : ''), wrong ? btn('b wide', () => { wrong = ''; draw(); load(); }, 'Ещё раз') : ''); if (wrong === 'admin_only' || wrong === 'login') A.append(btn('link', () => { api.leave(); draw(); }, 'Войти другим аккаунтом')); return; }
     if (wrong) A.append(el('p', 'note bad', I('info'), el('span', '', G.say({ k: wrong }) + ' Показано прежнее.')));
@@ -96,7 +117,7 @@
     A.append(el('div', 'two', btn('b main', appoint, I('plus'), 'Назначить'), btn('b', link, I('send'), 'Ссылка')));
     const R = d.reports.filter(r => r.status !== 'new'), E = d.people.filter(p => p.state === 'ended' && !appeals().includes(p)); if (R.length || E.length) A.append(cap('Раньше'), el('div', 'group', ...R.slice(0, 5).map(r => row('r', 'flag', cut(r.text), `№ Т${r.id}, ${r.nick || ''}`, () => report(r.id), pill(...RS[r.status]))), ...E.map(p => row('v', 'user', p.nick || 'Тестировщик', p.how === 'left' ? 'Ушёл сам' : 'Снят', () => person(p.id)))));
     if (R.length > 5) A.append(btn('b wide', () => sheet('Все поломки', s => s.body.append(el('div', 'group', ...R.map(r => row('r', 'flag', cut(r.text), `№ Т${r.id}, ${day(r.at)}`, () => close(() => report(r.id)), pill(...RS[r.status])))))), `Все поломки: ${R.length}`));
-    A.append(btn('link', () => { location.href = 'updates.html#archive'; }, 'Какие задания дать'));
+    A.append(btn('b wide tail1', gives, I('pick'), 'Дать задания'));
   }
   draw(); load(); document.addEventListener('visibilitychange', () => { if (!document.hidden && !KIT.busy() && api.signed()) load(); });
 }

@@ -1,12 +1,13 @@
 // The moderation panel for the live players is a copy of the test panel: what is checked in the test goes over with this file, by itself nothing does.
 //   node panel-main.mjs          copy the code now in kapli-admin-test/ to kapli-admin-main/ and raise the number of the copy
+//   PANEL_FROM=<folder> node panel-main.mjs   the same from an older state of the test panel (git archive), when a part of it must stay in the test
 //   node panel-main.mjs --check  say whether the copy is whole (gates.mjs); an older copy is no mistake: it waits for its release
 // Its own files, never copied: js/base.js (which base), manifest.json, the icons. index.html is copied with other words.
 import { readFileSync as rd, writeFileSync as wr, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), A = path.join(ROOT, 'kapli-admin-test'), B = path.join(ROOT, 'kapli-admin-main');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), A = process.env.PANEL_FROM || path.join(ROOT, 'kapli-admin-test'), B = path.join(ROOT, 'kapli-admin-main');
 const SAME = ['js/admin.js', 'js/texts.js', 'css/admin.css', 'css/light.css', 'raven-dark.svg', 'raven-calm.svg', 'supabase.js', 'LICENSE.txt'];
 const WORDS = [['<html lang="ru">', '<html lang="ru" class="prod">'], ['<title>Модерация · Тест</title>', '<title>Модерация · Капли 3D</title>'], ['<h1>Модерация, тест</h1>', '<h1>Модерация</h1><span class="test prod">Живые игроки</span>'],
   ['Почта и пароль из тестовой игры. К живым игрокам эта панель не относится.', 'Почта и пароль от вашего аккаунта в «Каплях 3D». Решения отсюда сразу видят игроки.']];
